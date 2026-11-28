@@ -92,26 +92,21 @@ The current source and `MODLOG.md` record the following as implemented; the log 
 
 The latest observed Release build completed successfully with 0 warnings and 0 errors.
 
-## 6. What was in progress when the last session ended
+## 6. Current state and what to do next
 
-The transcript ends after the existing glide/weapon/music changes had been reported as verified and committed. The next planned visual/audio pass had only just begun: inspect Deltarune chapter 2+ behavior, identify the gold number font, then add a yellow `+X%` MERCY popup with `snd_mercyadd`. A wider panel, shake adjustments, kill sounds, sound-redirection configuration, and volume calibration were also listed in a plan. The transcript reports rate-limit interruptions before those changes could be completed.
-
-This plan is not present in the actual current source: `Deltarune/DeltaruneAssets.cs` has no `mercyadd` sound role and `MercyConfig.cs` has no sound-redirection setting. Treat these as unfinished, not implemented. The source is authoritative if later transcript details disagree.
+See `HANDOFF.md`: release status (v1.0.0 on the Workshop, repo at 1.0.1), project rules (privacy, versioning,
+publishing), the newer code hooks, and the community feedback backlog with suggested designs. It replaces the
+older in-progress notes that used to be here (the MERCY popup and the sound-redirect settings from those notes are
+implemented: `MercyGainPopup`, `MercyConfig.*SoundRedirect`).
 
 ## 7. Known bugs, errors, or TODOs
 
-- FIGHT balance (2026-10-01): a perfect turn deals about 8 seconds of the weapon's Terraria DPS (`TurnSeconds` in `Battle/BattleSystem.Fight.cs`); `MercyConfig.FightDamageMultiplier` (default `1.0`) scales it. `MODLOG.md` lists estimated turns-to-kill; needs in-game playtesting.
 - Multiplayer battles are untested with real clients.
-- The MERCY popup and the planned sound-redirection/volume controls from the final transcript are not implemented in the current source.
-- No automated tests are present; rely on the isolated in-game test loop and release build.
+- Hardmode bosses are less polished than the pre-Hardmode ones; not every weapon has been tried in FIGHT.
+- The headless lab tests rules only; anything visual needs the owner's in-game check.
 - `MercyMode.txt` is the full local transcript and is ignored; do not stage or commit it.
-- The local `.git` repository had no remote configured during this handoff. The requested GitHub repository must be connected and its README-only history merged before pushing. Preserve the local version for any actual merge conflict.
-- `MODLOG.md` records older known test/tooling issues and says they were fixed; consult its “Bugs found while testing (fixed)” notes before re-investigating those issues.
+- `MODLOG.md` records older known test/tooling issues and says they were fixed; consult its "Bugs found while testing (fixed)" notes before re-investigating those issues.
 
-## 8. Next steps, in priority order
+## 8. Next steps
 
-1. Finish the MERCY `+X%` popup by confirming the chapter 2+ font/sound assets and adding the effect to the actual battle action flow.
-2. Review the planned wider battle panel, shake behavior, kill sounds, sound redirection, and volume calibration; implement only after comparing the current code with the decompile and testing each change.
-3. Decide and document a sensible default for `FightDamageMultiplier`; test FIGHT balance against early-game weapons and boss health.
-4. Run the Release build and repeat the isolated in-game regression loop after each change, including spare/loot, defeat, player death, enemy battles, and asset fallbacks.
-5. Test multiplayer battles with a host and a second client (`tools/lab/lab.ps1 server` + clients, or Host & Play); fix what breaks; consider scaling enemy HP with party size.
+Work through `HANDOFF.md` section 5 (community feedback), starting with the battle-start hotkey mode.
