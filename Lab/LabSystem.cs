@@ -213,6 +213,7 @@ namespace MercyMode.Lab
 				("eye-rips", EyeRips),
 				("first-strike", FirstStrike),
 				("hotkey", HotkeyStart),
+				("modded-death", ModdedDeath),
 				("everyone-talks", EveryoneTalks),
 				("twins-summoned", TwinsSummoned),
 				("twins-change", TwinsChange),
@@ -430,7 +431,7 @@ namespace MercyMode.Lab
 		private static List<Encounter> Living() => B.LabEnemies.Where(e => !e.Out && e.E.Alive).Select(e => e.E).ToList();
 
 		/// <summary>FIGHT the n-th enemy with the first weapon, after dropping it to 1 HP so any hit kills.</summary>
-		private IEnumerable FightAndKill(int index)
+		private IEnumerable FightAndKill(int index, bool checkKilled = true)
 		{
 			Encounter target = Living()[index];
 			foreach (NPC m in target.Members())
@@ -451,7 +452,39 @@ namespace MercyMode.Lab
 				down.Remove(Keys.Z);
 				yield return null;
 			}
-			Check(!target.Alive, $"{target.Name} survived the hit with 1 HP");
+			if (checkKilled)
+				Check(!target.Alive, $"{target.Name} survived the hit with 1 HP");
+		}
+
+		/// <summary>
+		/// A modded boss that refuses to die on the lethal hit (and plays its death in its AI): the battle ends anyway and
+		/// it dies in the world afterwards. Also the stage a modded boss is sized against.
+		/// </summary>
+		private IEnumerable ModdedDeath()
+		{
+			yield return Until(() => !BattleSystem.Active, "no battle", 60 * 10);
+			ClearEnemies();
+			int type = ModContent.NPCType<LabDyingBoss>();
+			var (turnDamage, hp, defense) = BattleSystem.BossStage(type);
+			Log($"  modded boss stage: {Lang.GetNPCNameValue(TestLoadoutPlayer.ProgressStage() ?? 0)} ({hp:0} HP, {defense:0} defense, {turnDamage:0} a turn)");
+			// Invulnerable (behind its helpers, say): no battle until it can be hurt
+			NPC shielded = SpawnNear(type, 200, -40);
+			shielded.dontTakeDamage = true;
+			Check(!EncounterRegistry.Eligible(shielded), "an invulnerable modded boss could start a battle");
+			shielded.dontTakeDamage = false;
+			Check(EncounterRegistry.Eligible(shielded), "the modded boss can't start a battle once it can be hurt");
+			shielded.active = false;
+			yield return StartWith(type);
+			Check(B.LabTarget is GenericBoss, $"the lab boss is {B.LabTarget?.GetType().Name}");
+			NPC boss = B.LabTarget.Npc;
+			yield return Menu();
+			yield return FightAndKill(0, checkKilled: false);
+			var dying = boss.ModNPC as LabDyingBoss;
+			Log($"  after the lethal hit: dying {dying?.Dying}, life {boss.life}, invulnerable {boss.dontTakeDamage}");
+			Check(dying?.Dying == true, "the lab boss didn't refuse to die (the test isn't testing anything)");
+			yield return Until(() => !BattleSystem.Active, "the battle ending after the refused death", 60 * 20);
+			yield return Until(() => !boss.active, "the boss finishing its death in the world", 60 * 5);
+			Log("  the battle ended and the boss died in the world");
 		}
 
 		private IEnumerable Spare(int index)

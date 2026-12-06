@@ -244,3 +244,5 @@ Configs: {
 		}
 	}
 }
+
+NPCs.LabDyingBoss.DisplayName: Lab Dying Boss

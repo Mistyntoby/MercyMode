@@ -47,10 +47,37 @@ namespace MercyMode.Battle
 				=> (ItemID.TerraBlade, ItemID.BeetleHelmet, ItemID.BeetleScaleMail, ItemID.BeetleLeggings, ItemID.GreaterHealingPotion, 500),
 			NPCID.MoonLordCore or NPCID.MoonLordHand or NPCID.MoonLordHead
 				=> (ItemID.InfluxWaver, ItemID.SolarFlareHelmet, ItemID.SolarFlareBreastplate, ItemID.SolarFlareLeggings, ItemID.GreaterHealingPotion, 500),
+			// Other mods' bosses (Calamity's...): sized for how far the world has come
+			_ when boss >= NPCID.Count && ProgressStage() is int stage => Kit(stage),
 			_ => Main.hardMode
 				? (ItemID.TitaniumSword, ItemID.TitaniumMask, ItemID.TitaniumBreastplate, ItemID.TitaniumLeggings, ItemID.HealingPotion, 400)
 				: (ItemID.LightsBane, ItemID.PlatinumHelmet, ItemID.PlatinumChainmail, ItemID.PlatinumGreaves, ItemID.HealingPotion, 240),
 		};
+
+		/// <summary>
+		/// The vanilla boss whose stage the world is at, by the last milestone downed: what a modded boss is sized
+		/// against (its own place in progression isn't known). Null only if nothing applies.
+		/// </summary>
+		public static int? ProgressStage()
+		{
+			if (NPC.downedMoonlord)
+				return NPCID.MoonLordCore;
+			if (NPC.downedAncientCultist || NPC.downedFishron || NPC.downedEmpressOfLight)
+				return NPCID.CultistBoss;
+			if (NPC.downedGolemBoss)
+				return NPCID.Golem;
+			if (NPC.downedPlantBoss)
+				return NPCID.Plantera;
+			if (Main.hardMode)
+				return NPCID.QueenSlimeBoss;
+			if (NPC.downedBoss3)
+				return NPCID.SkeletronHead;
+			if (NPC.downedBoss2)
+				return NPCID.BrainofCthulhu;
+			if (NPC.downedBoss1)
+				return NPCID.EyeofCthulhu;
+			return NPCID.KingSlime;
+		}
 
 		/// <summary>Puts on the typical kit for <paramref name="boss"/>, backing up the player's own things first.</summary>
 		public string Apply(int boss)

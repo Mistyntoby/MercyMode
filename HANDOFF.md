@@ -41,7 +41,10 @@ tools/lab/lab.sh test <scenario,...|all>      # Linux headless lab (Windows: .\t
 ```
 
 On Linux the lab needs `TML_DIR` (tModLoader install) and `LAB_DIR` (a throwaway save folder); `LAB_SPEED=24`
-speeds it up. A full `all` run takes about 40 minutes, so run the scenarios you touched. Scenarios live in
+speeds it up. A fresh cloud container has neither dotnet nor tModLoader. What worked (Dec 2026): install
+`packages-microsoft-prod.deb` from packages.microsoft.com, then `apt-get install dotnet-sdk-8.0`; unzip
+`https://github.com/tModLoader/tModLoader/releases/download/v2026.07.3.0/tModLoader.zip` into `~/tml/install`; and put a
+`tModLoader.targets` next to the repo (`/home/user/tModLoader.targets`) that imports `~/tml/install/tMLMod.targets`. A full `all` run takes about 40 minutes, so run the scenarios you touched. Scenarios live in
 `Lab/LabSystem.cs` (a list near the top), for example: `first-strike`, `talker`, `boulder`, `boss-spare`,
 `soul-blue`, `soul-gravity`, `side-fall`, `parts-wall`, `attacks-wall`, `attacks-queen`, `attacks-deerclops`,
 `attacks-skeletron`, `attacks-bosses`, `attacks-enemies`, `mp-server`.
@@ -89,6 +92,11 @@ The lab runs a dedicated server: it tests rules (phases, bullets, damage, parts)
 
 Roughly in priority order. Each has a suggested approach. Check it against the code and talk it through with the
 owner before building.
+
+**Status (Dec 2026):** 5.1 to 5.4 are in (see MODLOG "Community feedback batch"). Defaults picked without the owner
+(they were away): trigger mode Automatic, Start Battle on V, the toggle key unbound, rewards on. Calamity is hardened
+from reading its source but has never been loaded. 5.5 not looked at. Nothing below has been seen in game yet: the
+target marker and reward popup in particular.
 
 ### 5.1 Start battles on purpose, not only on contact (Starbow, the biggest one)
 

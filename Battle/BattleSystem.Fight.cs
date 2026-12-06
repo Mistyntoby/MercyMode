@@ -867,8 +867,8 @@ namespace MercyMode.Battle
 
 		private void ResolveHit(PendingHit hit)
 		{
-			// An earlier bolt may already have won the fight
-			if (!encounter.Alive)
+			// An earlier bolt may already have won the fight (or left it playing its own death)
+			if (!encounter.Alive || targetEnemy?.Out == true)
 				return;
 
 			float timing = hit.Points / 150f;
@@ -892,6 +892,7 @@ namespace MercyMode.Battle
 			if (IsDuelProxy(target))
 				strike.Damage = Math.Max(1, (int)(strike.Damage * DuelFightScale));
 			// (The stand-in is never struck: its number is the hit itself, and it makes no sound in the world)
+			int lifeBefore = LifeOf(target);
 			int dealt = IsDuelProxy(target) ? strike.Damage : IsStandIn(target) ? StandInHit(target, strike.Damage) : target.StrikeNPC(strike);
 			// A duel: the stand-in for the other player isn't on the server; the hit goes to them instead
 			if (IsDuelProxy(target))
@@ -942,9 +943,12 @@ namespace MercyMode.Battle
 				BreakPart(target, core, spot);
 
 			// A killing blow: the enemy breaks apart right away (obj_deathanim), from how it looked a moment ago
-			if (!encounter.Alive && enemyOverride == null)
+			// (One that plays its own death instead goes back to the world to do it: see RefusedToDie)
+			bool refused = RefusedToDie(target, lifeBefore, dealt);
+			if ((!encounter.Alive || refused) && enemyOverride == null)
 			{
-				PlayEnemyDeath();
+				if (!refused)
+					PlayEnemyDeath();
 				targetEnemy.Out = true;
 				NoteRewardBeaten(targetEnemy);
 				OnEnemyDefeated(targetEnemy);
@@ -1640,14 +1644,35 @@ namespace MercyMode.Battle
 				Sfx("attack");
 		}
 
+		/// <summary>The HP a hit on <paramref name="n"/> comes off: the whole worm's (its head's) for a segment.</summary>
+		private static int LifeOf(NPC n) =>
+			n.realLife >= 0 && n.realLife < Main.maxNPCs && Main.npc[n.realLife].active ? Main.npc[n.realLife].life : n.life;
+
+		/// <summary>
+		/// A modded enemy that plays its own death took a lethal hit and lived. Calamity's bosses (the Devourer of Gods,
+		/// Supreme Calamitas, Providence, the Exo Mechs...) answer CheckDead by going invulnerable at 1 HP and leave the
+		/// death scene to their AI, which never runs while the battle holds them: the battle could never end. The hit
+		/// counts as the win instead, and the world gets it back to finish dying (its loot drops then, as usual).
+		/// </summary>
+		private bool RefusedToDie(NPC target, int lifeBefore, int dealt)
+		{
+			if (target == null || IsDuelProxy(target) || IsStandIn(target) || lifeBefore <= 0 || dealt < lifeBefore)
+				return false;
+			if (target.ModNPC == null && EncounterRegistry.ResolveRoot(target).ModNPC == null)
+				return false;
+			// Still "alive", but nothing of it can be hurt any more
+			return encounter.Alive && encounter.Members().All(m => !m.active || m.life <= 0 || m.dontTakeDamage || m.immortal);
+		}
+
 		private void SummonStrike()
 		{
 			if (!encounter.Alive || ChosenSummon() is not Projectile chosen)
 				return;
 			int n = 0;
+			bool summonRefused = false;
 			foreach (Projectile m in new[] { chosen })
 			{
-				if (!encounter.Alive)
+				if (!encounter.Alive || targetEnemy?.Out == true)
 					break;
 				NPC target = encounter.TargetableParts && Encounter.CanHit(encounter.ChosenPart) ? encounter.ChosenPart : encounter.StrikeTarget();
 				Vector2 spot = PartSpot(target);
@@ -1662,6 +1687,7 @@ namespace MercyMode.Battle
 				};
 				if (IsDuelProxy(target))
 					strike.Damage = Math.Max(1, (int)(strike.Damage * DuelFightScale));
+				int lifeBefore = LifeOf(target);
 				int dealt = IsDuelProxy(target) ? strike.Damage : IsStandIn(target) ? StandInHit(target, strike.Damage) : target.StrikeNPC(strike);
 				if (IsDuelProxy(target))
 					DuelSendHit(dealt, false);
@@ -1675,14 +1701,17 @@ namespace MercyMode.Battle
 				if (encounter.TargetableParts && (!target.active || target.life <= 0))
 					BreakPart(target, encounter.CorePart, spot);
 				n++;
+				if (RefusedToDie(target, lifeBefore, dealt))
+					summonRefused = true;
 			}
 			if (n == 0)
 				return;
 			Sfx("damage");
 			enemyShake = 18;
-			if (!encounter.Alive && enemyOverride == null)
+			if ((!encounter.Alive || summonRefused) && enemyOverride == null)
 			{
-				PlayEnemyDeath();
+				if (!summonRefused)
+					PlayEnemyDeath();
 				targetEnemy.Out = true;
 				NoteRewardBeaten(targetEnemy);
 				OnEnemyDefeated(targetEnemy);
