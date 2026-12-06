@@ -1,0 +1,201 @@
+using System;
+using System.Collections;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
+using MercyMode.DarkWorld;
+using Terraria;
+using Terraria.ID;
+
+namespace MercyMode.Lab
+{
+	/// <summary>Lab scenarios for the Dark Fountain: room detection, the whole sequence, and walking in the Dark World.</summary>
+	public partial class LabSystem
+	{
+		// A 20x8 room high above spawn, walls one tile thick, open sky all around it
+		private const int RoomW = 20, RoomH = 8;
+		private static int RoomLeft => Main.spawnTileX - RoomW / 2;
+		private static int RoomTop => Main.spawnTileY - 80;
+
+		private static void SetTile(int x, int y, ushort type)
+		{
+			// Set directly: a platform in mid-air has nothing to attach to, and PlaceTile would refuse it
+			Tile tile = Main.tile[x, y];
+			tile.ClearTile();
+			tile.HasTile = true;
+			tile.TileType = type;
+		}
+
+		private static void Clear(int x, int y) => Main.tile[x, y].ClearTile();
+
+		/// <summary>Clears a big patch of sky, then rings the room with stone.</summary>
+		private static void BuildRoom()
+		{
+			int l = RoomLeft, t = RoomTop;
+			for (int x = l - 12; x < l + RoomW + 12; x++)
+				for (int y = t - 12; y < t + RoomH + 12; y++)
+					Clear(x, y);
+			for (int x = l - 1; x <= l + RoomW; x++)
+			{
+				SetTile(x, t - 1, TileID.Stone);
+				SetTile(x, t + RoomH, TileID.Stone);
+			}
+			for (int y = t - 1; y <= t + RoomH; y++)
+			{
+				SetTile(l - 1, y, TileID.Stone);
+				SetTile(l + RoomW, y, TileID.Stone);
+			}
+		}
+
+		private static void TearDownRoom()
+		{
+			int l = RoomLeft, t = RoomTop;
+			for (int x = l - 12; x < l + RoomW + 12; x++)
+				for (int y = t - 12; y < t + RoomH + 12; y++)
+					Clear(x, y);
+		}
+
+		private static Point InRoom => new(RoomLeft + 3, RoomTop + RoomH - 2);
+
+		private IEnumerable DarkRoom()
+		{
+			DarkFountain.Reset();
+			BuildRoom();
+			int l = RoomLeft, t = RoomTop;
+			try
+			{
+				Room r = RoomScanner.Scan(InRoom);
+				Log($"    plain room: enclosed={r.Enclosed} tiles={r.Count} {r.Reason}");
+				Check(r.Enclosed && r.Count == RoomW * RoomH, $"a closed 20x8 room should be 160 tiles, got enclosed={r.Enclosed} {r.Count} ({r.Reason})");
+
+				// A shelf of platforms in the middle doesn't split it
+				for (int x = l + 5; x < l + 10; x++)
+					SetTile(x, t + 4, TileID.Platforms);
+				r = RoomScanner.Scan(InRoom);
+				Check(r.Enclosed && r.Count == RoomW * RoomH && !r.PlatformsAsWalls, $"a platform shelf split the room ({r.Count} tiles, platforms as walls {r.PlatformsAsWalls})");
+
+				// A hole in the wall: open to the sky
+				Clear(l + RoomW, t + 3);
+				r = RoomScanner.Scan(InRoom);
+				Log($"    hole in the wall: enclosed={r.Enclosed} tiles={r.Count} \"{r.Reason}\"");
+				Check(!r.Enclosed, "a room with a hole in its wall counted as closed");
+				SetTile(l + RoomW, t + 3, TileID.Stone);
+
+				// A gap in the floor plugged with platforms: closed, with platforms as walls
+				Clear(l + 12, t + RoomH);
+				Clear(l + 13, t + RoomH);
+				r = RoomScanner.Scan(InRoom);
+				Check(!r.Enclosed, "a gap in the floor counted as closed");
+				SetTile(l + 12, t + RoomH, TileID.Platforms);
+				SetTile(l + 13, t + RoomH, TileID.Platforms);
+				r = RoomScanner.Scan(InRoom);
+				Log($"    platform floor: enclosed={r.Enclosed} tiles={r.Count} platformsAsWalls={r.PlatformsAsWalls}");
+				Check(r.Enclosed && r.PlatformsAsWalls, $"a platform-plugged floor should close the room with platforms as walls ({r.Reason})");
+				Check(r.Count == RoomW * RoomH - 5, $"with platforms as walls the shelf tiles drop out: expected {RoomW * RoomH - 5}, got {r.Count}");
+				SetTile(l + 12, t + RoomH, TileID.Stone);
+				SetTile(l + 13, t + RoomH, TileID.Stone);
+				for (int x = l + 5; x < l + 10; x++)
+					Clear(x, t + 4);
+
+				// A door in the left wall: closed counts as wall; open too, and it gets shut
+				for (int y = t + RoomH - 3; y < t + RoomH; y++)
+					Clear(l - 1, y);
+				WorldGen.PlaceTile(l - 1, t + RoomH - 2, TileID.ClosedDoor, mute: true, forced: true);
+				Check(Main.tile[l - 1, t + RoomH - 2].HasTile && Main.tile[l - 1, t + RoomH - 2].TileType == TileID.ClosedDoor, "couldn't place the test door");
+				r = RoomScanner.Scan(InRoom);
+				Check(r.Enclosed && r.Count == RoomW * RoomH, $"a closed door should close the room ({r.Count}, {r.Reason})");
+				Check(WorldGen.OpenDoor(l - 1, t + RoomH - 2, 1), "couldn't open the test door");
+				r = RoomScanner.Scan(InRoom);
+				Log($"    open door: enclosed={r.Enclosed} tiles={r.Count} openDoorTiles={r.OpenDoors.Count}");
+				Check(r.Enclosed && r.OpenDoors.Count > 0, $"an open door should count as a wall and be listed ({r.Reason}, doors {r.OpenDoors.Count})");
+				RoomScanner.CloseDoors(r);
+				Check(Main.tile[l - 1, t + RoomH - 2].TileType == TileID.ClosedDoor, "the open door didn't shut");
+				r = RoomScanner.Scan(InRoom);
+				Check(r.Enclosed && r.Count == RoomW * RoomH, $"after the door shut the room should be whole again ({r.Count})");
+
+				// Too big: the same room against a 100-tile cap
+				Room big = RoomScanner.Scan(InRoom, maxTiles: 100);
+				Check(!big.Enclosed && big.Reason.Contains("too big"), $"a room over the cap should be too big ({big.Reason})");
+			}
+			finally
+			{
+				TearDownRoom();
+			}
+			yield return null;
+		}
+
+		private IEnumerable DarkFountainRun()
+		{
+			DarkFountain.Reset();
+			BuildRoom();
+			int l = RoomLeft, t = RoomTop;
+			Vector2 oldPos = P.position;
+			// In the air in the room's left half
+			P.position = new Vector2((l + 5) * 16f, (t + 1) * 16f);
+			P.velocity = Vector2.Zero;
+			string why = DarkFountain.TryBegin(P, needKnife: false, needJump: false);
+			Check(why == null, "the fountain didn't start: " + why);
+			Check(DarkFountain.Phase == FountainPhase.Hover, "should hang in the air first");
+			float hoverY = P.position.Y;
+			yield return Wait(20);
+			Check(Math.Abs(P.position.Y - hoverY) < 1f, $"the player drifted while hanging ({P.position.Y - hoverY:0.0})");
+			yield return Until(() => DarkFountain.Phase == FountainPhase.Stab, "the knife hitting the floor", 60 * 5);
+			float floor = (t + RoomH) * 16f;
+			Log($"    landed at feet y {P.Bottom.Y}, floor {floor}, stab tile {DarkFountain.StabTile}");
+			Check(Math.Abs(P.Bottom.Y - floor) <= 1f, $"the stab should be on the floor (feet {P.Bottom.Y}, floor {floor})");
+			Check(DarkFountain.StabTile.Y == t + RoomH, $"the stab tile should be the floor row ({DarkFountain.StabTile})");
+
+			yield return Until(() => DarkFountain.Phase == FountainPhase.Flood, "the flood starting", 60 * 5);
+			// Halfway: the floor by the crack is full, the far top corner isn't yet
+			Point nearFloor = new(DarkFountain.StabTile.X, t + RoomH - 1);
+			Point farTop = new(l + RoomW - 1, t);
+			yield return Wait(60);
+			Log($"    1s into the flood: floor {DarkFountain.Fill(nearFloor):0.00}, far top corner {DarkFountain.Fill(farTop):0.00}");
+			Check(DarkFountain.Fill(nearFloor) >= 1f && DarkFountain.Fill(farTop) <= 0f, "the darkness should fill from the crack outward and up");
+			yield return Until(() => DarkFountain.Phase == FountainPhase.Full, "the room filling", 60 * 10);
+			int notFull = 0;
+			foreach (Point tile in DarkFountain.Room.Tiles)
+				if (DarkFountain.Fill(tile) < 1f)
+					notFull++;
+			Check(notFull == 0, $"{notFull} tiles weren't dark when the room was full");
+			Check(DarkFountain.Room.Count == RoomW * RoomH, $"the fill should cover the room exactly ({DarkFountain.Room.Count})");
+
+			yield return Until(() => DarkWorldSystem.Active, "the Dark World opening", 60 * 5);
+			// The arrival text, then walk
+			yield return Wait(15);
+			yield return Press(Keys.Z);
+			Check(DarkWorldSystem.Text == "", "Z should close the text box");
+			Vector2 start = DarkWorldSystem.Pos;
+			down.Add(Keys.Right);
+			yield return Wait(30);
+			down.Clear();
+			float walked = DarkWorldSystem.Pos.X - start.X;
+			Log($"    walked right {walked:0} px in 30 ticks");
+			Check(walked >= 55f && walked <= 62f, $"walking should be 2 px a tick (moved {walked:0.0} in 30)");
+			// Diagonals move at full speed on both axes, like Deltarune
+			start = DarkWorldSystem.Pos;
+			down.Add(Keys.Left);
+			down.Add(Keys.Up);
+			yield return Wait(10);
+			down.Clear();
+			float mx = start.X - DarkWorldSystem.Pos.X, my = start.Y - DarkWorldSystem.Pos.Y;
+			Check(Math.Abs(mx - my) < 0.5f && mx >= 16f && mx <= 21f, $"diagonal should be 2 px a tick each way (moved {mx:0.0}, {my:0.0})");
+			// Into a wall: stops, never inside it
+			down.Add(Keys.Left);
+			yield return Wait(400);
+			down.Clear();
+			Check(!DarkWorldSystem.Map.Blocked(DarkWorldSystem.Box(DarkWorldSystem.Pos)), "the player ended up inside a wall");
+			Log($"    stopped at the west wall, x {DarkWorldSystem.Pos.X:0}");
+			Check(DarkWorldSystem.Pos.X < 4 * DarkMap.Tile + 12f, $"should have walked up to the west wall (x {DarkWorldSystem.Pos.X})");
+
+			// Out through the fountain: stand under it, Z
+			DarkWorldSystem.Pos = new Vector2(17 * DarkMap.Tile + 10f, 2 * DarkMap.Tile + 14f);
+			Check(DarkWorldSystem.Map.At(DarkWorldSystem.Pos + new Vector2(0f, -16f)) == 'F', "the test map's fountain moved");
+			yield return Press(Keys.Z);
+			Check(!DarkWorldSystem.Active, "Z at the fountain should leave the Dark World");
+			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "the darkness draining away", 60 * 5);
+			Check(Math.Abs(P.Bottom.Y - floor) <= 1f, "the player should be back where they stabbed");
+			TearDownRoom();
+			P.position = oldPos;
+		}
+	}
+}

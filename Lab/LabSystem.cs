@@ -26,7 +26,7 @@ namespace MercyMode.Lab
 	/// happens and writes a report, then quits. It never runs in a normal game. Drawing and sound aren't covered
 	/// (the server has neither); everything else in a battle runs for real.
 	/// </summary>
-	public class LabSystem : ModSystem
+	public partial class LabSystem : ModSystem
 	{
 		private static MethodInfo doUpdate;
 
@@ -218,6 +218,8 @@ namespace MercyMode.Lab
 				("lose-despawns", LoseDespawns),
 				("balance", Balance),
 				("test-kits", TestKits),
+				("dark-room", DarkRoom),
+				("dark-fountain", DarkFountainRun),
 			};
 			string want = Wanted.Trim().ToLowerInvariant();
 			foreach (var s in all)
