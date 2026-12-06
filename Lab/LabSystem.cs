@@ -1079,8 +1079,17 @@ namespace MercyMode.Lab
 			{
 				Log("  SpawnStand threw: " + (e.InnerException ?? e).Message);
 			}
-			yield return Wait(30);
-			var spawned = Main.projectile.Where(p => p.active && !before.Contains(p.whoAmI) && p.ModProjectile?.Mod == jojo).ToList();
+			var seenTypes = new HashSet<string>();
+			var spawned = new List<Projectile>();
+			for (int w = 0; w < 30; w++)
+			{
+				foreach (Projectile p in Main.projectile)
+					if (p.active && !before.Contains(p.whoAmI) && p.ModProjectile?.Mod == jojo && !spawned.Contains(p))
+						spawned.Add(p);
+				yield return null;
+			}
+			Log($"  after: {string.Join(", ", t.GetFields(BindingFlags.Instance | BindingFlags.Public).Where(f => f.FieldType == typeof(bool) && f.Name.ToLowerInvariant().Contains("stand")).Select(f => f.Name + "=" + f.GetValue(mp)))}");
+			spawned = spawned.Where(p => p.active).Concat(spawned.Where(p => !p.active)).ToList();
 			Log($"  spawned: {string.Join(", ", spawned.Select(p => $"{p.ModProjectile.Name} minion={p.minion} slots={p.minionSlots} battles={ShotOrigin.StartsBattles(p)}"))}");
 			Check(spawned.Count > 0, $"summoning {standItem} spawned nothing");
 			Check(spawned.All(p => !ShotOrigin.StartsBattles(p)), "a stand (or its punches) would start battles");
