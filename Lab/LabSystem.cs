@@ -1024,6 +1024,14 @@ namespace MercyMode.Lab
 		/// MyPlayer.SpawnStand, and what it spawns, don't start battles when they hit; the mod's Viral Bow (which passes the
 		/// player, not the item use, as its source) still does.
 		/// </summary>
+		private static ModPlayer FindModPlayer(Mod mod, string name)
+		{
+			foreach (ModPlayer m in P.ModPlayers)
+				if (m.Mod == mod && m.Name == name)
+					return m;
+			return null;
+		}
+
 		private IEnumerable JoJoStands()
 		{
 			if (!ModLoader.TryGetMod("JoJoStands", out Mod jojo))
@@ -1031,10 +1039,7 @@ namespace MercyMode.Lab
 				Log("  SKIP: JoJoStands isn't loaded");
 				yield break;
 			}
-			ModPlayer mp = null;
-			foreach (ModPlayer m in P.ModPlayers)
-				if (m.Mod == jojo && m.Name == "MyPlayer")
-					mp = m;
+			ModPlayer mp = FindModPlayer(jojo, "MyPlayer");
 			Check(mp != null, "no JoJoStands MyPlayer");
 			Type t = mp.GetType();
 			foreach (MethodInfo m in t.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Where(m => m.Name.Contains("SpawnStand")))
