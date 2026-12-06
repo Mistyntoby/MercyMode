@@ -89,8 +89,14 @@ namespace MercyMode.DarkWorld
 
 		private static bool InputBlocked => Main.drawingPlayerChat || Main.editSign || Main.editChest || Main.gameMenu || Main.ingameOptionsWindow || !Main.hasFocus;
 
+		/// <summary>Keys held by a script (the video demo, Lab/DemoSystem.cs), on top of the real keyboard.</summary>
+		public static readonly HashSet<Keys> ScriptKeys = new();
+		private static readonly HashSet<Keys> oldScriptKeys = new();
+
 		private static bool Held(Keys k)
 		{
+			if (ScriptKeys.Contains(k))
+				return true;
 			if (InputBlocked)
 				return false;
 			foreach (Keys b in MercyMode.BoundKeys(k))
@@ -112,6 +118,8 @@ namespace MercyMode.DarkWorld
 
 		private static bool Pressed(Keys k)
 		{
+			if (ScriptKeys.Contains(k) && !oldScriptKeys.Contains(k))
+				return true;
 			if (InputBlocked)
 				return false;
 			foreach (Keys b in MercyMode.BoundKeys(k))
@@ -123,6 +131,19 @@ namespace MercyMode.DarkWorld
 		// ================================================================== update
 
 		public override void PostUpdateEverything()
+		{
+			try
+			{
+				UpdateWorld();
+			}
+			finally
+			{
+				oldScriptKeys.Clear();
+				oldScriptKeys.UnionWith(ScriptKeys);
+			}
+		}
+
+		private static void UpdateWorld()
 		{
 			if (!Active)
 				return;
