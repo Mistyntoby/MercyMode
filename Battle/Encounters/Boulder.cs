@@ -112,7 +112,7 @@ namespace MercyMode.Battle.Encounters
 				Lines = new[] { "*grind*" },
 				Question = new TalkQuestion
 				{
-					Prompt = $"* {Name} wants to know where it's going.",
+					Prompt = $"* {Name} asks where it's going.",
 					Answers = new[]
 					{
 						A("Downhill", "(Correct. It's always downhill.)|(It respects that you get it.)", mercy: 25f),
