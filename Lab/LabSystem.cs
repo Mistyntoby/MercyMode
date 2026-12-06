@@ -215,6 +215,7 @@ namespace MercyMode.Lab
 				("hotkey-start", HotkeyStart),
 				("shot-origin", ShotOriginTest),
 				("rewards", Rewards),
+				("calamity", CalamityBosses),
 				("everyone-talks", EveryoneTalks),
 				("twins-summoned", TwinsSummoned),
 				("twins-change", TwinsChange),
@@ -1015,6 +1016,99 @@ namespace MercyMode.Lab
 			};
 			foreach (var (label, types) in bosses)
 				yield return SweepAttacks(label, 9, types);
+		}
+
+		/// <summary>
+		/// Calamity's bosses (only with CalamityMod loaded: lab.ps1 -ExtraMods CalamityMod): each one starts a battle,
+		/// plays three enemy turns without crashing, and can be finished with FIGHT. Logs the encounter used, a bullet's
+		/// damage and the FIGHT scale so the balance can be checked.
+		/// </summary>
+		private IEnumerable CalamityBosses()
+		{
+			if (!ModLoader.TryGetMod("CalamityMod", out Mod cal))
+			{
+				Log("  SKIP: CalamityMod isn't loaded");
+				yield break;
+			}
+			string[] names =
+			{
+				"DesertScourgeHead", "Crabulon", "HiveMind", "PerforatorHive", "SlimeGodCore", "Cryogen", "AquaticScourgeHead",
+				"BrimstoneElemental", "CalamitasClone", "Leviathan", "AstrumAureus", "PlaguebringerGoliath", "RavagerBody",
+				"AstrumDeusHead", "ProfanedGuardianCommander", "Bumblefuck", "Providence", "StormWeaverHead", "CeaselessVoid",
+				"Signus", "Polterghast", "OldDuke", "DevourerofGodsHead", "Yharon", "AresBody", "ThanatosHead", "Apollo",
+				"SupremeCalamitas", "PrimordialWyrmHead",
+			};
+			int started = 0, failedToStart = 0;
+			foreach (string name in names)
+			{
+				if (!cal.TryFind(name, out ModNPC mn))
+				{
+					Log($"  {name}: not in this Calamity version");
+					continue;
+				}
+				yield return TryStartWith(mn.Type);
+				if (lastStartFailed != 0)
+				{
+					failedToStart++;
+					Log($"  {name}: NO BATTLE (eligible {EncounterRegistry.Eligible(EncounterRegistry.ResolveRoot(Main.npc.FirstOrDefault(n => n.active && n.type == mn.Type) ?? new NPC()))})");
+					foreach (NPC n in Main.npc)
+						if (n.active && !n.townNPC)
+							n.active = false;
+					yield return Wait(30);
+					continue;
+				}
+				started++;
+				Encounter e = B.LabTarget;
+				Log($"  {name}: {e.GetType().Name} \"{e.Name}\" {e.Life}/{e.LifeMax} HP, {e.Members().Count()} member(s), " +
+					$"bullet {BattleSystem.BossBulletDamage(e, 0.8f, 0)} dmg vs {P.statLifeMax2} HP, FIGHT x{BattleSystem.HitScale(e):0.0}");
+				var seen = new List<string>();
+				for (int i = 0; i < 3 && BattleSystem.Active; i++)
+				{
+					yield return Menu();
+					if (!BattleSystem.Active)
+						break;
+					Heal();
+					e.DesperationUsed = true;
+					yield return Choose(4);
+					yield return Until(() => B.LabPhase is Phase.EnemyTurn or Phase.None or Phase.Outro, "the enemy turn");
+					seen.Add(B.LabAttack is Combo ? "Combo" : B.LabAttack?.GetType().Name ?? "?");
+					int ticks = 0;
+					while (B.LabPhase == Phase.EnemyTurn)
+					{
+						Heal();
+						Check(++ticks < 60 * 40, $"{name}'s turn {i} never ended");
+						yield return null;
+					}
+				}
+				Log($"    attacks: {string.Join(" ", seen)}");
+				// Finish it with FIGHT (the boss at 1 HP)
+				yield return Menu();
+				if (BattleSystem.Active)
+				{
+					foreach (NPC m in e.Members())
+						m.life = 1;
+					Heal();
+					yield return Choose(0);
+					yield return Until(() => B.LabPhase is Phase.WeaponSelect or Phase.EnemySelect or Phase.FightBar, "the FIGHT menu", skipText: false);
+					int guard = 0;
+					while (BattleSystem.Active && B.LabPhase is Phase.WeaponSelect or Phase.EnemySelect or Phase.FightBar or Phase.FightResult && guard++ < 60 * 20)
+					{
+						down.Add(Keys.Z);
+						yield return null;
+						down.Remove(Keys.Z);
+						yield return null;
+					}
+					yield return Until(() => B.LabPhase is Phase.Menu or Phase.EnemyTurn or Phase.EnemyTalk or Phase.EnemyIntro or Phase.Outro or Phase.None, "after the FIGHT");
+					Log($"    after FIGHT at 1 HP: alive {e.Alive}, phase {B.LabPhase}");
+					Check(!e.Alive, $"{name} survived FIGHT at 1 HP");
+				}
+				foreach (NPC n in Main.npc)
+					if (n.active && !n.townNPC)
+						n.active = false;
+				yield return Until(() => !BattleSystem.Active, "the battle ending", 60 * 30);
+				yield return Wait(30);
+			}
+			Log($"  Calamity: {started} battles, {failedToStart} didn't start");
 		}
 
 		/// <summary>Every Queen Bee move, healthy and below half HP.</summary>
