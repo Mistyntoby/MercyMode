@@ -254,7 +254,7 @@ namespace MercyMode.Battle
 			// The key that hides it (whatever it's bound to), as a hint
 			// (Never rebound: Terraria lists no keys for it yet, but B is what works)
 			string key = MercyMode.AssignedKeys(MercyMode.BuffsKey).FirstOrDefault() ?? "B";
-			string hint = $"HIDE: {key.ToUpperInvariant()}";
+			string hint = $"HIDE: {PadInput.BuffsGlyph(key.ToUpperInvariant())}";
 			DrDraw.Text(hint, x + DrawerWidth - 8 - DrDraw.Measure(hint, DrDraw.SmallFont) * 0.6f, top + 2, new Color(110, 110, 110) * alpha, DrDraw.SmallFont, 0.6f);
 
 			var layout = BuffLayout(rows);
@@ -365,7 +365,7 @@ namespace MercyMode.Battle
 				else if (k.StartsWith("Mouse") && int.TryParse(k.Substring(5), out int b) && MercyMode.MouseDown(b) && !MercyMode.MouseDown(b, old: true))
 					return true;
 			}
-			return false;
+			return PadInput.BuffsPressed();
 		}
 
 		private static string FormatBuffTime(int ticks)

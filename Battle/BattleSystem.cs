@@ -860,7 +860,8 @@ namespace MercyMode.Battle
 				foreach (int mb in MercyMode.BoundMouse(k))
 					if (MercyMode.MouseDown(mb) && !MercyMode.MouseDown(mb, old: true))
 						return true;
-			return false;
+			// The controller (A, B, D-pad, left stick unless rebound on the Gamepad side of Controls)
+			return PadInput.Pressed(k);
 		}
 
 		private static bool Held(Keys k)
@@ -873,7 +874,7 @@ namespace MercyMode.Battle
 			foreach (int mb in MercyMode.BoundMouse(k))
 				if (MercyMode.MouseDown(mb))
 					return true;
-			return false;
+			return PadInput.Held(k);
 		}
 		private static bool Confirm => Pressed(Keys.Z);
 		private static bool Cancel => Pressed(Keys.X);
@@ -2748,7 +2749,8 @@ namespace MercyMode.Battle
 			Color blue = (Net.BattleNet.InParty ? KrisCyan : new Color(0, 0, 255)) * alpha;
 			// spr_pressfront is Kris's head + "Z" (75x38): keep the Z, put the player's own head where Kris's was
 			// Always the Z: some chapters' spr_pressfront says PRESS instead (chapter 5 has none, so it came from an older one)
-			DrDraw.Text("Z", x + 50, y + 4, KrisCyan * alpha);
+			// On a controller it shows the pad's confirm button instead
+			DrDraw.Text(PadInput.Glyph(Keys.Z, "Z"), x + 50, y + 4, KrisCyan * alpha);
 			DrawPlayerHead(new Vector2(x + 19, y + 20), alpha);
 			DrDraw.Outline(x + 78, y, FightBoxWidth + 3, 37, blue);
 			DrDraw.Outline(x + 79, y + 1, FightBoxWidth + 1, 35, blue);
