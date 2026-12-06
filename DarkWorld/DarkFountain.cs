@@ -724,10 +724,14 @@ namespace MercyMode.DarkWorld
 			DeltaruneAssets.Play(role, fallback, at);
 		}
 
+		/// <summary>The last thing <see cref="Say"/> said (the lab reads it).</summary>
+		public static string LastSaid = "";
+
 		public static void Say(string text)
 		{
 			if (string.IsNullOrEmpty(text))
 				return;
+			LastSaid = text;
 			if (Main.dedServ)
 				Console.WriteLine("[DarkFountain] " + text);
 			else

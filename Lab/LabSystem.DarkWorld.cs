@@ -99,7 +99,14 @@ namespace MercyMode.Lab
 				// A door in the left wall: closed counts as wall; open too, and it gets shut
 				for (int y = t + RoomH - 3; y < t + RoomH; y++)
 					Clear(l - 1, y);
-				WorldGen.PlaceTile(l - 1, t + RoomH - 2, TileID.ClosedDoor, mute: true, forced: true);
+				// Set by hand (a door is three tiles, framed top to bottom): PlaceTile's door placement is fussy
+				for (int i = 0; i < 3; i++)
+				{
+					SetTile(l - 1, t + RoomH - 3 + i, TileID.ClosedDoor);
+					Tile door = Main.tile[l - 1, t + RoomH - 3 + i];
+					door.TileFrameX = 0;
+					door.TileFrameY = (short)(18 * i);
+				}
 				Check(Main.tile[l - 1, t + RoomH - 2].HasTile && Main.tile[l - 1, t + RoomH - 2].TileType == TileID.ClosedDoor, "couldn't place the test door");
 				r = RoomScanner.Scan(InRoom);
 				Check(r.Enclosed && r.Count == RoomW * RoomH, $"a closed door should close the room ({r.Count}, {r.Reason})");
@@ -138,7 +145,16 @@ namespace MercyMode.Lab
 			float hoverY = P.position.Y;
 			yield return Wait(20);
 			Check(Math.Abs(P.position.Y - hoverY) < 1f, $"the player drifted while hanging ({P.position.Y - hoverY:0.0})");
-			yield return Until(() => DarkFountain.Phase == FountainPhase.Stab, "the knife hitting the floor", 60 * 5);
+			DarkFountain.LastSaid = "";
+			var seen = new System.Collections.Generic.List<string>();
+			for (int i = 0; i < 60 * 5 && DarkFountain.Phase is FountainPhase.Hover or FountainPhase.Plunge; i++)
+			{
+				if (i % 10 == 0)
+					seen.Add($"{DarkFountain.Phase}@{P.Bottom.Y:0}");
+				yield return null;
+			}
+			Log("    " + string.Join(" ", seen));
+			Check(DarkFountain.Phase == FountainPhase.Stab, $"the knife should hit the floor (phase {DarkFountain.Phase}, feet {P.Bottom.Y}, said \"{DarkFountain.LastSaid}\")");
 			float floor = (t + RoomH) * 16f;
 			Log($"    landed at feet y {P.Bottom.Y}, floor {floor}, stab tile {DarkFountain.StabTile}");
 			Check(Math.Abs(P.Bottom.Y - floor) <= 1f, $"the stab should be on the floor (feet {P.Bottom.Y}, floor {floor})");
