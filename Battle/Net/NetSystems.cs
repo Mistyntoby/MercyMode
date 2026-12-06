@@ -386,7 +386,9 @@ namespace MercyMode.Battle.Net
 			foreach (string k in JoinKeys())
 				if (Enum.TryParse(k, out Keys key) && Main.keyState.IsKeyDown(key) && !Main.oldKeyState.IsKeyDown(key))
 					return true;
-			return false;
+			// A pad button bound to Join Battle on the Gamepad side of Controls (no default: outside a battle every
+			// button already does something)
+			return PadInput.BindPressed(MercyMode.JoinBattleKey);
 		}
 
 		public override void PostDrawTiles()
