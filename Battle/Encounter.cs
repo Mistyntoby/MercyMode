@@ -546,6 +546,34 @@ namespace MercyMode.Battle
 			|| Terraria.GameContent.Events.DD2Event.Ongoing || NPC.LunarApocalypseIsUp;
 
 		/// <summary>Whether touching/hitting this (root) NPC starts a battle.</summary>
+		/// <summary>
+		/// Other mods' bosses that a battle can't finish, so they stay ordinary fights. Calamity's Providence, Devourer of
+		/// Gods and Supreme Calamitas turn invulnerable or refuse to die in their own code (phase changes, entrances), and
+		/// a frozen battle never lets that code move on: FIGHT left them at 1 HP forever (lab: calamity).
+		/// </summary>
+		private static readonly (string Mod, string Npc)[] NeverBattleModded =
+		{
+			("CalamityMod", "Providence"),
+			("CalamityMod", "DevourerofGodsHead"), ("CalamityMod", "DevourerofGodsBody"), ("CalamityMod", "DevourerofGodsTail"),
+			("CalamityMod", "SupremeCalamitas"),
+		};
+
+		private static HashSet<int> neverBattleTypes;
+
+		public static bool ModdedNeverBattle(NPC root)
+		{
+			if (root.ModNPC == null)
+				return false;
+			if (neverBattleTypes == null)
+			{
+				neverBattleTypes = new HashSet<int>();
+				foreach (var (mod, npc) in NeverBattleModded)
+					if (ModLoader.TryGetMod(mod, out Mod m) && m.TryFind(npc, out ModNPC mn))
+						neverBattleTypes.Add(mn.Type);
+			}
+			return neverBattleTypes.Contains(root.type);
+		}
+
 		public static bool Eligible(NPC root)
 		{
 			if (!root.active || root.life <= 0 || root.friendly || root.townNPC || NPCID.Sets.ActsLikeTownNPC[root.type])
@@ -557,9 +585,7 @@ namespace MercyMode.Battle
 			// The Moon Lord rises for a second before its head and hands exist (core ai[0] = -1)
 			if (root.type == NPCID.MoonLordCore && root.ai[0] < 0f)
 				return false;
-			// Another mod's boss still in its invulnerable entrance (Calamity's Providence, Devourer of Gods, Supreme
-			// Calamitas): frozen in a battle it would stay that way and never take a hit, so wait until it's fightable
-			if (IsBossFight(root) && root.ModNPC != null && (root.dontTakeDamage || root.immortal))
+			if (ModdedNeverBattle(root))
 				return false;
 			if (IsBossFight(root))
 				return true;

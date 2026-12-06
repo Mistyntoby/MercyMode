@@ -1047,16 +1047,18 @@ namespace MercyMode.Lab
 					Log($"  {name}: not in this Calamity version");
 					continue;
 				}
+				if (EncounterRegistry.ModdedNeverBattle(ContentSamples.NpcsByNetId[mn.Type]))
+				{
+					Log($"  {name}: left as a normal fight (ModdedNeverBattle)");
+					continue;
+				}
 				yield return TryStartWith(mn.Type);
 				if (lastStartFailed != 0)
 				{
 					failedToStart++;
-					NPC spawned = Main.npc.FirstOrDefault(n => n.active && n.type == mn.Type);
-					// Still in an invulnerable entrance: waiting it out is the point (see EncounterRegistry.Eligible)
-					if (spawned == null || !(spawned.dontTakeDamage || spawned.immortal))
+					// The Aquatic Scourge is passive (no contact damage) until provoked, like a critter: no battle is right
+					if (name != "AquaticScourgeHead")
 						problems.Add($"{name} didn't start a battle");
-					else
-						Log($"  {name}: invulnerable entrance, no battle yet (expected)");
 					Log($"  {name}: NO BATTLE (eligible {EncounterRegistry.Eligible(EncounterRegistry.ResolveRoot(Main.npc.FirstOrDefault(n => n.active && n.type == mn.Type) ?? new NPC()))})");
 					foreach (NPC n in Main.npc)
 						if (n.active && !n.townNPC)
