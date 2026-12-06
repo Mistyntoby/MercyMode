@@ -180,21 +180,25 @@ namespace MercyMode.Lab
 			yield return Wait(15);
 			yield return Press(Keys.Z);
 			Check(DarkWorldSystem.Text == "", "Z should close the text box");
-			Vector2 start = DarkWorldSystem.Pos;
+			// Keys set in a step apply from the next tick's update: set them, let a tick pass, then measure exactly N ticks
 			down.Add(Keys.Right);
+			yield return null;
+			Vector2 start = DarkWorldSystem.Pos;
 			yield return Wait(30);
 			down.Clear();
 			float walked = DarkWorldSystem.Pos.X - start.X;
 			Log($"    walked right {walked:0} px in 30 ticks");
-			Check(walked >= 55f && walked <= 62f, $"walking should be 2 px a tick (moved {walked:0.0} in 30)");
+			Check(walked >= 59f && walked <= 61f, $"walking should be 2 px a tick (moved {walked:0.0} in 30)");
 			// Diagonals move at full speed on both axes, like Deltarune
-			start = DarkWorldSystem.Pos;
+			yield return Wait(2);
 			down.Add(Keys.Left);
 			down.Add(Keys.Up);
+			yield return null;
+			start = DarkWorldSystem.Pos;
 			yield return Wait(10);
 			down.Clear();
 			float mx = start.X - DarkWorldSystem.Pos.X, my = start.Y - DarkWorldSystem.Pos.Y;
-			Check(Math.Abs(mx - my) < 0.5f && mx >= 16f && mx <= 21f, $"diagonal should be 2 px a tick each way (moved {mx:0.0}, {my:0.0})");
+			Check(Math.Abs(mx - my) < 0.5f && mx >= 19f && mx <= 21f, $"diagonal should be 2 px a tick each way (moved {mx:0.0}, {my:0.0})");
 			// Into a wall: stops, never inside it
 			down.Add(Keys.Left);
 			yield return Wait(400);
