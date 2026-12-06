@@ -28,6 +28,10 @@ namespace MercyMode.Battle
 				// (EntitySource_ItemUse_WithAmmo is one of these too)
 				EntitySource_ItemUse => true,
 				EntitySource_Parent { Entity: Projectile parent } => parent.TryGetGlobalProjectile(out ShotOrigin o) && o.fromWeapon,
+				// Some mods' weapons pass the player instead of the item use in Shoot (JoJoStands' Viral Bow): a shot from
+				// the player in the middle of swinging or firing a weapon counts. Stands are summoned with a key, not a swing.
+				EntitySource_Parent { Entity: Player owner } => owner.ItemAnimationActive && owner.HeldItem is { damage: > 0 } held
+					&& !held.accessory && projectile.owner == owner.whoAmI,
 				_ => false,
 			};
 		}

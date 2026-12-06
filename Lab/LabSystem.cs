@@ -216,6 +216,7 @@ namespace MercyMode.Lab
 				("shot-origin", ShotOriginTest),
 				("rewards", Rewards),
 				("calamity", CalamityBosses),
+				("jojo", JoJoStands),
 				("everyone-talks", EveryoneTalks),
 				("twins-summoned", TwinsSummoned),
 				("twins-change", TwinsChange),
@@ -1016,6 +1017,96 @@ namespace MercyMode.Lab
 			};
 			foreach (var (label, types) in bosses)
 				yield return SweepAttacks(label, 9, types);
+		}
+
+		/// <summary>
+		/// JoJoStands (only with it loaded: lab.ps1 -ExtraMods JoJoStands): a stand summoned through the mod's own
+		/// MyPlayer.SpawnStand, and what it spawns, don't start battles when they hit; the mod's Viral Bow (which passes the
+		/// player, not the item use, as its source) still does.
+		/// </summary>
+		private IEnumerable JoJoStands()
+		{
+			if (!ModLoader.TryGetMod("JoJoStands", out Mod jojo))
+			{
+				Log("  SKIP: JoJoStands isn't loaded");
+				yield break;
+			}
+			ModPlayer mp = P.ModPlayers.FirstOrDefault(m => m.Mod == jojo && m.Name == "MyPlayer");
+			Check(mp != null, "no JoJoStands MyPlayer");
+			Type t = mp.GetType();
+			foreach (MethodInfo m in t.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Where(m => m.Name.Contains("SpawnStand")))
+				Log($"  {m.Name}({string.Join(", ", m.GetParameters().Select(x => x.ParameterType.Name + " " + x.Name))})");
+			foreach (FieldInfo f in t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Where(f => f.Name.Contains("Stand") && (f.FieldType == typeof(Item) || f.FieldType.Name.Contains("Item"))))
+				Log($"  field {f.FieldType.Name} {f.Name}");
+			foreach (PropertyInfo f in t.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Where(f => f.Name.Contains("Stand")))
+				Log($"  prop {f.PropertyType.Name} {f.Name}");
+
+			// Put a stand in the stand slot and summon it the mod's way
+			string standItem = new[] { "StarPlatinumT1", "TheWorldT1", "GoldExperienceT1", "KillerQueenT1" }.FirstOrDefault(n => jojo.TryFind(n, out ModItem _));
+			Check(standItem != null, "no tier 1 stand item found");
+			jojo.TryFind(standItem, out ModItem si);
+			Item stand = new Item(si.Type);
+			object slot = t.GetField("StandSlot", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(mp)
+				?? t.GetProperty("StandSlot", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(mp);
+			Log($"  stand slot object: {slot?.GetType().FullName ?? "none"}");
+			if (slot is Item)
+				t.GetField("StandSlot", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.SetValue(mp, stand);
+			else if (slot != null)
+			{
+				PropertyInfo itemProp = slot.GetType().GetProperty("SlotItem") ?? slot.GetType().GetProperty("Item");
+				FieldInfo itemField = slot.GetType().GetField("SlotItem") ?? slot.GetType().GetField("Item");
+				if (itemProp != null && itemProp.CanWrite) itemProp.SetValue(slot, stand);
+				else itemField?.SetValue(slot, stand);
+				Log($"  stand slot item set via {(itemProp != null ? itemProp.Name : itemField?.Name ?? "nothing")}");
+			}
+			var before = Main.projectile.Where(p => p.active).Select(p => p.whoAmI).ToHashSet();
+			MethodInfo spawn = t.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).FirstOrDefault(m => m.Name == "SpawnStand");
+			Check(spawn != null, "no SpawnStand");
+			object[] args = spawn.GetParameters().Select(x => x.ParameterType.IsValueType ? Activator.CreateInstance(x.ParameterType) : null).ToArray();
+			try
+			{
+				spawn.Invoke(mp, args);
+			}
+			catch (Exception e)
+			{
+				Log("  SpawnStand threw: " + (e.InnerException ?? e).Message);
+			}
+			yield return Wait(30);
+			var spawned = Main.projectile.Where(p => p.active && !before.Contains(p.whoAmI) && p.ModProjectile?.Mod == jojo).ToList();
+			Log($"  spawned: {string.Join(", ", spawned.Select(p => $"{p.ModProjectile.Name} minion={p.minion} slots={p.minionSlots} battles={ShotOrigin.StartsBattles(p)}"))}");
+			Check(spawned.Count > 0, $"summoning {standItem} spawned nothing");
+			Check(spawned.All(p => !ShotOrigin.StartsBattles(p)), "a stand (or its punches) would start battles");
+
+			// The stand hitting an enemy: no battle
+			int idx = NPC.NewNPC(P.GetSource_FromThis(), (int)P.Center.X + 64, (int)P.Center.Y, NPCID.Zombie);
+			NPC z = Main.npc[idx];
+			z.lifeMax = z.life = 500;
+			var hit = new NPC.HitInfo { Damage = 10, HitDirection = 1 };
+			ModContent.GetInstance<BattleFreezeNPC>().OnHitByProjectile(z, spawned[0], hit, 10);
+			yield return Wait(40);
+			Check(!BattleSystem.Active, "the stand's hit started a battle");
+
+			// JoJoStands' Viral Bow passes the player as the source: mid-shot, that still counts as a weapon
+			if (jojo.TryFind("ViralBow", out ModItem vb))
+			{
+				P.inventory[9].SetDefaults(vb.Type);
+				int was = P.selectedItem;
+				P.selectedItem = 9;
+				P.itemAnimation = P.itemAnimationMax = 20;
+				Projectile arrow = Main.projectile[Projectile.NewProjectile(P.GetSource_FromThis(), P.Center, Vector2.UnitX, ProjectileID.WoodenArrowFriendly, 10, 0f, P.whoAmI)];
+				P.itemAnimation = 0;
+				Projectile idle = Main.projectile[Projectile.NewProjectile(P.GetSource_FromThis(), P.Center, Vector2.UnitX, ProjectileID.WoodenArrowFriendly, 10, 0f, P.whoAmI)];
+				Log($"  Viral Bow style shot mid-swing: {ShotOrigin.StartsBattles(arrow)}, same spawn with no swing: {ShotOrigin.StartsBattles(idle)}");
+				Check(ShotOrigin.StartsBattles(arrow), "a player-sourced shot mid-swing doesn't start battles");
+				Check(!ShotOrigin.StartsBattles(idle), "a player-sourced projectile with no swing starts battles");
+				arrow.Kill();
+				idle.Kill();
+				P.selectedItem = was;
+				P.inventory[9].TurnToAir();
+			}
+			z.active = false;
+			foreach (Projectile p in spawned)
+				p.Kill();
 		}
 
 		/// <summary>

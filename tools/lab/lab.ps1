@@ -40,7 +40,9 @@ function Install-Mod($dir, [string[]]$extra = @()) {
 	Copy-Item $built "$dir\Mods\MercyMode.tmod" -Force
 	$names = @("MercyMode")
 	foreach ($m in $extra) {
-		$tmod = Get-ChildItem $WorkshopDir -Recurse -Filter "$m.tmod" -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+		# Workshop items keep a copy per tModLoader version (2025.10, 2026.2...): the newest folder is the current one
+		$tmod = Get-ChildItem $WorkshopDir -Recurse -Filter "$m.tmod" -ErrorAction SilentlyContinue |
+			Sort-Object { try { [version]$_.Directory.Name } catch { [version]"0.0" } } -Descending | Select-Object -First 1
 		if (-not $tmod) { throw "$m.tmod isn't in $WorkshopDir (subscribe to it first)" }
 		Copy-Item $tmod.FullName "$dir\Mods\$m.tmod" -Force
 		$names += $m
