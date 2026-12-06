@@ -87,6 +87,18 @@ The lab runs a dedicated server: it tests rules (phases, bullets, damage, parts)
 
 ## 5. Community feedback to work on (Workshop comments, Oct to Nov 2026)
 
+**Status (Dec 2026, branch `claude/project-thread-719p9t`):**
+- 5.1 done: `MercyConfig.BattleTrigger` (Automatic default / HotkeyForEnemies / HotkeyOnly) and the Start Battle key
+  (F), `Battle/BattleHotkey.cs`. No quick-toggle key (tModLoader has no public way to save a ModConfig from code).
+- 5.2 done: `Battle/ShotOrigin.cs`, only projectiles from an item use (or their children) start battles. Not tried
+  with JoJoStands itself.
+- 5.3 done: `BattleSystem.Rewards.cs` (no-hit and graze coins, Lucky for sparing everyone), config `BattleRewards`.
+- 5.4 partial: lab scenario `calamity` (`lab.ps1 test calamity -ExtraMods CalamityModMusic,CalamityMod`). 24 Calamity
+  bosses battle and can be finished with the generic boss encounter; modded bosses are sized against the player's
+  own gear (`StageFor`). Providence, Devourer of Gods and Supreme Calamitas stay normal fights (`ModdedNeverBattle`).
+  Every Calamity boss uses the same generic attacks; real support means custom encounters.
+- 5.5 not started.
+
 Roughly in priority order. Each has a suggested approach. Check it against the code and talk it through with the
 owner before building.
 
