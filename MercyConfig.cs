@@ -76,6 +76,10 @@ namespace MercyMode
 		[DefaultValue(BattleTriggerMode.Automatic)]
 		public BattleTriggerMode BattleTrigger;
 
+		/// <summary>Bonus coins for no-hit and grazing, and Lucky for sparing every enemy (BattleSystem.Rewards.cs).</summary>
+		[DefaultValue(true)]
+		public bool BattleRewards;
+
 		/// <summary>Automatic: by the order players joined the server (the first is Kris cyan).</summary>
 		[DefaultValue(PartyColorChoice.Automatic)]
 		public PartyColorChoice PartyColor;

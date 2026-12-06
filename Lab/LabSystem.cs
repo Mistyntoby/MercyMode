@@ -214,6 +214,7 @@ namespace MercyMode.Lab
 				("first-strike", FirstStrike),
 				("hotkey-start", HotkeyStart),
 				("shot-origin", ShotOriginTest),
+				("rewards", Rewards),
 				("everyone-talks", EveryoneTalks),
 				("twins-summoned", TwinsSummoned),
 				("twins-change", TwinsChange),
@@ -2281,6 +2282,24 @@ namespace MercyMode.Lab
 				if (!n.noGravity)
 					n.velocity.Y += 0.3f;
 			}
+		}
+
+		/// <summary>Battle bonuses: sparing on the first turn (no hits) pays the no-hit coins and gives Lucky; a loss pays nothing.</summary>
+		private IEnumerable Rewards()
+		{
+			Check(BattleSystem.BonusCoins(1000f, true, 0) == 500, "no-hit isn't half the value");
+			Check(BattleSystem.BonusCoins(1000f, false, 4) == 100, "4 grazes aren't 10%");
+			Check(BattleSystem.BonusCoins(1000f, true, 99) == 1000, "grazes aren't capped at 20");
+			P.ClearBuff(BuffID.Lucky);
+			yield return StartWith(NPCID.Zombie);
+			yield return Menu();
+			B.LabTarget.Mercy = 100f;
+			yield return Spare(0);
+			yield return WaitForEnd();
+			Log($"  reward: {B.LastReward}");
+			Check(B.LastReward != null && B.LastReward.Contains("no hits"), "no no-hit bonus for a hitless spare");
+			Check(P.HasBuff(BuffID.Lucky), "no Lucky after sparing everything");
+			P.ClearBuff(BuffID.Lucky);
 		}
 
 		private IEnumerable SingleEnemy()

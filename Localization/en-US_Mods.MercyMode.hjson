@@ -35,6 +35,15 @@ Configs: {
 				'''
 		}
 
+		BattleRewards: {
+			Label: Battle bonuses
+			Tooltip:
+				'''
+				Winning a battle without getting hit pays half the enemies' coin value again; each bullet you graze adds 2.5% (up to 20).
+				Sparing every enemy gives you Lucky for 2 minutes (5 for a boss). Normal loot drops either way.
+				'''
+		}
+
 		FightDamageMultiplier: {
 			Label: FIGHT damage multiplier
 			Tooltip: FIGHT deals weapon damage x (timing points / 20), like Deltarune's AT x points / 20. Raise this for shorter fights.
