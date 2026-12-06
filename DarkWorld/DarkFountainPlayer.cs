@@ -51,7 +51,6 @@ namespace MercyMode.DarkWorld
 		{
 			if (!Mine || !DarkFountain.Active)
 				return;
-			DarkFountain.MovePlayer(Player);
 			Player.direction = DarkFountain.Facing;
 			if (DarkFountain.Phase is FountainPhase.Hover or FountainPhase.Plunge or FountainPhase.Stab)
 				Player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, DarkFountain.ArmRotation);

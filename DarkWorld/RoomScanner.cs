@@ -80,8 +80,12 @@ namespace MercyMode.DarkWorld
 			if (!WorldGen.InWorld(x, y))
 				return false;
 			Tile t = Main.tile[x, y];
-			return t.HasTile && !t.IsActuated && TileID.Sets.CloseDoorID[t.TileType] >= 0;
+			return t.HasTile && !t.IsActuated && IsOpenDoorType(t.TileType);
 		}
+
+		/// <summary>Vanilla's open door and tall gate (their CloseDoorID isn't set), and modded open doors.</summary>
+		private static bool IsOpenDoorType(ushort type) =>
+			type == TileID.OpenDoor || type == TileID.TallGateOpen || TileID.Sets.CloseDoorID[type] >= 0;
 
 		/// <summary>Whether the darkness stops at this tile.</summary>
 		public static bool IsWall(int x, int y, bool platformsAsWalls)
@@ -95,7 +99,7 @@ namespace MercyMode.DarkWorld
 			if (Main.tileSolid[type])
 				return true;
 			// Open doors and gates, and anything Terraria's housing check counts as a wall (closed tall gates)
-			return TileID.Sets.CloseDoorID[type] >= 0 || TileID.Sets.HousingWalls[type];
+			return IsOpenDoorType(type) || TileID.Sets.HousingWalls[type];
 		}
 
 		private static Room Fill(Point start, int maxTiles, bool platformsAsWalls)
@@ -169,8 +173,14 @@ namespace MercyMode.DarkWorld
 		public static void CloseDoors(Room room)
 		{
 			foreach (Point d in room.OpenDoors)
-				if (IsOpenDoor(d.X, d.Y))
+			{
+				if (!IsOpenDoor(d.X, d.Y))
+					continue;
+				if (Main.tile[d.X, d.Y].TileType == TileID.TallGateOpen)
+					WorldGen.ShiftTallGate(d.X, d.Y, closing: true);
+				else
 					WorldGen.CloseDoor(d.X, d.Y);
+			}
 		}
 	}
 }

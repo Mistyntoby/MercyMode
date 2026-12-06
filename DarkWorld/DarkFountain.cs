@@ -332,6 +332,14 @@ namespace MercyMode.DarkWorld
 			ShowRoomTicks = 0;
 		}
 
+		/// <summary>Moves the player after Terraria has (so its gravity and collision don't undo the hang or the plunge).</summary>
+		public override void PostUpdatePlayers()
+		{
+			Player p = Main.LocalPlayer;
+			if (Active && p != null && p.active && !p.dead)
+				MovePlayer(p);
+		}
+
 		public override void PostUpdateEverything()
 		{
 			if (ShowRoomTicks > 0 && --ShowRoomTicks == 0)
