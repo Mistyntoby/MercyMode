@@ -1039,6 +1039,7 @@ namespace MercyMode.Lab
 				"SupremeCalamitas", "PrimordialWyrmHead",
 			};
 			int started = 0, failedToStart = 0;
+			var problems = new List<string>();
 			foreach (string name in names)
 			{
 				if (!cal.TryFind(name, out ModNPC mn))
@@ -1050,6 +1051,7 @@ namespace MercyMode.Lab
 				if (lastStartFailed != 0)
 				{
 					failedToStart++;
+					problems.Add($"{name} didn't start a battle");
 					Log($"  {name}: NO BATTLE (eligible {EncounterRegistry.Eligible(EncounterRegistry.ResolveRoot(Main.npc.FirstOrDefault(n => n.active && n.type == mn.Type) ?? new NPC()))})");
 					foreach (NPC n in Main.npc)
 						if (n.active && !n.townNPC)
@@ -1101,7 +1103,8 @@ namespace MercyMode.Lab
 					yield return Until(() => B.LabPhase is Phase.Menu or Phase.EnemyTurn or Phase.EnemyTalk or Phase.EnemyIntro or Phase.Outro or Phase.None, "after the FIGHT");
 					Log($"    after FIGHT at 1 HP: alive {e.Alive}, phase {B.LabPhase}, life {e.Life}, members " +
 						string.Join(",", e.Members().Take(4).Select(m => $"{m.ModNPC?.Name ?? m.TypeName}#{m.whoAmI} {m.life} rl{m.realLife} dtd{m.dontTakeDamage} imm{m.immortal}")));
-					Check(!e.Alive, $"{name} survived FIGHT at 1 HP");
+					if (e.Alive)
+						problems.Add($"{name} survived FIGHT at 1 HP");
 				}
 				foreach (NPC n in Main.npc)
 					if (n.active && !n.townNPC)
@@ -1110,6 +1113,7 @@ namespace MercyMode.Lab
 				yield return Wait(30);
 			}
 			Log($"  Calamity: {started} battles, {failedToStart} didn't start");
+			Check(problems.Count == 0, string.Join("; ", problems));
 		}
 
 		/// <summary>Every Queen Bee move, healthy and below half HP.</summary>
