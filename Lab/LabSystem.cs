@@ -1031,7 +1031,10 @@ namespace MercyMode.Lab
 				Log("  SKIP: JoJoStands isn't loaded");
 				yield break;
 			}
-			ModPlayer mp = P.ModPlayers.FirstOrDefault(m => m.Mod == jojo && m.Name == "MyPlayer");
+			ModPlayer mp = null;
+			foreach (ModPlayer m in P.ModPlayers)
+				if (m.Mod == jojo && m.Name == "MyPlayer")
+					mp = m;
 			Check(mp != null, "no JoJoStands MyPlayer");
 			Type t = mp.GetType();
 			foreach (MethodInfo m in t.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Where(m => m.Name.Contains("SpawnStand")))
