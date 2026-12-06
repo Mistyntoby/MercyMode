@@ -34,6 +34,8 @@ namespace MercyMode
 				yield return (MercyMode.JoinBattleKey, "J");
 			if (MercyMode.BuffsKey != null)
 				yield return (MercyMode.BuffsKey, "B");
+			if (MercyMode.StartBattleKey != null)
+				yield return (MercyMode.StartBattleKey, "F");
 			if (MercyMode.BattleKeys != null)
 				foreach (var (key, bind) in MercyMode.BattleKeys)
 					yield return (bind, key.ToString());

@@ -17,6 +17,9 @@ namespace MercyMode
 		public static ModKeybind JoinBattleKey;
 		/// <summary>Shows or hides the buff list in the battle's panel.</summary>
 		public static ModKeybind BuffsKey;
+
+		/// <summary>Starts a battle with the enemy nearest the cursor (see <see cref="Battle.BattleHotkey"/>).</summary>
+		public static ModKeybind StartBattleKey;
 		/// <summary>Battle keys by the Deltarune key they stand for (Z confirm, X back/slow, arrows).</summary>
 		public static Dictionary<Keys, ModKeybind> BattleKeys;
 
@@ -135,6 +138,7 @@ namespace MercyMode
 			keyDefaults.Clear();
 			JoinBattleKey = Key("JoinBattle", "J");
 			BuffsKey = Key("BattleBuffs", "B");
+			StartBattleKey = Key("StartBattle", "F");
 			// The battle screen's keys, rebindable in Settings > Controls
 			BattleKeys = new Dictionary<Keys, ModKeybind>
 			{
@@ -151,6 +155,7 @@ namespace MercyMode
 		{
 			JoinBattleKey = null;
 			BuffsKey = null;
+			StartBattleKey = null;
 			BattleKeys = null;
 			keyDefaults.Clear();
 		}

@@ -236,6 +236,7 @@ namespace MercyMode.Battle
 			// The enemy, plus nearby ones (a squad, during an event) for regular fights; the first is the target
 			SetUpEnemies(root, given);
 			ResetNet();
+			ResetRewards();
 			time = 0;
 			summonLungeTime = -1000;
 			battleOver = false;
@@ -369,6 +370,7 @@ namespace MercyMode.Battle
 		private void End(bool killPlayer = false)
 		{
 			Mod.Logger.Info($"Battle ended (enemy alive: {encounter?.Alive}, player dead: {Player.dead}, killed by the battle: {killPlayer})");
+			GiveRewards(killPlayer);
 			ReportTestRun(killPlayer);
 			EndBoulder(killPlayer);
 			cutscene = null;
@@ -1826,6 +1828,7 @@ namespace MercyMode.Battle
 			// A lethal hit just put us DOWN (battleLife is below zero now): keep it
 			if (!downed)
 				battleLife = Player.statLife;
+			hitsTaken++;
 
 			inv = InvincibleTicks;
 			Sfx("hurt");
@@ -1843,6 +1846,7 @@ namespace MercyMode.Battle
 			if (!b.Grazed)
 			{
 				b.Grazed = true;
+				grazeCount++;
 				// One TP per bullet grazed (Deltarune's graze points filled the bar far too fast here)
 				tension = GrazeTP / TensionToTP;
 				if (turnTimer >= GrazeTurnCutMinTicks && duelWith < 0 && !(attack?.Scripted ?? false))
