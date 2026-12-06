@@ -1051,7 +1051,12 @@ namespace MercyMode.Lab
 				if (lastStartFailed != 0)
 				{
 					failedToStart++;
-					problems.Add($"{name} didn't start a battle");
+					NPC spawned = Main.npc.FirstOrDefault(n => n.active && n.type == mn.Type);
+					// Still in an invulnerable entrance: waiting it out is the point (see EncounterRegistry.Eligible)
+					if (spawned == null || !(spawned.dontTakeDamage || spawned.immortal))
+						problems.Add($"{name} didn't start a battle");
+					else
+						Log($"  {name}: invulnerable entrance, no battle yet (expected)");
 					Log($"  {name}: NO BATTLE (eligible {EncounterRegistry.Eligible(EncounterRegistry.ResolveRoot(Main.npc.FirstOrDefault(n => n.active && n.type == mn.Type) ?? new NPC()))})");
 					foreach (NPC n in Main.npc)
 						if (n.active && !n.townNPC)

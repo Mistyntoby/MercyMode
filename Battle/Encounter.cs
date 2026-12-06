@@ -557,6 +557,10 @@ namespace MercyMode.Battle
 			// The Moon Lord rises for a second before its head and hands exist (core ai[0] = -1)
 			if (root.type == NPCID.MoonLordCore && root.ai[0] < 0f)
 				return false;
+			// Another mod's boss still in its invulnerable entrance (Calamity's Providence, Devourer of Gods, Supreme
+			// Calamitas): frozen in a battle it would stay that way and never take a hit, so wait until it's fightable
+			if (IsBossFight(root) && root.ModNPC != null && (root.dontTakeDamage || root.immortal))
+				return false;
 			if (IsBossFight(root))
 				return true;
 
