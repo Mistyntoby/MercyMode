@@ -91,7 +91,14 @@ namespace MercyMode.Battle
 			}
 		}
 
-		public bool Alive => Members().Any(m => m.active && m.life > 0);
+		/// <summary>
+		/// Any member still standing. A segment whose head (realLife) is gone doesn't count: frozen, it can't run the AI
+		/// that would remove it (Calamity's worms keep their last life value until then).
+		/// </summary>
+		public bool Alive => Members().Any(m => m.active && m.life > 0 && HeadAlive(m));
+
+		private static bool HeadAlive(NPC m) => m.realLife < 0 || m.realLife == m.whoAmI || m.realLife >= Main.maxNPCs
+			|| Main.npc[m.realLife].active && Main.npc[m.realLife].life > 0;
 
 		/// <summary>Members with their own health pool (worm segments share their head's).</summary>
 		public IEnumerable<NPC> HealthPools() => Members().Where(m => m.active && (m.realLife < 0 || m.realLife == m.whoAmI));
