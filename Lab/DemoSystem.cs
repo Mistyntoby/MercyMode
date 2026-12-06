@@ -41,8 +41,18 @@ namespace MercyMode.Lab
 			if (!Enabled || Main.gameMenu || P == null || !P.active)
 				return;
 			ticks++;
+			// Nothing gets in the way of the camera: no enemies (a touch would start a battle), always noon
+			foreach (NPC n in Main.npc)
+				if (n.active && !n.townNPC && !n.friendly)
+					n.active = false;
+			Main.dayTime = true;
+			Main.time = 27000;
+			Main.raining = false;
+			Main.cloudAlpha = 0f;
 			if (script == null)
 			{
+				if (Battle.BattleSystem.Active)
+					return;
 				// Waits for the recorder: it creates demo-go in the save folder once ffmpeg is running
 				if (ticks < 180 || !File.Exists(Path.Combine(Main.SavePath, "demo-go")))
 					return;
@@ -54,11 +64,6 @@ namespace MercyMode.Lab
 					_ => DarkWorldDemo(),
 				};
 			}
-			// Keep it bright and calm for the camera
-			Main.dayTime = true;
-			Main.time = 27000;
-			Main.raining = false;
-			Main.cloudAlpha = 0f;
 			if (!script.MoveNext())
 			{
 				Log("DONE");
