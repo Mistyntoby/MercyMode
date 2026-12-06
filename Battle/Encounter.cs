@@ -253,17 +253,12 @@ namespace MercyMode.Battle
 		{
 			get
 			{
-				// Bosses can't be spared: no MERCY at all
-				if (IsBoss)
-					return 0f;
 				if (mercy < 0f)
 					mercy = Npc.GetGlobalNPC<MercyGlobalNPC>().Mercy;
 				return mercy;
 			}
 			set
 			{
-				if (IsBoss)
-					return;
 				float before = Mercy;
 				mercy = MathHelper.Clamp(value, 0f, 100f);
 				if (Npc.active)
@@ -277,21 +272,41 @@ namespace MercyMode.Battle
 		public void SetMercyQuiet(float value) => mercy = MathHelper.Clamp(value, 0f, 100f);
 
 		/// <summary>
-		/// Bosses' ACTs give this share of their listed MERCY, so sparing a boss takes about as many turns as beating it
-		/// (around 6-8 instead of 4).
+		/// Bosses' ACTs give this share of their listed MERCY, and a repeated ACT falls off as 1/(uses+1) instead of
+		/// halving. With three ACTs worth ~95 listed, that's about 5 rounds (~14 ACT turns, each one an attack to dodge)
+		/// to reach 100%, about as long as beating the boss, and only if FIGHT is left alone (see
+		/// <see cref="HurtByFight"/>).
 		/// </summary>
-		public const float BossMercyScale = 0.65f;
+		public const float BossMercyScale = 0.5f;
 
-		/// <summary>Adds MERCY, halving it each time the same act is repeated. Returns what was actually gained.</summary>
+		/// <summary>Share of a boss's MERCY that a FIGHT turn against it keeps: attacking it undoes the trust.</summary>
+		public const float BossFightMercyKeep = 0.5f;
+
+		/// <summary>The enemy turn number of the last FIGHT that cost this boss MERCY (one cut per player turn).</summary>
+		private int mercyCutTurn = -1;
+
+		/// <summary>
+		/// A FIGHT hit on a boss halves its MERCY, once per player turn (a multi-hit FIGHT doesn't zero it). Regular
+		/// enemies keep theirs, as before.
+		/// </summary>
+		public void HurtByFight()
+		{
+			if (!IsBoss || mercyCutTurn == Turn || Mercy <= 0f)
+				return;
+			mercyCutTurn = Turn;
+			Mercy *= BossFightMercyKeep;
+		}
+
+		/// <summary>
+		/// Adds MERCY. Regular enemies halve it each time the same act is repeated; bosses get
+		/// <see cref="BossMercyScale"/> of it, falling off as 1/(uses+1). Returns what was actually gained.
+		/// </summary>
 		protected float GainMercy(string actName, float amount)
 		{
-			// Bosses can't be spared: their ACTs are flavour (no MERCY, and no "no effect" line either)
-			if (IsBoss)
-				return amount * BossMercyScale;
 			ActUses.TryGetValue(actName, out int uses);
 			ActUses[actName] = uses + 1;
 			float before = Mercy;
-			Mercy = before + amount / (1 << Math.Min(uses, 4));
+			Mercy = before + (IsBoss ? amount * BossMercyScale / (uses + 1) : amount / (1 << Math.Min(uses, 4)));
 			float gained = Mercy - before;
 			BattleSystem.Instance.ShowMercyGain(gained);
 			return gained;

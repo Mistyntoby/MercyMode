@@ -651,21 +651,64 @@ namespace MercyMode.Lab
 			yield return WaitForEnd();
 		}
 
-		/// <summary>Bosses can't be spared: MERCY stays at 0, and SPARE just says it won't back down.</summary>
+		/// <summary>
+		/// Bosses can be spared, but only the hard way: an ACT gives half its listed MERCY, SPARE below 100% is refused,
+		/// a FIGHT turn halves the MERCY (once, however many bolts land), and at 100% SPARE ends the fight.
+		/// </summary>
 		private IEnumerable BossSpare()
 		{
 			yield return StartWith(NPCID.EyeofCthulhu);
 			yield return Menu();
-			B.LabTarget.Mercy = 100f;
-			Check(B.LabTarget.Mercy == 0f, $"a boss got MERCY ({B.LabTarget.Mercy})");
+			Encounter eye = B.LabTarget;
+			Check(eye.Mercy == 0f, $"the Eye started with MERCY ({eye.Mercy})");
+
+			// ACT: the first non-Check act (Stare back, 30 listed) gives 15
+			yield return Choose(1);
+			yield return PickEnemy(0);
+			yield return Until(() => B.LabPhase == Phase.ActSelect, "the ACT list", skipText: false);
+			yield return Press(Keys.Right);
+			yield return Press(Keys.Z);
+			yield return Until(() => B.LabPhase != Phase.ActSelect, "the act running", skipText: false);
+			Log($"  one ACT on the Eye: MERCY {eye.Mercy:0.##}");
+			Check(eye.Mercy > 0f && eye.Mercy <= 30f * Encounter.BossMercyScale + 0.01f, $"expected 0 < MERCY <= {30f * Encounter.BossMercyScale}, got {eye.Mercy}");
+			yield return Menu();
+
+			// Below 100%: refused
+			eye.Mercy = 60f;
 			yield return Spare(0);
 			yield return Until(() => B.LabPhase == Phase.Message, "the spare message", skipText: false);
 			// (The raw line: the text box wraps it across lines)
 			Check(B.LabRawText.Contains("won't back down"), $"expected the boss to refuse, got \"{B.LabRawText}\"");
-			Check(Main.npc.Any(n => n.active && n.type == NPCID.EyeofCthulhu), "the Eye was spared anyway");
+			Check(Main.npc.Any(n => n.active && n.type == NPCID.EyeofCthulhu), "the Eye was spared below 100% MERCY");
 			yield return Menu();
-			yield return FightAndKill(0);
+
+			// FIGHT (it survives: full HP): MERCY halves once
+			yield return Choose(0);
+			yield return Until(() => B.LabPhase == Phase.WeaponSelect, "the weapon list", skipText: false);
+			yield return Press(Keys.Z);
+			yield return PickEnemy(0);
+			yield return Until(() => B.LabPhase == Phase.FightBar, "the FIGHT bar", skipText: false);
+			int t = 0;
+			while (B.LabPhase == Phase.FightBar)
+			{
+				Check(++t < 60 * 20, "the FIGHT bar never finished");
+				down.Add(Keys.Z);
+				yield return null;
+				down.Remove(Keys.Z);
+				yield return null;
+			}
+			Log($"  after a FIGHT turn: MERCY {eye.Mercy:0.##}, HP {eye.Npc.life}/{eye.Npc.lifeMax}");
+			Check(eye.Npc.life < eye.Npc.lifeMax, "the FIGHT turn never hit");
+			Check(Math.Abs(eye.Mercy - 60f * Encounter.BossFightMercyKeep) < 0.01f, $"expected MERCY {60f * Encounter.BossFightMercyKeep} after one FIGHT turn, got {eye.Mercy}");
+			yield return Menu();
+
+			// 100%: spared
+			eye.Mercy = 100f;
+			yield return Spare(0);
+			yield return Until(() => B.LabPhase == Phase.Message, "the spare message", skipText: false);
+			Check(B.LabRawText.Contains("spared"), $"expected the spare line, got \"{B.LabRawText}\"");
 			yield return WaitForEnd();
+			Check(!Main.npc.Any(n => n.active && n.type == NPCID.EyeofCthulhu), "the Eye is still around after the spare");
 		}
 
 		/// <summary>A swing or shot from before the battle (or still in the world) never hurts the enemy during it.</summary>

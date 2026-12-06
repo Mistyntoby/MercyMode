@@ -10,7 +10,7 @@ Some enemies talk instead of using speech bubbles (Tim, the Clown, the Pirate Ca
 - FIGHT: pick a weapon from your inventory, then press Z as the bolt crosses the line. Magic weapons use mana, guns and bows use ammo.
 - ACT: enemy-specific actions that raise MERCY. Heal Prayer costs 32% TP.
 - ITEM: drink healing potions from your inventory. Standing near a campfire or Heart Lantern heals you a little every turn.
-- SPARE: works once MERCY reaches 100%. Bosses still drop their loot.
+- SPARE: works once MERCY reaches 100%. Bosses take a lot of ACTs to get there, and every FIGHT turn against one halves its MERCY. Spared bosses still drop their loot.
 - DEFEND: take 2/3 damage this turn and gain TP.
 On the enemy turn, dodge with the arrow keys (hold X to move slower). Bullets hit your real health; grazing them gives TP. Some enemies change your SOUL: blue (gravity), green (shield), purple (strings) and yellow (shoot with Z).
 

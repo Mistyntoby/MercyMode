@@ -76,8 +76,8 @@ Keybinds (Settings > Controls, all rebindable):
 - [ ] **3.3 FIGHT costs.** Pick the bow/gun/wand/shurikens from the kit.
   *Expect:* ammo, mana or throwables are used per bolt. A weapon with no ammo or mana is greyed out.
 - [ ] **3.4 ACT on a boss.** ACT > Eye > Check, then Stare back, Offer eye drops, Talk about the sunrise.
-  *Expect:* Check shows AT/DF and flavor text; the others show their lines. Bosses have no MERCY (it stays 0), so
-  these are flavor only.
+  *Expect:* Check shows AT/DF and flavor text. Each other ACT gives half its listed MERCY (Stare back: +15), and a
+  repeat gives less (2nd time 1/2, 3rd 1/3...). Getting a boss to 100% should take around 14 ACT turns.
 - [ ] **3.4b ACT on an enemy.** `/mmbattle end`, `/mmbattle npc blue slime`, use two different ACTs.
   *Expect:* MERCY popup and sound each time (+60, then +50); repeating the same ACT gives half as much.
 - [ ] **3.5 Heal Prayer.** `/mmbattle tp 50`, `/mmbattle hp 50`, then ACT > Heal Prayer.
@@ -91,9 +91,11 @@ Keybinds (Settings > Controls, all rebindable):
   *Expect:* each player turn says "* The campfire's warmth restored N HP." (Heart Lantern works too.)
 - [ ] **3.9 DEFEND.** Pick DEFEND, then take a hit.
   *Expect:* TP goes up about 16%, the hit does about 2/3 damage.
-- [ ] **3.10 SPARE.** On a regular enemy (`/mmbattle npc zombie`), `/mmbattle mercy 100`, then SPARE.
-  *Expect:* SPARE glows, the enemy fades out with stars, it counts like a kill. Below 100% SPARE does nothing useful.
-  Bosses can't be spared (their MERCY stays at 0).
+- [ ] **3.10 SPARE an enemy.** `/mmbattle npc zombie`, `/mmbattle mercy 100`, then SPARE.
+  *Expect:* SPARE glows, the enemy fades out with stars, it counts like a kill. Below 100%: "name wasn't YELLOW".
+- [ ] **3.10b SPARE a boss.** `/mmbattle eye`, `/mmbattle mercy 60`, SPARE.
+  *Expect:* "tried to spare... But it won't back down." Then FIGHT it once: MERCY drops to 30 (once per turn, however
+  many bolts hit). Then `/mmbattle mercy 100`, SPARE: the Eye is spared, boss loot drops, it counts as defeated.
 - [ ] **3.11 Win by FIGHT.** `/mmbattle bosshp 1`, then FIGHT.
   *Expect:* death animation, YOU WON!, loot drops, continues by itself after 5 s.
 
@@ -134,7 +136,7 @@ Keybinds (Settings > Controls, all rebindable):
 ## 6. Bosses (pre-Hardmode first, these are the polished ones)
 
 For each: `/mmbattle npc <name> -test` (gives typical gear for that point, restored after). Play at least 3 enemy
-turns, then win once (`/mmbattle bosshp 1` speeds it up).
+turns, then win once by FIGHT (`/mmbattle bosshp 1` speeds it up) and once by SPARE (`/mmbattle mercy 100`).
 
 - [ ] Eye of Cthulhu (`/mmbattle eye -test`)
 - [ ] King Slime
@@ -147,7 +149,7 @@ turns, then win once (`/mmbattle bosshp 1` speeds it up).
 - [ ] Hardmode spot check: Twins, Destroyer, Skeletron Prime, Golem, Moon Lord (parts pickable, no crash, sizes OK)
 - [ ] A modded boss, if you have one (generic battle)
 
-*Expect for all:* drawn at a sane size and position, attacks dodgeable, no crash, loot drops on a win.
+*Expect for all:* drawn at a sane size and position, attacks dodgeable, no crash, loot drops on a win and on a spare.
 
 ## 7. Deltarune assets
 

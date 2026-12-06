@@ -898,6 +898,9 @@ namespace MercyMode.Battle
 				DuelSendHit(dealt, hit.Crit);
 			else if (!IsStandIn(target) && Main.netMode != NetmodeID.SinglePlayer)
 				NetMessage.SendStrikeNPC(target, in strike);
+			// Hitting a boss costs the MERCY built up with ACTs
+			if (dealt > 0 && !IsDuelProxy(target))
+				encounter.HurtByFight();
 
 			Sfx("damage");
 			if (!hit.Ranged)
@@ -1666,6 +1669,8 @@ namespace MercyMode.Battle
 					DuelSendHit(dealt, false);
 				else if (!IsStandIn(target) && Main.netMode != NetmodeID.SinglePlayer)
 					NetMessage.SendStrikeNPC(target, in strike);
+				if (dealt > 0 && !IsDuelProxy(target))
+					encounter.HurtByFight();
 				hitStack.TryGetValue(targetEnemy, out int stack);
 				hitStack[targetEnemy] = stack + 1;
 				EnemyNumber(dealt, HeroDamageColor, -1, yOffset: -18f * stack, at: spot);
