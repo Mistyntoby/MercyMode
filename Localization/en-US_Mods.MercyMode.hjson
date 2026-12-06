@@ -7,6 +7,7 @@ Keybinds: {
 	BattleLeft.DisplayName: Battle: Left
 	BattleRight.DisplayName: Battle: Right
 	BattleBuffs.DisplayName: Battle: Show / Hide Buffs
+	StartBattle.DisplayName: Start Battle (enemy nearest the cursor)
 }
 
 Configs: {
@@ -21,6 +22,17 @@ Configs: {
 		BattlesWithEnemies: {
 			Label: Battles with regular enemies too
 			Tooltip: Slimes, zombies, Demon Eyes and other regular enemies also start battles when you touch or hit them. Turn off to keep battles for bosses only.
+		}
+
+		BattleTrigger: {
+			Label: What starts a battle
+			Tooltip:
+				'''
+				Automatic: touching or hitting an enemy starts a battle.
+				Hotkey for enemies: bosses still start on contact, regular enemies only with the Start Battle key (F by default, Settings > Controls).
+				Hotkey only: only the Start Battle key starts battles, bosses included. Rolling boulders always start one.
+				The key picks the enemy closest to your cursor, within 30 tiles and in sight.
+				'''
 		}
 
 		FightDamageMultiplier: {
@@ -100,6 +112,25 @@ Configs: {
 
 		BossMusicBoost: {
 			Label: Boss Music Boost
+			Tooltip: ""
+		}
+	}
+
+	BattleTriggerMode: {
+		Tooltip: ""
+
+		Automatic: {
+			Label: Automatic (touch or hit)
+			Tooltip: ""
+		}
+
+		HotkeyForEnemies: {
+			Label: Hotkey for enemies, bosses on contact
+			Tooltip: ""
+		}
+
+		HotkeyOnly: {
+			Label: Hotkey only
 			Tooltip: ""
 		}
 	}

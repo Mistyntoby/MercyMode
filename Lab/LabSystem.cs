@@ -212,6 +212,7 @@ namespace MercyMode.Lab
 				("frames", Frames),
 				("eye-rips", EyeRips),
 				("first-strike", FirstStrike),
+				("hotkey-start", HotkeyStart),
 				("everyone-talks", EveryoneTalks),
 				("twins-summoned", TwinsSummoned),
 				("twins-change", TwinsChange),
@@ -1750,6 +1751,52 @@ namespace MercyMode.Lab
 				foreach (NPC m in B.LabEnemies.SelectMany(e => e.E.Members()).ToList())
 					m.active = false;
 				yield return WaitForEnd();
+			}
+		}
+
+		/// <summary>
+		/// Battle Trigger: in the hotkey modes touching a regular enemy does nothing, the Start Battle key's pick starts the
+		/// battle, and bosses still start on contact under HotkeyForEnemies.
+		/// </summary>
+		private IEnumerable HotkeyStart()
+		{
+			MercyConfig config = ModContent.GetInstance<MercyConfig>();
+			BattleTriggerMode was = config.BattleTrigger;
+			try
+			{
+				config.BattleTrigger = BattleTriggerMode.HotkeyForEnemies;
+				yield return Wait(60 * 6);
+				int idx = NPC.NewNPC(P.GetSource_FromThis(), (int)P.Center.X + 64, (int)P.Center.Y, NPCID.Zombie);
+				NPC z = Main.npc[idx];
+				z.Center = P.Center;
+				int cooldown = -1;
+				bool hurts = ModContent.GetInstance<BattleFreezeNPC>().CanHitPlayer(z, P, ref cooldown);
+				Check(!BattleHotkey.StartsOnContact(z), "a zombie starts on contact in HotkeyForEnemies");
+				yield return Wait(30);
+				Check(!BattleSystem.Active, "touching a zombie started a battle in HotkeyForEnemies");
+				Check(hurts, "the zombie's touch didn't hurt like a normal Terraria hit");
+				Check(BattleHotkey.StartsOnContact(new NPC { type = NPCID.EyeofCthulhu, boss = true, whoAmI = Main.maxNPCs, realLife = -1 }),
+					"a boss doesn't start on contact in HotkeyForEnemies");
+
+				NPC picked = BattleHotkey.Pick(P, z.Center);
+				Check(picked == z, $"the key picked {picked?.FullName ?? "nothing"} instead of the zombie");
+				BattleSystem.TryStart(picked, P, "hotkey");
+				yield return Until(() => BattleSystem.Active, "the hotkey battle starting", 60 * 5);
+				Log($"  hotkey started a battle with {B.LabTarget?.Name}");
+				yield return Menu();
+				foreach (NPC m in B.LabTarget.Members().ToList())
+					m.active = false;
+				yield return WaitForEnd();
+
+				config.BattleTrigger = BattleTriggerMode.HotkeyOnly;
+				Check(!BattleHotkey.StartsOnContact(new NPC { type = NPCID.EyeofCthulhu, boss = true, whoAmI = Main.maxNPCs, realLife = -1 }),
+					"a boss starts on contact in HotkeyOnly");
+				// Nothing in reach: no pick
+				Check(BattleHotkey.Pick(P, P.Center) == null, "the key picked something with no enemy around");
+			}
+			finally
+			{
+				config.BattleTrigger = was;
 			}
 		}
 

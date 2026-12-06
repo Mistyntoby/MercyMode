@@ -111,7 +111,7 @@ namespace MercyMode.Battle
 			if (Net.BattleNet.IsFrozen(npc))
 				return false;
 			// Terraria asks this for every hostile NPC every tick, before checking that the hitboxes touch
-			if (npc.Hitbox.Intersects(target.Hitbox) && BattleSystem.CanStart(npc, target))
+			if (npc.Hitbox.Intersects(target.Hitbox) && BattleHotkey.StartsOnContact(npc) && BattleSystem.CanStart(npc, target))
 			{
 				BattleSystem.TryStart(npc, target, "touch");
 				return false;
@@ -125,13 +125,16 @@ namespace MercyMode.Battle
 		public override bool? CanBeHitByProjectile(NPC npc, Projectile projectile) => Frozen(npc) || BattleSystem.Active ? false : null;
 
 		public override void OnHitByItem(NPC npc, Player player, Item item, NPC.HitInfo hit, int damageDone)
-			=> BattleSystem.TryStart(npc, player, "hit by " + item.Name);
+		{
+			if (BattleHotkey.StartsOnContact(npc))
+				BattleSystem.TryStart(npc, player, "hit by " + item.Name);
+		}
 
 		public override void OnHitByProjectile(NPC npc, Projectile projectile, NPC.HitInfo hit, int damageDone)
 		{
 			// Town NPCs' shots (the Guide's arrows) also belong to the local player in singleplayer; skip them
 			// Summons don't start battles: they roam, and dragged their owner into fights far away
-			if (!projectile.npcProj && projectile.owner >= 0 && projectile.owner < Main.maxPlayers
+			if (BattleHotkey.StartsOnContact(npc) && !projectile.npcProj && projectile.owner >= 0 && projectile.owner < Main.maxPlayers
 				&& !BattleSystem.IsSummonOf(projectile, projectile.owner))
 				BattleSystem.TryStart(npc, Main.player[projectile.owner], "hit by " + projectile.Name);
 		}
