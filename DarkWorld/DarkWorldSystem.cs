@@ -43,6 +43,7 @@ namespace MercyMode.DarkWorld
 
 		/// <summary>Whether DrawPlayer is running for the Dark World (lit fully, not by the tile the player stands on).</summary>
 		public static bool DrawingPlayer;
+		private static float playerScreenY;
 
 		public override void Load()
 		{
@@ -325,6 +326,7 @@ namespace MercyMode.DarkWorld
 				// The character is ~42 world px tall; Kris is ~38 map px
 				float scale = 0.9f * z;
 				Vector2 feetScreen = Vector2.Transform(Pos, m);
+				playerScreenY = feetScreen.Y;
 				sb.End();
 				sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);
 				DrawingPlayer = true;
@@ -353,7 +355,8 @@ namespace MercyMode.DarkWorld
 				return;
 			float w = 290f * z, h = 76f * z;
 			float x = (Main.screenWidth - w) / 2f;
-			float y = Main.screenHeight - h - 8f * z;
+			// Like Deltarune: at the bottom, or at the top when the player is in the lower half of the screen
+			float y = playerScreenY > Main.screenHeight * 0.55f ? 8f * z : Main.screenHeight - h - 8f * z;
 			DrDraw.Rect(x, y, w, h, Color.Black);
 			DrDraw.Outline(x, y, w, h, Color.White, 3f * z / 2f);
 			int shown = Math.Min(Text.Length, textAge);

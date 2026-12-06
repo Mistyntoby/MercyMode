@@ -219,8 +219,8 @@ namespace MercyMode.DarkWorld
 		}
 
 		/// <summary>
-		/// When each tile of the room fills: a cheapest-path flood from the crack where going down is cheap, sideways costs
-		/// more and up the most, so the darkness pools along the floor, spreads, then rises, like a liquid would. Works for
+		/// When each tile of the room fills: a cheapest-path flood from the crack where going down is cheapest, sideways
+		/// cheap and up dear, so the darkness runs along the floor and then rises with a nearly flat top, like a liquid. Works for
 		/// any shape: an alcove up high fills last, a pit by the crack first.
 		/// </summary>
 		private static void ComputeFill()
@@ -258,7 +258,7 @@ namespace MercyMode.DarkWorld
 					var n = new Point(t.X + dx, t.Y + dy);
 					if (!Room.Set.Contains(n))
 						continue;
-					float step = dy > 0 ? 0.3f : dy < 0 ? 2f : 1f;
+					float step = dy > 0 ? 0.1f : dy < 0 ? 2f : 0.3f;
 					float nc = c + step;
 					if (!cost.TryGetValue(n, out float old) || nc < old)
 					{

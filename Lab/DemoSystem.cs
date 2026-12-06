@@ -100,11 +100,20 @@ namespace MercyMode.Lab
 				if (n.active && !n.townNPC)
 					n.active = false;
 			Point feet = p.Bottom.ToTileCoordinates();
+			// Gravestones nearby make a graveyard (grey fog over everything): clear them for the camera
+			for (int x = feet.X - 120; x < feet.X + 120; x++)
+				for (int y = feet.Y - 60; y < feet.Y + 40; y++)
+					if (WorldGen.InWorld(x, y) && Main.tile[x, y].HasTile && Main.tile[x, y].TileType == TileID.Tombstones)
+						WorldGen.KillTile(x, y, noItem: true);
 			// The room: up in the sky above the player, so nothing else is around it
 			int left = feet.X - W / 2, top = feet.Y - 40;
 
-			// 1. Outside: the key refuses
+			// (the fog takes a few seconds to clear)
 			GiveKnife(p);
+			foreach (object o in Wait(240))
+				yield return o;
+
+			// 1. Outside: the key refuses
 			Log("refuse-outside");
 			p.velocity.Y = -8f;
 			for (int i = 0; i < 12; i++)
@@ -143,7 +152,11 @@ namespace MercyMode.Lab
 				DarkFountain.Say(why);
 				yield break;
 			}
-			while (DarkFountain.Phase is FountainPhase.Hover or FountainPhase.Plunge or FountainPhase.Stab)
+			Log("hover (sound: fountainspark)");
+			while (DarkFountain.Phase is FountainPhase.Hover or FountainPhase.Plunge)
+				yield return null;
+			Log("stab (sound: fountainmake)");
+			while (DarkFountain.Phase == FountainPhase.Stab)
 				yield return null;
 			Log("bubbles");
 			while (DarkFountain.Phase == FountainPhase.Bubbles)
