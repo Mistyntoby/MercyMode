@@ -213,6 +213,7 @@ namespace MercyMode.Lab
 				("eye-rips", EyeRips),
 				("first-strike", FirstStrike),
 				("hotkey-start", HotkeyStart),
+				("shot-origin", ShotOriginTest),
 				("everyone-talks", EveryoneTalks),
 				("twins-summoned", TwinsSummoned),
 				("twins-change", TwinsChange),
@@ -1752,6 +1753,30 @@ namespace MercyMode.Lab
 					m.active = false;
 				yield return WaitForEnd();
 			}
+		}
+
+		/// <summary>
+		/// Only a weapon's shots start battles: an arrow fired by an item use (and what it spawns) does, the same arrow
+		/// spawned by the player some other way (an accessory, another mod's stand) and a minion don't.
+		/// </summary>
+		private IEnumerable ShotOriginTest()
+		{
+			Item bow = new Item(ItemID.WoodenBow);
+			Projectile Spawn(Terraria.DataStructures.IEntitySource src, int type)
+				=> Main.projectile[Projectile.NewProjectile(src, P.Center, Vector2.UnitX, type, 10, 0f, P.whoAmI)];
+			Projectile shot = Spawn(new Terraria.DataStructures.EntitySource_ItemUse_WithAmmo(P, bow, ItemID.WoodenArrow), ProjectileID.WoodenArrowFriendly);
+			Projectile child = Spawn(shot.GetSource_FromThis(), ProjectileID.WoodenArrowFriendly);
+			Projectile stray = Spawn(P.GetSource_FromThis(), ProjectileID.WoodenArrowFriendly);
+			Projectile minion = Spawn(new Terraria.DataStructures.EntitySource_ItemUse(P, new Item(ItemID.SlimeStaff)), ProjectileID.BabySlime);
+			Log($"  item-use arrow {ShotOrigin.StartsBattles(shot)}, its child {ShotOrigin.StartsBattles(child)}, " +
+				$"player-spawned arrow {ShotOrigin.StartsBattles(stray)}, minion {ShotOrigin.StartsBattles(minion)}");
+			Check(ShotOrigin.StartsBattles(shot), "a bow's arrow doesn't start battles");
+			Check(ShotOrigin.StartsBattles(child), "a projectile spawned by a bow's arrow doesn't start battles");
+			Check(!ShotOrigin.StartsBattles(stray), "an arrow that no weapon fired starts battles");
+			Check(!ShotOrigin.StartsBattles(minion), "a minion starts battles");
+			foreach (Projectile p in new[] { shot, child, stray, minion })
+				p.Kill();
+			yield return Wait(2);
 		}
 
 		/// <summary>

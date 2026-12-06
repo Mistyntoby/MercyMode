@@ -132,10 +132,10 @@ namespace MercyMode.Battle
 
 		public override void OnHitByProjectile(NPC npc, Projectile projectile, NPC.HitInfo hit, int damageDone)
 		{
-			// Town NPCs' shots (the Guide's arrows) also belong to the local player in singleplayer; skip them
-			// Summons don't start battles: they roam, and dragged their owner into fights far away
-			if (BattleHotkey.StartsOnContact(npc) && !projectile.npcProj && projectile.owner >= 0 && projectile.owner < Main.maxPlayers
-				&& !BattleSystem.IsSummonOf(projectile, projectile.owner))
+			// Only a weapon's own shots start battles: not town NPCs' (the Guide's arrows belong to the local player in
+			// singleplayer), not summons (they roam, and dragged their owner into fights far away), not other mods'
+			// stand-ins for summons (JoJoStands' stands) or accessory projectiles. See ShotOrigin.
+			if (BattleHotkey.StartsOnContact(npc) && ShotOrigin.StartsBattles(projectile))
 				BattleSystem.TryStart(npc, Main.player[projectile.owner], "hit by " + projectile.Name);
 		}
 
