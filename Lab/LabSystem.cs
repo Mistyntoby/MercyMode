@@ -1099,7 +1099,8 @@ namespace MercyMode.Lab
 						yield return null;
 					}
 					yield return Until(() => B.LabPhase is Phase.Menu or Phase.EnemyTurn or Phase.EnemyTalk or Phase.EnemyIntro or Phase.Outro or Phase.None, "after the FIGHT");
-					Log($"    after FIGHT at 1 HP: alive {e.Alive}, phase {B.LabPhase}");
+					Log($"    after FIGHT at 1 HP: alive {e.Alive}, phase {B.LabPhase}, life {e.Life}, members " +
+						string.Join(",", e.Members().Take(4).Select(m => $"{m.ModNPC?.Name ?? m.TypeName}#{m.whoAmI} {m.life} rl{m.realLife} dtd{m.dontTakeDamage} imm{m.immortal}")));
 					Check(!e.Alive, $"{name} survived FIGHT at 1 HP");
 				}
 				foreach (NPC n in Main.npc)
