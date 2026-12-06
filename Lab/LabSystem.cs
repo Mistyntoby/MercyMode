@@ -1094,6 +1094,17 @@ namespace MercyMode.Lab
 			Check(spawned.Count > 0, $"summoning {standItem} spawned nothing");
 			Check(spawned.All(p => !ShotOrigin.StartsBattles(p)), "a stand (or its punches) would start battles");
 
+			// The stand's punches: Fists projectiles the stand spawns from itself (StandDamageClass, not minions, so the old
+			// summon check let them start battles)
+			if (jojo.TryFind("Fists", out ModProjectile fists))
+			{
+				Projectile punch = Main.projectile[Projectile.NewProjectile(spawned[0].GetSource_FromThis(), spawned[0].Center, Vector2.UnitX * 8f, fists.Type, 20, 0f, P.whoAmI)];
+				bool oldRule = !punch.npcProj && !BattleSystem.IsSummonOf(punch, punch.owner);
+				Log($"  stand punch ({fists.Name}): minion={punch.minion}, old rule starts battles {oldRule}, now {ShotOrigin.StartsBattles(punch)}");
+				Check(!ShotOrigin.StartsBattles(punch), "the stand's punch would start battles");
+				spawned.Add(punch);
+			}
+
 			// The stand hitting an enemy: no battle
 			int idx = NPC.NewNPC(P.GetSource_FromThis(), (int)P.Center.X + 64, (int)P.Center.Y, NPCID.Zombie);
 			NPC z = Main.npc[idx];
