@@ -156,7 +156,8 @@ namespace MercyMode.Battle
 
 		public static void TryStart(NPC npc, Player player, string reason = "", bool queued = false)
 		{
-			bool command = reason == "command" || queued;
+			// A deliberate start (the test command, the Start Battle key) doesn't wait out the grace after the last battle
+			bool command = reason is "command" or "hotkey" || queued;
 			if (!CanStart(npc, player, command))
 				return;
 			if (IsFirstStrikeReason(reason))
@@ -323,6 +324,7 @@ namespace MercyMode.Battle
 			testRun = Player.GetModPlayer<TestLoadoutPlayer>().Testing;
 			testTurns = 0;
 			testClock.Restart();
+			ResetRewards(reason);
 			firstStrikeAskedAt = 0;
 			SetText(OpeningText());
 			introHold = encounter.IntroHold;
@@ -369,6 +371,8 @@ namespace MercyMode.Battle
 		private void End(bool killPlayer = false)
 		{
 			Mod.Logger.Info($"Battle ended (enemy alive: {encounter?.Alive}, player dead: {Player.dead}, killed by the battle: {killPlayer})");
+			if (!killPlayer)
+				GiveRewards();
 			ReportTestRun(killPlayer);
 			EndBoulder(killPlayer);
 			cutscene = null;
@@ -669,6 +673,9 @@ namespace MercyMode.Battle
 				if (!en.Out && !en.E.Alive && duelWith < 0 && (Net.BattleNet.Online || !(en == targetEnemy && phase is Phase.FightBar or Phase.FightResult)))
 				{
 					en.Out = true;
+					// Killed (by a party member, or a debuff) rather than gone: that still counts as beaten
+					if (Net.BattleNet.Online || en.E.Npc != null && en.E.Npc.life <= 0)
+						NoteRewardBeaten(en);
 					// Multiplayer: another party member finished it off
 					if (Net.BattleNet.Online && en.Override == null)
 						WithEnemy(en, PlayEnemyDeath);
@@ -1357,6 +1364,7 @@ namespace MercyMode.Battle
 			{
 				BattleEnemy who = targetEnemy;
 				who.Out = true;
+				NoteRewardSpare(who);
 				PlayEnemySpared();
 				// Multiplayer: the server spares it for real (the loot drops there) and tells the party
 				if (Net.BattleNet.Online)
@@ -1795,6 +1803,7 @@ namespace MercyMode.Battle
 			// Downed: out of the box
 			if (downed)
 				return;
+			NoteRewardHit();
 			Encounter by = b.Owner ?? encounter;
 			// Bosses: sized against a typical player for their stage (contact damage left early hits at 1-5 after
 			// defense, and King Slime's 40 was a third of a starting health bar)
@@ -1843,6 +1852,7 @@ namespace MercyMode.Battle
 			if (!b.Grazed)
 			{
 				b.Grazed = true;
+				NoteRewardGraze();
 				// One TP per bullet grazed (Deltarune's graze points filled the bar far too fast here)
 				tension = GrazeTP / TensionToTP;
 				if (turnTimer >= GrazeTurnCutMinTicks && duelWith < 0 && !(attack?.Scripted ?? false))

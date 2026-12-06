@@ -212,6 +212,7 @@ namespace MercyMode.Lab
 				("frames", Frames),
 				("eye-rips", EyeRips),
 				("first-strike", FirstStrike),
+				("hotkey", HotkeyStart),
 				("everyone-talks", EveryoneTalks),
 				("twins-summoned", TwinsSummoned),
 				("twins-change", TwinsChange),
@@ -1991,6 +1992,149 @@ namespace MercyMode.Lab
 		}
 
 		/// <summary>A rolling boulder that hits you starts a battle with it; break it and it's gone.</summary>
+		/// <summary>Removes every enemy in the world (leftovers from earlier scenarios would join the next squad).</summary>
+		private static void ClearEnemies()
+		{
+			foreach (NPC n in Main.ActiveNPCs)
+				if (!n.townNPC && !n.friendly)
+					n.active = false;
+		}
+
+		private static NPC SpawnNear(int type, float dx, float dy)
+		{
+			int idx = NPC.NewNPC(P.GetSource_FromThis(), (int)(P.Center.X + dx), (int)(P.Center.Y + dy), type);
+			return Main.npc[idx];
+		}
+
+		/// <summary>
+		/// Battle trigger modes: in hotkey mode touching or hitting an enemy is an ordinary hit and the Start Battle key
+		/// starts the battle; bosses still start on contact in HotkeyForEnemies. Then the rewards for a no-hit spare,
+		/// and which projectiles count as weapon hits.
+		/// </summary>
+		private IEnumerable HotkeyStart()
+		{
+			var cfg = ModContent.GetInstance<MercyConfig>();
+			BattleTriggerMode savedMode = cfg.BattleTrigger;
+			try
+			{
+				yield return Until(() => !BattleSystem.Active, "no battle", 60 * 10);
+				yield return Wait(200);
+				ClearEnemies();
+				cfg.BattleTrigger = BattleTriggerMode.HotkeyOnly;
+				NPC z = SpawnNear(NPCID.Zombie, 120, -10);
+				z.lifeMax = z.life = 500;
+				var freeze = z.GetGlobalNPC<BattleFreezeNPC>();
+				Check(BattleSystem.CanStart(z, P), "the zombie couldn't start a battle at all");
+				Vector2 spot = z.Center;
+				z.Center = P.Center;
+				int cooldown = -1;
+				bool hurts = freeze.CanHitPlayer(z, P, ref cooldown);
+				freeze.OnHitByItem(z, P, P.HeldItem ?? new Item(), default, 1);
+				yield return Wait(30);
+				Log($"  hotkey only: touch hurts {hurts}, battle {BattleSystem.Active}");
+				Check(hurts, "touching the zombie didn't hurt like an ordinary hit");
+				Check(!BattleSystem.Active, "touching or hitting the zombie started a battle in hotkey mode");
+
+				z.Center = spot;
+				z.velocity = Vector2.Zero;
+				NPC target = BattleTrigger.FindTarget(P, z.Center + new Vector2(20f, 0f));
+				Log($"  aimed at the zombie: found {target?.FullName ?? "nothing"}");
+				Check(target == z, "the Start Battle key didn't find the zombie");
+				Check(BattleTrigger.FindTarget(P, P.Center + new Vector2(3000f, 0f)) == z, "the nearest-to-cursor pick ignored the zombie");
+				// Out of reach: nothing
+				NPC far = SpawnNear(NPCID.Zombie, BattleTrigger.Range + 400f, -10);
+				Check(BattleTrigger.FindTarget(P, far.Center) != far, "picked a zombie out of reach");
+				far.active = false;
+				Check(BattleTrigger.StartFromHotkey(P, z.Center), "the Start Battle key didn't start a battle");
+				yield return Until(() => BattleSystem.Active, "the battle starting", 60 * 5);
+				Check(B.LabTarget?.Npc == z, $"the battle is against {B.LabTarget?.Name}");
+				Check(!B.LabFirstStrike, "a hotkey battle opened with a first strike");
+
+				// No hits, then SPARE: Lucky and the no-hit coins
+				yield return Menu();
+				foreach (Encounter e in Living())
+					e.Mercy = 100f;
+				int coinsBefore = CoinsAround();
+				P.ClearBuff(BuffID.Lucky);
+				yield return Spare(0);
+				yield return WaitForEnd();
+				yield return Wait(5);
+				Log($"  rewards: \"{B.LabLastReward}\", lucky {P.HasBuff(BuffID.Lucky)}, coin items {coinsBefore} -> {CoinsAround()}");
+				Check(P.HasBuff(BuffID.Lucky), "no Lucky buff after the spare");
+				Check(B.LabLastReward.Contains("NO HIT"), "no no-hit bonus");
+
+				// A FIGHT kill counts too (no luck without a spare)
+				yield return Wait(200);
+				ClearEnemies();
+				NPC z3 = SpawnNear(NPCID.Zombie, 120, -10);
+				Check(BattleTrigger.StartFromHotkey(P, z3.Center), "the Start Battle key didn't start the second battle");
+				yield return Until(() => BattleSystem.Active, "the second battle starting", 60 * 5);
+				yield return Menu();
+				yield return FightAndKill(0);
+				yield return WaitForEnd();
+				Log($"  kill rewards: \"{B.LabLastReward}\"");
+				Check(B.LabLastReward.StartsWith("NO HIT"), "a no-hit FIGHT win gave no bonus (or a spare's luck)");
+
+				// Bosses still start on contact in HotkeyForEnemies; regular enemies don't
+				cfg.BattleTrigger = BattleTriggerMode.HotkeyForEnemies;
+				yield return Wait(200);
+				ClearEnemies();
+				NPC z2 = SpawnNear(NPCID.Zombie, 120, -10);
+				z2.Center = P.Center;
+				hurts = z2.GetGlobalNPC<BattleFreezeNPC>().CanHitPlayer(z2, P, ref cooldown);
+				yield return Wait(30);
+				Check(hurts && !BattleSystem.Active, "a regular enemy's touch started a battle in HotkeyForEnemies");
+				z2.active = false;
+				NPC eye = SpawnNear(NPCID.EyeofCthulhu, 160, -40);
+				eye.Center = P.Center;
+				eye.GetGlobalNPC<BattleFreezeNPC>().CanHitPlayer(eye, P, ref cooldown);
+				yield return Until(() => BattleSystem.Active, "the boss battle starting on contact", 60 * 5);
+				Log($"  hotkey for enemies: zombie touch ignored, Eye touch started {B.LabTarget?.Name}");
+				yield return Menu();
+				foreach (NPC m in B.LabTarget.Members().ToList())
+					m.active = false;
+				yield return WaitForEnd();
+				Check(B.LabLastReward == "", "rewards for a battle that wasn't won");
+
+				// Which projectile hits count as the player's weapon
+				Projectile Make(int type)
+				{
+					int i = Projectile.NewProjectile(P.GetSource_FromThis(), P.Center, Vector2.Zero, type, 10, 0f, Main.myPlayer);
+					return Main.projectile[i];
+				}
+				Projectile bullet = Make(ProjectileID.Bullet);
+				Check(BattleTrigger.IsWeaponHit(bullet), "a bullet doesn't count as a weapon hit");
+				bullet.sentry = true;
+				Check(!BattleTrigger.IsWeaponHit(bullet), "a sentry counts as a weapon hit");
+				bullet.Kill();
+				int minionShot = Enumerable.Range(1, ProjectileID.Count - 1).First(t => ProjectileID.Sets.MinionShot[t]);
+				Projectile shot = Make(minionShot);
+				Check(!BattleTrigger.IsWeaponHit(shot), $"a minion's shot ({Lang.GetProjectileName(minionShot)}) counts as a weapon hit");
+				shot.Kill();
+				Projectile hornet = Make(ProjectileID.Hornet);
+				Check(!BattleTrigger.IsWeaponHit(hornet), "a minion counts as a weapon hit");
+				hornet.Kill();
+				Log("  weapon hits: bullet yes; sentry, minion and minion shot no");
+			}
+			finally
+			{
+				cfg.BattleTrigger = savedMode;
+			}
+		}
+
+		/// <summary>Coin items lying around the player (bonus coins pop out there when the inventory can't take them).</summary>
+		private static int CoinsAround()
+		{
+			int n = 0;
+			foreach (Item it in Main.item)
+				if (it.active && it.IsACoin)
+					n += it.stack;
+			foreach (Item it in P.inventory)
+				if (it != null && !it.IsAir && it.IsACoin)
+					n += it.stack;
+			return n;
+		}
+
 		private IEnumerable BoulderBattle()
 		{
 			yield return Until(() => !BattleSystem.Active, "no battle", 60 * 10);

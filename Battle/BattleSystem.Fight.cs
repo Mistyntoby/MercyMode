@@ -946,6 +946,7 @@ namespace MercyMode.Battle
 			{
 				PlayEnemyDeath();
 				targetEnemy.Out = true;
+				NoteRewardBeaten(targetEnemy);
 				OnEnemyDefeated(targetEnemy);
 				// The rest of a multi-hit attack carries on into the next enemy
 				RetargetIfNeeded();
@@ -1683,6 +1684,7 @@ namespace MercyMode.Battle
 			{
 				PlayEnemyDeath();
 				targetEnemy.Out = true;
+				NoteRewardBeaten(targetEnemy);
 				OnEnemyDefeated(targetEnemy);
 				RetargetIfNeeded();
 			}
