@@ -7,6 +7,18 @@ Keybinds: {
 	BattleLeft.DisplayName: Battle: Left
 	BattleRight.DisplayName: Battle: Right
 	BattleBuffs.DisplayName: Battle: Show / Hide Buffs
+	DarkFountain.DisplayName: Dark Fountain (jump, then press with the knife)
+}
+
+Items: {
+	DarkKnife: {
+		DisplayName: Knife
+		Tooltip:
+			'''
+			A plain knife. It feels heavier than it should.
+			In a closed-in room: jump, then press the Dark Fountain key (K) to stab the floor
+			'''
+	}
 }
 
 Configs: {

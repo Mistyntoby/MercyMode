@@ -452,3 +452,23 @@ Resolution 640x480. All sizes below in those pixels.
 - 1.0.0: first published version. description.txt notes that only the pre-Hardmode bosses have been properly playtested (not every weapon), and lists one-hit kills skipping the battle, talking enemies and votes, boulder battles, campfire healing, outside hits blocked during battles, and PvP duels.
 - 1.0.0 (before publishing): MercyMode.RestoreBlankKeybinds (KeybindRestore system, on load and world enter) gives any of our keybinds with no key at all its default back (J for Join Battle). tModLoader applies a default only the first time; a saved empty binding won after that.
 - 1.0.1: malformed multiplayer packets are dropped instead of crashing (MercyMode.HandlePacket).
+
+## Dark Fountain and Dark World (2026-12-06, lab only, not seen in game yet)
+
+- Single-player. Hold the Knife (3 iron/lead bars at an anvil, or `/darkworld kit`), jump, press the Dark Fountain key
+  (K). Needs a closed-in room (`RoomScanner`): flood fill from the player over open tiles, capped at 2400 tiles.
+  Solid tiles, doors and housing walls stop it; open doors count as walls and get shut on the stab. Platforms are open
+  first (a shelf doesn't split the room) and only count as walls if that's what closes the room (a platform floor).
+- Sequence (`DarkFountain`, ticks): hang 50 with sparks behind and a glint, plunge to the floor, stab 45 (crack, shake,
+  white flash), bubbles 100, flood 100-330 by room size, full 50, fade 40, Dark World; back: fade in 30, drain 70.
+- The flood is a cheapest-path fill from the crack (down 0.3, sideways 1, up 2): it pools, spreads, then rises, for any
+  room shape. Drawn after projectiles and before players (detour on `Main.DrawPlayers_AfterProjectiles`).
+- Deltarune assets (from the player's install, chapter 2's fountain cutscene): `spr_cutscene_32_sparks`,
+  `spr_kris_make_fountain_crack_alone`, `spr_kris_make_fountain_flash`, sounds `snd_fountain_target` (sparks) and
+  `snd_fountain_make` (stab). Without them: drawn sparks/crack/glint and Terraria sounds. The knife art is original.
+- Dark World = a full-screen overlay (like the battle screen), not a subworld: no dependency, no loading screen, no
+  save risk. Map from text (`DarkMap`, 20 px tiles, screen shows 240 map px tall). Walk 2 px/tick, run (X) 3 then 4,
+  8 directions, diagonals full speed on both axes, collision box 14x8 at the feet. Z talks to things; Z at the
+  fountain leaves. Terraria music off while inside. The world keeps running; the player is immune and ignored.
+- Lab: `dark-room` (closed, shelf, hole, platform floor, closed/open door, cap), `dark-fountain` (whole sequence,
+  fill order, every tile dark, walking speed, diagonal, wall stop, fountain exit).
