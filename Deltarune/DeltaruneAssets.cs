@@ -90,6 +90,9 @@ namespace MercyMode.Deltarune
 			["spellcast"] = new[] { "snd_spellcast" },
 			["pacify"] = new[] { "snd_spell_pacify", "snd_pacify" },
 			["soulshatter"] = new[] { "snd_break2" },
+			// The Dark Fountain (DarkWorld/): the crackle as the knife goes up, and the fountain being made
+			["fountainspark"] = new[] { "snd_fountain_target" },
+			["fountainmake"] = new[] { "snd_fountain_make" },
 		};
 
 		/// <summary>Sprites the battle screen uses. Missing ones fall back to simple shapes.</summary>
@@ -104,6 +107,8 @@ namespace MercyMode.Deltarune
 			"bg_battleback1", "spr_battlemsg", "spr_heartoutline", "spr_heartoutline2", "spr_sparestar_anim", "spr_lightfairy",
 			"spr_heartbreak", "spr_heartshards", "spr_headkris",
 			"spr_yellowheart", "spr_yheart_shot", "spr_yheart_bigshot", "spr_yheart_charge", "spr_yheart_shot_hit",
+			// The Dark Fountain: the sparks behind Kris (chapter 2's ending), the crack in the floor, the knife's glint
+			"spr_cutscene_32_sparks", "spr_kris_make_fountain_crack_alone", "spr_kris_make_fountain_flash",
 		};
 
 		public static readonly string[] FontNames = { "fnt_mainbig", "fnt_main", "fnt_small" };

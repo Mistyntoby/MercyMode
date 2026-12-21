@@ -1,0 +1,70 @@
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ModLoader;
+
+namespace MercyMode.DarkWorld
+{
+	/// <summary>Test helpers for the Dark Fountain and the Dark World.</summary>
+	public class DarkWorldCommand : ModCommand
+	{
+		public override CommandType Type => CommandType.Chat;
+		public override string Command => "darkworld";
+		public override string Usage => "/darkworld [kit|room|stab|fill|enter|exit]";
+		public override string Description => "Dark Fountain test helpers";
+
+		public override void Action(CommandCaller caller, string input, string[] args)
+		{
+			Player p = caller.Player;
+			string cmd = args.Length > 0 ? args[0].ToLowerInvariant() : "";
+			switch (cmd)
+			{
+				case "kit":
+					p.QuickSpawnItem(p.GetSource_GiftOrReward(), ModContent.ItemType<DarkKnife>());
+					caller.Reply("* Here's the knife. Jump, then press the Dark Fountain key (K) in a closed room.", MercyMode.Gray);
+					return;
+				case "room":
+				{
+					Room room = RoomScanner.Scan(RoomScanner.StartFor(p));
+					DarkFountain.ShowRoom(room);
+					if (room.Enclosed)
+						caller.Reply($"* Closed room: {room.Count} tiles, {room.Bounds.Width}x{room.Bounds.Height}" +
+							(room.PlatformsAsWalls ? ", platforms count as walls" : "") +
+							(room.OpenDoors.Count > 0 ? $", {room.OpenDoors.Count} open door tiles (they'll shut)" : "") + ". Shown in purple.", MercyMode.MercyYellow);
+					else
+						caller.Reply($"* Not a room: {room.Reason} (checked {room.Count} tiles, shown in red)", MercyMode.Gray);
+					return;
+				}
+				case "stab":
+					Reply(caller, DarkFountain.TryBegin(p, needKnife: false, needJump: false));
+					return;
+				case "fill":
+					Reply(caller, DarkFountain.BeginFillHere(p));
+					return;
+				case "enter":
+					Reply(caller, DarkFountain.EnterDirectly(p));
+					return;
+				case "exit":
+					if (DarkWorldSystem.Active)
+						DarkWorldSystem.Exit();
+					else
+						DarkFountain.Reset();
+					caller.Reply("* Back to normal.", MercyMode.Gray);
+					return;
+				default:
+					caller.Reply("* /darkworld kit: get the knife", MercyMode.Gray);
+					caller.Reply("* /darkworld room: check the room you're in (shows it for a few seconds)", MercyMode.Gray);
+					caller.Reply("* /darkworld stab: the whole jump-stab from where you are, no knife or jump needed", MercyMode.Gray);
+					caller.Reply("* /darkworld fill: skip the stab, darkness fills the room from your feet", MercyMode.Gray);
+					caller.Reply("* /darkworld enter / exit: straight into / out of the Dark World", MercyMode.Gray);
+					return;
+			}
+		}
+
+		private static void Reply(CommandCaller caller, string why)
+		{
+			if (why == null)
+				return;
+			caller.Reply("* " + (why == "" ? "Already going." : why), MercyMode.Gray);
+		}
+	}
+}
