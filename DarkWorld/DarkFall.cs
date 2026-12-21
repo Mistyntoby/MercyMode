@@ -417,6 +417,10 @@ namespace MercyMode.DarkWorld
 					continue;
 				sb.Draw(tex, new Vector2(0f, SquareY), src, Color.Lerp(Color.Black, Color.White, light), -MathHelper.ToRadians(size), src.Size() / 2f,
 					new Vector2(SquareW * size / src.Width, SquareH * size / src.Height), SpriteEffects.None, 0f);
+				// The game's is an outline; drawn without it, a square with a smaller black one inside
+				if (door == null)
+					sb.Draw(tex, new Vector2(0f, SquareY), src, Color.Black, -MathHelper.ToRadians(size), src.Size() / 2f,
+						new Vector2((SquareW - 4f) * size, (SquareH - 4f) * size), SpriteEffects.None, 0f);
 			}
 		}
 
