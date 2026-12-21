@@ -273,7 +273,7 @@ namespace MercyMode.DarkWorld
 		}
 
 		/// <summary>Screen pixels per map pixel: the screen shows 240 map pixels top to bottom, like Deltarune's 320x240.</summary>
-		private static float Zoom => Main.screenHeight / 240f;
+		private static float Zoom => Math.Max(1, Main.screenHeight) / 240f;
 
 		/// <summary>The camera (map pixels to screen), and where the player's feet are in it, in the fall's coordinates.</summary>
 		private static (Matrix m, Vector2 feet) View()
