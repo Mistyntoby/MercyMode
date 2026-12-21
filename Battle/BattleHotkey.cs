@@ -31,6 +31,8 @@ namespace MercyMode.Battle
 		{
 			if (MercyMode.StartBattleKey?.JustPressed != true || Player.whoAmI != Main.myPlayer || BattleSystem.Active)
 				return;
+			if (DarkWorld.DarkFountain.Active || DarkWorld.DarkWorldSystem.Active)
+				return;
 			if (Main.drawingPlayerChat || Main.editSign || Main.editChest || Main.blockInput)
 				return;
 			NPC target = Pick(Player, Main.MouseWorld);

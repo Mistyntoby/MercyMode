@@ -195,6 +195,14 @@ namespace MercyMode.Lab
 			yield return Press(Keys.X);
 			yield return Press(Keys.Z);
 			Check(DarkWorldSystem.Text == "", "Z should close the text box once X has finished the line");
+			// The world runs on behind the Dark World: an enemy on top of the player mustn't open a battle over it
+			NPC zombie = Main.npc[NPC.NewNPC(P.GetSource_FromThis(), (int)P.Center.X, (int)P.Center.Y, NPCID.Zombie)];
+			zombie.Center = P.Center;
+			Check(!Battle.BattleSystem.CanStart(zombie, P, ignoreGrace: true), "a battle could start inside the Dark World");
+			Battle.BattleSystem.TryStart(zombie, P, "hotkey");
+			yield return Wait(30);
+			Check(!Battle.BattleSystem.Active && DarkWorldSystem.Active, "a battle opened on top of the Dark World");
+			zombie.active = false;
 			// Keys set in a step apply from the next tick's update: set them, let a tick pass, then measure exactly N ticks
 			down.Add(Keys.Right);
 			yield return null;

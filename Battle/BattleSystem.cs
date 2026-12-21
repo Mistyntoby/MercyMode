@@ -143,6 +143,9 @@ namespace MercyMode.Battle
 		{
 			if (Active || !(MercyMode.IsSingleplayer || Net.BattleNet.Online) || player.whoAmI != Main.myPlayer || player.dead)
 				return false;
+			// The Dark Fountain and the Dark World: the world keeps running behind them, but no battle opens on top
+			if (DarkWorld.DarkFountain.Active || DarkWorld.DarkWorldSystem.Active)
+				return false;
 			var config = ModContent.GetInstance<MercyConfig>();
 			if (config != null && !config.TurnBasedBattles)
 				return false;

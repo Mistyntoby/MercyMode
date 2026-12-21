@@ -114,6 +114,9 @@ namespace MercyMode.DarkWorld
 					return true;
 			if (Main.dedServ)
 				return false;
+			// The controller, with the battle's buttons (A, B, D-pad, left stick)
+			if (Battle.PadInput.Held(k))
+				return true;
 			// Terraria's own movement keys work too (WASD by default)
 			var t = PlayerInput.Triggers.Current;
 			return k switch
@@ -135,7 +138,7 @@ namespace MercyMode.DarkWorld
 			foreach (Keys b in MercyMode.BoundKeys(k))
 				if (Main.keyState.IsKeyDown(b) && !Main.oldKeyState.IsKeyDown(b))
 					return true;
-			return false;
+			return Battle.PadInput.Pressed(k);
 		}
 
 		// ================================================================== update

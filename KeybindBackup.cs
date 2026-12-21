@@ -36,6 +36,8 @@ namespace MercyMode
 				yield return (MercyMode.BuffsKey, "B");
 			if (MercyMode.StartBattleKey != null)
 				yield return (MercyMode.StartBattleKey, "F");
+			if (DarkWorld.DarkFountainPlayer.FountainKey != null)
+				yield return (DarkWorld.DarkFountainPlayer.FountainKey, "K");
 			if (MercyMode.BattleKeys != null)
 				foreach (var (key, bind) in MercyMode.BattleKeys)
 					yield return (bind, key.ToString());

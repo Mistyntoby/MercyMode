@@ -453,6 +453,7 @@ Resolution 640x480. All sizes below in those pixels.
 - 1.0.0 (before publishing): MercyMode.RestoreBlankKeybinds (KeybindRestore system, on load and world enter) gives any of our keybinds with no key at all its default back (J for Join Battle). tModLoader applies a default only the first time; a saved empty binding won after that.
 - 1.0.1: malformed multiplayer packets are dropped instead of crashing (MercyMode.HandlePacket).
 - Unreleased: bosses can be spared again (MERCY was locked at 0 for bosses). Boss ACTs give 0.5x their listed MERCY, falling off 1/(uses+1) per repeat (~14 ACT turns to 100%); a FIGHT turn that hits a boss halves its MERCY (`Encounter.HurtByFight`, once per turn); SPARE below 100% still refuses. Lab `boss-spare` updated.
+- Unreleased: no battle can start (touch, hit or Start Battle key) while the Dark Fountain or Dark World is up (`BattleSystem.CanStart`); the Dark World takes the battle's controller buttons (`PadInput`); the Dark Fountain key is in the keybind backup.
 
 ## Dark Fountain and Dark World (2026-12-06, lab only, not seen in game yet)
 
