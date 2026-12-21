@@ -91,6 +91,9 @@ namespace MercyMode.DarkWorld
 			drone = null;
 		}
 
+		/// <summary>Where it's up to, for the lab's log.</summary>
+		internal static string State => $"{part} {timer}, feet {feet.Y:0}, speed {speed:0.0}, lands at {landing.Y:0}";
+
 		public static void ForgetSeen() => seen = false;
 
 		// ================================================================== running

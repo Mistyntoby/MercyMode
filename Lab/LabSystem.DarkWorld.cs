@@ -188,7 +188,7 @@ namespace MercyMode.Lab
 			while (DarkFall.Active && fell++ < 60 * 20)
 				yield return null;
 			Log($"    fell for {fell / 60f:0.0}s");
-			Check(!DarkFall.Active && fell > 60 * 8, "the fall should play out in full the first time");
+			Check(!DarkFall.Active && fell > 60 * 8, $"the fall should play out in full the first time ({DarkFall.State})");
 			yield return Wait(15);
 			yield return Press(Keys.Z);
 			Check(DarkWorldSystem.Text != "", "Z shouldn't close the text box while it's still typing");
