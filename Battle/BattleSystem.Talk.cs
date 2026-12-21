@@ -29,6 +29,7 @@ namespace MercyMode.Battle
 
 		internal bool LabTalking => phase is Phase.Talk or Phase.Choice or Phase.ChoiceWait;
 		internal TalkQuestion LabQuestion => talkQuestion;
+		internal int LabChoiceIndex => choiceIndex;
 
 		/// <summary>
 		/// As the enemy turn starts: the first talker with something to say this turn says it (and asks), then the turn
@@ -113,16 +114,23 @@ namespace MercyMode.Battle
 				NextTalk();
 				return;
 			}
-			// Two columns: left/right across, up/down between the rows
+			// Left/right along a row, up/down to the nearest answer in the row above or below (rows as drawn)
 			int was = choiceIndex;
-			if (Pressed(Keys.Right) && choiceIndex % 2 == 0 && choiceIndex + 1 < n)
-				choiceIndex++;
-			if (Pressed(Keys.Left) && choiceIndex % 2 == 1)
-				choiceIndex--;
-			if (Pressed(Keys.Down) && choiceIndex + 2 < n)
-				choiceIndex += 2;
-			if (Pressed(Keys.Up) && choiceIndex >= 2)
-				choiceIndex -= 2;
+			choiceIndex = Math.Clamp(choiceIndex, 0, n - 1);
+			ChoiceLayout lay = LayoutChoice(0f);
+			int r = lay.Rows.FindIndex(row => row.Contains(choiceIndex));
+			List<int> cur = lay.Rows[r];
+			int c = cur.IndexOf(choiceIndex);
+			if (Pressed(Keys.Right) && c + 1 < cur.Count)
+				choiceIndex = cur[c + 1];
+			if (Pressed(Keys.Left) && c > 0)
+				choiceIndex = cur[c - 1];
+			int dr = Pressed(Keys.Down) ? 1 : Pressed(Keys.Up) ? -1 : 0;
+			if (dr != 0 && r + dr >= 0 && r + dr < lay.Rows.Count)
+			{
+				float x = lay.At[cur[c]].X;
+				choiceIndex = lay.Rows[r + dr].OrderBy(i => Math.Abs(lay.At[i].X - x)).First();
+			}
 			if (choiceIndex != was)
 				Sfx("menumove");
 			if (textShown < text.Length || !Confirm)
@@ -204,32 +212,133 @@ namespace MercyMode.Battle
 
 		private const float PortraitSize = 64f;
 
+		/// <summary>Where a talker's words start: right of its face, or where the text box's always do.</summary>
+		private float TalkTextX => talkSpeaker != null ? 40f + PortraitSize : 30f;
+
 		/// <summary>The talker's face on the left of the text box, the words beside it.</summary>
-		private void DrawTalk(float y)
+		private void DrawTalk(float y) => DrawTalk(y, y, 0);
+
+		private void DrawTalk(float y, float textY, int hiddenLines)
 		{
-			float x = 30f;
 			if (talkSpeaker != null)
-			{
 				talkSpeaker.DrawPortrait(new Vector2(30f + PortraitSize / 2f, y + 34f), PortraitSize, time);
-				x = 40f + PortraitSize;
+			string shown = text.Substring(0, Math.Min(text.Length, (int)textShown));
+			for (int i = 0; i < hiddenLines; i++)
+			{
+				int nl = shown.IndexOf('\n');
+				if (nl < 0)
+					break;
+				shown = shown.Substring(nl + 1);
 			}
-			DrDraw.Text(text.Substring(0, Math.Min(text.Length, (int)textShown)), x, y, Color.White);
+			DrDraw.Text(shown, TalkTextX, textY, Color.White);
 		}
 
-		/// <summary>The question and its answers (two columns, the heart on the one picked).</summary>
+		private const float ChoiceGap = 20f, ChoiceRowH = 30f, ChoiceColW = 230f, ChoiceSpacing = 56f, ChoicePullUp = 12f;
+
+		/// <summary>Where the question and its answers go in the text box.</summary>
+		private sealed class ChoiceLayout
+		{
+			/// <summary>Where the prompt is drawn (pulled up a little when it's tight).</summary>
+			public float TextY;
+			/// <summary>Leading prompt lines left out once the answers are up, when nothing else makes room.</summary>
+			public int HiddenLines;
+			/// <summary>Each answer's top left.</summary>
+			public Vector2[] At = Array.Empty<Vector2>();
+			/// <summary>The answers in each row, left to right (the heart moves along these).</summary>
+			public List<List<int>> Rows = new();
+		}
+
+		/// <summary>
+		/// The answers start under however many lines the prompt wrapped to. Two columns when the answers fit them and
+		/// everything fits the box; otherwise as many to a row as fit across. If it's still too tall, the gap above the
+		/// answers shrinks, then the whole thing moves up a little, and as a last resort the prompt's first lines go.
+		/// </summary>
+		private ChoiceLayout LayoutChoice(float y)
+		{
+			var lay = new ChoiceLayout { TextY = y };
+			TalkAnswer[] answers = talkQuestion?.Answers ?? Array.Empty<TalkAnswer>();
+			int n = answers.Length;
+			lay.At = new Vector2[n];
+			if (n == 0)
+				return lay;
+			float left = talkSpeaker != null ? 70f + PortraitSize : 80f;
+			float right = TalkTextX + textWrap;
+			float[] w = answers.Select(a => DrDraw.Measure(a.Option ?? "", DrDraw.BigFont)).ToArray();
+			float lineH = DrDraw.LineHeight(DrDraw.BigFont);
+			int promptLines = text.Count(ch => ch == '\n') + 1;
+			float avail = ScreenHeight - y;
+			float Height(int rows, int lines) => lines * lineH + ChoiceGap + (rows - 1) * ChoiceRowH + lineH;
+
+			// Two columns, as long as no answer runs into the next column or off the box
+			bool gridFits = n > 1 && Enumerable.Range(0, n).All(i => i % 2 == 0 ? w[i] + ChoiceSpacing <= ChoiceColW : left + ChoiceColW + w[i] <= right);
+			var xs = new float[n];
+			if (gridFits && Height((n + 1) / 2, promptLines) <= avail)
+			{
+				for (int i = 0; i < n; i++)
+				{
+					if (i % 2 == 0)
+						lay.Rows.Add(new List<int>());
+					lay.Rows[^1].Add(i);
+					xs[i] = left + i % 2 * ChoiceColW;
+				}
+			}
+			else
+			{
+				// Flowed: as many to a row as fit across
+				float x = left;
+				for (int i = 0; i < n; i++)
+				{
+					if (lay.Rows.Count == 0 || (lay.Rows[^1].Count > 0 && x + w[i] > right))
+					{
+						lay.Rows.Add(new List<int>());
+						x = left;
+					}
+					lay.Rows[^1].Add(i);
+					xs[i] = x;
+					x += w[i] + ChoiceSpacing;
+				}
+			}
+
+			// Too tall: less gap, then pull up, then drop the prompt's first lines (never draw over it or off the box)
+			float gap = ChoiceGap;
+			float over = Height(lay.Rows.Count, promptLines) - avail;
+			if (over > 0)
+			{
+				float g = Math.Min(gap, over);
+				gap -= g;
+				over -= g;
+			}
+			if (over > 0)
+			{
+				float up = Math.Min(ChoicePullUp, over);
+				lay.TextY -= up;
+				over -= up;
+			}
+			if (over > 0)
+				lay.HiddenLines = Math.Min(promptLines - 1, (int)Math.Ceiling(over / lineH));
+
+			float top = lay.TextY + (promptLines - lay.HiddenLines) * lineH + gap;
+			for (int r = 0; r < lay.Rows.Count; r++)
+				foreach (int i in lay.Rows[r])
+					lay.At[i] = new Vector2(xs[i], top + r * ChoiceRowH);
+			return lay;
+		}
+
+		/// <summary>The question and its answers (laid out by LayoutChoice, the heart on the one picked).</summary>
 		private void DrawChoice(float y)
 		{
-			DrawTalk(y);
-			if (textShown < text.Length || talkQuestion == null)
+			ChoiceLayout lay = LayoutChoice(y);
+			bool answersUp = textShown >= text.Length && talkQuestion != null;
+			DrawTalk(y, lay.TextY, answersUp ? lay.HiddenLines : 0);
+			if (!answersUp)
 				return;
-			float left = talkSpeaker != null ? 70f + PortraitSize : 80f;
 			for (int i = 0; i < talkQuestion.Answers.Length; i++)
 			{
-				float ox = left + i % 2 * 230f, oy = y + 52f + i / 2 * 30f;
+				Vector2 at = lay.At[i];
 				bool on = i == choiceIndex;
-				DrDraw.Text(talkQuestion.Answers[i].Option, ox, oy, on ? new Color(255, 255, 0) : Color.White);
+				DrDraw.Text(talkQuestion.Answers[i].Option, at.X, at.Y, on ? new Color(255, 255, 0) : Color.White);
 				if (on)
-					DrawHeartCursor(ox - 25, oy + 10);
+					DrawHeartCursor(at.X - 25, at.Y + 10);
 			}
 		}
 

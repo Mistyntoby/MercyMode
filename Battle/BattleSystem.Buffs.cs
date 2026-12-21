@@ -25,8 +25,9 @@ namespace MercyMode.Battle
 		private string rawText = "";
 		private float textWrap = 570f;
 
-		/// <summary>Lines stop short of the buff drawer while it's out (it sits over the right end of the text box).</summary>
-		private float TextWrapWidth => buffsWanted && BuffRows().Count > 0 ? ScreenWidth - DrawerWidth - 30f - 46f : 570f;
+		/// <summary>Lines stop short of the buff drawer while it's out (it sits over the right end of the text box), and a
+		/// talker's lines start right of its face, so they wrap that much sooner.</summary>
+		private float TextWrapWidth => (buffsWanted && BuffRows().Count > 0 ? ScreenWidth - DrawerWidth - 30f - 46f : 570f) - (TalkTextX - 30f);
 
 		/// <summary>Menus that use the right side of the panel (the drawer slides away for them).</summary>
 		private bool PanelRightBusy => phase is Phase.WeaponSelect or Phase.ActSelect or Phase.ItemSelect or Phase.SummonSelect
