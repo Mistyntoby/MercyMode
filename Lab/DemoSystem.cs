@@ -6,6 +6,7 @@ using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using MercyMode.Battle;
+using Phase = MercyMode.Battle.BattleSystem.Phase;
 using MercyMode.DarkWorld;
 using Terraria;
 using Terraria.ID;

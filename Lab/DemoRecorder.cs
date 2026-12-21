@@ -11,7 +11,7 @@ namespace MercyMode.Lab
 	/// Records the scripted demo from inside the game, so the window can sit behind whatever else is on screen and never
 	/// needs the focus. Every other tick (30 a second) the finished picture is added to demo-frames.raw in the save folder,
 	/// plain RGBA, with the tick of each one in demo-frames.txt (first line: width and height). Only with MERCYMODE_DEMO and
-	/// MERCYMODE_DEMO_RECORD both set. tools/lab/README.md says how to turn it into a video.
+	/// MERCYMODE_DEMO_RECORD=1 both set. To a video: ffmpeg -f rawvideo -pix_fmt rgba -s WxH -r 30 -i demo-frames.raw out.mp4
 	/// </summary>
 	public class DemoRecorder : ModSystem
 	{
