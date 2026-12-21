@@ -460,16 +460,52 @@ Resolution 640x480. All sizes below in those pixels.
   (K). Needs a closed-in room (`RoomScanner`): flood fill from the player over open tiles, capped at 2400 tiles.
   Solid tiles, doors and housing walls stop it; open doors count as walls and get shut on the stab. Platforms are open
   first (a shelf doesn't split the room) and only count as walls if that's what closes the room (a platform floor).
-- Sequence (`DarkFountain`, ticks): hang 50 with sparks behind and a glint, plunge to the floor, stab 45 (crack, shake,
-  white flash), bubbles 100, flood 100-330 by room size, full 50, fade 40, Dark World; back: fade in 30, drain 70.
-- The flood is a cheapest-path fill from the crack (down 0.3, sideways 1, up 2): it pools, spreads, then rises, for any
-  room shape. Drawn after projectiles and before players (detour on `Main.DrawPlayers_AfterProjectiles`).
-- Deltarune assets (from the player's install, chapter 2's fountain cutscene): `spr_cutscene_32_sparks`,
-  `spr_kris_make_fountain_crack_alone`, `spr_kris_make_fountain_flash`, sounds `snd_fountain_target` (sparks) and
-  `snd_fountain_make` (stab). Without them: drawn sparks/crack/glint and Terraria sounds. The knife art is original.
+- The opening follows chapter 2's ending (`obj_kris_fountain`, `obj_fountainball`, `obj_ch2_scene32`; numbers read from
+  the decompile, re-implemented; 1 frame = 2 ticks, 1 of its pixels = 1.25 world px). Look in `DarkFountain.Opening.cs`.
+  Hang 60 (glint, then 21 twinkles sweeping past, each with `snd_fountain_target`), plunge, stab 14 (crack, white line),
+  beam 380 (white ellipse; black inside from frame 90 to 150; lets go at 180: width halves, height triples), then black
+  balls with white edges rise to the ceiling (90-300, with `snd_deep_noise`), flood 100-330 by room size, full 50,
+  fade 16, Dark World; back: fade in 30, drain 70. The player hops back 180 ticks after the balls start.
+- The black-and-white world: Deltarune swaps in a drawn sprite of the room. Ours is made from the screen once as the flash
+  starts (`TakeSnapshot`): black where a pixel is darker than 87% of the average around it.
+- Outside the room goes black as the knife comes up (`OutsideDark`): a mask with a pixel per tile, clear over the room and
+  its walls, black right past them, so only the room shows (as in the game). The flood is drawn a second time over the player
+  and dust (`OverPlayer`), so they sink into it; the walls go last (`AllDark`). All of it right after `Main.DrawDust` (`PostDrawTiles`
+  comes before the players).
+- The player goes stark black/white in it: `TransformDrawData` swaps every texture for `WhiteMask.Stark`.
+- The flood is a cheapest-path fill from the ceiling over the crack (up 0.1, sideways 0.3, down 2): it gathers along the
+  ceiling, then comes down, for any room shape. Painted on a half-size canvas in `Main.OnPreDraw` (white balls a bit
+  bigger, black balls on top = one outline around the cloud), then only the room's tiles are copied to the screen.
+- The fall (`DarkFall`): chapter 2's `obj_dw_transition`, no text or Susie. Squares (80 frames), turn 35, drift 23, the line
+  that brings the colours back 130, smear 14, spinning drop (off the bottom, in from the top), land 55 with the Dark World
+  fading in under them. The long one once per world visit, then the game's `quick_mode` numbers. No Terraria sprite
+  faces away or curls up: the player spins, squashes and stretches instead.
+- Deltarune assets (from the player's install): `spr_kris_fountain_ball`, `spr_kris_make_fountain_flash` (twinkles, floor
+  streaks), `spr_kris_make_fountain_crack_alone`, `spr_kris_shine`, sounds `snd_fountain_target`, `snd_fountain_make`,
+  `snd_deep_noise`. Without them: drawn versions and Terraria sounds. The knife art is original.
 - Dark World = a full-screen overlay (like the battle screen), not a subworld: no dependency, no loading screen, no
   save risk. Map from text (`DarkMap`, 20 px tiles, screen shows 240 map px tall). Walk 2 px/tick, run (X) 3 then 4,
   8 directions, diagonals full speed on both axes, collision box 14x8 at the feet. Z talks to things; Z at the
   fountain leaves. Terraria music off while inside. The world keeps running; the player is immune and ignored.
 - Lab: `dark-room` (closed, shelf, hole, platform floor, closed/open door, cap), `dark-fountain` (whole sequence,
   fill order, every tile dark, walking speed, diagonal, wall stop, fountain exit).
+
+## Text boxes, from obj_writer (2026-12-21)
+
+- The writer spaces letters evenly, whatever the letter: 16 px in the big font, line 28 in battle, 36 in the Dark World
+  (`scr_texttype` 4 and 6). It never uses the font's own widths; menus (`draw_text`) do. `DrDraw.Write` / `DrDraw.Text`.
+- Each letter has a shadow at +1,+1, dark grey (64) at the top to navy (128) at the bottom (`special = 1`).
+- 33 letters a line, counting the two-space indent under a "*"; 26 beside a face, with the words 116 px further in.
+- Our longer lines: `BattleSystem.WrapText` tries 36 letters (its own typer 78), then 14 px letters, then a 4th line.
+- One letter a frame; the voice skips spaces and `^!.?,:/\|*`. X finishes the line, Z moves on only once it's all there.
+- Dark World box: `scr_dbox` 24,312 to 616,478 (or y 2 when the player is past 250), words at 58,340 (58,30), sprites
+  `spr_textbox_*` doubled, corner jewel a frame per 10. The plain white border is the light world's box.
+- What a talker says gets "* " in front (`StartTalk`), as every spoken line in the game does; write the lines without it.
+- Speech bubbles: `fnt_dotumche`, 9 a letter, 20 a line, black, no shadow; balloon and tail as `obj_battleblcon_Draw_0`.
+
+## Recording the demo without taking over the screen (2026-12-21)
+
+- `MERCYMODE_DEMO=all` (or `talk`, `darkworld`) + `MERCYMODE_DEMO_RECORD=1`: `DemoRecorder` writes the finished frames from
+  inside the game, so the window can stay behind everything. Start it with `SDL_WINDOW_NO_ACTIVATION_WHEN_SHOWN=1`.
+- Mod updates and missing dependencies stop the launch on a dialog. `-steamworkshopfolder <empty folder>` and deleting
+  `LastLaunchedMods.txt` in the lab's save folder skip them.

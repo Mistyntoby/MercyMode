@@ -29,6 +29,8 @@ namespace MercyMode.Deltarune
 		public Texture2D Texture;
 		public Dictionary<char, RawGlyph> Glyphs;
 		public int LineHeight;
+		/// <summary>The text writer's shadow version (made by DrDraw the first time it's needed).</summary>
+		public Texture2D Shadow;
 	}
 
 	/// <summary>
@@ -90,9 +92,16 @@ namespace MercyMode.Deltarune
 			["spellcast"] = new[] { "snd_spellcast" },
 			["pacify"] = new[] { "snd_spell_pacify", "snd_pacify" },
 			["soulshatter"] = new[] { "snd_break2" },
-			// The Dark Fountain (DarkWorld/): the crackle as the knife goes up, and the fountain being made
+			// The Dark Fountain (DarkWorld/): the twinkle as the knife goes up, the fountain being made, and its rumble
 			["fountainspark"] = new[] { "snd_fountain_target" },
 			["fountainmake"] = new[] { "snd_fountain_make" },
+			["fountainnoise"] = new[] { "snd_deep_noise" },
+			// The fall into the Dark World
+			["fallsquare"] = new[] { "snd_dtrans_square" },
+			["falltwinkle"] = new[] { "snd_dtrans_twinkle" },
+			["falldrone"] = new[] { "snd_dtrans_drone" },
+			["fallflip"] = new[] { "snd_dtrans_flip" },
+			["fallland"] = new[] { "snd_him_quick" },
 		};
 
 		/// <summary>Sprites the battle screen uses. Missing ones fall back to simple shapes.</summary>
@@ -107,11 +116,13 @@ namespace MercyMode.Deltarune
 			"bg_battleback1", "spr_battlemsg", "spr_heartoutline", "spr_heartoutline2", "spr_sparestar_anim", "spr_lightfairy",
 			"spr_heartbreak", "spr_heartshards", "spr_headkris",
 			"spr_yellowheart", "spr_yheart_shot", "spr_yheart_bigshot", "spr_yheart_charge", "spr_yheart_shot_hit",
-			// The Dark Fountain: the sparks behind Kris (chapter 2's ending), the crack in the floor, the knife's glint
-			"spr_cutscene_32_sparks", "spr_kris_make_fountain_crack_alone", "spr_kris_make_fountain_flash",
+			// The Dark Fountain (chapter 2's ending): the crack in the floor, the twinkles, the knife's glint, the darkness
+			"spr_kris_make_fountain_crack_alone", "spr_kris_make_fountain_flash", "spr_kris_shine", "spr_kris_fountain_ball", "spr_doorblack",
+			// The Dark World's text box, and the enemies' speech bubble tail
+			"spr_textbox_top", "spr_textbox_left", "spr_textbox_topleft", "spr_battleblcon_parts",
 		};
 
-		public static readonly string[] FontNames = { "fnt_mainbig", "fnt_main", "fnt_small" };
+		public static readonly string[] FontNames = { "fnt_mainbig", "fnt_main", "fnt_small", "fnt_dotumche" };
 
 		/// <summary>
 		/// Coloured SOULs and other sprites whose names vary by chapter. Each takes the first exact name any chapter has,
@@ -146,7 +157,11 @@ namespace MercyMode.Deltarune
 			foreach (var s in sprites.Values)
 				textures.AddRange(s.Frames);
 			foreach (var f in fonts.Values)
+			{
 				textures.Add(f.Texture);
+				if (f.Shadow != null)
+					textures.Add(f.Shadow);
+			}
 			var effects = sounds.Values.ToList();
 			if (BattleMusic != null)
 				effects.Add(BattleMusic);
@@ -544,7 +559,7 @@ namespace MercyMode.Deltarune
 		}
 
 		/// <summary>Plays the real Deltarune sound for a role if we have it, otherwise the vanilla fallback.</summary>
-		public static void Play(string role, SoundStyle fallback, Vector2? position = null)
+		public static void Play(string role, SoundStyle fallback, Vector2? position = null, float pitch = 0f)
 		{
 			MercyConfig config = ModContent.GetInstance<MercyConfig>();
 			MercySoundRedirect redirect = SoundRedirectFor(role, config);
@@ -563,10 +578,10 @@ namespace MercyMode.Deltarune
 			{
 				float vol = MathHelper.Clamp(Main.soundVolume * config.BattleSoundVolume * soundVolumes.GetValueOrDefault(role, 1f) * roleGain, 0f, 1f);
 				if (vol > 0f)
-					effect.Play(vol, 0f, 0f);
+					effect.Play(vol, pitch, 0f);
 				return;
 			}
-			SoundEngine.PlaySound(fallback with { Volume = fallback.Volume * config.BattleSoundVolume * roleGain }, position);
+			SoundEngine.PlaySound(fallback with { Volume = fallback.Volume * config.BattleSoundVolume * roleGain, Pitch = MathHelper.Clamp(fallback.Pitch + pitch, -1f, 1f) }, position);
 		}
 
 		/// <summary>
@@ -638,6 +653,8 @@ namespace MercyMode.Deltarune
 			"text" => 0.25f,
 			"attack" => 0.4f,
 			"menumove" or "select" => 0.75f,
+			"fallsquare" or "falldrone" => 0.5f,
+			"falltwinkle" => 0.3f,
 			"spare" or "mercyadd" or "graze" => 0.8f,
 			_ => 1f,
 		};

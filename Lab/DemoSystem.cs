@@ -1,8 +1,11 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using MercyMode.Battle;
+using Phase = MercyMode.Battle.BattleSystem.Phase;
 using MercyMode.DarkWorld;
 using Terraria;
 using Terraria.ID;
@@ -12,7 +15,7 @@ namespace MercyMode.Lab
 {
 	/// <summary>
 	/// Plays a scripted demo in the windowed lab for screen recordings, when the game is started with MERCYMODE_DEMO set
-	/// (MERCYMODE_DEMO=darkworld). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
+	/// (MERCYMODE_DEMO=darkworld, or talk for the battle's text boxes, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
 	/// start to end, then walks around the Dark World and back out. Each step is written to demo-log.txt in the save
 	/// folder with the time, so a recording can be cut into clips.
 	/// </summary>
@@ -22,7 +25,8 @@ namespace MercyMode.Lab
 		public static bool Enabled => !Main.dedServ && !string.IsNullOrWhiteSpace(Wanted);
 
 		private IEnumerator script;
-		private int ticks;
+		private int ticks, clock;
+		private bool finished;
 		private static string logPath;
 		private static DateTime started;
 
@@ -43,7 +47,7 @@ namespace MercyMode.Lab
 			ticks++;
 			// Nothing gets in the way of the camera: no enemies (a touch would start a battle), always noon
 			foreach (NPC n in Main.npc)
-				if (n.active && !n.townNPC && !n.friendly)
+				if (n.active && !n.townNPC && !n.friendly && n != guest)
 					n.active = false;
 			Main.dayTime = true;
 			Main.time = 27000;
@@ -61,12 +65,21 @@ namespace MercyMode.Lab
 				File.WriteAllText(logPath, "");
 				script = Wanted.Trim().ToLowerInvariant() switch
 				{
+					"talk" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon)),
+					"all" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon), DarkWorldDemo()),
 					_ => DarkWorldDemo(),
 				};
 			}
+			if (DemoRecorder.Wanted && !finished)
+				DemoRecorder.Tick = clock++;
+			// (The battle has already updated this tick, so it has seen these)
+			BattleSystem.OldScriptKeys.Clear();
+			BattleSystem.OldScriptKeys.UnionWith(BattleSystem.ScriptKeys);
 			if (!script.MoveNext())
 			{
 				Log("DONE");
+				finished = true;
+				DemoRecorder.Close();
 				script = Empty();
 			}
 		}
@@ -88,6 +101,70 @@ namespace MercyMode.Lab
 				yield return null;
 		}
 
+
+		private static IEnumerator InTurn(params IEnumerator[] parts)
+		{
+			foreach (IEnumerator part in parts)
+				while (part.MoveNext())
+					yield return null;
+		}
+
+		// ------------------------------------------------------------------ the text box demo
+
+		/// <summary>Who the talk demo fights (every other enemy is cleared away).</summary>
+		private static NPC guest;
+
+		private static IEnumerable Press(Keys k)
+		{
+			BattleSystem.ScriptKeys.Add(k);
+			yield return null;
+			yield return null;
+			BattleSystem.ScriptKeys.Remove(k);
+			yield return null;
+		}
+
+		/// <summary>One enemy's battle text and what it says on its turn: Tim's portrait lines and question, or a speech bubble. Nothing is skipped, so the typing shows.</summary>
+		private IEnumerator TalkDemo(int type)
+		{
+			Log("talk " + NPCID.Search.GetName(type));
+			guest = Main.npc[NPC.NewNPC(P.GetSource_FromThis(), (int)P.Center.X + 200, (int)P.Center.Y - 40, type)];
+			BattleSystem.QueueStart(guest, 20);
+			for (int i = 0; i < 300 && !BattleSystem.Active; i++)
+				yield return null;
+			BattleSystem b = BattleSystem.Instance;
+			Phase was = Phase.None;
+			int since = 0, turns = 0;
+			for (int i = 0; i < 60 * 40 && BattleSystem.Active; i++)
+			{
+				if (b.LabPhase != was)
+				{
+					was = b.LabPhase;
+					since = 0;
+					Log("  " + was);
+					if (was == Phase.EnemyTurn && ++turns >= 1)
+						break;
+				}
+				since++;
+				if (was == Phase.Menu && since > 130)
+				{
+					// Tim's second conversation has the question
+					b.LabTarget.Turn = 1;
+					foreach (object o in Press(b.LabMenuChoice == 4 ? Keys.Z : Keys.Right))
+						yield return o;
+				}
+				else if (was is Phase.Talk or Phase.Choice or Phase.Message && since % 150 == 149)
+					foreach (object o in Press(Keys.Z))
+						yield return o;
+				yield return null;
+			}
+			BattleSystem.ScriptKeys.Clear();
+			guest.active = false;
+			guest = null;
+			for (int i = 0; i < 600 && BattleSystem.Active; i++)
+				yield return null;
+			foreach (object o in Wait(60))
+				yield return o;
+		}
 
 		// ------------------------------------------------------------------ the Dark World demo
 
@@ -158,7 +235,10 @@ namespace MercyMode.Lab
 			Log("stab (sound: fountainmake)");
 			while (DarkFountain.Phase == FountainPhase.Stab)
 				yield return null;
-			Log("bubbles");
+			Log("beam");
+			while (DarkFountain.Phase == FountainPhase.Beam)
+				yield return null;
+			Log("bubbles (sound: fountainnoise)");
 			while (DarkFountain.Phase == FountainPhase.Bubbles)
 				yield return null;
 			Log("flood");
@@ -166,6 +246,9 @@ namespace MercyMode.Lab
 				yield return null;
 
 			// 4. The Dark World: read the text, walk, talk to the star, leave through the fountain
+			Log("fall");
+			while (DarkFall.Active)
+				yield return null;
 			Log("dark-world");
 			var keys = DarkWorldSystem.ScriptKeys;
 			foreach (object o in Wait(110))
@@ -208,6 +291,13 @@ namespace MercyMode.Lab
 				yield return null;
 			Log("back");
 			foreach (object o in Wait(120))
+				yield return o;
+			// The quick fall, the second time
+			Log("fall-quick");
+			DarkFountain.EnterDirectly(p);
+			while (DarkFall.Active)
+				yield return null;
+			foreach (object o in Wait(60))
 				yield return o;
 		}
 

@@ -581,8 +581,7 @@ namespace MercyMode.Battle
 			if (executing)
 				Net.BattleNet.SendPartyText(s);
 			rawText = s ?? "";
-			textWrap = TextWrapWidth;
-			text = DrDraw.Wrap(rawText, textWrap);
+			WrapText();
 			textShown = 0;
 			textSoundedThrough = 0;
 		}
@@ -835,7 +834,7 @@ namespace MercyMode.Battle
 
 			for (int i = textSoundedThrough; i < visibleCharacters; i++)
 			{
-				if (!char.IsLetterOrDigit(text[i]))
+				if (!DrDraw.WriterSounds(text[i]))
 					continue;
 				Sfx("text");
 				break;
@@ -848,8 +847,13 @@ namespace MercyMode.Battle
 		private static bool InputBlocked => Main.drawingPlayerChat || Main.editSign || Main.editChest || Main.gameMenu || Main.ingameOptionsWindow || !Main.hasFocus;
 		// The battle's keys are written as Deltarune's (Z, X, arrows) and mapped to whatever the player bound in
 		// Settings > Controls (MercyMode.BattleKeys)
+		/// <summary>Keys held by a script (the video demo, Lab/DemoSystem.cs), and those held the tick before.</summary>
+		internal static readonly HashSet<Keys> ScriptKeys = new(), OldScriptKeys = new();
+
 		private static bool Pressed(Keys k)
 		{
+			if (ScriptKeys.Contains(k) && !OldScriptKeys.Contains(k))
+				return true;
 			if (InputBlocked)
 				return false;
 			foreach (Keys b in MercyMode.BoundKeys(k))
@@ -866,6 +870,8 @@ namespace MercyMode.Battle
 
 		private static bool Held(Keys k)
 		{
+			if (ScriptKeys.Contains(k))
+				return true;
 			if (InputBlocked)
 				return false;
 			foreach (Keys b in MercyMode.BoundKeys(k))
@@ -2451,7 +2457,7 @@ namespace MercyMode.Battle
 				case Phase.Waiting:
 				case Phase.DuelWait:
 				case Phase.MercyWait:
-					DrDraw.Text(text.Substring(0, Math.Min(text.Length, (int)textShown)), 30, textY, Color.White);
+					DrDraw.Write(text, (int)textShown, 30, textY, Color.White, textH, textV);
 					break;
 				case Phase.Build:
 					DrawBuildPalette();

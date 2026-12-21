@@ -160,13 +160,15 @@ namespace MercyMode.Lab
 			Check(Math.Abs(P.Bottom.Y - floor) <= 1f, $"the stab should be on the floor (feet {P.Bottom.Y}, floor {floor})");
 			Check(DarkFountain.StabTile.Y == t + RoomH, $"the stab tile should be the floor row ({DarkFountain.StabTile})");
 
-			yield return Until(() => DarkFountain.Phase == FountainPhase.Flood, "the flood starting", 60 * 5);
-			// Halfway: the floor by the crack is full, the far top corner isn't yet
-			Point nearFloor = new(DarkFountain.StabTile.X, t + RoomH - 1);
-			Point farTop = new(l + RoomW - 1, t);
+			yield return Until(() => DarkFountain.Phase == FountainPhase.Flood, "the flood starting", 60 * 15);
+			Check(DarkFountain.OutsideDark >= 1f, $"the world outside should be dark by the flood ({DarkFountain.OutsideDark:0.00})");
+			Check(DarkFountain.OverPlayer <= 0f, "the player should still be in front of the darkness as the flood starts");
+			// Halfway: the ceiling over the crack is dark, the far bottom corner isn't yet
+			Point overhead = new(DarkFountain.StabTile.X, t);
+			Point farFloor = new(l + RoomW - 1, t + RoomH - 1);
 			yield return Wait(60);
-			Log($"    1s into the flood: floor {DarkFountain.Fill(nearFloor):0.00}, far top corner {DarkFountain.Fill(farTop):0.00}");
-			Check(DarkFountain.Fill(nearFloor) >= 1f && DarkFountain.Fill(farTop) <= 0f, "the darkness should fill from the crack outward and up");
+			Log($"    1s into the flood: ceiling {DarkFountain.Fill(overhead):0.00}, far floor corner {DarkFountain.Fill(farFloor):0.00}");
+			Check(DarkFountain.Fill(overhead) >= 1f && DarkFountain.Fill(farFloor) <= 0f, "the darkness should gather along the ceiling and come down");
 			yield return Until(() => DarkFountain.Phase == FountainPhase.Full, "the room filling", 60 * 10);
 			int notFull = 0;
 			foreach (Point tile in DarkFountain.Room.Tiles)
@@ -175,11 +177,24 @@ namespace MercyMode.Lab
 			Check(notFull == 0, $"{notFull} tiles weren't dark when the room was full");
 			Check(DarkFountain.Room.Count == RoomW * RoomH, $"the fill should cover the room exactly ({DarkFountain.Room.Count})");
 
+			Check(DarkFountain.OverPlayer >= 1f, "the full room's darkness should cover the player");
+			yield return Until(() => DarkFountain.Phase == FountainPhase.FadeOut, "the walls going dark", 60 * 5);
+			Check(DarkFountain.AllDark >= 1f, "nothing should show by the time the Dark World opens");
 			yield return Until(() => DarkWorldSystem.Active, "the Dark World opening", 60 * 5);
-			// The arrival text, then walk
+			// The fall, then the arrival text, then walk
+			Check(DarkFall.Active && DarkFall.Cover >= 1f, "should be falling, with the Dark World still hidden");
+			Check(DarkWorldSystem.Text == "", "no text until they've landed");
+			int fell = 0;
+			while (DarkFall.Active && fell++ < 60 * 20)
+				yield return null;
+			Log($"    fell for {fell / 60f:0.0}s");
+			Check(!DarkFall.Active && fell > 60 * 8, $"the fall should play out in full the first time ({DarkFall.State})");
 			yield return Wait(15);
 			yield return Press(Keys.Z);
-			Check(DarkWorldSystem.Text == "", "Z should close the text box");
+			Check(DarkWorldSystem.Text != "", "Z shouldn't close the text box while it's still typing");
+			yield return Press(Keys.X);
+			yield return Press(Keys.Z);
+			Check(DarkWorldSystem.Text == "", "Z should close the text box once X has finished the line");
 			// Keys set in a step apply from the next tick's update: set them, let a tick pass, then measure exactly N ticks
 			down.Add(Keys.Right);
 			yield return null;
@@ -212,7 +227,9 @@ namespace MercyMode.Lab
 			Check(DarkWorldSystem.Map.At(DarkWorldSystem.Pos + new Vector2(0f, -16f)) == 'F', "the test map's fountain moved");
 			yield return Press(Keys.Z);
 			Check(!DarkWorldSystem.Active, "Z at the fountain should leave the Dark World");
-			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "the darkness draining away", 60 * 5);
+			yield return Until(() => DarkFountain.Phase == FountainPhase.Drain && DarkFountain.Age >= DarkFountain.DrainTicks - 1, "the darkness draining away", 60 * 5);
+			Check(DarkFountain.OutsideDark <= 0.05f, $"the outside should be back before it's over ({DarkFountain.OutsideDark:0.00})");
+			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "the darkness being gone", 60 * 5);
 			Check(Math.Abs(P.Bottom.Y - floor) <= 1f, "the player should be back where they stabbed");
 			TearDownRoom();
 			P.position = oldPos;

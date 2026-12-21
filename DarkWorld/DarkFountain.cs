@@ -7,7 +7,6 @@ using MercyMode.Battle;
 using MercyMode.Deltarune;
 using Terraria;
 using Terraria.Audio;
-using Terraria.Graphics.CameraModifiers;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
@@ -17,15 +16,17 @@ namespace MercyMode.DarkWorld
 	public enum FountainPhase
 	{
 		None,
-		/// <summary>Frozen at the top of the jump, knife up, sparks behind.</summary>
+		/// <summary>Frozen at the top of the jump, knife up, twinkles sweeping past.</summary>
 		Hover,
 		/// <summary>Dropping straight down, knife first.</summary>
 		Plunge,
-		/// <summary>The knife hits the floor: crack, shake, flash.</summary>
+		/// <summary>The knife hits the floor: the crack, and a white line shooting out along the floor.</summary>
 		Stab,
-		/// <summary>Darkness bubbles up out of the crack.</summary>
+		/// <summary>The beam: white, the world black and white, then the beam turns black and snaps shut.</summary>
+		Beam,
+		/// <summary>Darkness billows up out of the crack to the ceiling.</summary>
 		Bubbles,
-		/// <summary>The darkness floods the room, tile by tile.</summary>
+		/// <summary>The darkness spreads along the ceiling and comes down until the room is full.</summary>
 		Flood,
 		/// <summary>The room is full.</summary>
 		Full,
@@ -44,8 +45,11 @@ namespace MercyMode.DarkWorld
 	/// and back. Single-player only (each step moves and locks the local player). All the art and sound come from the
 	/// player's own Deltarune install when it's there (the fountain-making cutscene's sprites), and are drawn by the mod
 	/// otherwise.
+	///
+	/// The opening follows chapter 2's ending (obj_kris_fountain and obj_fountainball), its numbers re-implemented: its 30
+	/// frames a second are two ticks each here, and its pixels are <see cref="K"/> world pixels.
 	/// </summary>
-	public class DarkFountain : ModSystem
+	public partial class DarkFountain : ModSystem
 	{
 		public static FountainPhase Phase { get; private set; }
 		/// <summary>Ticks spent in the current phase.</summary>
@@ -63,26 +67,18 @@ namespace MercyMode.DarkWorld
 		public static bool LocksPlayer => Active;
 
 		// Timings, in ticks (60 a second)
-		public const int HoverTicks = 50, PlungeMax = 90, StabTicks = 45, BubbleTicks = 100, FullTicks = 50, FadeOutTicks = 40,
+		public const int ShineTicks = 18, HoverTicks = 60, PlungeMax = 90, StabTicks = 14, BeamTicks = 380, BubbleMin = 90, BubbleMax = 300, FullTicks = 50, FadeOutTicks = 16,
 			FadeInTicks = 30, DrainTicks = 70;
 		/// <summary>How long one tile takes to go from empty to full once the darkness reaches it.</summary>
 		public const float TileFade = 24f;
 
 		private static readonly Dictionary<Point, float> fillAt = new();
 		private static float floodTicks = 120f;
-		private static readonly List<Bubble> bubbles = new();
 		private static readonly Random rand = new();
 
 		/// <summary>The room highlighted by /darkworld room, and for how many more ticks.</summary>
 		public static Room ShownRoom;
 		public static int ShowRoomTicks;
-
-		private struct Bubble
-		{
-			public Vector2 Pos, Vel;
-			public float R, Seed;
-			public int Age, Life, PopAge;
-		}
 
 		// ================================================================== starting
 
@@ -114,7 +110,6 @@ namespace MercyMode.DarkWorld
 			Facing = p.direction;
 			HoverPos = p.position;
 			SetPhase(FountainPhase.Hover);
-			Sound("fountainspark", SoundID.Item93, p.Center);
 			return null;
 		}
 
@@ -187,7 +182,11 @@ namespace MercyMode.DarkWorld
 				if (step.Y < speed - 0.01f || Age >= PlungeMax)
 					Land(p);
 			}
-			else if (Phase is FountainPhase.Stab or FountainPhase.Bubbles or FountainPhase.Flood or FountainPhase.Full or FountainPhase.FadeOut)
+			else if (hopping)
+			{
+				Hop(p);
+			}
+			else if (Phase is FountainPhase.Stab or FountainPhase.Beam or FountainPhase.Bubbles or FountainPhase.Flood or FountainPhase.Full or FountainPhase.FadeOut)
 			{
 				// Stay put; gravity can still settle them onto the floor
 				Vector2 step = Collision.TileCollision(p.position, new Vector2(0f, 4f), p.width, p.height, false, false);
@@ -212,16 +211,15 @@ namespace MercyMode.DarkWorld
 			StabWorld = p.Bottom;
 			StabTile = (p.Bottom + new Vector2(0f, 8f)).ToTileCoordinates();
 			ComputeFill();
+			ClearEffects();
 			SetPhase(FountainPhase.Stab);
 			Sound("fountainmake", SoundID.Item70, StabWorld);
-			if (!Main.dedServ)
-				Main.instance.CameraModifiers.Add(new PunchCameraModifier(StabWorld, new Vector2(0f, 1f), 10f, 8f, 24, 1200f, "MercyMode/DarkStab"));
 		}
 
 		/// <summary>
-		/// When each tile of the room fills: a cheapest-path flood from the crack where going down is cheapest, sideways
-		/// cheap and up dear, so the darkness runs along the floor and then rises with a nearly flat top, like a liquid. Works for
-		/// any shape: an alcove up high fills last, a pit by the crack first.
+		/// When each tile of the room fills: a cheapest-path flood from the ceiling over the crack (where the column of
+		/// darkness ends up) where going up is cheapest, sideways cheap and down dear. So, like Deltarune's, it gathers along
+		/// the ceiling and then comes down with a nearly flat front. Works for any shape.
 		/// </summary>
 		private static void ComputeFill()
 		{
@@ -241,6 +239,9 @@ namespace MercyMode.DarkWorld
 					}
 				}
 			}
+			while (Room.Set.Contains(new Point(source.X, source.Y - 1)))
+				source.Y--;
+			ceilingY = source.Y * 16f;
 
 			var queue = new PriorityQueue<Point, float>();
 			var cost = new Dictionary<Point, float> { [source] = 0f };
@@ -258,7 +259,7 @@ namespace MercyMode.DarkWorld
 					var n = new Point(t.X + dx, t.Y + dy);
 					if (!Room.Set.Contains(n))
 						continue;
-					float step = dy > 0 ? 0.1f : dy < 0 ? 2f : 0.3f;
+					float step = dy < 0 ? 0.1f : dy > 0 ? 2f : 0.3f;
 					float nc = c + step;
 					if (!cost.TryGetValue(n, out float old) || nc < old)
 					{
@@ -271,6 +272,7 @@ namespace MercyMode.DarkWorld
 			floodTicks = MathHelper.Clamp(70f + (float)Math.Sqrt(Room.Count) * 7f, 100f, 330f);
 			foreach (var (t, c) in cost)
 				fillAt[t] = max > 0f ? c / max * floodTicks : 0f;
+			FindRuns();
 		}
 
 		/// <summary>How full one tile of the room is, 0 to 1.</summary>
@@ -280,9 +282,6 @@ namespace MercyMode.DarkWorld
 				return 0f;
 			switch (Phase)
 			{
-				case FountainPhase.Bubbles:
-					// A puddle grows around the crack while the bubbles come up
-					return at <= floodTicks * 0.04f ? MathHelper.Clamp(Age / (float)BubbleTicks, 0f, 1f) * 0.45f : 0f;
 				case FountainPhase.Flood:
 					return MathHelper.Clamp((Age - at) / TileFade, 0f, 1f);
 				case FountainPhase.Full:
@@ -321,7 +320,7 @@ namespace MercyMode.DarkWorld
 			Age = 0;
 			Room = null;
 			fillAt.Clear();
-			bubbles.Clear();
+			ClearEffects();
 			DarkWorldSystem.Leave();
 		}
 
@@ -360,19 +359,21 @@ namespace MercyMode.DarkWorld
 						SetPhase(FountainPhase.Plunge);
 					break;
 				case FountainPhase.Stab:
-					if (Age > 18)
-						SpawnCrackBubbles(Age % 6 == 0 ? 1 : 0);
 					if (Age >= StabTicks)
+						SetPhase(FountainPhase.Beam);
+					break;
+				case FountainPhase.Beam:
+					if (Age >= BeamTicks)
+					{
 						SetPhase(FountainPhase.Bubbles);
+						StartNoise();
+					}
 					break;
 				case FountainPhase.Bubbles:
-					SpawnCrackBubbles(Age % 2 == 0 ? 2 : 1);
-					if (Age >= BubbleTicks)
+					if (Age >= BubbleMin && columnUp || Age >= BubbleMax)
 						SetPhase(FountainPhase.Flood);
 					break;
 				case FountainPhase.Flood:
-					SpawnCrackBubbles(Age % 3 == 0 ? 1 : 0);
-					SpawnSurfaceBubbles(3);
 					if (Age >= floodTicks + TileFade)
 						SetPhase(FountainPhase.Full);
 					break;
@@ -384,7 +385,7 @@ namespace MercyMode.DarkWorld
 					if (Age >= FadeOutTicks)
 					{
 						SetPhase(FountainPhase.Inside);
-						bubbles.Clear();
+						ClearEffects();
 						DarkWorldSystem.Enter(p);
 					}
 					break;
@@ -402,73 +403,7 @@ namespace MercyMode.DarkWorld
 						Reset();
 					break;
 			}
-			UpdateBubbles();
-		}
-
-		// ================================================================== bubbles
-
-		private static float R(float a, float b) => a + (float)rand.NextDouble() * (b - a);
-
-		private static void SpawnCrackBubbles(int count)
-		{
-			for (int i = 0; i < count && bubbles.Count < 320; i++)
-				bubbles.Add(new Bubble
-				{
-					Pos = StabWorld + new Vector2(R(-12f, 12f), R(-4f, 0f)),
-					Vel = new Vector2(R(-0.3f, 0.3f), R(-1.8f, -0.6f)),
-					R = R(2f, 6.5f),
-					Seed = R(0f, 100f),
-					Life = (int)R(50f, 140f),
-				});
-		}
-
-		/// <summary>Bubbles coming off the top of the darkness as it rises.</summary>
-		private static void SpawnSurfaceBubbles(int tries)
-		{
-			if (Room == null || Room.Count == 0)
-				return;
-			for (int i = 0; i < tries && bubbles.Count < 320; i++)
-			{
-				Point t = Room.Tiles[rand.Next(Room.Count)];
-				float f = Fill(t);
-				if (f < 0.3f || f >= 1f && Fill(new Point(t.X, t.Y - 1)) >= 1f)
-					continue;
-				float surface = (t.Y + 1) * 16f - 16f * f;
-				bubbles.Add(new Bubble
-				{
-					Pos = new Vector2(t.X * 16f + R(2f, 14f), surface + 2f),
-					Vel = new Vector2(R(-0.2f, 0.2f), R(-1.2f, -0.4f)),
-					R = R(1.5f, 4.5f),
-					Seed = R(0f, 100f),
-					Life = (int)R(20f, 60f),
-				});
-			}
-		}
-
-		private static void UpdateBubbles()
-		{
-			for (int i = bubbles.Count - 1; i >= 0; i--)
-			{
-				Bubble b = bubbles[i];
-				b.Age++;
-				if (b.PopAge > 0)
-				{
-					if (++b.PopAge > 8)
-					{
-						bubbles.RemoveAt(i);
-						continue;
-					}
-					bubbles[i] = b;
-					continue;
-				}
-				b.Vel.Y = Math.Max(b.Vel.Y - 0.025f, -3f);
-				b.Pos += b.Vel + new Vector2((float)Math.Sin(b.Age * 0.15f + b.Seed) * 0.45f, 0f);
-				// They pop on the ceiling and walls (never outside the room), or when they've had their time
-				Point at = (b.Pos - new Vector2(0f, b.R)).ToTileCoordinates();
-				if (b.Age >= b.Life || Room != null && !Room.Set.Contains(at))
-					b.PopAge = 1;
-				bubbles[i] = b;
-			}
+			UpdateEffects(p);
 		}
 
 		// ================================================================== drawing
@@ -485,13 +420,38 @@ namespace MercyMode.DarkWorld
 		{
 			if (Main.dedServ)
 				return;
-			// The darkness draws in front of tiles, NPCs and projectiles, behind the players (so you see yourself in it)
+			Main.OnPreDraw += PaintDarkness;
+			// The darkness draws in front of tiles, NPCs and projectiles, and rises behind the player. Once it floods the
+			// room it's drawn over them too (DrawOverWorld)
 			On_Main.DrawPlayers_AfterProjectiles += (orig, self) =>
 			{
 				DrawWorldLayer(behindPlayers: true);
 				orig(self);
 				DrawWorldLayer(behindPlayers: false);
 			};
+			// Over everything in the world, the player, falling leaves and dust included (dust is the last of them drawn)
+			On_Main.DrawDust += (orig, self) =>
+			{
+				orig(self);
+				if (!Active || Phase == FountainPhase.Inside || Room == null)
+					return;
+				SpriteBatch sb = Main.spriteBatch;
+				bool wasBegun = BatchBegun(sb);
+				if (wasBegun)
+					sb.End();
+				DrawOverWorld();
+				if (wasBegun)
+					sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
+			};
+		}
+
+		public override void Unload()
+		{
+			if (!Main.dedServ)
+				Main.OnPreDraw -= PaintDarkness;
+			ClearEffects();
+			DropCanvas();
+			DropOutside();
 		}
 
 		private static void DrawWorldLayer(bool behindPlayers)
@@ -502,6 +462,8 @@ namespace MercyMode.DarkWorld
 			bool wasBegun = BatchBegun(sb);
 			if (wasBegun)
 				sb.End();
+			if (behindPlayers && FlashAlpha > 0f)
+				TakeSnapshot();
 			sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
 			Matrix oldTransform = DrDraw.Transform;
 			SpriteBatch oldSb = DrDraw.Sb;
@@ -512,14 +474,16 @@ namespace MercyMode.DarkWorld
 				if (behindPlayers)
 				{
 					DrawShownRoom();
-					DrawDarkness();
-					DrawBubbles();
+					DrawFlash(sb);
+					DrawDarkness(1f);
 					DrawCrack();
-					DrawSparks();
+					DrawBeam(float.MaxValue);
+					DrawTwinkles();
 				}
 				else
 				{
 					DrawKnife();
+					DrawStreaks();
 				}
 			}
 			finally
@@ -533,9 +497,6 @@ namespace MercyMode.DarkWorld
 		}
 
 		private static Vector2 S(Vector2 world) => world - Main.screenPosition;
-
-		public static readonly Color Darkness = new(6, 2, 14);
-		private static readonly Color Surface = new(70, 30, 110);
 
 		private static void DrawShownRoom()
 		{
@@ -552,156 +513,22 @@ namespace MercyMode.DarkWorld
 			}
 		}
 
-		private static void DrawDarkness()
-		{
-			if (Room == null || fillAt.Count == 0)
-				return;
-			float time = (float)Main.timeForVisualEffects;
-			foreach (Point t in Room.Tiles)
-			{
-				float f = Fill(t);
-				if (f <= 0f)
-					continue;
-				Vector2 at = S(new Vector2(t.X * 16f, t.Y * 16f));
-				if (at.X < -16 || at.Y < -16 || at.X > Main.screenWidth + 16 || at.Y > Main.screenHeight + 16)
-					continue;
-				if (f >= 1f)
-				{
-					// A hair bigger so neighbouring tiles leave no seam
-					DrDraw.Rect(at.X - 0.5f, at.Y - 0.5f, 17f, 17f, Darkness);
-					continue;
-				}
-				// Rising from the tile's bottom, with a gentle wave on top
-				float wave = (float)Math.Sin(t.X * 0.9f + time * 0.08f) * 1.5f;
-				float h = MathHelper.Clamp(16f * f + wave, 0f, 16f);
-				if (h <= 0f)
-					continue;
-				DrDraw.Rect(at.X - 0.5f, at.Y + 16f - h, 17f, h + 0.5f, Darkness);
-				DrDraw.Rect(at.X, at.Y + 16f - h, 16f, 1.5f, Surface * 0.8f);
-			}
-		}
-
-		private static void DrawBubbles()
-		{
-			foreach (Bubble b in bubbles)
-			{
-				Vector2 at = S(b.Pos);
-				if (b.PopAge > 0)
-				{
-					// A ring that spreads and fades
-					float k = b.PopAge / 8f;
-					float r = b.R * (1f + k);
-					for (int i = 0; i < 8; i++)
-					{
-						float ang = i / 8f * MathHelper.TwoPi;
-						Vector2 o = ang.ToRotationVector2() * r;
-						DrDraw.Rect(at.X + o.X - 1f, at.Y + o.Y - 1f, 2f, 2f, Surface * (1f - k));
-					}
-					continue;
-				}
-				float grow = Math.Min(1f, b.Age / 8f);
-				DrDraw.Ball(at, b.R * grow + 1f, new Color(60, 30, 100));
-				DrDraw.Ball(at, b.R * grow * 0.7f, Darkness);
-			}
-		}
-
-		/// <summary>The crack in the floor where the knife went in.</summary>
-		private static void DrawCrack()
-		{
-			if (Phase is not (FountainPhase.Stab or FountainPhase.Bubbles or FountainPhase.Flood))
-				return;
-			float a = Phase == FountainPhase.Flood ? 1f - MathHelper.Clamp(Age / 40f, 0f, 1f) : 1f;
-			if (a <= 0f)
-				return;
-			const float scale = 1.3f;
-			Vector2 at = S(StabWorld);
-			// Deltarune's crack: the bottom of a 40x65 Kris frame, so its feet line up with the floor
-			if (DrDraw.Sprite("spr_kris_make_fountain_crack_alone", 0, at.X - 20f * scale, at.Y - 62f * scale, Color.White, scale, 0f, a))
-				return;
-			// Drawn: jagged lines along the floor from the stab, the same shape every time for this spot
-			var r = new Random(StabTile.X * 7919 + StabTile.Y);
-			Color c = new Color(10, 4, 20) * a;
-			for (int side = -1; side <= 1; side += 2)
-			{
-				Vector2 p = at + new Vector2(0f, 1f);
-				float len = 14f + (float)r.NextDouble() * 12f;
-				for (float went = 0f; went < len;)
-				{
-					float seg = 3f + (float)r.NextDouble() * 4f;
-					Vector2 next = p + new Vector2(side * seg, ((float)r.NextDouble() - 0.4f) * 3f);
-					DrDraw.Line(p, next, 2f, c);
-					if (r.NextDouble() < 0.35)
-						DrDraw.Line(next, next + new Vector2(side * 3f, 3f + (float)r.NextDouble() * 3f), 1f, c);
-					p = next;
-					went += seg;
-				}
-			}
-			DrDraw.Rect(at.X - 2f, at.Y - 1f, 4f, 4f, c);
-		}
-
-		/// <summary>The white crackling sparks behind the player while they hang in the air.</summary>
-		private static void DrawSparks()
-		{
-			if (Phase is not (FountainPhase.Hover or FountainPhase.Plunge) || Phase == FountainPhase.Plunge && Age > 8)
-				return;
-			Player p = Main.LocalPlayer;
-			Vector2 c = S(p.Center);
-			int frame = Phase == FountainPhase.Hover ? Age / 3 : HoverTicks / 3 + Age / 3;
-			const float scale = 1.25f;
-			// 116x52, drawn centred behind the player
-			if (DrDraw.Sprite("spr_cutscene_32_sparks", frame, c.X - 58f * scale, c.Y - 30f * scale, Color.White, scale))
-				return;
-			// Drawn: a few jagged white streaks, re-rolled every few ticks so they crackle
-			var r = new Random(frame * 131 + 7);
-			for (int i = 0; i < 6; i++)
-			{
-				float ang = -MathHelper.PiOver2 + ((float)r.NextDouble() - 0.5f) * 2.6f;
-				Vector2 pt = c + ang.ToRotationVector2() * (10f + (float)r.NextDouble() * 10f);
-				int segs = 3 + r.Next(3);
-				for (int s = 0; s < segs; s++)
-				{
-					Vector2 next = pt + (ang + ((float)r.NextDouble() - 0.5f) * 1.8f).ToRotationVector2() * (4f + (float)r.NextDouble() * 5f);
-					DrDraw.Line(pt, next, 1.5f, Color.White * (0.6f + 0.4f * (float)r.NextDouble()));
-					pt = next;
-				}
-			}
-		}
-
-		/// <summary>The knife in the player's hand, held up while they hang, pointing down as they drop.</summary>
-		private static void DrawKnife()
-		{
-			if (Phase is not (FountainPhase.Hover or FountainPhase.Plunge or FountainPhase.Stab))
-				return;
-			if (Phase == FountainPhase.Stab && Age > 30)
-				return;
-			Player p = Main.LocalPlayer;
-			Vector2 hand = p.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, ArmRotation);
-			Texture2D tex = Terraria.GameContent.TextureAssets.Item[ModContent.ItemType<DarkKnife>()].Value;
-			// The sprite's blade points up-right: a quarter and a half turn points it straight down. The handle (bottom
-			// left of the sprite) sits in the hand
-			Main.spriteBatch.Draw(tex, S(hand), null, Lighting.GetColor(hand.ToTileCoordinates()), MathHelper.Pi * 0.75f,
-				new Vector2(5f, 22f), 1f, SpriteEffects.None, 0f);
-			// A glint on the blade as they reach the top
-			if (Phase == FountainPhase.Hover && Age >= 6 && Age < 26)
-			{
-				Vector2 tip = S(hand + new Vector2(0f, 14f));
-				float k = 1f - Math.Abs(Age - 14f) / 12f;
-				if (!DrDraw.Sprite("spr_kris_make_fountain_flash", Age / 4, tip.X, tip.Y, Color.White, 2f * k + 0.5f))
-				{
-					DrDraw.Line(tip - new Vector2(8f * k, 0f), tip + new Vector2(8f * k, 0f), 1.5f, Color.White);
-					DrDraw.Line(tip - new Vector2(0f, 8f * k), tip + new Vector2(0f, 8f * k), 1.5f, Color.White);
-				}
-			}
-		}
-
 		/// <summary>The front arm: straight up while hanging, down by the side once the knife is going in.</summary>
 		public static float ArmRotation => Phase == FountainPhase.Hover ? -MathHelper.Pi * 0.92f * Facing : -0.15f * Facing;
 
-		// ================================================================== screen effects (flash, fades)
+		// ================================================================== screen effects (fades)
 
 		public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
 		{
-			if (Phase is not (FountainPhase.Stab or FountainPhase.FadeOut or FountainPhase.FadeIn))
+			// The opening is a cutscene: nothing on screen but the world (like the game), menus aside. The chat only while
+			// the player is typing in it
+			if (Active && Phase is not (FountainPhase.Inside or FountainPhase.Drain))
+				foreach (var l in layers)
+					if (l.Name.Contains("Resource Bars") || l.Name.Contains("Map / Minimap") || l.Name.Contains("Hotbar") || l.Name.Contains("Info Accessories")
+						|| l.Name.Contains("Inventory") || l.Name.Contains("Entity Health Bars")
+						|| l.Name.Contains("Player Chat") && !Main.drawingPlayerChat)
+						l.Active = false;
+			if (Phase is not (FountainPhase.FadeOut or FountainPhase.FadeIn))
 				return;
 			int index = layers.FindIndex(l => l.Name.Contains("Ingame Options"));
 			if (index < 0)
@@ -710,15 +537,13 @@ namespace MercyMode.DarkWorld
 			{
 				float a = Phase switch
 				{
-					FountainPhase.Stab => Age < 10 ? 0.55f * (1f - Age / 10f) : 0f,
 					FountainPhase.FadeOut => Age / (float)FadeOutTicks,
 					FountainPhase.FadeIn => 1f - Age / (float)FadeInTicks,
 					_ => 0f,
 				};
-				Color c = Phase == FountainPhase.Stab ? Color.White : Color.Black;
 				if (a > 0f)
 					Main.spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight),
-						new Rectangle(0, 0, 1, 1), c * MathHelper.Clamp(a, 0f, 1f));
+						new Rectangle(0, 0, 1, 1), Color.Black * MathHelper.Clamp(a, 0f, 1f));
 				return true;
 			}, InterfaceScaleType.None));
 		}
