@@ -1961,11 +1961,14 @@ namespace MercyMode.Lab
 			}
 			Check(B.LabPhase == Phase.Choice, $"never got to the question (phase {B.LabPhase})");
 			Log($"  question: {B.LabRawText} [{string.Join(" / ", B.LabQuestion.Answers.Select(a => a.Option))}]");
-			// The third answer ("What hat?"): MERCY, and he forgets to attack
+			// The third answer ("What hat?"): MERCY, and he forgets to attack. Where it sits depends on the layout (a row
+			// under the first two, or beside them), so head down, then right, until the heart's on it.
 			for (int i = 0; i < 60; i++)
 				yield return null;
-			foreach (object o in Press(Keys.Down))
-				yield return o;
+			for (int tries = 0; tries < 4 && B.LabChoiceIndex != 2; tries++)
+				foreach (object o in Press(B.LabChoiceIndex < 2 && tries == 0 ? Keys.Down : Keys.Right))
+					yield return o;
+			Check(B.LabChoiceIndex == 2, $"couldn't get the heart to the third answer (on {B.LabChoiceIndex})");
 			foreach (object o in Press(Keys.Z))
 				yield return o;
 			yield return Until(() => B.LabPhase is Phase.EnemyTurn or Phase.EnemyIntro, "the enemy turn");
