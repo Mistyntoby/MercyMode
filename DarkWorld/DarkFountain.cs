@@ -67,7 +67,7 @@ namespace MercyMode.DarkWorld
 		public static bool LocksPlayer => Active;
 
 		// Timings, in ticks (60 a second)
-		public const int ShineTicks = 18, HoverTicks = 60, PlungeMax = 90, StabTicks = 14, BeamTicks = 380, BubbleMin = 90, BubbleMax = 300, FullTicks = 50, FadeOutTicks = 40,
+		public const int ShineTicks = 18, HoverTicks = 60, PlungeMax = 90, StabTicks = 14, BeamTicks = 380, BubbleMin = 90, BubbleMax = 300, FullTicks = 50, FadeOutTicks = 16,
 			FadeInTicks = 30, DrainTicks = 70;
 		/// <summary>How long one tile takes to go from empty to full once the darkness reaches it.</summary>
 		public const float TileFade = 24f;
@@ -421,7 +421,8 @@ namespace MercyMode.DarkWorld
 			if (Main.dedServ)
 				return;
 			Main.OnPreDraw += PaintDarkness;
-			// The darkness draws in front of tiles, NPCs and projectiles, behind the players (so you see yourself in it)
+			// The darkness draws in front of tiles, NPCs and projectiles, and rises behind the player. Once it floods the
+			// room it's drawn over them too (PostDrawTiles, DrawOverWorld)
 			On_Main.DrawPlayers_AfterProjectiles += (orig, self) =>
 			{
 				DrawWorldLayer(behindPlayers: true);
@@ -436,6 +437,14 @@ namespace MercyMode.DarkWorld
 				Main.OnPreDraw -= PaintDarkness;
 			ClearEffects();
 			DropCanvas();
+			DropOutside();
+		}
+
+		/// <summary>Over everything in the world, the player and dust included.</summary>
+		public override void PostDrawTiles()
+		{
+			if (Active && Phase != FountainPhase.Inside && Room != null)
+				DrawOverWorld();
 		}
 
 		private static void DrawWorldLayer(bool behindPlayers)
@@ -459,9 +468,9 @@ namespace MercyMode.DarkWorld
 				{
 					DrawShownRoom();
 					DrawFlash(sb);
-					DrawDarkness();
+					DrawDarkness(1f);
 					DrawCrack();
-					DrawBeam();
+					DrawBeam(float.MaxValue);
 					DrawTwinkles();
 				}
 				else

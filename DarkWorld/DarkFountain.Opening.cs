@@ -166,6 +166,10 @@ namespace MercyMode.DarkWorld
 				hopVel = new Vector2(-1.3f * Facing, -5f);
 			}
 
+			// The world outside goes dark as the knife comes up, and comes back as the room drains
+			bool light = Phase == FountainPhase.Drain && Age > DrainTicks - 46;
+			OutsideDark = MathHelper.Clamp(OutsideDark + (light ? -1f / 44f : 1f / 45f), 0f, 1f);
+
 			UpdateNoise();
 		}
 
@@ -218,6 +222,8 @@ namespace MercyMode.DarkWorld
 			streaks.Clear();
 			columnUp = hopping = hopped = false;
 			sinceRelease = 0;
+			if (!Active)
+				OutsideDark = 0f;
 			StopNoise();
 			Texture2D old = snapshot;
 			snapshot = null;
@@ -386,7 +392,7 @@ namespace MercyMode.DarkWorld
 			return true;
 		}
 
-		private static void DrawDarkness()
+		private static void DrawDarkness(float alpha)
 		{
 			if (!DarknessShowing)
 				return;
@@ -399,15 +405,146 @@ namespace MercyMode.DarkWorld
 				bool onCanvas = canvasReady && canvas != null && !canvas.IsDisposed && y >= canvasTiles.Top && y < canvasTiles.Bottom && to > from;
 				if (onCanvas)
 					DrDraw.Sb.Draw(canvas, S(new Vector2(from * 16f, y * 16f)), new Rectangle((from - canvasTiles.X) * 8, (y - canvasTiles.Y) * 8, (to - from) * 8, 8),
-						Color.White, 0f, Vector2.Zero, 2f, SpriteEffects.None, 0f);
+						Color.White * alpha, 0f, Vector2.Zero, 2f, SpriteEffects.None, 0f);
 				for (int i = x; i < x + n; i++)
 				{
 					if (onCanvas && i >= from && i < to)
 						continue;
 					float f = Fill(new Point(i, y));
 					if (f > 0f)
-						DrDraw.Rect(at.X + (i - x) * 16f, at.Y, 16f, 16f, Color.Black * f);
+						DrDraw.Rect(at.X + (i - x) * 16f, at.Y, 16f, 16f, Color.Black * (f * alpha));
 				}
+			}
+		}
+
+		// ================================================================== the dark outside, and over the player
+
+		/// <summary>How dark the world outside the room is, 0 to 1. From in here there's only the room, like Deltarune's.</summary>
+		public static float OutsideDark { get; private set; }
+
+		/// <summary>
+		/// How much of the darkness is drawn over the player as well as behind them: none while it billows up (they stand in
+		/// front of it), all of it by the time it comes down on them, so they go into it like everything else.
+		/// </summary>
+		public static float OverPlayer => Phase switch
+		{
+			FountainPhase.Flood => Ramp(Age, 10f, 50f),
+			FountainPhase.Full or FountainPhase.FadeOut or FountainPhase.FadeIn or FountainPhase.Drain => 1f,
+			_ => 0f,
+		};
+
+		/// <summary>The walls go last, once the room is full: then there's nothing but dark, and the Dark World opens out of it.</summary>
+		public static float AllDark => Phase switch
+		{
+			FountainPhase.Full => Ramp(Age, 6f, 34f),
+			FountainPhase.FadeOut => 1f,
+			_ => 0f,
+		};
+
+		private static Texture2D outside;
+		private static Room outsideOf;
+		private const int OutsideMargin = 5;
+		private static Rectangle outsideTiles;
+
+		/// <summary>A pixel per tile, black where it's outside: clear in the room and its walls, dark by a few tiles further out.</summary>
+		private static void BuildOutside()
+		{
+			if (outsideOf == Room && outside != null && !outside.IsDisposed)
+				return;
+			outsideOf = Room;
+			outside?.Dispose();
+			int left = int.MaxValue, top = int.MaxValue, right = int.MinValue, bottom = int.MinValue;
+			foreach (Point t in Room.Tiles)
+			{
+				left = Math.Min(left, t.X);
+				right = Math.Max(right, t.X + 1);
+				top = Math.Min(top, t.Y);
+				bottom = Math.Max(bottom, t.Y + 1);
+			}
+			outsideTiles = new Rectangle(left - OutsideMargin, top - OutsideMargin, right - left + OutsideMargin * 2, bottom - top + OutsideMargin * 2);
+			var px = new Color[outsideTiles.Width * outsideTiles.Height];
+			Array.Fill(px, Color.Black);
+			const int reach = OutsideMargin - 1;
+			foreach (Point t in Room.Tiles)
+				for (int dy = -reach; dy <= reach; dy++)
+					for (int dx = -reach; dx <= reach; dx++)
+					{
+						float far = (float)Math.Sqrt(dx * dx + dy * dy);
+						byte dark = (byte)(255f * MathHelper.Clamp((far - 1.42f) / 2.2f, 0f, 1f));
+						ref Color c = ref px[(t.Y + dy - outsideTiles.Y) * outsideTiles.Width + t.X + dx - outsideTiles.X];
+						if (dark < c.A)
+							c = new Color(0, 0, 0, dark);
+					}
+			outside = new Texture2D(Main.graphics.GraphicsDevice, outsideTiles.Width, outsideTiles.Height);
+			outside.SetData(px);
+		}
+
+		private static void DropOutside()
+		{
+			Texture2D old = outside;
+			outside = null;
+			outsideOf = null;
+			if (old != null)
+				Main.QueueMainThreadAction(old.Dispose);
+		}
+
+		/// <summary>The darkness over the player, then the dark outside, with the beam standing out against it.</summary>
+		private static void DrawOverWorld()
+		{
+			SpriteBatch sb = Main.spriteBatch;
+			Matrix zoom = Main.GameViewMatrix.TransformationMatrix, oldTransform = DrDraw.Transform;
+			SpriteBatch oldSb = DrDraw.Sb;
+			DrDraw.Sb = sb;
+			DrDraw.Transform = zoom;
+			void Begin(SamplerState sampler, Matrix m) =>
+				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, sampler, DepthStencilState.None, RasterizerState.CullNone, null, m);
+			try
+			{
+				if (OverPlayer > 0f)
+				{
+					Begin(SamplerState.PointClamp, zoom);
+					DrawDarkness(OverPlayer);
+					sb.End();
+				}
+				if (OutsideDark > 0f)
+				{
+					BuildOutside();
+					Texture2D pixel = Terraria.GameContent.TextureAssets.MagicPixel.Value;
+					var one = new Rectangle(0, 0, 1, 1);
+					Color c = Color.White * OutsideDark, black = Color.Black * OutsideDark;
+					Vector2 a = S(new Vector2(outsideTiles.Left * 16f, outsideTiles.Top * 16f)), b = S(new Vector2(outsideTiles.Right * 16f, outsideTiles.Bottom * 16f));
+					const float far = 10000f;
+					Begin(SamplerState.LinearClamp, zoom);
+					sb.Draw(outside, a, null, c, 0f, Vector2.Zero, 16f, SpriteEffects.None, 0f);
+					void Fill(float x0, float y0, float x1, float y1)
+					{
+						if (x1 > x0 && y1 > y0)
+							sb.Draw(pixel, new Vector2(x0, y0), one, black, 0f, Vector2.Zero, new Vector2(x1 - x0, y1 - y0), SpriteEffects.None, 0f);
+					}
+					Fill(-far, -far, far, a.Y);
+					Fill(-far, b.Y, far, far);
+					Fill(-far, a.Y, a.X, b.Y);
+					Fill(b.X, a.Y, far, b.Y);
+					sb.End();
+					// The beam goes up through the ceiling and out of sight (from over the player's head, who's in front of it)
+					if (Phase == FountainPhase.Beam)
+					{
+						Begin(SamplerState.PointClamp, zoom);
+						DrawBeam(S(Main.LocalPlayer.Top).Y - 12f);
+						sb.End();
+					}
+				}
+				if (AllDark > 0f)
+				{
+					Begin(SamplerState.PointClamp, Matrix.Identity);
+					sb.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth * 2, Main.screenHeight * 2), new Rectangle(0, 0, 1, 1), Color.Black * AllDark);
+					sb.End();
+				}
+			}
+			finally
+			{
+				DrDraw.Sb = oldSb;
+				DrDraw.Transform = oldTransform;
 			}
 		}
 
@@ -506,10 +643,13 @@ namespace MercyMode.DarkWorld
 		private static readonly float[] FormWidth = { 127f, 63f, 31f, 20f, 20f, 20f, 40f, 50f };
 		private static readonly float[] FormHeight = { 1f, 3f, 9f, 27f, 81f, 243f, 297f, 300f };
 
-		private static void DrawBeam()
+		/// <param name="above">Only the part of it above this height on screen.</param>
+		private static void DrawBeam(float above)
 		{
 			if (Phase == FountainPhase.Stab)
 			{
+				if (above < Main.screenHeight)
+					return;
 				// Twice as wide every frame, a pixel either way
 				float reach = Math.Min(127f, (float)Math.Pow(2, Age / 2f) - 1f) * K;
 				Vector2 c = S(StabWorld);
@@ -542,18 +682,18 @@ namespace MercyMode.DarkWorld
 			float tall = Math.Max(K, foot.Y * 1.7f / 300f), wide = K * MathHelper.Clamp(tall / K, 1f, 1.5f);
 			h = Math.Min(h * tall, 100000f);
 			w *= wide;
-			Ellipse(foot, w + 2.5f * K, h, Color.White);
-			Ellipse(foot, w, h, core);
+			Ellipse(foot, w + 2.5f * K, h, Color.White, above);
+			Ellipse(foot, w, h, core, above);
 		}
 
 		/// <summary>An ellipse standing on a point, in rows of Terraria's 2-pixel pixels, only as much as is on screen.</summary>
-		private static void Ellipse(Vector2 foot, float halfWidth, float height, Color color)
+		private static void Ellipse(Vector2 foot, float halfWidth, float height, Color color, float above)
 		{
 			float bottom = foot.Y + 2f, half = Math.Max(1f, (height + 2f) / 2f), middle = bottom - half;
 			float top = Math.Max(bottom - half * 2f, -4f);
 			for (float y = bottom - 2f; y > top - 2f; y -= 2f)
 			{
-				if (y > Main.screenHeight)
+				if (y > Main.screenHeight || y > above)
 					continue;
 				float d = (y + 1f - middle) / half;
 				float w = (float)Math.Round(halfWidth * (float)Math.Sqrt(Math.Max(0f, 1f - d * d)) / 2f) * 2f;

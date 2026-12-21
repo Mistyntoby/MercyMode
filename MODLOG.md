@@ -464,9 +464,12 @@ Resolution 640x480. All sizes below in those pixels.
   Hang 60 (glint, then 21 twinkles sweeping past, each with `snd_fountain_target`), plunge, stab 14 (crack, white line),
   beam 380 (white ellipse; black inside from frame 90 to 150; lets go at 180: width halves, height triples), then black
   balls with white edges rise to the ceiling (90-300, with `snd_deep_noise`), flood 100-330 by room size, full 50,
-  fade 40, Dark World; back: fade in 30, drain 70. The player hops back 180 ticks after the balls start.
+  fade 16, Dark World; back: fade in 30, drain 70. The player hops back 180 ticks after the balls start.
 - The black-and-white world: Deltarune swaps in a drawn sprite of the room. Ours is made from the screen once as the flash
   starts (`TakeSnapshot`): black where a pixel is darker than 87% of the average around it.
+- Outside the room goes black as the knife comes up (`OutsideDark`): a mask with a pixel per tile, clear over the room and
+  its walls, dark by 4 tiles out, so only the room shows (as in the game). The flood is drawn a second time over the player
+  and dust (`OverPlayer`), so they sink into it; the walls go last (`AllDark`). All of it in `PostDrawTiles`.
 - The player goes stark black/white in it: `TransformDrawData` swaps every texture for `WhiteMask.Stark`.
 - The flood is a cheapest-path fill from the ceiling over the crack (up 0.1, sideways 0.3, down 2): it gathers along the
   ceiling, then comes down, for any room shape. Painted on a half-size canvas in `Main.OnPreDraw` (white balls a bit
