@@ -579,8 +579,7 @@ namespace MercyMode.Battle
 			if (executing)
 				Net.BattleNet.SendPartyText(s);
 			rawText = s ?? "";
-			textWrap = TextWrapWidth;
-			text = DrDraw.Wrap(rawText, textWrap);
+			WrapText();
 			textShown = 0;
 			textSoundedThrough = 0;
 		}
@@ -833,7 +832,7 @@ namespace MercyMode.Battle
 
 			for (int i = textSoundedThrough; i < visibleCharacters; i++)
 			{
-				if (!char.IsLetterOrDigit(text[i]))
+				if (!DrDraw.WriterSounds(text[i]))
 					continue;
 				Sfx("text");
 				break;
@@ -2446,7 +2445,7 @@ namespace MercyMode.Battle
 				case Phase.Waiting:
 				case Phase.DuelWait:
 				case Phase.MercyWait:
-					DrDraw.Text(text.Substring(0, Math.Min(text.Length, (int)textShown)), 30, textY, Color.White);
+					DrDraw.Write(text, (int)textShown, 30, textY, Color.White, textH, textV);
 					break;
 				case Phase.Build:
 					DrawBuildPalette();

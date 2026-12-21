@@ -52,14 +52,34 @@ namespace MercyMode.DarkWorld
 			if (!Mine || !DarkFountain.Active)
 				return;
 			Player.direction = DarkFountain.Facing;
-			if (DarkFountain.Phase is FountainPhase.Hover or FountainPhase.Plunge or FountainPhase.Stab)
+			if (DarkFountain.HoldingKnife)
 				Player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, DarkFountain.ArmRotation);
 		}
 
 		public override void FrameEffects()
 		{
-			if (Mine && DarkFountain.Phase is FountainPhase.Hover or FountainPhase.Plunge or FountainPhase.Stab)
+			if (Mine && DarkFountain.HoldingKnife)
 				Player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, DarkFountain.ArmRotation);
+		}
+
+		/// <summary>
+		/// In the flash the player is stark white and black, like Kris: every piece Terraria is about to draw swapped for a
+		/// two-colour version of itself, faded as the beam needs.
+		/// </summary>
+		public override void TransformDrawData(ref PlayerDrawSet drawInfo)
+		{
+			if (!Mine || !DarkFountain.Ghost(out Color tint) || DarkWorldSystem.DrawingPlayer)
+				return;
+			for (int i = 0; i < drawInfo.DrawDataCache.Count; i++)
+			{
+				DrawData d = drawInfo.DrawDataCache[i];
+				if (d.texture == null)
+					continue;
+				d.texture = Battle.WhiteMask.Stark(d.texture);
+				d.color = tint;
+				d.shader = 0;
+				drawInfo.DrawDataCache[i] = d;
+			}
 		}
 
 		public override void PostUpdateEquips()

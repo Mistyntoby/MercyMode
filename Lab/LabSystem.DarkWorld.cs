@@ -160,13 +160,13 @@ namespace MercyMode.Lab
 			Check(Math.Abs(P.Bottom.Y - floor) <= 1f, $"the stab should be on the floor (feet {P.Bottom.Y}, floor {floor})");
 			Check(DarkFountain.StabTile.Y == t + RoomH, $"the stab tile should be the floor row ({DarkFountain.StabTile})");
 
-			yield return Until(() => DarkFountain.Phase == FountainPhase.Flood, "the flood starting", 60 * 5);
-			// Halfway: the floor by the crack is full, the far top corner isn't yet
-			Point nearFloor = new(DarkFountain.StabTile.X, t + RoomH - 1);
-			Point farTop = new(l + RoomW - 1, t);
+			yield return Until(() => DarkFountain.Phase == FountainPhase.Flood, "the flood starting", 60 * 15);
+			// Halfway: the ceiling over the crack is dark, the far bottom corner isn't yet
+			Point overhead = new(DarkFountain.StabTile.X, t);
+			Point farFloor = new(l + RoomW - 1, t + RoomH - 1);
 			yield return Wait(60);
-			Log($"    1s into the flood: floor {DarkFountain.Fill(nearFloor):0.00}, far top corner {DarkFountain.Fill(farTop):0.00}");
-			Check(DarkFountain.Fill(nearFloor) >= 1f && DarkFountain.Fill(farTop) <= 0f, "the darkness should fill from the crack outward and up");
+			Log($"    1s into the flood: ceiling {DarkFountain.Fill(overhead):0.00}, far floor corner {DarkFountain.Fill(farFloor):0.00}");
+			Check(DarkFountain.Fill(overhead) >= 1f && DarkFountain.Fill(farFloor) <= 0f, "the darkness should gather along the ceiling and come down");
 			yield return Until(() => DarkFountain.Phase == FountainPhase.Full, "the room filling", 60 * 10);
 			int notFull = 0;
 			foreach (Point tile in DarkFountain.Room.Tiles)
@@ -179,7 +179,10 @@ namespace MercyMode.Lab
 			// The arrival text, then walk
 			yield return Wait(15);
 			yield return Press(Keys.Z);
-			Check(DarkWorldSystem.Text == "", "Z should close the text box");
+			Check(DarkWorldSystem.Text != "", "Z shouldn't close the text box while it's still typing");
+			yield return Press(Keys.X);
+			yield return Press(Keys.Z);
+			Check(DarkWorldSystem.Text == "", "Z should close the text box once X has finished the line");
 			// Keys set in a step apply from the next tick's update: set them, let a tick pass, then measure exactly N ticks
 			down.Add(Keys.Right);
 			yield return null;

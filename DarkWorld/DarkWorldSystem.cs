@@ -33,7 +33,7 @@ namespace MercyMode.DarkWorld
 		private static int walkTicks, runTicks;
 		private static bool moving;
 		public static string Text = "";
-		private static int textAge;
+		private static int textAge, textShown;
 		private static int age;
 
 		/// <summary>Collision box at the feet, like Deltarune's (the head can overlap walls above you).</summary>
@@ -80,8 +80,9 @@ namespace MercyMode.DarkWorld
 
 		public static void Show(string text)
 		{
-			Text = text;
+			Text = DrDraw.WrapColumns(text, DrDraw.WriterColumns);
 			textAge = 0;
+			textShown = 0;
 		}
 
 		public override void OnWorldUnload() => Leave();
@@ -152,8 +153,18 @@ namespace MercyMode.DarkWorld
 			textAge++;
 			if (Text != "")
 			{
-				// Z or X closes the text box (after a moment, so the key that opened it doesn't close it too)
-				if (textAge > 10 && (Pressed(Keys.Z) || Pressed(Keys.X)))
+				// Deltarune's writer: a letter a frame (30 a second) with its voice, X finishes the line, Z closes it once
+				// it's all there
+				bool done = textShown >= Text.Length;
+				if (!done && Held(Keys.X))
+					textShown = Text.Length;
+				else if (!done && textAge % 2 == 0)
+				{
+					if (DrDraw.WriterSounds(Text[textShown]))
+						DarkFountain.Sound("text", SoundID.MenuTick, Main.LocalPlayer.Center);
+					textShown++;
+				}
+				else if (done && Pressed(Keys.Z))
 					Text = "";
 				moving = false;
 				return;
@@ -282,7 +293,7 @@ namespace MercyMode.DarkWorld
 
 				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);
 				DrDraw.Transform = Matrix.Identity;
-				DrawText(z);
+				DrawText(sb, z);
 				// Coming in from black
 				if (age < 30)
 					DrDraw.Rect(0, 0, Main.screenWidth, Main.screenHeight, Color.Black * (1f - age / 30f));
@@ -348,19 +359,27 @@ namespace MercyMode.DarkWorld
 			}
 		}
 
-		/// <summary>Deltarune's text box: black with a white border, along the bottom (top if the player is low).</summary>
-		private static void DrawText(float z)
+		/// <summary>
+		/// Deltarune's Dark World text box (scr_dbox and obj_dialoguer, in its 640x480 screen): along the bottom, or the top
+		/// when the player is past 250 of 480 down the screen.
+		/// </summary>
+		private static void DrawText(SpriteBatch sb, float z)
 		{
 			if (Text == "")
 				return;
-			float w = 290f * z, h = 76f * z;
-			float x = (Main.screenWidth - w) / 2f;
-			// Like Deltarune: at the bottom, or at the top when the player is in the lower half of the screen
-			float y = playerScreenY > Main.screenHeight * 0.55f ? 8f * z : Main.screenHeight - h - 8f * z;
-			DrDraw.Rect(x, y, w, h, Color.Black);
-			DrDraw.Outline(x, y, w, h, Color.White, 3f * z / 2f);
-			int shown = Math.Min(Text.Length, textAge);
-			DrDraw.Text(Text.Substring(0, shown), x + 14f * z, y + 10f * z, Color.White, DrDraw.BigFont, z / 2f);
+			float scale = z / 2f;
+			Matrix m = Matrix.CreateScale(scale, scale, 1f) * Matrix.CreateTranslation((float)Math.Round((Main.screenWidth - 640f * scale) / 2f), 0f, 0f);
+			sb.End();
+			sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, m);
+			DrDraw.Transform = m;
+			bool top = playerScreenY / scale > 250f;
+			float y = top ? 2f : 312f;
+			// The corner jewels turn a frame every 10 of Deltarune's
+			DrDraw.DarkBox(24f, y, 616f, y + 166f, textAge / 20);
+			DrDraw.Write(Text, textShown, 58f, y + 28f, Color.White, DrDraw.WriterH, DrDraw.DarkWriterV);
+			sb.End();
+			sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);
+			DrDraw.Transform = Matrix.Identity;
 		}
 	}
 

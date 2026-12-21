@@ -158,7 +158,10 @@ namespace MercyMode.Lab
 			Log("stab (sound: fountainmake)");
 			while (DarkFountain.Phase == FountainPhase.Stab)
 				yield return null;
-			Log("bubbles");
+			Log("beam");
+			while (DarkFountain.Phase == FountainPhase.Beam)
+				yield return null;
+			Log("bubbles (sound: fountainnoise)");
 			while (DarkFountain.Phase == FountainPhase.Bubbles)
 				yield return null;
 			Log("flood");

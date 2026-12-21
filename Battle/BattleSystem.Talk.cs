@@ -210,10 +210,11 @@ namespace MercyMode.Battle
 
 		// ---- drawing ----
 
-		private const float PortraitSize = 64f;
+		/// <summary>Deltarune's faces fill the text box's left end: words start 58 (doubled) further in (obj_writer).</summary>
+		private const float PortraitSize = 92f;
 
 		/// <summary>Where a talker's words start: right of its face, or where the text box's always do.</summary>
-		private float TalkTextX => talkSpeaker != null ? 40f + PortraitSize : 30f;
+		private float TalkTextX => talkSpeaker != null ? 146f : 30f;
 
 		/// <summary>The talker's face on the left of the text box, the words beside it.</summary>
 		private void DrawTalk(float y) => DrawTalk(y, y, 0);
@@ -221,7 +222,7 @@ namespace MercyMode.Battle
 		private void DrawTalk(float y, float textY, int hiddenLines)
 		{
 			if (talkSpeaker != null)
-				talkSpeaker.DrawPortrait(new Vector2(30f + PortraitSize / 2f, y + 34f), PortraitSize, time);
+				talkSpeaker.DrawPortrait(new Vector2(82f, y + 42f), PortraitSize, time);
 			string shown = text.Substring(0, Math.Min(text.Length, (int)textShown));
 			for (int i = 0; i < hiddenLines; i++)
 			{
@@ -230,7 +231,7 @@ namespace MercyMode.Battle
 					break;
 				shown = shown.Substring(nl + 1);
 			}
-			DrDraw.Text(shown, TalkTextX, textY, Color.White);
+			DrDraw.Write(shown, shown.Length, TalkTextX, textY, Color.White, textH, textV);
 		}
 
 		private const float ChoiceGap = 20f, ChoiceRowH = 30f, ChoiceColW = 230f, ChoiceSpacing = 56f, ChoicePullUp = 12f;
@@ -261,10 +262,11 @@ namespace MercyMode.Battle
 			lay.At = new Vector2[n];
 			if (n == 0)
 				return lay;
-			float left = talkSpeaker != null ? 70f + PortraitSize : 80f;
-			float right = TalkTextX + textWrap;
+			float left = talkSpeaker != null ? TalkTextX + 30f : 80f;
+			// (Answers may run a little past the words, to the end of the box)
+			float right = Math.Max(TalkTextX + textWrap, talkSpeaker != null ? 616f : 0f);
 			float[] w = answers.Select(a => DrDraw.Measure(a.Option ?? "", DrDraw.BigFont)).ToArray();
-			float lineH = DrDraw.LineHeight(DrDraw.BigFont);
+			float lineH = textV;
 			int promptLines = text.Count(ch => ch == '\n') + 1;
 			float avail = ScreenHeight - y;
 			float Height(int rows, int lines) => lines * lineH + ChoiceGap + (rows - 1) * ChoiceRowH + lineH;
