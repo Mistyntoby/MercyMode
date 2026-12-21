@@ -504,11 +504,13 @@ namespace MercyMode.DarkWorld
 
 		public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
 		{
-			// The opening is a cutscene: nothing on screen but the world (like the game), chat and menus aside
+			// The opening is a cutscene: nothing on screen but the world (like the game), menus aside. The chat only while
+			// the player is typing in it
 			if (Active && Phase is not (FountainPhase.Inside or FountainPhase.Drain))
 				foreach (var l in layers)
 					if (l.Name.Contains("Resource Bars") || l.Name.Contains("Map / Minimap") || l.Name.Contains("Hotbar") || l.Name.Contains("Info Accessories")
-						|| l.Name.Contains("Inventory") || l.Name.Contains("Entity Health Bars"))
+						|| l.Name.Contains("Inventory") || l.Name.Contains("Entity Health Bars")
+						|| l.Name.Contains("Player Chat") && !Main.drawingPlayerChat)
 						l.Active = false;
 			if (Phase is not (FountainPhase.FadeOut or FountainPhase.FadeIn))
 				return;

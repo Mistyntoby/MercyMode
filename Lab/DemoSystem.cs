@@ -65,8 +65,8 @@ namespace MercyMode.Lab
 				File.WriteAllText(logPath, "");
 				script = Wanted.Trim().ToLowerInvariant() switch
 				{
-					"talk" => TalkDemo(),
-					"all" => Both(),
+					"talk" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon)),
+					"all" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon), DarkWorldDemo()),
 					_ => DarkWorldDemo(),
 				};
 			}
@@ -102,9 +102,9 @@ namespace MercyMode.Lab
 		}
 
 
-		private IEnumerator Both()
+		private static IEnumerator InTurn(params IEnumerator[] parts)
 		{
-			foreach (IEnumerator part in new[] { TalkDemo(), DarkWorldDemo() })
+			foreach (IEnumerator part in parts)
 				while (part.MoveNext())
 					yield return null;
 		}
@@ -123,11 +123,11 @@ namespace MercyMode.Lab
 			yield return null;
 		}
 
-		/// <summary>Tim: battle text, his portrait lines, a question, then his speech bubble. Nothing is skipped, so the typing shows.</summary>
-		private IEnumerator TalkDemo()
+		/// <summary>One enemy's battle text and what it says on its turn: Tim's portrait lines and question, or a speech bubble. Nothing is skipped, so the typing shows.</summary>
+		private IEnumerator TalkDemo(int type)
 		{
-			Log("talk");
-			guest = Main.npc[NPC.NewNPC(P.GetSource_FromThis(), (int)P.Center.X + 200, (int)P.Center.Y - 40, NPCID.Tim)];
+			Log("talk " + NPCID.Search.GetName(type));
+			guest = Main.npc[NPC.NewNPC(P.GetSource_FromThis(), (int)P.Center.X + 200, (int)P.Center.Y - 40, type)];
 			BattleSystem.QueueStart(guest, 20);
 			for (int i = 0; i < 300 && !BattleSystem.Active; i++)
 				yield return null;
@@ -147,7 +147,7 @@ namespace MercyMode.Lab
 				since++;
 				if (was == Phase.Menu && since > 130)
 				{
-					// His second conversation has the question
+					// Tim's second conversation has the question
 					b.LabTarget.Turn = 1;
 					foreach (object o in Press(b.LabMenuChoice == 4 ? Keys.Z : Keys.Right))
 						yield return o;

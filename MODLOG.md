@@ -491,4 +491,12 @@ Resolution 640x480. All sizes below in those pixels.
 - One letter a frame; the voice skips spaces and `^!.?,:/\|*`. X finishes the line, Z moves on only once it's all there.
 - Dark World box: `scr_dbox` 24,312 to 616,478 (or y 2 when the player is past 250), words at 58,340 (58,30), sprites
   `spr_textbox_*` doubled, corner jewel a frame per 10. The plain white border is the light world's box.
+- What a talker says gets "* " in front (`StartTalk`), as every spoken line in the game does; write the lines without it.
 - Speech bubbles: `fnt_dotumche`, 9 a letter, 20 a line, black, no shadow; balloon and tail as `obj_battleblcon_Draw_0`.
+
+## Recording the demo without taking over the screen (2026-12-21)
+
+- `MERCYMODE_DEMO=all` (or `talk`, `darkworld`) + `MERCYMODE_DEMO_RECORD=1`: `DemoRecorder` writes the finished frames from
+  inside the game, so the window can stay behind everything. Start it with `SDL_WINDOW_NO_ACTIVATION_WHEN_SHOWN=1`.
+- Mod updates and missing dependencies stop the launch on a dialog. `-steamworkshopfolder <empty folder>` and deleting
+  `LastLaunchedMods.txt` in the lab's save folder skip them.
