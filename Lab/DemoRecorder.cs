@@ -1,0 +1,84 @@
+using System;
+using System.IO;
+using System.Reflection;
+using Microsoft.Xna.Framework;
+using Terraria;
+using Terraria.ModLoader;
+
+namespace MercyMode.Lab
+{
+	/// <summary>
+	/// Records the scripted demo from inside the game, so the window can sit behind whatever else is on screen and never
+	/// needs the focus. Every other tick (30 a second) the finished picture is added to demo-frames.raw in the save folder,
+	/// plain RGBA, with the tick of each one in demo-frames.txt (first line: width and height). Only with MERCYMODE_DEMO and
+	/// MERCYMODE_DEMO_RECORD both set. tools/lab/README.md says how to turn it into a video.
+	/// </summary>
+	public class DemoRecorder : ModSystem
+	{
+		public static readonly bool Wanted = DemoSystem.Enabled && Environment.GetEnvironmentVariable("MERCYMODE_DEMO_RECORD") == "1";
+		/// <summary>The script's own clock; negative while there's nothing to record.</summary>
+		public static int Tick = -1;
+
+		private static int last = -1;
+		private static byte[] pixels;
+		private static FileStream raw;
+		private static StreamWriter index;
+		private static MethodInfo setActive;
+
+		public override void Load()
+		{
+			if (!Wanted)
+				return;
+			setActive = typeof(Game).GetProperty("IsActive")?.GetSetMethod(true);
+			// A single-player game stops while another window has the focus: this one plays on
+			On_Main.DoUpdate += PlayOn;
+			Main.OnPostDraw += Capture;
+		}
+
+		public override void Unload()
+		{
+			if (!Wanted)
+				return;
+			Main.OnPostDraw -= Capture;
+			Close();
+		}
+
+		private static void PlayOn(On_Main.orig_DoUpdate orig, Main self, ref GameTime gameTime)
+		{
+			setActive?.Invoke(self, new object[] { true });
+			Main.hasFocus = true;
+			orig(self, ref gameTime);
+		}
+
+		public static void Close()
+		{
+			Tick = -1;
+			raw?.Dispose();
+			index?.Dispose();
+			raw = null;
+			index = null;
+		}
+
+		private static void Capture(GameTime _)
+		{
+			if (Tick < 0 || last >= 0 && Tick - last < 2)
+				return;
+			var gd = Main.graphics.GraphicsDevice;
+			int w = gd.PresentationParameters.BackBufferWidth, h = gd.PresentationParameters.BackBufferHeight;
+			if (raw == null)
+			{
+				raw = File.Create(Path.Combine(Main.SavePath, "demo-frames.raw"));
+				index = new StreamWriter(Path.Combine(Main.SavePath, "demo-frames.txt"));
+				index.WriteLine($"{w} {h}");
+				pixels = new byte[w * h * 4];
+			}
+			// (resized in the middle: the frames would no longer line up)
+			if (pixels.Length != w * h * 4)
+				return;
+			last = Tick;
+			gd.GetBackBufferData(pixels);
+			raw.Write(pixels, 0, pixels.Length);
+			index.WriteLine(Tick);
+		}
+	}
+}
