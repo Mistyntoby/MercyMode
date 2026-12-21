@@ -61,7 +61,8 @@ namespace MercyMode.Lab
 
 		private static void Capture(GameTime _)
 		{
-			if (Tick < 0 || last >= 0 && Tick - last < 2)
+			// (Four minutes at most: it's over 100 MB a second)
+			if (Tick < 0 || Tick > 60 * 240 || last >= 0 && Tick - last < 2)
 				return;
 			var gd = Main.graphics.GraphicsDevice;
 			int w = gd.PresentationParameters.BackBufferWidth, h = gd.PresentationParameters.BackBufferHeight;

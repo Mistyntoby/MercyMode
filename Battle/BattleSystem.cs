@@ -845,8 +845,13 @@ namespace MercyMode.Battle
 		private static bool InputBlocked => Main.drawingPlayerChat || Main.editSign || Main.editChest || Main.gameMenu || Main.ingameOptionsWindow || !Main.hasFocus;
 		// The battle's keys are written as Deltarune's (Z, X, arrows) and mapped to whatever the player bound in
 		// Settings > Controls (MercyMode.BattleKeys)
+		/// <summary>Keys held by a script (the video demo, Lab/DemoSystem.cs), and those held the tick before.</summary>
+		internal static readonly HashSet<Keys> ScriptKeys = new(), OldScriptKeys = new();
+
 		private static bool Pressed(Keys k)
 		{
+			if (ScriptKeys.Contains(k) && !OldScriptKeys.Contains(k))
+				return true;
 			if (InputBlocked)
 				return false;
 			foreach (Keys b in MercyMode.BoundKeys(k))
@@ -862,6 +867,8 @@ namespace MercyMode.Battle
 
 		private static bool Held(Keys k)
 		{
+			if (ScriptKeys.Contains(k))
+				return true;
 			if (InputBlocked)
 				return false;
 			foreach (Keys b in MercyMode.BoundKeys(k))

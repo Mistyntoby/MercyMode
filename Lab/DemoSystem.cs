@@ -2,7 +2,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using MercyMode.Battle;
@@ -28,7 +27,6 @@ namespace MercyMode.Lab
 		private IEnumerator script;
 		private int ticks, clock;
 		private bool finished;
-		private static readonly HashSet<Keys> down = new();
 		private static string logPath;
 		private static DateTime started;
 
@@ -74,6 +72,9 @@ namespace MercyMode.Lab
 			}
 			if (DemoRecorder.Wanted && !finished)
 				DemoRecorder.Tick = clock++;
+			// (The battle has already updated this tick, so it has seen these)
+			BattleSystem.OldScriptKeys.Clear();
+			BattleSystem.OldScriptKeys.UnionWith(BattleSystem.ScriptKeys);
 			if (!script.MoveNext())
 			{
 				Log("DONE");
@@ -81,13 +82,6 @@ namespace MercyMode.Lab
 				DemoRecorder.Close();
 				script = Empty();
 			}
-		}
-
-		/// <summary>The script's keys for the battle, which reads the keyboard itself.</summary>
-		public override void PostUpdateInput()
-		{
-			if (Enabled && script != null && !finished)
-				Main.keyState = new KeyboardState(down.ToArray());
 		}
 
 		private static IEnumerator Empty()
@@ -122,10 +116,10 @@ namespace MercyMode.Lab
 
 		private static IEnumerable Press(Keys k)
 		{
-			down.Add(k);
+			BattleSystem.ScriptKeys.Add(k);
 			yield return null;
 			yield return null;
-			down.Remove(k);
+			BattleSystem.ScriptKeys.Remove(k);
 			yield return null;
 		}
 
@@ -163,7 +157,7 @@ namespace MercyMode.Lab
 						yield return o;
 				yield return null;
 			}
-			down.Clear();
+			BattleSystem.ScriptKeys.Clear();
 			guest.active = false;
 			guest = null;
 			for (int i = 0; i < 600 && BattleSystem.Active; i++)
