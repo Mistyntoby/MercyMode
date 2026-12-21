@@ -87,6 +87,32 @@ namespace MercyMode.Battle
 		}
 
 		/// <summary>
+		/// The stage a boss battle is sized against. Vanilla bosses: the typical kit for that boss
+		/// (<see cref="BossStage"/>). Other mods' bosses (Calamity's go from Desert Scourge to the Primordial Wyrm) have no
+		/// kit, so they're sized against the player as they are: their best weapon, max HP and defense. A modded boss
+		/// fight then takes about <see cref="BossTargetTurns"/> turns and a bullet about a fifth of the health bar,
+		/// whatever the gear; better armour doesn't make those fights easier.
+		/// </summary>
+		public static (float turnDamage, float hp, float defense) StageFor(Encounter e)
+		{
+			int type = e?.Npc?.type ?? 0;
+			Player p = Main.LocalPlayer;
+			if (type < NPCID.Count || p == null || !p.active)
+				return BossStage(type);
+			float best = 0f;
+			for (int i = 0; i < 50; i++)
+			{
+				Item item = p.inventory[i];
+				if (item == null || item.IsAir || item.damage <= 0 || item.accessory || item.ammo != AmmoID.None)
+					continue;
+				int bolts = Math.Clamp((int)Math.Round(BoltTierTicks / Math.Max(1, item.useAnimation)), 1, MaxBolts);
+				best = Math.Max(best, p.GetWeaponDamage(item) * bolts);
+			}
+			var kit = BossStage(type);
+			return (best > 0f ? best : kit.turnDamage, Math.Max(100f, p.statLifeMax2), Math.Max(0, p.statDefense));
+		}
+
+		/// <summary>
 		/// Share of a typical player's max HP one ordinary boss bullet takes (five hits down a typical health bar). 25%
 		/// lost every -test run with the typical kit around turn 7, so it's back to 20%.
 		/// </summary>
@@ -103,7 +129,7 @@ namespace MercyMode.Battle
 		/// </summary>
 		public static int BossBulletDamage(Encounter e, float mult, int playerDefense)
 		{
-			var (_, hp, defense) = BossStage(e.Npc?.type ?? 0);
+			var (_, hp, defense) = StageFor(e);
 			float mode = (float)Math.Sqrt(Math.Max(1f, Main.GameModeInfo.EnemyDamageMultiplier));
 			float defenseTaken = Main.masterMode ? 1f : Main.expertMode ? 0.75f : 0.5f;
 			float k = defense + 10f;
@@ -127,7 +153,7 @@ namespace MercyMode.Battle
 			if (e == null || !e.IsBoss || e.Npc == null)
 				return DamageScale;
 			float config = ModContent.GetInstance<MercyConfig>()?.FightDamageMultiplier ?? 1f;
-			float boss = Math.Max(1f, e.LifeMax / (BossTargetTurns * BossStage(e.Npc.type).turnDamage * BossPartySize()));
+			float boss = Math.Max(1f, e.LifeMax / (BossTargetTurns * StageFor(e).turnDamage * BossPartySize()));
 			return config * boss;
 		}
 
