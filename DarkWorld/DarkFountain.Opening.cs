@@ -446,7 +446,7 @@ namespace MercyMode.DarkWorld
 		private const int OutsideMargin = 5;
 		private static Rectangle outsideTiles;
 
-		/// <summary>A pixel per tile, black where it's outside: clear in the room and its walls, dark by a few tiles further out.</summary>
+		/// <summary>A pixel per tile, black where it's outside: clear in the room and its walls, dark right past them.</summary>
 		private static void BuildOutside()
 		{
 			if (outsideOf == Room && outside != null && !outside.IsDisposed)
@@ -470,7 +470,7 @@ namespace MercyMode.DarkWorld
 					for (int dx = -reach; dx <= reach; dx++)
 					{
 						float far = (float)Math.Sqrt(dx * dx + dy * dy);
-						byte dark = (byte)(255f * MathHelper.Clamp((far - 1.42f) / 2.2f, 0f, 1f));
+						byte dark = (byte)(255f * MathHelper.Clamp((far - 1.42f) / 0.5f, 0f, 1f));
 						ref Color c = ref px[(t.Y + dy - outsideTiles.Y) * outsideTiles.Width + t.X + dx - outsideTiles.X];
 						if (dark < c.A)
 							c = new Color(0, 0, 0, dark);

@@ -181,7 +181,14 @@ namespace MercyMode.Lab
 			yield return Until(() => DarkFountain.Phase == FountainPhase.FadeOut, "the walls going dark", 60 * 5);
 			Check(DarkFountain.AllDark >= 1f, "nothing should show by the time the Dark World opens");
 			yield return Until(() => DarkWorldSystem.Active, "the Dark World opening", 60 * 5);
-			// The arrival text, then walk
+			// The fall, then the arrival text, then walk
+			Check(DarkFall.Active && DarkFall.Cover >= 1f, "should be falling, with the Dark World still hidden");
+			Check(DarkWorldSystem.Text == "", "no text until they've landed");
+			int fell = 0;
+			while (DarkFall.Active && fell++ < 60 * 20)
+				yield return null;
+			Log($"    fell for {fell / 60f:0.0}s");
+			Check(!DarkFall.Active && fell > 60 * 8, "the fall should play out in full the first time");
 			yield return Wait(15);
 			yield return Press(Keys.Z);
 			Check(DarkWorldSystem.Text != "", "Z shouldn't close the text box while it's still typing");

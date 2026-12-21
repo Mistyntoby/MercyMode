@@ -68,7 +68,12 @@ namespace MercyMode.DarkWorld
 		/// </summary>
 		public override void TransformDrawData(ref PlayerDrawSet drawInfo)
 		{
-			if (!Mine || !DarkFountain.Ghost(out Color tint) || DarkWorldSystem.DrawingPlayer)
+			if (Mine && DarkWorldSystem.DrawingPlayer)
+			{
+				DarkFall.Recolour(ref drawInfo);
+				return;
+			}
+			if (!Mine || !DarkFountain.Ghost(out Color tint))
 				return;
 			for (int i = 0; i < drawInfo.DrawDataCache.Count; i++)
 			{

@@ -422,12 +422,26 @@ namespace MercyMode.DarkWorld
 				return;
 			Main.OnPreDraw += PaintDarkness;
 			// The darkness draws in front of tiles, NPCs and projectiles, and rises behind the player. Once it floods the
-			// room it's drawn over them too (PostDrawTiles, DrawOverWorld)
+			// room it's drawn over them too (DrawOverWorld)
 			On_Main.DrawPlayers_AfterProjectiles += (orig, self) =>
 			{
 				DrawWorldLayer(behindPlayers: true);
 				orig(self);
 				DrawWorldLayer(behindPlayers: false);
+			};
+			// Over everything in the world, the player, falling leaves and dust included (dust is the last of them drawn)
+			On_Main.DrawDust += (orig, self) =>
+			{
+				orig(self);
+				if (!Active || Phase == FountainPhase.Inside || Room == null)
+					return;
+				SpriteBatch sb = Main.spriteBatch;
+				bool wasBegun = BatchBegun(sb);
+				if (wasBegun)
+					sb.End();
+				DrawOverWorld();
+				if (wasBegun)
+					sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
 			};
 		}
 
@@ -438,13 +452,6 @@ namespace MercyMode.DarkWorld
 			ClearEffects();
 			DropCanvas();
 			DropOutside();
-		}
-
-		/// <summary>Over everything in the world, the player and dust included.</summary>
-		public override void PostDrawTiles()
-		{
-			if (Active && Phase != FountainPhase.Inside && Room != null)
-				DrawOverWorld();
 		}
 
 		private static void DrawWorldLayer(bool behindPlayers)

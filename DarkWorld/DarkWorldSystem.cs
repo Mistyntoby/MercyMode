@@ -60,13 +60,17 @@ namespace MercyMode.DarkWorld
 			walkTicks = runTicks = 0;
 			age = 0;
 			Active = true;
-			Show("* (You fell into a strange, dark place.)");
+			Text = "";
+			// The text comes once they've landed
+			(Matrix _, Vector2 feet) = View();
+			DarkFall.Begin(feet);
 		}
 
 		public static void Leave()
 		{
 			Active = false;
 			Text = "";
+			DarkFall.Stop();
 		}
 
 		/// <summary>Out through the fountain (or /darkworld exit).</summary>
@@ -85,7 +89,11 @@ namespace MercyMode.DarkWorld
 			textShown = 0;
 		}
 
-		public override void OnWorldUnload() => Leave();
+		public override void OnWorldUnload()
+		{
+			Leave();
+			DarkFall.ForgetSeen();
+		}
 
 		// ================================================================== input
 
@@ -150,6 +158,13 @@ namespace MercyMode.DarkWorld
 			if (!Active)
 				return;
 			age++;
+			if (DarkFall.Active)
+			{
+				DarkFall.Update(Main.screenWidth / Zoom / 2f);
+				if (!DarkFall.Active)
+					Show("* (You fell into a strange, dark place.)");
+				return;
+			}
 			textAge++;
 			if (Text != "")
 			{
@@ -260,17 +275,32 @@ namespace MercyMode.DarkWorld
 		/// <summary>Screen pixels per map pixel: the screen shows 240 map pixels top to bottom, like Deltarune's 320x240.</summary>
 		private static float Zoom => Main.screenHeight / 240f;
 
-		private static void Draw(SpriteBatch sb)
+		/// <summary>The camera (map pixels to screen), and where the player's feet are in it, in the fall's coordinates.</summary>
+		private static (Matrix m, Vector2 feet) View()
+		{
+			float z = Zoom;
+			Matrix m = Camera(out _, out _);
+			Vector2 at = Vector2.Transform(Pos, m) / z;
+			return (m, new Vector2(at.X - Main.screenWidth / z / 2f, at.Y));
+		}
+
+		private static Matrix Camera(out Vector2 cam, out Vector2 view)
 		{
 			float z = Zoom;
 			// Camera: centred on the player, kept inside the map
-			Vector2 view = new(Main.screenWidth / z, Main.screenHeight / z);
-			Vector2 cam = Pos - new Vector2(0f, 16f) - view / 2f;
+			view = new(Main.screenWidth / z, Main.screenHeight / z);
+			cam = Pos - new Vector2(0f, 16f) - view / 2f;
 			Vector2 size = new(Map.Width * DarkMap.Tile, Map.Height * DarkMap.Tile);
 			cam.X = size.X <= view.X ? (size.X - view.X) / 2f : MathHelper.Clamp(cam.X, 0f, size.X - view.X);
 			cam.Y = size.Y <= view.Y ? (size.Y - view.Y) / 2f : MathHelper.Clamp(cam.Y, 0f, size.Y - view.Y);
 			cam = new Vector2((float)Math.Round(cam.X), (float)Math.Round(cam.Y));
-			Matrix m = Matrix.CreateTranslation(-cam.X, -cam.Y, 0f) * Matrix.CreateScale(z, z, 1f);
+			return Matrix.CreateTranslation(-cam.X, -cam.Y, 0f) * Matrix.CreateScale(z, z, 1f);
+		}
+
+		private static void Draw(SpriteBatch sb)
+		{
+			float z = Zoom;
+			Matrix m = Camera(out Vector2 cam, out Vector2 view);
 
 			SpriteBatch oldSb = DrDraw.Sb;
 			Matrix oldT = DrDraw.Transform;
@@ -287,16 +317,22 @@ namespace MercyMode.DarkWorld
 				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, m);
 				DrDraw.Transform = m;
 				Map.Draw(cam, view, age);
-				DrawPlayer(sb, m, z);
+				if (!DarkFall.Active)
+					DrawPlayer(sb, m, z);
 				Map.DrawOver(cam, view, Pos, age);
 				sb.End();
 
 				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);
 				DrDraw.Transform = Matrix.Identity;
 				DrawText(sb, z);
-				// Coming in from black
-				if (age < 30)
-					DrDraw.Rect(0, 0, Main.screenWidth, Main.screenHeight, Color.Black * (1f - age / 30f));
+				if (DarkFall.Active)
+				{
+					sb.End();
+					Matrix f = Matrix.CreateScale(z, z, 1f) * Matrix.CreateTranslation(Main.screenWidth / 2f, 0f, 0f);
+					sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone, null, f);
+					DrDraw.Transform = f;
+					DarkFall.Draw(sb, f, z, view.X / 2f);
+				}
 			}
 			finally
 			{
@@ -313,36 +349,55 @@ namespace MercyMode.DarkWorld
 		/// </summary>
 		private static void DrawPlayer(SpriteBatch sb, Matrix m, float z)
 		{
-			Player p = Main.LocalPlayer;
 			// A soft shadow under the feet
 			DrDraw.Rect(Pos.X - 7f, Pos.Y - 1.5f, 14f, 3f, Color.Black * 0.5f);
+			// Terraria's walk cycle is frames 6-19
+			playerScreenY = Vector2.Transform(Pos, m).Y;
+			DrawHero(sb, m, z, Pos, Facing, moving ? 6 + walkTicks / 4 % 14 : 0, 0f, 0f, Vector2.One, null);
+		}
 
+		private static readonly RasterizerState scissor = new() { CullMode = CullMode.None, ScissorTestEnable = true };
+
+		/// <summary>
+		/// The player's character with their feet at a point of <paramref name="m"/>'s space, in one of Terraria's body frames,
+		/// spun around their middle, faded (0 is solid), squashed at the feet, or only between two heights (for the fall).
+		/// The batch is begun with <paramref name="m"/> before and after.
+		/// </summary>
+		public static void DrawHero(SpriteBatch sb, Matrix m, float z, Vector2 feet, int dir, int frame, float spin, float fade, Vector2 squash, (float top, float bottom)? clip)
+		{
+			Player p = Main.LocalPlayer;
 			Rectangle oldBody = p.bodyFrame, oldLeg = p.legFrame;
 			int oldDir = p.direction, oldAnim = p.itemAnimation;
 			Player.CompositeArmData oldFront = p.compositeFrontArm, oldBack = p.compositeBackArm;
 			float oldGfx = p.gfxOffY;
+			Rectangle oldScissor = sb.GraphicsDevice.ScissorRectangle;
 			try
 			{
-				p.direction = Facing;
+				p.direction = dir;
 				p.itemAnimation = 0;
 				p.compositeFrontArm = default;
 				p.compositeBackArm = default;
 				p.gfxOffY = 0f;
 				int frameH = p.bodyFrame.Height > 0 ? p.bodyFrame.Height : 56;
-				// Terraria's walk cycle is frames 6-19
-				int frame = moving ? 6 + walkTicks / 4 % 14 : 0;
 				p.bodyFrame.Y = frame * frameH;
 				p.legFrame.Y = frame * frameH;
 
 				// The character is ~42 world px tall; Kris is ~38 map px
 				float scale = 0.9f * z;
-				Vector2 feetScreen = Vector2.Transform(Pos, m);
-				playerScreenY = feetScreen.Y;
+				Vector2 feetScreen = Vector2.Transform(feet, m);
+				Matrix shape = squash == Vector2.One ? Matrix.Identity
+					: Matrix.CreateTranslation(-feetScreen.X, -feetScreen.Y, 0f) * Matrix.CreateScale(squash.X, squash.Y, 1f) * Matrix.CreateTranslation(feetScreen.X, feetScreen.Y, 0f);
 				sb.End();
-				sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);
+				if (clip is (float top, float bottom))
+				{
+					int y0 = Math.Clamp((int)Math.Round(Vector2.Transform(new Vector2(0f, top), m).Y), 0, Main.screenHeight);
+					int y1 = Math.Clamp((int)Math.Round(Vector2.Transform(new Vector2(0f, bottom), m).Y), y0, Main.screenHeight);
+					sb.GraphicsDevice.ScissorRectangle = new Rectangle(0, y0, Main.screenWidth, y1 - y0);
+				}
+				sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, clip != null ? scissor : RasterizerState.CullNone, null, shape);
 				DrawingPlayer = true;
 				Vector2 position = Main.screenPosition + feetScreen - new Vector2(p.width / 2f, p.height);
-				Main.PlayerRenderer.DrawPlayer(Main.Camera, p, position, 0f, Vector2.Zero, 0f, scale);
+				Main.PlayerRenderer.DrawPlayer(Main.Camera, p, position, spin, new Vector2(p.width, p.height) / 2f, fade, scale);
 			}
 			finally
 			{
@@ -355,6 +410,8 @@ namespace MercyMode.DarkWorld
 				p.compositeBackArm = oldBack;
 				p.gfxOffY = oldGfx;
 				sb.End();
+				if (clip != null)
+					sb.GraphicsDevice.ScissorRectangle = oldScissor;
 				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, m);
 			}
 		}

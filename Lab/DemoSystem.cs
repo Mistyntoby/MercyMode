@@ -246,6 +246,9 @@ namespace MercyMode.Lab
 				yield return null;
 
 			// 4. The Dark World: read the text, walk, talk to the star, leave through the fountain
+			Log("fall");
+			while (DarkFall.Active)
+				yield return null;
 			Log("dark-world");
 			var keys = DarkWorldSystem.ScriptKeys;
 			foreach (object o in Wait(110))
@@ -288,6 +291,13 @@ namespace MercyMode.Lab
 				yield return null;
 			Log("back");
 			foreach (object o in Wait(120))
+				yield return o;
+			// The quick fall, the second time
+			Log("fall-quick");
+			DarkFountain.EnterDirectly(p);
+			while (DarkFall.Active)
+				yield return null;
+			foreach (object o in Wait(60))
 				yield return o;
 		}
 

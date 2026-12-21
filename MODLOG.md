@@ -468,12 +468,17 @@ Resolution 640x480. All sizes below in those pixels.
 - The black-and-white world: Deltarune swaps in a drawn sprite of the room. Ours is made from the screen once as the flash
   starts (`TakeSnapshot`): black where a pixel is darker than 87% of the average around it.
 - Outside the room goes black as the knife comes up (`OutsideDark`): a mask with a pixel per tile, clear over the room and
-  its walls, dark by 4 tiles out, so only the room shows (as in the game). The flood is drawn a second time over the player
-  and dust (`OverPlayer`), so they sink into it; the walls go last (`AllDark`). All of it in `PostDrawTiles`.
+  its walls, black right past them, so only the room shows (as in the game). The flood is drawn a second time over the player
+  and dust (`OverPlayer`), so they sink into it; the walls go last (`AllDark`). All of it right after `Main.DrawDust` (`PostDrawTiles`
+  comes before the players).
 - The player goes stark black/white in it: `TransformDrawData` swaps every texture for `WhiteMask.Stark`.
 - The flood is a cheapest-path fill from the ceiling over the crack (up 0.1, sideways 0.3, down 2): it gathers along the
   ceiling, then comes down, for any room shape. Painted on a half-size canvas in `Main.OnPreDraw` (white balls a bit
   bigger, black balls on top = one outline around the cloud), then only the room's tiles are copied to the screen.
+- The fall (`DarkFall`): chapter 2's `obj_dw_transition`, no text or Susie. Squares (80 frames), turn 35, drift 23, the line
+  that brings the colours back 130, smear 14, spinning drop (off the bottom, in from the top), land 55 with the Dark World
+  fading in under them. The long one once per world visit, then the game's `quick_mode` numbers. No Terraria sprite
+  faces away or curls up: the player spins, squashes and stretches instead.
 - Deltarune assets (from the player's install): `spr_kris_fountain_ball`, `spr_kris_make_fountain_flash` (twinkles, floor
   streaks), `spr_kris_make_fountain_crack_alone`, `spr_kris_shine`, sounds `snd_fountain_target`, `snd_fountain_make`,
   `snd_deep_noise`. Without them: drawn versions and Terraria sounds. The knife art is original.
