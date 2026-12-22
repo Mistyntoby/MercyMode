@@ -106,6 +106,8 @@ namespace MercyMode.Deltarune
 			["sealshine"] = new[] { "snd_great_shine" },
 			["sealuse"] = new[] { "snd_usefountain" },
 			["sealbeam"] = new[] { "snd_revival" },
+			// Rising back out of the Dark World in the light
+			["ascend"] = new[] { "snd_dtrans_lw" },
 			// Walking there: one foot, then the other
 			["step1"] = new[] { "snd_step1" },
 			["step2"] = new[] { "snd_step2" },
@@ -131,6 +133,8 @@ namespace MercyMode.Deltarune
 			"spr_stolen_knife",
 			// The SOUL that seals the fountain
 			"spr_heart_centered",
+			// The pillar of light back up: its foot, and all of it
+			"spr_dtrans_lightpillar",
 		};
 
 		public static readonly string[] FontNames = { "fnt_mainbig", "fnt_main", "fnt_small", "fnt_dotumche" };
@@ -615,15 +619,25 @@ namespace MercyMode.Deltarune
 		/// </summary>
 		public static SoundEffectInstance CreateLoop(string role, out float volume)
 		{
+			SoundEffectInstance loop = CreateInstance(role, out volume);
+			if (loop == null)
+				return null;
+			loop.IsLooped = true;
+			loop.Volume = 0f;
+			return loop;
+		}
+
+		/// <summary>The same, once through and at its volume: for a sound that has to be cut off. The caller disposes of it.</summary>
+		public static SoundEffectInstance CreateInstance(string role, out float volume)
+		{
 			volume = 0f;
 			MercyConfig config = ModContent.GetInstance<MercyConfig>();
 			if (config == null || SoundRedirectFor(role, config) != MercySoundRedirect.Deltarune || !sounds.TryGetValue(role, out var effect))
 				return null;
 			volume = MathHelper.Clamp(Main.soundVolume * config.BattleSoundVolume * soundVolumes.GetValueOrDefault(role, 1f) * RoleGain(role), 0f, 1f);
-			SoundEffectInstance loop = effect.CreateInstance();
-			loop.IsLooped = true;
-			loop.Volume = 0f;
-			return loop;
+			SoundEffectInstance once = effect.CreateInstance();
+			once.Volume = volume;
+			return once;
 		}
 
 		/// <summary>Only plays if the real sound loaded. For effects that vanilla Terraria has no good match for.</summary>

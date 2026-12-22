@@ -36,7 +36,7 @@ namespace MercyMode.DarkWorld
 		Inside,
 		/// <summary>Back in the room, the screen comes back from black.</summary>
 		FadeIn,
-		/// <summary>The darkness drains out of the room.</summary>
+		/// <summary>Back in a room that stays dark: it clears around them just enough to find the door.</summary>
 		Drain,
 	}
 
@@ -68,7 +68,7 @@ namespace MercyMode.DarkWorld
 
 		// Timings, in ticks (60 a second)
 		public const int ShineTicks = 18, HoverTicks = 60, PlungeMax = 90, StabTicks = 14, BeamTicks = 380, BubbleMin = 90, BubbleMax = 300, FullTicks = 50, FadeOutTicks = 16,
-			FadeInTicks = 30, DrainTicks = 70;
+			FadeInTicks = 25, DrainTicks = 70;
 		/// <summary>How long one tile takes to go from empty to full once the darkness reaches it.</summary>
 		public const float TileFade = 24f;
 
@@ -314,33 +314,37 @@ namespace MercyMode.DarkWorld
 				case FountainPhase.Inside:
 				case FountainPhase.FadeIn:
 					return 1f;
-				case FountainPhase.Drain when !Sealed:
-					return 1f;
 				case FountainPhase.Drain:
-					// The last tile to fill is the first to empty
-					float drainAt = (floodTicks - at) / floodTicks * (DrainTicks - 14);
-					return 1f - MathHelper.Clamp((Age - drainAt) / 14f, 0f, 1f);
+					return 1f;
 				default:
 					return 0f;
 			}
 		}
 
 		/// <summary>How dark the full room is: a little less once they've come back up without sealing it.</summary>
-		internal static float RoomDark => Phase == FountainPhase.Drain && !Sealed ? MathHelper.Lerp(1f, DarkRooms.LetOutDark, Ramp(Age, 0f, 40f)) : 1f;
+		internal static float RoomDark => Phase == FountainPhase.Drain ? MathHelper.Lerp(1f, DarkRooms.LetOutDark, Ramp(Age, 0f, 40f)) : 1f;
 
 		public static bool RoomFull => Phase is FountainPhase.Full or FountainPhase.FadeOut or FountainPhase.Inside or FountainPhase.FadeIn;
 
-		/// <summary>The fountain was sealed, so the room drains. Otherwise it stays dark and they just come out into it.</summary>
+		/// <summary>The fountain was sealed, so the room is an ordinary one again. Otherwise it stays dark and they come out into it.</summary>
 		public static bool Sealed { get; private set; }
+		/// <summary>The room fades in out of white, not black.</summary>
+		private static bool fromWhite;
 
 		/// <summary>The Dark World is done: back to the room (if they came in through one).</summary>
-		public static void ReturnFromDarkWorld(bool isSealed)
+		public static void ReturnFromDarkWorld(bool isSealed, bool white = false)
 		{
 			if (Phase != FountainPhase.Inside)
 				return;
 			Sealed = isSealed;
+			fromWhite = white;
 			if (Room != null && isSealed)
+			{
+				// Nothing left of it by the time they see the room, like the game's own way out of the scene
 				DarkRooms.Remove(Room);
+				Room = null;
+				OutsideDark = 0f;
+			}
 			SetPhase(FountainPhase.FadeIn);
 		}
 
@@ -623,7 +627,7 @@ namespace MercyMode.DarkWorld
 				};
 				if (a > 0f)
 					Main.spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight),
-						new Rectangle(0, 0, 1, 1), Color.Black * MathHelper.Clamp(a, 0f, 1f));
+						new Rectangle(0, 0, 1, 1), (Phase == FountainPhase.FadeIn && fromWhite ? Color.White : Color.Black) * MathHelper.Clamp(a, 0f, 1f));
 				return true;
 			}, InterfaceScaleType.None));
 		}

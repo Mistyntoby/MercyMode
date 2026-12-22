@@ -616,7 +616,7 @@ Resolution 640x480. All sizes below in those pixels.
   Only `/darkworld seal` does that for now; the multiplayer PR should call it on everyone in the Dark World.
   `FountainLook` holds the fountain's clocks and colours, so it can drain and slow down. Without Deltarune: `FountainMap.Plain`.
 - The room stays dark until its fountain is sealed (`DarkRooms`), registered once it's full and saved with the world
-  (`darkRooms`). Out without sealing: Z in the light at the landing (`DarkWayOut`), it asks first. Walking into a dark room
+  (`darkRooms`). Out without sealing: Z in the light at the landing (`DarkWayOut`). Walking into a dark room
   takes you in, but not right after coming out, loading in or respawning there. Its tiles never change with the walls.
   `/darkworld clear` undoes them all. Nothing is sent in multiplayer.
 - Any open door or hole on its edge leaks: chapter 1's obj_darkdoor, turned sideways. Its shade is behind the tiles, the five
@@ -626,3 +626,9 @@ Resolution 640x480. All sizes below in those pixels.
   `DoDraw_WallsAndBlacks`): the whole tile if its open part faces the room, else only the near half. `DrawPastRim` does the
   same outside the walls while everything out there is dark.
 - Lab: `dark-stays`. `MERCYMODE_DEMO=seal` plays it all in the window.
+- The light (`DarkWayOut`) is chapter 5's obj_dw_leave (also in 2 to 4): spr_dtrans_lightpillar's foot under them and its
+  pillar over them, 11 frames to step in, 81 up, additive white to 1.2, then a white fade in at 0.08 a frame. Touching it is
+  enough in the game; ours takes Z, since it blocks the way through Cyber World's first room, and only asks on the landing spot.
+- After the seal: the game stops every sound (snd_free_all) and fades into the next room from black at 0.08 a frame. Ours let
+  snd_revival's tail run on and drained the darkness out of the room in view (nick: wrong). `DarkSeal.Stop` cuts its sounds, and
+  the room is ordinary before it fades in.

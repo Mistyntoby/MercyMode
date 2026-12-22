@@ -497,46 +497,4 @@ namespace MercyMode.DarkWorld
 				Main.QueueMainThreadAction(old.Dispose);
 		}
 	}
-
-	/// <summary>
-	/// The way back up without sealing anything: a little light where they landed in the first room. Z there asks first (they
-	/// land right on it).
-	/// </summary>
-	public static class DarkWayOut
-	{
-		/// <summary>The question is on screen.</summary>
-		public static bool Asking;
-
-		private static bool Here => DarkWorldSystem.Place != null && DarkWorldSystem.Map == DarkWorldSystem.Place.Rooms[DarkWorldSystem.Place.First];
-
-		/// <summary>Z: true if it was meant for the light.</summary>
-		public static bool Try(Vector2 feet)
-		{
-			if (!Here || Vector2.Distance(feet, DarkWorldSystem.Map.Start) > 20f)
-				return false;
-			DarkWorldSystem.Show("* (A little light comes down from the room above.)\n* (Z: climb back up. X: stay.)");
-			Asking = true;
-			return true;
-		}
-
-		public static void Draw(int age)
-		{
-			if (!Here)
-				return;
-			Vector2 at = DarkWorldSystem.Map.Start;
-			float breathe = 0.85f + 0.15f * (float)Math.Sin(age / 40f);
-			for (int i = 0; i < 3; i++)
-			{
-				float half = 12f - i * 3f;
-				DrDraw.Rect(at.X - half, at.Y - 260f, half * 2f, 260f, Color.White * (0.07f * breathe));
-				DrDraw.Rect(at.X - half, at.Y - 1f, half * 2f, 3f - i, Color.White * (0.12f * breathe));
-			}
-			// Dust in it
-			for (int i = 0; i < 7; i++)
-			{
-				float up = (age * (0.2f + i * 0.03f) + i * 37f) % 110f;
-				DrDraw.Rect(at.X - 9f + (i * 53 % 18) + (float)Math.Sin(age / 50f + i) * 2f, at.Y - up, 1f, 1f, Color.White * (0.5f * (1f - up / 110f)));
-			}
-		}
-	}
 }

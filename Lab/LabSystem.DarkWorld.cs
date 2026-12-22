@@ -124,7 +124,13 @@ namespace MercyMode.Lab
 			yield return Press(Keys.X);
 			// (X finished the line; a second one would have closed it)
 			yield return Press(Keys.Z);
-			Check(!DarkWorldSystem.Active, "Z should climb back up");
+			Check(DarkWayOut.Rising && DarkWorldSystem.Active, "Z should send them up in the light");
+			int rise = 0;
+			while (DarkWorldSystem.Active && rise++ < 600)
+				yield return null;
+			Log($"    rose for {rise / 60f:0.0}s");
+			// 11 frames to step in, about 81 up
+			Check(rise > 170 && rise < 200, $"rising should take about 3 s ({rise / 60f:0.0})");
 			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
 			Check(DarkRooms.All.Count == 1, "leaving without sealing should keep the room dark");
 			yield return Wait(60);
@@ -502,9 +508,8 @@ namespace MercyMode.Lab
 			yield return SealIt();
 			Check(DarkRooms.At(InRoom) == null, "a sealed room shouldn't stay dark");
 			Check(DarkQuiet.Level < 0.1f, "it should still have been quiet inside the Dark World");
-			yield return Until(() => DarkFountain.Phase == FountainPhase.Drain && DarkFountain.Age >= DarkFountain.DrainTicks - 1, "the darkness draining away", 60 * 5);
-			Check(DarkFountain.OutsideDark <= 0.05f, $"the outside should be back before it's over ({DarkFountain.OutsideDark:0.00})");
-			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "the darkness being gone", 60 * 5);
+			Check(DarkFountain.Phase == FountainPhase.FadeIn && DarkFountain.Room == null && DarkFountain.OutsideDark <= 0f, "after the seal it should fade into an ordinary room, with no darkness left to clear");
+			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "the room fading in", 30);
 			Check(Math.Abs(P.Bottom.Y - floor) <= 1f, "the player should be back where they stabbed");
 			yield return Wait(DarkQuiet.InTicks);
 			Check(DarkQuiet.Level >= 1f, $"the music should be back ({DarkQuiet.Level:0.00})");

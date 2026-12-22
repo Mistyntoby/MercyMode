@@ -87,18 +87,18 @@ namespace MercyMode.DarkWorld
 			Text = "";
 			ride = null;
 			DarkSeal.Stop();
-			DarkWayOut.Asking = false;
+			DarkWayOut.Stop();
 			DarkMusic.Want(null);
 			DarkFall.Stop();
 		}
 
-		/// <summary>Out: the fountain is sealed, or they climbed back up and it isn't (or /darkworld exit).</summary>
-		public static void Exit(bool isSealed = false)
+		/// <summary>Out: the fountain is sealed, or they went back up through the light (white) and it isn't (or /darkworld exit).</summary>
+		public static void Exit(bool isSealed = false, bool white = false)
 		{
 			if (!Active)
 				return;
 			Leave();
-			DarkFountain.ReturnFromDarkWorld(isSealed);
+			DarkFountain.ReturnFromDarkWorld(isSealed, white);
 		}
 
 		/// <summary>Straight to a spot in some room, for the seal.</summary>
@@ -265,17 +265,14 @@ namespace MercyMode.DarkWorld
 				{
 					Text = "";
 					if (DarkWayOut.Asking)
-					{
-						Exit();
-						return;
-					}
+						DarkWayOut.Rise();
 				}
 				if (age % 2 == 0)
 					Walk.Stand();
 				return;
 			}
 
-			if (DarkSeal.Update())
+			if (DarkSeal.Update() || DarkWayOut.Update())
 				return;
 			if (UpdateDoor())
 				return;
@@ -461,11 +458,12 @@ namespace MercyMode.DarkWorld
 				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, m);
 				DrDraw.Transform = m;
 				Map.Draw(cam, view, age);
-				DarkWayOut.Draw(age);
+				DarkWayOut.Draw(sb, m, z, age);
 				// (While someone seals the fountain, only they are there to see)
-				if (!DarkFall.Active && !DarkSeal.OnStage)
+				if (!DarkFall.Active && !DarkSeal.OnStage && !DarkWayOut.Rising)
 					DrawPlayer(sb, m, z);
 				Map.DrawOver(cam, view, drawPos, age);
+				DarkWayOut.DrawOver(age);
 				DarkSeal.Draw(sb, m, z);
 				sb.End();
 

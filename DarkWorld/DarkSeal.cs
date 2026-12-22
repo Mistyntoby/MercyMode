@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
 using Microsoft.Xna.Framework.Graphics;
 using MercyMode.Battle;
 using MercyMode.Deltarune;
@@ -12,8 +14,8 @@ namespace MercyMode.DarkWorld
 	/// <summary>
 	/// Sealing the Dark Fountain, after obj_fountainkris and obj_darkfountain_event (their numbers re-implemented): whoever
 	/// does it walks up to the fountain as a black shape lit from behind, their SOUL rises out of them, the fountain's colours
-	/// drain away and it slows to a stop, light bursts out of the SOUL, and it all goes white, then black. Then everyone is
-	/// back in a room that isn't dark any more.
+	/// drain away and it slows to a stop, light bursts out of the SOUL, and it all goes white, then black. Then every sound is
+	/// cut off and an ordinary room fades in: like the game, nobody sees the darkness leave.
 	///
 	/// It always plays in the fountain's room. Anyone who is somewhere else in the Dark World goes black for a moment and
 	/// sees it from there (<see cref="Begin"/> with someone else as the sealer; there's nobody else yet, the Dark World is
@@ -73,8 +75,37 @@ namespace MercyMode.DarkWorld
 				part = Part.Wait;
 		}
 
+		// Its sounds, by role, so they can be cut off: the game does that before it leaves the room (snd_free_all), and the
+		// last one is longer than what's left of the scene
+		private static readonly List<(string role, SoundEffectInstance sound)> sounds = new();
+		/// <summary>What was still playing when it ended (for the demo's log).</summary>
+		internal static string CutOff = "";
+
+		private static void Sound(string role, Terraria.Audio.SoundStyle fallback)
+		{
+			if (Main.dedServ)
+				return;
+			SoundEffectInstance s = DeltaruneAssets.CreateInstance(role, out _);
+			if (s == null)
+			{
+				DarkFountain.Sound(role, fallback, Main.LocalPlayer.Center);
+				return;
+			}
+			s.Play();
+			sounds.Add((role, s));
+		}
+
 		public static void Stop()
 		{
+			CutOff = "";
+			foreach (var (role, s) in sounds)
+			{
+				if (s.State == SoundState.Playing)
+					CutOff += role + " ";
+				s.Stop();
+				s.Dispose();
+			}
+			sounds.Clear();
 			Active = false;
 			sealer = null;
 			Look = null;
@@ -134,7 +165,7 @@ namespace MercyMode.DarkWorld
 						break;
 					DarkMusic.Want(null);
 					Look = DarkWorldSystem.LookNow();
-					DarkFountain.Sound("sealshine", SoundID.Item29, Main.LocalPlayer.Center);
+					Sound("sealshine", SoundID.Item29);
 					To(Part.Shine);
 					break;
 				case Part.Shine:
@@ -166,7 +197,7 @@ namespace MercyMode.DarkWorld
 			if (time >= 20f && !used)
 			{
 				used = true;
-				DarkFountain.Sound("sealuse", SoundID.Item4, Main.LocalPlayer.Center);
+				Sound("sealuse", SoundID.Item4);
 			}
 			if (time >= 70f && time <= 240f)
 			{
@@ -185,7 +216,7 @@ namespace MercyMode.DarkWorld
 				if (!revived)
 				{
 					revived = true;
-					DarkFountain.Sound("sealbeam", SoundID.Item122, Main.LocalPlayer.Center);
+					Sound("sealbeam", SoundID.Item122);
 				}
 			}
 			if (time >= 400f)
@@ -197,7 +228,6 @@ namespace MercyMode.DarkWorld
 			Look.Step(frame);
 			if (time >= 650f)
 			{
-				Stop();
 				DarkWorldSystem.Exit(isSealed: true);
 			}
 		}
