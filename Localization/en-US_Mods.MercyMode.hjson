@@ -56,9 +56,19 @@ Items: {
 			DEFEND also heals 16% of your max HP
 			'''
 	}
+
+	SavePoint: {
+		DisplayName: SAVE Point
+		Tooltip:
+			'''
+			Right click to heal fully and respawn here, no room needed
+			Won't heal during a boss fight or an event
+			'''
+	}
 }
 
 BattleGear.SlotHover: Battle equipment
+Tiles.SavePointTile.MapEntry: SAVE Point
 
 Configs: {
 	MercyConfig: {
@@ -300,3 +310,150 @@ Configs: {
 }
 
 NPCs.LabDyingBoss.DisplayName: Lab Dying Boss
+
+SavePoint: {
+	Shimmer:
+		'''
+		* Everything shimmers. So do you, a little.
+		* The power of being someone else shines within you.
+		'''
+	Temple:
+		'''
+		* The bricks are warm. The traps are patient.
+		* The power of watching your step shines within you.
+		'''
+	Dungeon:
+		'''
+		* Somewhere below, old bones shuffle about.
+		* The power of brittle company shines within you.
+		'''
+	Underworld:
+		'''
+		* The ash falls like snow. It isn't snow.
+		* The power of poor vacation planning burns within you.
+		'''
+	Meteor:
+		'''
+		* A piece of the sky, still smoking.
+		* The power of a very bad landing shines within you.
+		'''
+	Graveyard:
+		'''
+		* The names are worn off the stones.
+		* The power of quiet neighbors shines within you.
+		'''
+	Hive:
+		'''
+		* The walls hum. It's all a bit sticky.
+		* The power of borrowed honey shines within you.
+		'''
+	Mushroom:
+		'''
+		* Blue light, soft caps, no wind.
+		* The power of not eating strange fungi shines within you.
+		'''
+	Granite:
+		'''
+		* Dark stone, cold to the touch.
+		* The power of rocks that hit back shines within you.
+		'''
+	Marble:
+		'''
+		* Pale pillars hold up nothing at all.
+		* The power of empty halls shines within you.
+		'''
+	Corruption:
+		'''
+		* The ground is purple. It has an appetite.
+		* The power of keeping your shoes on shines within you.
+		'''
+	Crimson:
+		'''
+		* The ground has a pulse. So do you.
+		* The power of having yours on the inside shines within you.
+		'''
+	Hallow:
+		'''
+		* Pastel trees. Pastel grass. Angry unicorns.
+		* The power of deadly cuteness shines within you.
+		'''
+	UndergroundJungle:
+		'''
+		* Roots and mud, and something breathing.
+		* The power of tangled paths shines within you.
+		'''
+	Jungle:
+		'''
+		* Every leaf here wants something from you.
+		* The power of overgrown gardens shines within you.
+		'''
+	UndergroundSnow:
+		'''
+		* The ice creaks over your head.
+		* The power of careful footsteps shines within you.
+		'''
+	Snow:
+		'''
+		* Fresh snow. The only footprints are yours.
+		* The power of cold noses shines within you.
+		'''
+	UndergroundDesert:
+		'''
+		* Sand trickles down the walls. Something digs.
+		* The power of ancient dust shines within you.
+		'''
+	Desert:
+		'''
+		* Sand, then more sand, then sand.
+		* The power of a full canteen shines within you.
+		'''
+	Ocean:
+		'''
+		* Waves roll in. Waves roll out.
+		* The power of salt and patience shines within you.
+		'''
+	Sky:
+		'''
+		* The whole world fits under your feet.
+		* The power of not looking down shines within you.
+		'''
+	Cavern:
+		'''
+		* No sky down here. The star doesn't mind.
+		* The power of deep places shines within you.
+		'''
+	Underground:
+		'''
+		* Dirt above, dirt below, and you between.
+		* The power of a good pickaxe shines within you.
+		'''
+	BloodMoon:
+		'''
+		* The moon is red. The doors are rattling.
+		* The power of a sturdy lock shines within you.
+		'''
+	Town:
+		'''
+		* Voices, doors, someone's dinner cooking.
+		* The power of nosy neighbors shines within you.
+		'''
+	Rain:
+		'''
+		* Rain taps on the star. It rings, very softly.
+		* The power of wet socks shines within you.
+		'''
+	Night:
+		'''
+		* The star is brighter than the ones above.
+		* The power of staying up too late shines within you.
+		'''
+	Forest:
+		'''
+		* Grass, sunlight, a slime minding its business.
+		* The power of an ordinary day shines within you.
+		'''
+	BossLock: * The star is dim. It won't heal you in the middle of a boss fight.
+	EventLock: * The star is dim. It won't heal you until things calm down.
+	SpawnSet: * You will wake up here from now on.
+	Blocked: * There's no room to stand here, so you can't wake up here.
+}

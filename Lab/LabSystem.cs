@@ -238,6 +238,7 @@ namespace MercyMode.Lab
 				("dark-room", DarkRoom),
 				("dark-theme", DarkTheme),
 				("dark-fountain", DarkFountainRun),
+				("save-point", SavePointRun),
 			};
 			string want = Wanted.Trim().ToLowerInvariant();
 			foreach (var s in all)

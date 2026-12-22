@@ -73,6 +73,7 @@ dotnet tModLoader.dll -tmlsavedirectory "%USERPROFILE%\tml-lab" -skipselect "You
   map), `DarkWorldCommand.cs` (`/darkworld`). Lab scenarios `dark-room`, `dark-theme`, `dark-fountain` (`Lab/LabSystem.DarkWorld.cs`).
 - `Equipment/`: Deltarune equipment, accessories that only act in battles, in two slots of their own (`BattleGearSlot`).
   Their effects hook in through `BattleGearPlayer` and `Battle/BattleSystem.Gear.cs`. Lab scenario `gear`.
+- `SavePoints/` — the placeable SAVE point (`SavePoint.cs`: item, tile, heal lock, place texts, respawning there; `SavePointBox.cs`: its text box). Lab scenario `save-point`.
 - `Lab/LabSystem.cs`, `tools/lab/` — headless lab runner and launch scripts. `Lab/LabDyingBoss.cs` is a lab-only boss (loaded only when the lab runs) that dies like Calamity's.
 - `Localization/en-US_Mods.MercyMode.hjson` — English localization strings.
 - `MODLOG.md` — project design/technical notes, decompile-derived gameplay values, lab instructions, verified scenarios, and known balance decisions.
