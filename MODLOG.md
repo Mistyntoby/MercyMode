@@ -562,3 +562,19 @@ Resolution 640x480. All sizes below in those pixels.
 - Deltarune mostly draws the knife inside Kris's sprites. The one that stands alone is chapter 5's `spr_stolen_knife` (55 x 21,
   white with a black outline). `DarkKnife.UseRealSprite` turns it 45 degrees at 0.7 when the assets load and puts it in
   `TextureAssets.Item`, so every place that draws the item gets it. No chapter 5, or assets off: the redrawn `DarkKnife.png`.
+
+## SAVE points (2026-12-22)
+
+- `SavePoints/`: the item (5 Fallen Stars + a Life Crystal at an anvil), the 2x2 tile, the texts and the text box. Lab: `save-point`.
+- Right click: full heal, spawn set there, two pages about the place (`SavePointText.Place`: 28 places, most particular first;
+  lines in the localization file under `SavePoint`), as `obj_savepoint` does: one line of scenery, then "The power of ...".
+- `HealLock`: no heal with a boss alive anywhere, in a lunar pillar's area, or in an event the player is standing in (invasion
+  within 3000 px, Pumpkin/Frost Moon and eclipse on the surface, Old One's Army). The spawn still gets set. A Blood Moon doesn't
+  lock it. No cooldown and no Potion Sickness otherwise.
+- Spawn: `Player.CheckSpawn` only takes beds in a proper room. Detoured for our tile: anywhere with 3 x 3 tiles of headroom.
+  Broken star: the world's spawn, like a bed.
+- It does not save the game: Terraria's autosave already does, and saving only the player would let items be duplicated.
+- The box (`SavePointBox`) doesn't hold the player, since the world keeps running: pages turn after 110 ticks or on another right
+  click; walking 12 tiles off, getting hurt or a battle closes it.
+- Deltarune assets: `spr_savepoint` (doubled, a frame every 10 ticks as `image_speed` 0.2), `snd_power`, `snd_save`. Fallback art
+  is original.

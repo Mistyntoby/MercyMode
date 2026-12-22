@@ -15,7 +15,7 @@ namespace MercyMode.Lab
 {
 	/// <summary>
 	/// Plays a scripted demo in the windowed lab for screen recordings, when the game is started with MERCYMODE_DEMO set
-	/// (MERCYMODE_DEMO=darkworld, or talk for the battle's text boxes, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
+	/// (MERCYMODE_DEMO=darkworld, talk for the battle's text boxes, savepoint, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
 	/// start to end, then walks around the Dark World and back out. Each step is written to demo-log.txt in the save
 	/// folder with the time, so a recording can be cut into clips.
 	/// </summary>
@@ -66,6 +66,7 @@ namespace MercyMode.Lab
 				script = Wanted.Trim().ToLowerInvariant() switch
 				{
 					"talk" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon)),
+					"savepoint" => SavePointDemo(),
 					"all" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon), DarkWorldDemo()),
 					_ => DarkWorldDemo(),
 				};
@@ -164,6 +165,47 @@ namespace MercyMode.Lab
 				yield return null;
 			foreach (object o in Wait(60))
 				yield return o;
+		}
+
+		// ------------------------------------------------------------------ the SAVE point demo
+
+		/// <summary>Hurt, touches a star on open ground: heal, spawn, text. Then again with a boss around.</summary>
+		private IEnumerator SavePointDemo()
+		{
+			// A flat stretch of grass in the air, so whatever the lab world looks like doesn't matter
+			Point feet = P.Bottom.ToTileCoordinates();
+			int l = feet.X - 45, floor = feet.Y - 20;
+			for (int x = l; x < l + 90; x++)
+			{
+				for (int y = floor - 25; y < floor + 12; y++)
+					Main.tile[x, y].ClearEverything();
+				for (int y = floor; y < floor + 12; y++)
+					Set(x, y, y == floor ? TileID.Grass : TileID.Dirt);
+			}
+			WorldGen.RangeFrame(l - 1, floor - 2, l + 91, floor + 13);
+			WorldGen.PlaceObject(feet.X + 4, floor - 1, ModContent.TileType<SavePoints.SavePointTile>(), true);
+			P.Bottom = new Vector2(feet.X * 16f, floor * 16f);
+			P.velocity = Vector2.Zero;
+			P.fallStart = floor;
+			P.direction = 1;
+			P.statLife = P.statLifeMax2 / 4;
+			foreach (object o in Wait(150))
+				yield return o;
+			Log("touch");
+			TileLoader.RightClick(feet.X + 4, floor - 1);
+			while (SavePoints.SavePointBox.Open)
+				yield return null;
+			Log("boss");
+			P.statLife = P.statLifeMax2 / 4;
+			guest = Main.npc[NPC.NewNPC(P.GetSource_FromThis(), (int)P.Center.X + 1500, (int)P.Center.Y - 600, NPCID.EyeofCthulhu)];
+			TileLoader.RightClick(feet.X + 4, floor - 1);
+			for (int i = 0; i < 150; i++)
+			{
+				guest.Center = P.Center + new Vector2(1500f, -600f);
+				yield return null;
+			}
+			guest.active = false;
+			guest = null;
 		}
 
 		// ------------------------------------------------------------------ the Dark World demo
