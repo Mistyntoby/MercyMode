@@ -139,6 +139,29 @@ namespace MercyMode.Lab
 			DarkWorldSystem.Exit();
 			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
 
+			// The bullet room's: up with the teacup, down the slide without it, and it comes back for them
+			DarkMap bullets = CyberWorld.Place.Rooms["room_dw_cyber_music_bullet"];
+			ride = bullets.Rides[0];
+			ride.Wait(ride.Lowest);
+			board = ride.Board;
+			DarkWorldSystem.NextPlace = new DarkPlace(bullets.Name, CyberWorld.Place.Rooms.Values);
+			bullets.Start = board;
+			Check(DarkFountain.EnterDirectly(P) == null, "couldn't enter the bullet room");
+			yield return Until(() => !DarkFall.Active, "landing", 60 * 20);
+			yield return Wait(15);
+			yield return Press(Keys.X);
+			yield return Press(Keys.Z);
+			yield return Press(Keys.Z);
+			yield return Until(() => !ride.Riding && ride.Board != board, "the ride up", 60 * 20);
+			foreach (object o in DarkRoute.WalkTo(new Vector2(390f, 990f)))
+				yield return o;
+			Check(DarkWorldSystem.Pos.Y > 950f, $"the slide should have carried them down ({DarkWorldSystem.Pos})");
+			foreach (object o in DarkRoute.WalkTo(board))
+				yield return o;
+			yield return Until(() => ride.InReach(DarkWorldSystem.Pos), "the teacup to come back", 60 * 10);
+			DarkWorldSystem.Exit();
+			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
+
 			// And the whole way, on the keys
 			Check(DarkFountain.EnterDirectly(P) == null, "couldn't enter again");
 			yield return PlayThrough(CyberWorld.Place.Rooms.Count);

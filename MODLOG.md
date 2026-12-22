@@ -587,7 +587,8 @@ Resolution 640x480. All sizes below in those pixels.
   layer is drawn a second time in grey 8 px lower (`Backdrop.Shadow`; without it the city is far too bright), and the maze and the
   Tasque room fade to black further down. The small lights glow, twinkle and are wired together (`ObjectLook.Twinkle`, `Wired`).
 - Objects are only drawn if `CyberWorld.Looks` lists them, with the sprite, size and speed their scripts give them.
-- Teacups (`DarkRide`): Z beside one. The game's are moved by collecting bullets; ours go at a fixed speed, both ways. Slides
+- Teacups (`DarkRide`): Z beside one. The game's are moved by collecting bullets; ours go at a fixed speed, both ways, and
+  come back empty for someone at the other end (`DarkRide.Idle`: a slide leaves the cup at the top). Slides
   (`RoomPlan.Slides`) carry down 12 a frame and can't be walked up.
 - Left out: the bullet hazards, enemies, cutscenes and shops. The Tasque room's east door goes to the mansion's last room.
 - Music (`DarkMusic`): from the game's `mus` folder, decoded when a room first wants it, at the battle music's volume.

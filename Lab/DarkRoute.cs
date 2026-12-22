@@ -109,6 +109,35 @@ namespace MercyMode.Lab
 			return legs != null;
 		}
 
+		/// <summary>Walks to a spot in the room they're in (within 2 px), if there's a way: slides only go down.</summary>
+		public static IEnumerable WalkTo(Vector2 to)
+		{
+			DarkMap m = DarkWorldSystem.Map;
+			Vector2 start = Snap(DarkWorldSystem.Pos);
+			var from = new Dictionary<Vector2, Vector2> { [start] = start };
+			var next = new Queue<Vector2>();
+			next.Enqueue(start);
+			while (next.TryDequeue(out Vector2 p))
+			{
+				if (Math.Abs(p.X - to.X) <= 1f && Math.Abs(p.Y - to.Y) <= 1f)
+				{
+					var path = new List<Vector2> { p };
+					while (from[p] != p)
+						path.Insert(0, p = from[p]);
+					foreach (object o in Follow(new Leg(m, path, Then.Ride, null)))
+						yield return o;
+					yield break;
+				}
+				bool slide = DarkWorldSystem.OnSlide(p);
+				foreach (Vector2 d in new[] { new Vector2(0f, Step), new Vector2(Step, 0f), new Vector2(-Step, 0f), new Vector2(0f, -Step) })
+					if (!(slide && d.Y < 0f) && !from.ContainsKey(p + d) && !m.Blocked(DarkWorldSystem.Box(p + d)) && m.ExitAt(DarkWorldSystem.Box(p + d)) == null)
+					{
+						from[p + d] = p;
+						next.Enqueue(p + d);
+					}
+			}
+		}
+
 		/// <summary>Walks it, from wherever the player is, and stops in front of the fountain.</summary>
 		public static IEnumerable Play(int look)
 		{
