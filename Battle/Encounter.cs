@@ -316,6 +316,8 @@ namespace MercyMode.Battle
 		{
 			ActUses.TryGetValue(actName, out int uses);
 			ActUses[actName] = uses + 1;
+			// Town NPCs in the party: enemies are tougher to win over, as they are to beat
+			amount /= BattleSystem.PartyToughness;
 			float before = Mercy;
 			Mercy = before + (IsBoss ? amount * BossMercyScale / (uses + 1) : amount / (1 << Math.Min(uses, 4)));
 			float gained = Mercy - before;

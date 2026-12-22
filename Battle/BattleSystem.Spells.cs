@@ -148,6 +148,7 @@ namespace MercyMode.Battle
 		private void StartSpell(Spell spell, string name)
 		{
 			castSpell = spell;
+			spellAttack = true;
 			spellPressed = spellTimed = false;
 			fightWeapon = SpellWeapon();
 			hitStack.Clear();

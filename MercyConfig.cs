@@ -72,6 +72,10 @@ namespace MercyMode
 		[DefaultValue(true)]
 		public bool BattleRewards;
 
+		/// <summary>Singleplayer: town NPCs asked along (Nurse, Arms Dealer, Dryad) fight beside you in battles.</summary>
+		[DefaultValue(true)]
+		public bool TownNpcParty;
+
 		/// <summary>Automatic: by the order players joined the server (the first is Kris cyan).</summary>
 		[DefaultValue(PartyColorChoice.Automatic)]
 		public PartyColorChoice PartyColor;

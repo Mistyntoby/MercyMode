@@ -105,3 +105,23 @@ Each spell is the last entry in the ACT list, in its own colour. Start each chec
   and the text on the right doesn't run off the screen.
 - [ ] **S7 Too little TP.** `/mmbattle tp 10`. *Expect:* the spell is grey and Z only buzzes.
 - [ ] **S8 Feel.** Fight a boss with `-test` without setting TP. *Expect:* two to four casts in the whole fight, FIGHT the rest.
+
+## 9. Town NPCs in your party (singleplayer)
+
+Needs a Nurse, Arms Dealer or Dryad in the world. To get one in a test world: `/mmbattle spawnnpc nurse`
+(or `arms dealer`, `dryad`).
+
+- [ ] **9.1 Joining.** Talk to the Nurse.
+  *Expect:* **Join Party** just above her chat window. Click it: a yellow chat line, and it says **Leave Party** now.
+  With two in, a third shows **Party Full**. `/party` lists them.
+- [ ] **9.2 They show up.** With two in the party, `/mmbattle group 2 zombie`.
+  *Expect:* they run in from the left, stand behind you facing right, and each has a box with head, name and HP.
+- [ ] **9.3 They act.** `/mmbattle hp 100`, then FIGHT.
+  *Expect:* after your hit, one text box: the Nurse heals you, the Arms Dealer shoots with a bullet and a damage number.
+  ACT instead (not a damage spell): the Dryad raises MERCY and the Arms Dealer holds fire.
+- [ ] **9.4 Targets.** Get hit on purpose for a few turns.
+  *Expect:* a red heart over whoever is the target, and the damage comes off them.
+- [ ] **9.5 DOWN.** Keep getting hit while a partner has the heart.
+  *Expect:* DOWN, they go dark, HP below zero in red. They heal a bit each turn and are back up on the fourth turn.
+- [ ] **9.6 Difficulty.** Fight the same enemy alone and with two partners.
+  *Expect:* not faster with them. If it feels easier or too slow, say which.

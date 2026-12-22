@@ -151,10 +151,10 @@ namespace MercyMode.Battle
 		public static float HitScale(Encounter e)
 		{
 			if (e == null || !e.IsBoss || e.Npc == null)
-				return DamageScale;
+				return DamageScale / PartyToughness;
 			float config = ModContent.GetInstance<MercyConfig>()?.FightDamageMultiplier ?? 1f;
 			float boss = Math.Max(1f, e.LifeMax / (BossTargetTurns * StageFor(e).turnDamage * BossPartySize()));
-			return config * boss;
+			return config * boss / PartyToughness;
 		}
 
 		/// <summary>The weapon chosen in this battle's FIGHT menu (inventory slot and type), or -1 for the held one.</summary>
@@ -1723,9 +1723,9 @@ namespace MercyMode.Battle
 		/// One hit on an enemy from anything but a FIGHT bolt (a summon, a spell): <paramref name="damage"/> is what lands,
 		/// defense already counted. Deals it for real, shows the number, and handles a broken part or the enemy going down.
 		/// <paramref name="en"/> must have the focus (be the target, or inside <see cref="WithEnemy"/>); the caller
-		/// retargets afterwards.
+		/// retargets afterwards. Returns the damage done.
 		/// </summary>
-		private void StrikeEnemy(BattleEnemy en, NPC target, int damage, DamageClass type, Color color)
+		private int StrikeEnemy(BattleEnemy en, NPC target, int damage, DamageClass type, Color color)
 		{
 			Vector2 spot = PartSpot(target);
 			var strike = new NPC.HitInfo
@@ -1762,6 +1762,7 @@ namespace MercyMode.Battle
 				NoteRewardBeaten(en);
 				OnEnemyDefeated(en);
 			}
+			return dealt;
 		}
 
 		/// <summary>Where the n-th kind of minion floats on the battle screen, beside the player.</summary>
