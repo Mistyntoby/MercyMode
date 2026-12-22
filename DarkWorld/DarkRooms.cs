@@ -72,8 +72,11 @@ namespace MercyMode.DarkWorld
 		/// <summary>This room is dark from now on.</summary>
 		public static void Keep(Room room, Vector2 stab)
 		{
-			if (room != null && Of(room) == null)
-				all.Add(new DarkRoom(room, stab));
+			if (room == null || Of(room) != null)
+				return;
+			// (The walls have changed since: this one takes the old one's place)
+			all.RemoveAll(r => r.Room.Set.Overlaps(room.Set));
+			all.Add(new DarkRoom(room, stab));
 		}
 
 		private static DarkRoom Of(Room room) => all.Find(r => r.Room == room);
@@ -304,6 +307,10 @@ namespace MercyMode.DarkWorld
 					float dark = r == letOut ? LetOutDark : 1f;
 					DrawRim(r.Room, _ => dark);
 				}
+			// It gets darker around an opening, behind the door that's standing open
+			foreach (DarkRoom r in all)
+				foreach (var ((t, dir), l) in r.Leaks)
+					DrawLeakShade(t, dir, l);
 		}
 
 		private static void DrawRim(Room room, Func<Point, float> fill)
@@ -375,23 +382,15 @@ namespace MercyMode.DarkWorld
 		/// </summary>
 		private static void DrawLeak(Point t, Point dir, DarkRoom.Leak l)
 		{
-			bool sideways = dir.X != 0;
-			float wide = l.Length * 16f;
-			// The outside edge of the room, at the opening's first tile
-			Vector2 from = new Vector2((t.X + (dir.X > 0 ? 1 : 0)) * 16f, (t.Y + (dir.Y > 0 ? 1 : 0)) * 16f);
-			Vector2 middle = from + (sideways ? new Vector2(0f, wide / 2f) : new Vector2(wide / 2f, 0f));
-			if (l.Level <= 0f || !OnScreen(new Rectangle((int)middle.X - 260, (int)middle.Y - 260, 520, 520)))
+			if (!Opening(t, dir, l, out Vector2 from, out Vector2 middle, out int doorway))
 				return;
-			float amt = (float)Math.Sin(clock / 32f) * 0.1f, show = l.Level * (amt + 0.2f), door = MathHelper.Clamp(wide, 32f, 64f);
-
-			soft ??= Soft();
-			float reach = door * 4f;
-			DrDraw.Sb.Draw(soft, middle - Main.screenPosition, null, Color.White * MathHelper.Clamp(0.6f * (l.Level + amt), 0f, 1f), 0f, soft.Size() / 2f, reach * 2f / soft.Width, SpriteEffects.None, 0f);
+			bool sideways = dir.X != 0;
+			float wide = l.Length * 16f, amt = Swell, show = l.Level * (amt + 0.2f), door = DoorSize(l);
 
 			// Row by row, each as far as the first wall
 			for (int i = 0; i < l.Length; i++)
 			{
-				int x = t.X + dir.X + (sideways ? 0 : i), y = t.Y + dir.Y + (sideways ? i : 0), open = 0;
+				int x = t.X + dir.X * (1 + doorway) + (sideways ? 0 : i), y = t.Y + dir.Y * (1 + doorway) + (sideways ? i : 0), open = 0;
 				while (open < ReachMax && WorldGen.InWorld(x, y, 2) && (RoomScanner.IsOpenDoor(x, y) || !RoomScanner.IsWall(x, y, false)))
 				{
 					open++;
@@ -412,6 +411,29 @@ namespace MercyMode.DarkWorld
 				Vector2 at = middle + new Vector2(dir.X, dir.Y) * 8f - Main.screenPosition - size / 2f;
 				DrDraw.Rect(at.X, at.Y, size.X, size.Y, Glow * show);
 			}
+		}
+
+		private static float Swell => (float)Math.Sin(clock / 32f) * 0.1f;
+		private static float DoorSize(DarkRoom.Leak l) => MathHelper.Clamp(l.Length * 16f, 32f, 64f);
+
+		/// <summary>
+		/// Where a leak starts: the outside edge of the room at the opening's first tile, or past the doorway if a door stands
+		/// open there (that's dark already, <see cref="DrawRims"/>). False when there's nothing to see.
+		/// </summary>
+		private static bool Opening(Point t, Point dir, DarkRoom.Leak l, out Vector2 from, out Vector2 middle, out int doorway)
+		{
+			doorway = RoomScanner.IsOpenDoor(t.X + dir.X, t.Y + dir.Y) ? 1 : 0;
+			from = new Vector2((t.X + (dir.X > 0 ? 1 : 0) + dir.X * doorway) * 16f, (t.Y + (dir.Y > 0 ? 1 : 0) + dir.Y * doorway) * 16f);
+			middle = from + (dir.X != 0 ? new Vector2(0f, l.Length * 8f) : new Vector2(l.Length * 8f, 0f));
+			return l.Level > 0f && OnScreen(new Rectangle((int)middle.X - 260, (int)middle.Y - 260, 520, 520));
+		}
+
+		private static void DrawLeakShade(Point t, Point dir, DarkRoom.Leak l)
+		{
+			if (!Opening(t, dir, l, out _, out Vector2 middle, out _))
+				return;
+			soft ??= Soft();
+			DrDraw.Sb.Draw(soft, middle - Main.screenPosition, null, Color.White * MathHelper.Clamp(0.6f * (l.Level + Swell), 0f, 1f), 0f, soft.Size() / 2f, DoorSize(l) * 8f / soft.Width, SpriteEffects.None, 0f);
 		}
 
 		/// <summary>Black in the middle, fading out.</summary>

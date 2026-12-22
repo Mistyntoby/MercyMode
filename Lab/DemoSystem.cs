@@ -333,6 +333,13 @@ namespace MercyMode.Lab
 		{
 			Player p = P;
 			Point feet = p.Bottom.ToTileCoordinates();
+			// Gravestones nearby make a graveyard (grey fog over everything): clear them for the camera
+			for (int gx = feet.X - 120; gx < feet.X + 120; gx++)
+				for (int gy = feet.Y - 60; gy < feet.Y + 40; gy++)
+					if (WorldGen.InWorld(gx, gy) && Main.tile[gx, gy].HasTile && Main.tile[gx, gy].TileType == TileID.Tombstones)
+						WorldGen.KillTile(gx, gy, noItem: true);
+			foreach (object o in Wait(240))
+				yield return o;
 			int left = feet.X - W / 2, high = feet.Y - 40;
 			BuildRoom(left, high);
 			Vector2 home = new((left + 6) * 16f, (high + H) * 16f);
@@ -351,9 +358,6 @@ namespace MercyMode.Lab
 				Log("FAILED: " + room.Reason);
 				yield break;
 			}
-			foreach (object o in Wait(20))
-				yield return o;
-			DarkRooms.Keep(room, home);
 			// A door in the right wall, and a clear path to it
 			int x = room.Bounds.Right, floor = room.Bounds.Bottom;
 			for (int y = floor - 3; y < floor; y++)
@@ -378,6 +382,15 @@ namespace MercyMode.Lab
 			a.Slope = d.Slope = SlopeType.SlopeDownLeft;
 			b.Slope = SlopeType.SlopeUpRight;
 			c.IsHalfBlock = true;
+			foreach (object o in Wait(20))
+				yield return o;
+			// The darkness fills it, half blocks and all
+			Log("fills " + DarkFountain.BeginFillHere(p));
+			while (DarkFountain.Active && !DarkWorldSystem.Active)
+				yield return null;
+			DarkWorldSystem.Exit();
+			while (DarkFountain.Active)
+				yield return null;
 			p.Bottom = new Vector2((x + 9) * 16f, floor * 16f);
 			p.velocity = Vector2.Zero;
 			p.direction = -1;
