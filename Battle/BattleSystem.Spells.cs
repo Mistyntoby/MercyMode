@@ -157,7 +157,7 @@ namespace MercyMode.Battle
 			spellImpact = SpellImpactTick;
 			fightWeapon = SpellWeapon();
 			hitStack.Clear();
-			SetHeroPose(spell == Spell.IceShock ? HeroPose.Act : HeroPose.AttackReady);
+			SetHeroPose(HeroPose.AttackReady);
 			Sfx("spellcast");
 			SetText($"* {Player.name} cast {name.ToUpperInvariant()}!");
 			SetPhase(Phase.Spell);
@@ -198,17 +198,18 @@ namespace MercyMode.Battle
 						Sfx("chargefire");
 						AddEffect(new MuzzleFlash(Muzzle()));
 						AddEffect(new SpellBolt("spr_yheart_bigshot", Muzzle(), at, FlightFrames, new Color(255, 230, 60), 20f));
+						// Everyone else gets a smaller shot of their own, landing at the same time
+						foreach (BattleEnemy other in LivingEnemies.Where(e => e != targetEnemy))
+							AddEffect(new SpellBolt("spr_yheart_shot", Muzzle(), other.E.ScreenCenter, FlightFrames, new Color(255, 230, 60), 10f));
 					}
 					break;
 				case Spell.IceShock:
-					// Three snowflakes appear around the target, one after another, and burst together
-					for (int i = 0; i < 3; i++)
-						if (phaseTicks == SpellLaunchTick + i * 8)
-						{
-							Sfx("iceshock");
-							Vector2 off = (MathHelper.TwoPi * i / 3f - MathHelper.PiOver2).ToRotationVector2() * 26f;
-							AddEffect(new Snowflake(at + off, (SpellImpactTick - phaseTicks) / (float)TicksPerFrame));
-						}
+					if (phaseTicks == SpellLaunchTick)
+					{
+						SetHeroPose(HeroPose.Attack);
+						Sfx("iceshock");
+						AddEffect(new IceShockEffect(at));
+					}
 					break;
 			}
 
@@ -229,14 +230,11 @@ namespace MercyMode.Battle
 					Sfx("rudebusterhit");
 					if (spellTimed)
 						Sfx("rudebustertimed");
-					// A boss drawn in pieces has no single picture to flash
-					if (!encounter.DrawsSelf && !encounter.DrawWithTerraria)
-						AddEffect(new EnemyFlash(() => target.Override == null ? target.Snap : null));
+					FlashEnemy(target);
 					SpellHit(target, spellTimed ? RudeBusterTimedPower : RudeBusterPower, false, spellTimed);
 					break;
 				case Spell.IceShock:
-					AddEffect(new Shockwave(at, new Color(150, 220, 255), 50f));
-					Sparks.Burst(this, at, 18, new Color(200, 240, 255), 3f, 0.05f);
+					FlashEnemy(target);
 					SpellHit(target, IceShockPower, true, false);
 					break;
 				case Spell.BigShot:
@@ -245,11 +243,22 @@ namespace MercyMode.Battle
 					Sparks.Burst(this, at, 18, new Color(255, 230, 60), 4f);
 					// The splash goes first: it's for whoever was standing when the shot landed
 					foreach (BattleEnemy other in LivingEnemies.Where(e => e != target))
+					{
+						AddEffect(new Shockwave(other.E.ScreenCenter, new Color(255, 230, 60), 30f));
+						Sparks.Burst(this, other.E.ScreenCenter, 8, new Color(255, 230, 60), 3f);
 						SpellHit(other, BigShotPower * BigShotSplash, false, false);
+					}
 					SpellHit(target, BigShotPower, false, false);
 					break;
 			}
 			RetargetIfNeeded();
+		}
+
+		private void FlashEnemy(BattleEnemy target)
+		{
+			// A boss drawn in pieces has no single picture to flash
+			if (!encounter.DrawsSelf && !encounter.DrawWithTerraria)
+				AddEffect(new EnemyFlash(() => target.Override == null ? target.Snap : null));
 		}
 
 		/// <summary>
@@ -321,46 +330,6 @@ namespace MercyMode.Battle
 			});
 			float angle = (float)Math.Atan2(to.Y - from.Y, to.X - from.X);
 			DrDraw.Sprite(sprite, (int)(t / 2f), pos.X, pos.Y, Color.White, 1f, angle);
-		}
-	}
-
-	/// <summary>IceShock's snowflake: grows in, turning, until the spell bursts.</summary>
-	public sealed class Snowflake : BattleEffect
-	{
-		private readonly Vector2 pos;
-		private readonly float frames;
-		private float t;
-
-		public Snowflake(Vector2 pos, float frames)
-		{
-			this.pos = pos;
-			this.frames = frames;
-		}
-
-		public override void Step(float dt)
-		{
-			t += dt;
-			if (t >= frames)
-				Done = true;
-		}
-
-		public override void Draw()
-		{
-			float size = 16f * Math.Min(1f, t / 4f);
-			var ice = new Color(170, 225, 255);
-			DrDraw.Additive(() => DrDraw.Glow(pos, size * 1.8f, ice * 0.6f));
-			if (DrDraw.Sprite("spr_icespell_snowflake", 0, pos.X, pos.Y, Color.White, size / 16f, t * 0.12f))
-				return;
-			for (int i = 0; i < 6; i++)
-			{
-				Vector2 arm = (i * MathHelper.Pi / 3f + t * 0.12f).ToRotationVector2();
-				Vector2 side = arm.RotatedBy(MathHelper.PiOver2);
-				DrDraw.Line(pos, pos + arm * size, 2f, Color.White);
-				// The little barbs near each tip
-				Vector2 fork = pos + arm * size * 0.6f;
-				DrDraw.Line(fork, fork + (arm + side) * size * 0.25f, 2f, ice);
-				DrDraw.Line(fork, fork + (arm - side) * size * 0.25f, 2f, ice);
-			}
 		}
 	}
 }

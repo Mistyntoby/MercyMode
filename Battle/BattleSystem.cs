@@ -1181,6 +1181,8 @@ namespace MercyMode.Battle
 					break;
 				case Choice.Act:
 					listIndex = 0;
+					// Now, not on the next tick: the screen draws in between, and showed the last list (or none) for a frame
+					currentActs = ActList();
 					SetPhase(Phase.ActSelect);
 					break;
 				case Choice.Spare:
