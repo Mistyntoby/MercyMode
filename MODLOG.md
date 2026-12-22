@@ -582,10 +582,14 @@ Resolution 640x480. All sizes below in those pixels.
   "one hit that isn't a FIGHT bolt" (summons use it too): use it for any new attacker.
 - ACT lists over six entries (regular enemies: Check, three ACTs, HealPrayer, Pacify, spell) draw four tighter rows, then scroll.
 - Deltarune names used if installed: `spr_rudebuster_beam`, `snd_rudebuster_swing`, `snd_rudebuster_hit`,
-  `snd_scytheburst`, `spr_icespell_snowflake`, `snd_icespell`. All checked against a real install (2026-12-22).
+  `snd_scytheburst`, `spr_icespell_hexagon`, `snd_icespell`. All checked against a real install (2026-12-22).
 - Rude Buster's look (`RudeBusterEffect.cs`) is obj_rudebuster_bolt: 20 degrees low, turns a quarter of the way to the target each
   frame, speed 24 + 1.5 a frame, hits within 40 px; a still copy per frame thinning 0.1; eight pieces on the diagonals at speed 25
   (x0.75 and x0.8 a frame), squashing x0.8; the enemy flashes white, sin(n / 3). No glow, sparks or screen shake in the game.
+- IceShock's look (`IceShockEffect.cs`) is obj_icespell: three crystals at 1.5x on frames 1, 4 and 7, each breaking into six at 0.75x
+  on frame 10 (speed 8, friction 0.2, turning 12 degrees a frame), a white ring growing 6 a frame, damage on frame 15 with the white
+  flash. The first version used `spr_icespell_snowflake`, a tiny particle of the mist spell, and couldn't be seen.
+- BIG SHOT sends everyone but the target a small `spr_yheart_shot` of their own, so the splash can be seen coming.
 - Lab: spells, spell-squad, spell-team, spell-balance. Not seen on screen yet.
 
 ## Town NPCs in the party (2026-12-22)

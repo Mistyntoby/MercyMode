@@ -97,7 +97,7 @@ Each spell is the last entry in the ACT list, in its own colour. Start each chec
   behind it, bursts into pieces along the diagonals, the enemy flashes white, one big number, TP drops by 50, then the Eye's turn.
 - [ ] **S2 The Z press.** Same again, press Z as the bolt is about to land. *Expect:* an extra slash sound on the hit and a
   yellow, higher number. Pressing as it leaves your hand gives the normal hit.
-- [ ] **S3 IceShock.** `/mmbattle loadout magic`, hold Water Bolt. *Expect:* three snowflakes around the enemy, then one hit. No mana used.
+- [ ] **S3 IceShock.** `/mmbattle loadout magic`, hold Water Bolt. *Expect:* three ice crystals around the enemy that break into spiralling pieces, a white ring, then one hit. No mana used.
 - [ ] **S4 BIG SHOT.** `/mmbattle loadout ranged`, hold the Minishark, `/mmbattle group 3 zombie`, `/mmbattle tp 100`.
   *Expect:* all three zombies take damage, the one you picked the most. No ammo used.
 - [ ] **S5 Team ACT.** `/mmbattle loadout summon`, hold the whip, `/mmbattle group 2 zombie`, `/mmbattle tp 100`.
