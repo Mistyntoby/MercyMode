@@ -577,3 +577,6 @@ Resolution 640x480. All sizes below in those pixels.
 - The graze outline grows with the ribbon. `/mmbattle gear` gives all four. Lab: `gear`. The lab's player never finishes
   `Player.Update` (`UpdateBiomes` throws on a server), so accessories don't count there unless a scenario runs `UpdateEquips`.
 - Not seen on screen yet: the slots, the icons, the outline.
+- First look in game (nick, 2026-12-22): the icons show, but the second slot sat alone in the middle of the screen. tModLoader
+  wraps accessory slots that don't fit the screen's height into a second column (six rows fit there). The two now have a
+  `CustomLocation`: a column left of the dyes, beside the first accessories and above the defense shield.

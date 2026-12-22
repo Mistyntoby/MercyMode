@@ -45,7 +45,7 @@ namespace MercyMode.Battle
 			caller.Reply("Gear:", h);
 			caller.Reply("  /mmbattle loadout <starter|melee|spear|ranged|magic|thrown|endgame|summon|mixed>", t);
 			caller.Reply("  /mmbattle kit  - potions and one of each weapon kind", t);
-			caller.Reply("  /mmbattle gear  - the Deltarune equipment (goes in the battle slots under your accessories)", t);
+			caller.Reply("  /mmbattle gear  - the Deltarune equipment (goes in the battle slots left of your accessories)", t);
 			caller.Reply("  /mmbattle clearinv confirm  - DELETES your main inventory (not armor)", t);
 			caller.Reply("In a battle:", h);
 			caller.Reply("  /mmbattle end  |  heal  |  hp <n>  |  mercy <n>  |  tp <0-100>  |  bosshp <n>  |  turn <n>", t);

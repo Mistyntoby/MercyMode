@@ -92,6 +92,18 @@ namespace MercyMode.Lab
 				Item reforged = new Item(ribbon);
 				Check(!reforged.Prefix(-3) && !reforged.Prefix(-1) && reforged.prefix == 0, "a piece can be reforged");
 
+				// ---- where the slots are drawn: together, clear of the dyes and of the shield, on any screen height ----
+				foreach (float scale in new[] { 0.85f, 1f })
+					for (int rows = 2; rows <= 10; rows++)
+					{
+						const int width = 1920;
+						float top = 428f, step = 56f * scale, size = 52f * scale, shield = top + (rows + 2) * step + 4f;
+						Vector2 a = BattleGearSlot.PlaceFor(0, width, scale, top, shield), b = BattleGearSlot.PlaceFor(1, width, scale, top, shield);
+						Check(a.X == b.X && Math.Abs(b.Y - a.Y - step) < 0.01f, "the battle slots aren't one above the other");
+						Check(a.X + 47f <= width - 92 - 94, "the battle slots overlap the dyes");
+						Check(a.Y >= top && b.Y + size <= shield, $"with {rows} accessory rows the battle slots leave the page or cover the shield");
+					}
+
 				// ---- worn ----
 				Wear(ribbon, bow);
 				Check(gear.PinkRibbon && gear.TensionBow && !gear.Dealmaker && !gear.GreenApron, "the worn pieces aren't the ones that count");
