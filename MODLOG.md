@@ -562,3 +562,25 @@ Resolution 640x480. All sizes below in those pixels.
 - Deltarune mostly draws the knife inside Kris's sprites. The one that stands alone is chapter 5's `spr_stolen_knife` (55 x 21,
   white with a black outline). `DarkKnife.UseRealSprite` turns it 45 degrees at 0.7 when the assets load and puts it in
   `TextureAssets.Item`, so every place that draws the item gets it. No chapter 5, or assets off: the redrawn `DarkKnife.png`.
+
+## TP spells by weapon class (2026-12-22)
+
+- `Battle/BattleSystem.Spells.cs`. Last entry of the ACT list, one spell, by the weapon FIGHT would use (`CurrentSpell`): melee Rude
+  Buster, magic IceShock, ranged (and thrown) BIG SHOT, summoner Team ACT. A whip, a summon staff in hand, or summons with only
+  tools to fight with count as a summoner. A pickaxe in hand is skipped if there's a real weapon in the bag. Not in duels.
+- Damage is in FIGHT turns of the same weapon (`FightWorth`: bolts, or the shots / beam hits guns and beams really get, crits
+  averaged in). No ammo or mana used, no TP back, and a boss loses half its MERCY like after a FIGHT.
+  - Rude Buster 50 TP, 1.75 (2.0 with Z in the last 16 ticks before it lands; a press before that wastes it).
+  - IceShock 32 TP, 1.4, ignores defense. BIG SHOT 40 TP, 1.6, half of that to every other enemy.
+  - Team ACT 40 TP: +50 MERCY to every enemy, bosses 30 listed (15 given), falling off with repeats like any ACT. Calls a summon
+    from the bag if none is out; greyed out with no summon at all. Sparing a boss goes from about 14 ACT turns to about 11.
+- Why these costs: DEFEND gives 16 TP, so power has to stay under 1 + cost / 16 or DEFEND, DEFEND, spell beats attacking. At 8 TP
+  of grazing a turn a 16-turn boss takes 13 to 15 turns; at 16 a turn, 12 to 14. Lab `spell-balance` prints this and fails if a
+  change breaks it. TP carries over between battles, so walking into a boss with 100 is worth about one turn more.
+- Deltarune's own costs are Rude Buster 50 and IceShock 16 (deltarune.wiki). At 16, IceShock would be castable nearly every turn here.
+- Phase `Spell`: text box up, spell plays out, lands at tick 50, enemy turn at 100. `StrikeEnemy` (Fight.cs) is the shared
+  "one hit that isn't a FIGHT bolt" (summons use it too): use it for any new attacker.
+- ACT lists over six entries (regular enemies: Check, three ACTs, HealPrayer, Pacify, spell) draw four tighter rows, then scroll.
+- Deltarune names used if installed: `spr_rudebuster_bolt`, `spr_icespell_snowflake`, `snd_rudebuster_swing`, `snd_rudebuster_hit`,
+  `snd_icespell`. From memory, NOT checked against a real data.win; a wrong name just means the drawn fallback.
+- Lab: spells, spell-squad, spell-team, spell-balance. Not seen on screen yet.

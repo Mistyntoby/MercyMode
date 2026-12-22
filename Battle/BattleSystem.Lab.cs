@@ -19,6 +19,10 @@ namespace MercyMode.Battle
 		internal List<(Encounter E, bool Out)> LabEnemies => enemies.Select(e => (e.E, e.Out)).ToList();
 		internal List<string> LabBubbles => enemies.Where(e => e.Living).Select(e => e.Bubble).ToList();
 		internal int LabWeaponCount => weaponOptions.Count;
+		internal List<ActOption> LabActs => ActList();
+		internal int LabPhaseTicks => phaseTicks;
+		/// <summary>A perfect FIGHT turn on the target with the spell's weapon, before defense (no crits).</summary>
+		internal float LabPerfectTurn => SpellWeapon().ShotDamage * SpellWeapon().Bolts * HitScale(encounter);
 		internal Vector2 LabSoul => soul;
 		internal int LabShieldDir => shieldDir;
 		internal int LabYellowShots => yellowShots.Count;
