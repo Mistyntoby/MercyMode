@@ -10,27 +10,59 @@ using Terraria;
 namespace MercyMode.DarkWorld
 {
 	/// <summary>
+	/// How an object from the game looks and what it does, where its own script would say so. An object without one of these
+	/// isn't drawn: most of them are triggers, cutscene actors and the like.
+	/// </summary>
+	public sealed class ObjectLook
+	{
+		/// <summary>Its picture, or null for the one the object has in the file.</summary>
+		public string Sprite;
+		/// <summary>How big it's drawn, or null for the size it's placed at.</summary>
+		public float? Scale;
+		/// <summary>Pictures a second (0: stays on the one it's placed with).</summary>
+		public float Fps;
+		/// <summary>How far back it is, or null to stand on the floor and sort with the player.</summary>
+		public float? Depth;
+		public Color Tint = Color.White;
+		public ThingKind? Kind;
+		public string Text = "";
+	}
+
+	/// <summary>
+	/// A teacup: Z near either end carries the player to the other. All in room pixels; the player's are their picture's top
+	/// left corner, like the game's.
+	/// </summary>
+	public sealed record RidePlan(Point Cup, Point CupFar, Point Board, Point Land);
+
+	/// <summary>
 	/// What the mod needs to know about one of Deltarune's rooms that its data doesn't say by itself. Only names and
-	/// numbers: the room comes from the player's own install.
+	/// numbers, in room pixels: the room comes from the player's own install.
 	/// </summary>
 	public sealed class RoomPlan
 	{
 		public string Room;
-		/// <summary>Where they land on falling in, in room pixels (only the first room needs it).</summary>
+		/// <summary>Where they land on falling in (only the first room needs it): the player's top left corner.</summary>
 		public Point? Start;
-		/// <summary>Object -> the room it leads to and the marker object to arrive at there.</summary>
-		public Dictionary<string, (string room, string marker)> Doors = new();
-		/// <summary>Object -> what Z does at it.</summary>
-		public Dictionary<string, (ThingKind kind, string text)> Things = new();
+		/// <summary>Door boxes, and the room and marker each leads to.</summary>
+		public List<(Rectangle box, string room, string marker)> Doors = new();
+		/// <summary>Where the player's top left corner is after coming in.</summary>
+		public Dictionary<string, Point> Markers = new();
+		public Dictionary<string, ObjectLook> Looks = new();
+		public List<RidePlan> Rides = new();
+		public List<Backdrop> Backdrops = new();
+		/// <summary>Layers left out (ones the game only shows during its bullet sections).</summary>
+		public HashSet<string> SkipLayers = new();
+		public DarkTrack Music;
 	}
 
-	/// <summary>Which of a game's objects are walls, and which to leave out.</summary>
-	public sealed class RoomRules
+	/// <summary>A picture far behind the room, repeated sideways, that moves slower than the floor.</summary>
+	public sealed class Backdrop
 	{
-		/// <summary>Walls: these and everything that descends from them.</summary>
-		public HashSet<string> Solid = new();
-		/// <summary>Never drawn: triggers, cutscene actors, party members.</summary>
-		public HashSet<string> Hidden = new();
+		public string Sprite;
+		public float Depth, Scale = 1f, Alpha = 1f, Pulse;
+		public bool Glow, TileDown;
+		/// <summary>Room pixels it moves for each one the camera does, and where it starts.</summary>
+		public float FollowX, FollowY, Y;
 	}
 
 	/// <summary>
@@ -72,26 +104,16 @@ namespace MercyMode.DarkWorld
 		{
 			public string Sprite;
 			public Vector2 At, Scale;
-			public float Rotation, Frame, Speed;
+			public float Rotation, Frame;
+			/// <summary>Pictures for each of the game's frames (30 a second).</summary>
+			public float Speed;
 			public Color Color;
-			/// <summary>Where it touches the ground: the player is behind it from above this.</summary>
-			public float Foot;
 			public RectangleF Bounds;
 		}
 
-		private sealed class Layer
-		{
-			public RawLayer Raw;
-			public Color Color;
-			/// <summary>A background's picture (null: plain colour).</summary>
-			public string Picture;
-			public readonly List<Prop> Props = new();
-			/// <summary>Props sort with the player by where they stand; pictures laid in the room keep their layer's depth.</summary>
-			public bool Standing;
-		}
-
+		/// <summary>Everything drawn, furthest back first.</summary>
+		private readonly List<(float depth, Action<RectangleF, int> draw)> items = new();
 		private readonly List<Wall> walls = new();
-		private readonly List<Layer> layers = new();
 		private readonly Dictionary<int, RawTileset> tilesets = new();
 		private readonly Dictionary<string, RawSprite> sprites = new();
 		// Made from the above the first time they're drawn
@@ -100,99 +122,128 @@ namespace MercyMode.DarkWorld
 		private Color back;
 
 		public int WallCount => walls.Count;
-		public int TileLayerCount => layers.Count(l => l.Raw.Kind == RawLayerKind.Tiles);
-		public int PropCount => layers.Sum(l => l.Props.Count);
+		public int TileLayerCount { get; private set; }
+		public int PropCount { get; private set; }
+		/// <summary>Pictures that were asked for and aren't in this version of the game.</summary>
+		public readonly List<string> Missing = new();
 
 		private RoomMap() { }
 
-		public static RoomMap Read(DataWin data, RoomPlan plan, RoomRules rules)
+		/// <summary>The feet, in map pixels, of a player whose picture's top left corner is here in room pixels.</summary>
+		public static Vector2 Feet(Point corner) => new Vector2(corner.X + 19f, corner.Y + 76f) * Half;
+
+		public static RoomMap Read(DataWin data, RoomPlan plan, ISet<string> solid)
 		{
 			RawRoom raw = data.ReadRoom(plan.Room);
 			if (raw == null)
 				return null;
-			var map = new RoomMap { Name = plan.Room, PixelW = raw.Width * Half, PixelH = raw.Height * Half, back = FromBgr(raw.BackColor | 0xff000000) };
+			var map = new RoomMap { Name = plan.Room, PixelW = raw.Width * Half, PixelH = raw.Height * Half, back = FromBgr(raw.BackColor | 0xff000000), Music = plan.Music };
 			var byId = raw.Instances.GroupBy(i => i.Id).ToDictionary(g => g.Key, g => g.First());
 
 			foreach (RawLayer l in raw.Layers)
 			{
-				var layer = new Layer { Raw = l, Color = FromBgr(l.Color), Standing = l.Kind == RawLayerKind.Instances };
+				bool shown = l.Visible && !plan.SkipLayers.Contains(l.Name);
 				switch (l.Kind)
 				{
-					case RawLayerKind.Tiles when l.Visible && l.Tileset >= 0:
+					case RawLayerKind.Tiles when shown && l.Tileset >= 0:
 						if (!map.tilesets.ContainsKey(l.Tileset))
 							map.tilesets[l.Tileset] = data.ReadTileset(l.Tileset);
-						if (map.tilesets[l.Tileset] != null)
-							map.layers.Add(layer);
+						if (map.tilesets[l.Tileset] == null)
+							break;
+						map.items.Add((l.Depth, (screen, age) => map.DrawTiles(l, screen, age)));
+						map.TileLayerCount++;
 						break;
-					case RawLayerKind.Background when l.Visible:
-						if (map.Need(data, data.SpriteName(l.Sprite)) is { Frames.Count: > 0 })
-							layer.Picture = data.SpriteName(l.Sprite);
-						map.layers.Add(layer);
+					case RawLayerKind.Background when shown:
+						string picture = map.Need(data, data.SpriteName(l.Sprite)) ? data.SpriteName(l.Sprite) : null;
+						map.items.Add((l.Depth, (screen, age) => map.DrawBackground(l, picture, screen, age)));
 						break;
-					case RawLayerKind.Assets when l.Visible:
+					case RawLayerKind.Assets when shown:
 						foreach (RawDecal d in l.Decals)
-							map.AddProp(data, layer, data.SpriteName(d.Sprite), l.X + d.X, l.Y + d.Y, d.ScaleX, d.ScaleY, d.Rotation, d.Frame,
-								d.SpeedPerGameFrame ? d.Speed : d.Speed / 30f, d.Color);
-						map.layers.Add(layer);
+							map.AddProp(data, l.Depth, data.SpriteName(d.Sprite), l.X + d.X, l.Y + d.Y, d.ScaleX, d.ScaleY, d.Rotation, d.Frame,
+								d.SpeedPerGameFrame ? d.Speed : d.Speed / 30f, FromBgr(d.Color));
 						break;
 					case RawLayerKind.Instances:
 						foreach (uint id in l.InstanceIds)
 							if (byId.TryGetValue(id, out RawInstance i))
-								map.AddObject(data, plan, rules, layer, i);
-						map.layers.Add(layer);
+								map.AddObject(data, plan, solid, i);
 						break;
 				}
 			}
+			foreach (Backdrop b in plan.Backdrops)
+				if (map.Need(data, b.Sprite))
+					map.items.Add((b.Depth, (screen, age) => map.DrawBackdrop(b, screen, age)));
+			foreach (RidePlan r in plan.Rides)
+				map.Rides.Add(new DarkRide(r.Cup.ToVector2() * Half, r.CupFar.ToVector2() * Half, Feet(r.Board), Feet(r.Land)));
+			if (plan.Rides.Count > 0)
+				foreach (string s in CyberWorld.CupPictures)
+					map.Need(data, s);
+			foreach ((Rectangle box, string room, string marker) in plan.Doors)
+				map.Exits.Add(new DarkExit(new RectangleF(box.X * Half, box.Y * Half, box.Width * Half, box.Height * Half), room, marker));
+			foreach ((string key, Point at) in plan.Markers)
+				map.Arrivals[key] = Feet(at);
+			if (plan.Start is Point start)
+				map.Start = Feet(start);
+			// (Stable, so things at the same depth keep the file's order)
+			var sorted = map.items.OrderByDescending(x => x.depth).ToList();
+			map.items.Clear();
+			map.items.AddRange(sorted);
 			data.ClearPageCache();
-			if (plan.Start is Point at)
-				map.Start = at.ToVector2() * Half;
 			return map;
 		}
 
 		/// <summary>GameMaker colours are blue-green-red.</summary>
 		private static Color FromBgr(uint c) => new((byte)c, (byte)(c >> 8), (byte)(c >> 16), (byte)(c >> 24));
 
-		private RawSprite Need(DataWin data, string sprite)
+		private bool Need(DataWin data, string sprite)
 		{
 			if (sprite == null)
-				return null;
+				return false;
 			if (!sprites.TryGetValue(sprite, out RawSprite s))
+			{
 				sprites[sprite] = s = data.ReadSprite(sprite);
-			return s;
+				if (s == null || s.Frames.Count == 0)
+					Missing.Add(sprite);
+			}
+			return s != null && s.Frames.Count > 0;
 		}
 
-		private void AddObject(DataWin data, RoomPlan plan, RoomRules rules, Layer layer, RawInstance i)
+		private void AddObject(DataWin data, RoomPlan plan, ISet<string> solid, RawInstance i)
 		{
 			RawObject o = data.Object(i.Object);
-			if (o == null)
+			if (o?.Name == null)
 				return;
-			string sprite = data.SpriteName(o.Sprite), maskSprite = data.SpriteName(o.Mask) ?? sprite;
-			RectangleF box = default;
-			RawMask? mask = data.ReadMask(maskSprite);
-			if (mask is RawMask m)
-				box = MaskBox(m, i);
+			plan.Looks.TryGetValue(o.Name, out ObjectLook look);
+			string own = data.SpriteName(o.Sprite), sprite = look?.Sprite ?? own;
+			float grow = look?.Scale ?? 1f, sx = look?.Scale != null ? grow : i.ScaleX, sy = look?.Scale != null ? grow : i.ScaleY;
 
-			if (rules.Solid.Count > 0 && data.IsA(i.Object, rules.Solid) && box.W > 0f)
+			RectangleF box = default;
+			string maskSprite = data.SpriteName(o.Mask) ?? sprite;
+			if (data.ReadMask(maskSprite) is RawMask mask)
 			{
-				var wall = new Wall { Box = box, FlipX = i.ScaleX < 0f, FlipY = i.ScaleY < 0f };
-				if (mask.Value.Precise && data.ReadSprite(maskSprite) is { Frames.Count: > 0 } s)
-					CutShape(wall, s.Frames[0], mask.Value);
-				walls.Add(wall);
+				box = MaskBox(mask, i.X, i.Y, sx, sy);
+				if (data.IsA(i.Object, solid) && box.W > 0f)
+				{
+					var wall = new Wall { Box = box, FlipX = sx < 0f, FlipY = sy < 0f };
+					if (mask.Precise && data.ReadSprite(maskSprite) is { Frames.Count: > 0 } s)
+						CutShape(wall, s.Frames[0], mask);
+					walls.Add(wall);
+				}
 			}
-			// Markers have no size that matters: the player arrives standing on them
-			Arrivals.TryAdd(o.Name ?? "", new Vector2(i.X, i.Y) * Half);
-			if (o.Name != null && plan.Doors.TryGetValue(o.Name, out var door))
-				Exits.Add(new DarkExit(box, door.room, door.marker));
-			if (o.Name != null && plan.Things.TryGetValue(o.Name, out var thing))
-				Things.Add(new DarkThing(thing.kind, box, thing.text));
-			if (o.Visible && sprite != null && !data.IsA(i.Object, rules.Hidden) && !data.IsA(i.Object, rules.Solid))
-				AddProp(data, layer, sprite, i.X, i.Y, i.ScaleX, i.ScaleY, i.Rotation, i.Frame, 0f, i.Color);
+			if (look == null)
+				return;
+			if (look.Kind is ThingKind kind && box.W > 0f)
+				Things.Add(new DarkThing(kind, box, look.Text));
+			if (!Need(data, sprite))
+				return;
+			RawSprite p = sprites[sprite];
+			float foot = Math.Max(i.Y - p.OriginY * sy, i.Y + (p.Height - p.OriginY) * sy) * Half;
+			AddProp(data, look.Depth ?? DepthAt(foot), sprite, i.X, i.Y, sx, sy, i.Rotation, i.Frame, look.Fps / 30f, look.Tint);
 		}
 
-		private static RectangleF MaskBox(RawMask m, RawInstance i)
+		private static RectangleF MaskBox(RawMask m, float x, float y, float sx, float sy)
 		{
-			float x0 = i.X + (m.Left - m.OriginX) * i.ScaleX, x1 = i.X + (m.Right + 1 - m.OriginX) * i.ScaleX;
-			float y0 = i.Y + (m.Top - m.OriginY) * i.ScaleY, y1 = i.Y + (m.Bottom + 1 - m.OriginY) * i.ScaleY;
+			float x0 = x + (m.Left - m.OriginX) * sx, x1 = x + (m.Right + 1 - m.OriginX) * sx;
+			float y0 = y + (m.Top - m.OriginY) * sy, y1 = y + (m.Bottom + 1 - m.OriginY) * sy;
 			return new RectangleF(Math.Min(x0, x1) * Half, Math.Min(y0, y1) * Half, Math.Abs(x1 - x0) * Half, Math.Abs(y1 - y0) * Half);
 		}
 
@@ -207,25 +258,26 @@ namespace MercyMode.DarkWorld
 					wall.Shape[y * w + x] = f.Rgba[((m.Top + y) * f.Width + m.Left + x) * 4 + 3] > 0;
 		}
 
-		private void AddProp(DataWin data, Layer layer, string sprite, float x, float y, float sx, float sy, float rotation, float frame, float speed, uint color)
+		private void AddProp(DataWin data, float depth, string sprite, float x, float y, float sx, float sy, float rotation, float frame, float speed, Color color)
 		{
-			RawSprite s = Need(data, sprite);
-			if (s == null || s.Frames.Count == 0)
+			if (!Need(data, sprite))
 				return;
+			RawSprite s = sprites[sprite];
 			// A generous box for skipping what's off the screen (turned ones: any way round)
 			float far = Math.Max(s.Width, s.Height) * Math.Max(Math.Abs(sx), Math.Abs(sy)) * (rotation == 0f ? 1f : 1.5f);
-			layer.Props.Add(new Prop
+			var p = new Prop
 			{
 				Sprite = sprite,
 				At = new Vector2(x, y) * Half,
 				Scale = new Vector2(sx, sy) * Half,
 				Rotation = -MathHelper.ToRadians(rotation),
-				Frame = frame,
+				Frame = Math.Max(0f, frame),
 				Speed = speed,
-				Color = FromBgr(color),
-				Foot = Math.Max(y - s.OriginY * sy, y + (s.Height - s.OriginY) * sy) * Half,
+				Color = color,
 				Bounds = new RectangleF((x - far) * Half, (y - far) * Half, far * 2f * Half, far * 2f * Half),
-			});
+			};
+			items.Add((depth, (screen, age) => DrawProp(p, screen, age)));
+			PropCount++;
 		}
 
 		public override bool Blocked(RectangleF r)
@@ -247,40 +299,66 @@ namespace MercyMode.DarkWorld
 		public override void Draw(Vector2 cam, Vector2 view, int age)
 		{
 			DrDraw.Rect(0, 0, PixelW, PixelH, back);
-			DrawLayers(cam, view, age, DarkWorldSystem.Pos, over: false);
+			var screen = new RectangleF(cam.X, cam.Y, view.X, view.Y);
+			float player = DepthAt(DarkWorldSystem.Feet.Y);
+			foreach ((float depth, var draw) in items)
+				if (depth >= player)
+					draw(screen, age);
+			foreach (DarkRide r in Rides)
+				DrawCup(r, age);
+			// Pictures from the backdrop reach past the room; what's outside it is black
+			DrDraw.Rect(cam.X - 1f, cam.Y - 1f, -cam.X + 1f, view.Y + 2f, Color.Black);
+			DrDraw.Rect(PixelW, cam.Y - 1f, cam.X + view.X - PixelW + 1f, view.Y + 2f, Color.Black);
+			DrDraw.Rect(cam.X - 1f, cam.Y - 1f, view.X + 2f, -cam.Y + 1f, Color.Black);
+			DrDraw.Rect(cam.X - 1f, PixelH, view.X + 2f, cam.Y + view.Y - PixelH + 1f, Color.Black);
 		}
 
-		public override void DrawOver(Vector2 cam, Vector2 view, Vector2 player, int age) => DrawLayers(cam, view, age, player, over: true);
-
-		private void DrawLayers(Vector2 cam, Vector2 view, int age, Vector2 player, bool over)
+		public override void DrawOver(Vector2 cam, Vector2 view, Vector2 player, int age)
 		{
-			float depth = DepthAt(player.Y);
 			var screen = new RectangleF(cam.X, cam.Y, view.X, view.Y);
-			foreach (Layer l in layers)
+			float at = DepthAt(player.Y);
+			foreach ((float depth, var draw) in items)
+				if (depth < at)
+					draw(screen, age);
+		}
+
+		private void DrawCup(DarkRide r, int age)
+		{
+			foreach (string name in CyberWorld.CupPictures)
 			{
-				if (l.Standing)
-				{
-					foreach (Prop p in l.Props.OrderBy(p => p.Foot))
-						if (p.Foot > player.Y == over)
-							DrawProp(p, screen, age);
+				Texture2D[] t = Textures(name);
+				if (t.Length == 0)
 					continue;
-				}
-				if (l.Raw.Depth < depth != over)
-					continue;
-				switch (l.Raw.Kind)
+				RawSprite s = sprites[name];
+				DrDraw.Sb.Draw(t[(r.Riding ? age / 4 : 0) % t.Length], r.Cup, null, Color.White, 0f, new Vector2(s.OriginX, s.OriginY), 1f, SpriteEffects.None, 0f);
+			}
+		}
+
+		private void DrawBackdrop(Backdrop b, RectangleF screen, int age)
+		{
+			Texture2D[] t = Textures(b.Sprite);
+			if (t.Length == 0)
+				return;
+			float w = t[0].Width * b.Scale * Half, h = t[0].Height * b.Scale * Half;
+			float x0 = screen.X * b.FollowX, y0 = screen.Y * b.FollowY + b.Y * Half;
+			x0 += (float)Math.Floor((screen.X - x0) / w) * w;
+			if (b.TileDown)
+				y0 += (float)Math.Floor((screen.Y - y0) / h) * h;
+			Color color = Color.White * (b.Alpha + b.Pulse * (float)Math.Sin(age / 30f));
+			void All()
+			{
+				for (float y = y0; y < screen.Y + screen.H; y += h)
 				{
-					case RawLayerKind.Tiles:
-						DrawTiles(l.Raw, screen, age);
-						break;
-					case RawLayerKind.Background:
-						DrawBackground(l, screen, age);
-						break;
-					case RawLayerKind.Assets:
-						foreach (Prop p in l.Props)
-							DrawProp(p, screen, age);
+					for (float x = x0; x < screen.X + screen.W; x += w)
+						DrDraw.Sb.Draw(t[0], new Vector2(x, y), null, color, 0f, Vector2.Zero, b.Scale * Half, SpriteEffects.None, 0f);
+					if (!b.TileDown)
 						break;
 				}
 			}
+			if (b.Glow)
+				DrDraw.Additive(All);
+			else
+				All();
 		}
 
 		private Texture2D[] Textures(string sprite)
@@ -305,16 +383,15 @@ namespace MercyMode.DarkWorld
 
 		private static Color Premultiplied(Color c) => Color.FromNonPremultiplied(c.R, c.G, c.B, c.A);
 
-		private void DrawBackground(Layer l, RectangleF screen, int age)
+		private void DrawBackground(RawLayer raw, string picture, RectangleF screen, int age)
 		{
-			RawLayer raw = l.Raw;
-			Color color = Premultiplied(l.Color);
-			if (l.Picture == null)
+			Color color = Premultiplied(FromBgr(raw.Color));
+			if (picture == null)
 			{
 				DrDraw.Rect(0, 0, PixelW, PixelH, color);
 				return;
 			}
-			Texture2D t = Textures(l.Picture)[0];
+			Texture2D t = Textures(picture)[0];
 			if (raw.Stretch)
 			{
 				DrDraw.Sb.Draw(t, Vector2.Zero, null, color, 0f, Vector2.Zero, new Vector2(PixelW / t.Width, PixelH / t.Height), SpriteEffects.None, 0f);
@@ -379,7 +456,7 @@ namespace MercyMode.DarkWorld
 			((tile & DataWin.TileMirror) != 0 ? SpriteEffects.FlipHorizontally : 0) | ((tile & DataWin.TileFlip) != 0 ? SpriteEffects.FlipVertically : 0));
 
 		/// <summary>Frees its textures (main thread).</summary>
-		public void Dispose()
+		public override void Dispose()
 		{
 			foreach (Texture2D t in tilesetTextures.Values)
 				t.Dispose();

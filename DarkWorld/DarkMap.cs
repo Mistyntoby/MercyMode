@@ -30,16 +30,91 @@ namespace MercyMode.DarkWorld
 		/// <summary>Where the feet are after coming in through an exit, by its key.</summary>
 		public readonly Dictionary<string, Vector2> Arrivals = new();
 
+		public readonly List<DarkRide> Rides = new();
+		public DarkTrack Music;
+
 		public abstract bool Blocked(RectangleF r);
 		public abstract void Draw(Vector2 cam, Vector2 view, int age);
 		/// <summary>What's in front of the player.</summary>
 		public abstract void DrawOver(Vector2 cam, Vector2 view, Vector2 player, int age);
+
+		/// <summary>Frees its textures (main thread).</summary>
+		public virtual void Dispose() { }
 
 		/// <summary>The thing inside a rectangle that's closest to a point, or null.</summary>
 		public DarkThing Nearest(RectangleF r, Vector2 to) =>
 			Things.Where(t => t.Box.Touches(r)).OrderBy(t => Vector2.DistanceSquared(t.Box.Center, to)).FirstOrDefault();
 
 		public DarkExit ExitAt(RectangleF feet) => Exits.FirstOrDefault(e => e.Box.Touches(feet));
+	}
+
+	/// <summary>
+	/// A lift between two places that can't be walked between (Cyber World's teacups): it waits at one end, Z near either
+	/// end hops the player on and it carries them to the other. In map pixels.
+	/// </summary>
+	public sealed class DarkRide
+	{
+		public const int HopTicks = 24;
+		/// <summary>Map pixels a tick.</summary>
+		public const float Speed = 2.5f;
+
+		private readonly Vector2 cupA, cupB, footA, footB;
+		private bool atB;
+		private int age = -1;
+		private Vector2 from;
+
+		public DarkRide(Vector2 cupA, Vector2 cupB, Vector2 board, Vector2 land)
+		{
+			(this.cupA, this.cupB, footA, footB) = (cupA, cupB, board, land);
+			Cup = cupA;
+		}
+
+		/// <summary>Where the cup is.</summary>
+		public Vector2 Cup { get; private set; }
+		public bool Riding => age >= 0;
+		/// <summary>Where the player ends up.</summary>
+		public Vector2 Land => atB ? footA : footB;
+		public Vector2 Board => atB ? footB : footA;
+		private int GlideTicks => Math.Max(1, (int)(Vector2.Distance(cupA, cupB) / Speed));
+
+		/// <summary>The cup's already at whichever end they came in by.</summary>
+		public void Wait(Vector2 feet)
+		{
+			age = -1;
+			atB = Vector2.Distance(feet, footB) < Vector2.Distance(feet, footA);
+			Cup = atB ? cupB : cupA;
+		}
+
+		/// <summary>Whether someone standing here can get on, at the end the cup's at.</summary>
+		public bool InReach(Vector2 feet) => !Riding && Vector2.Distance(feet, Board) < 34f;
+
+		public void Start(Vector2 feet)
+		{
+			from = feet;
+			age = 0;
+		}
+
+		/// <summary>One tick: where the feet are now. Over once <see cref="Riding"/> is false.</summary>
+		public Vector2 Update()
+		{
+			age++;
+			Vector2 start = atB ? cupB : cupA, end = atB ? cupA : cupB;
+			if (age <= HopTicks)
+				return Hop(from, start, age / (float)HopTicks);
+			int t = age - HopTicks;
+			if (t <= GlideTicks)
+				return Cup = Vector2.Lerp(start, end, MathHelper.SmoothStep(0f, 1f, t / (float)GlideTicks));
+			t -= GlideTicks;
+			Cup = end;
+			if (t < HopTicks)
+				return Hop(end, Land, t / (float)HopTicks);
+			Vector2 land = Land;
+			atB = !atB;
+			age = -1;
+			return land;
+		}
+
+		private static Vector2 Hop(Vector2 a, Vector2 b, float t) => Vector2.Lerp(a, b, t) - new Vector2(0f, 24f * 4f * t * (1f - t));
 	}
 
 	/// <summary>The rooms of one Dark World.</summary>
@@ -65,6 +140,9 @@ namespace MercyMode.DarkWorld
 				wrong.Add($"{First}: the start is inside a wall");
 			foreach (DarkMap m in Rooms.Values)
 			{
+				foreach (DarkRide r in m.Rides)
+					if (m.Blocked(DarkWorldSystem.Box(r.Board)) || m.Blocked(DarkWorldSystem.Box(r.Land)))
+						wrong.Add($"{m.Name}: a ride starts or ends inside a wall ({r.Board} to {r.Land})");
 				foreach (DarkExit e in m.Exits)
 					if (!Rooms.TryGetValue(e.Room, out DarkMap to))
 						wrong.Add($"{m.Name}: an exit goes to {e.Room}, which isn't there");

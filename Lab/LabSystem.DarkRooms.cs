@@ -318,11 +318,12 @@ namespace MercyMode.Lab
 		private IEnumerable DarkReader()
 		{
 			string path = Path.Combine(Path.GetTempPath(), $"mercymode-lab-{Environment.ProcessId}.win");
-			var rules = new RoomRules();
-			rules.Solid.Add("obj_solid");
-			var plan = new RoomPlan { Room = "room_test", Start = new Point(60, 80) };
-			plan.Doors["obj_door"] = ("room_test", "obj_marker");
-			plan.Things["obj_chest"] = (ThingKind.Look, "* (A chest.)");
+			var solid = new HashSet<string> { "obj_solid" };
+			// (The player's corner: their feet are 19 across and 76 down from it)
+			var plan = new RoomPlan { Room = "room_test", Start = new Point(41, 4) };
+			plan.Doors.Add((new Rectangle(150, 0, 10, 120), "room_test", "A"));
+			plan.Markers["A"] = new Point(31, 4);
+			plan.Looks["obj_chest"] = new ObjectLook { Kind = ThingKind.Look, Text = "* (A chest.)" };
 			try
 			{
 				foreach (bool newer in new[] { false, true })
@@ -335,7 +336,7 @@ namespace MercyMode.Lab
 					Check(room.Width == 160 && room.Height == 120 && room.Instances.Count == 5, $"{which}: the room read wrong");
 					Check(room.Layers.Count == 3 && room.Layers[0].Name == "Floor" && room.Layers[2].Name == "Objects", $"{which}: layers should be furthest back first");
 					Check(room.Layers[0].TilesX == 40 && (room.Layers[0].Tiles[41] & DataWin.TileIndex) == 3, $"{which}: tiles read wrong");
-					Check(data.Object(1).Name == "obj_slope" && data.IsA(1, rules.Solid) && !data.IsA(2, rules.Solid), $"{which}: what descends from what read wrong");
+					Check(data.Object(1).Name == "obj_slope" && data.IsA(1, solid) && !data.IsA(2, solid), $"{which}: what descends from what read wrong");
 
 					RawTileset set = data.ReadTileset(0);
 					uint turned = room.Layers[0].Tiles[41];
@@ -344,7 +345,7 @@ namespace MercyMode.Lab
 					Check(RoomMap.Source(set, turned, 0) == new Rectangle(26, 2, 4, 4) && RoomMap.Source(set, turned, 1) == new Rectangle(18, 2, 4, 4), $"{which}: tile 3 is in the wrong place ({RoomMap.Source(set, turned, 0)})");
 					Check(RoomMap.Turned(turned) == (MathHelper.PiOver2, SpriteEffects.FlipHorizontally), "a mirrored, turned tile");
 
-					DarkPlace place = CyberWorld.Read(data, new[] { plan }, rules, out string problem);
+					DarkPlace place = CyberWorld.Read(data, new[] { plan }, solid, out string problem);
 					Check(place != null, $"{which}: {problem}");
 					var map = (RoomMap)place.Rooms["room_test"];
 					Log($"    {map.WallCount} walls, {map.TileLayerCount} tile layers, {map.PropCount} props, {map.Exits.Count} exits");
@@ -353,11 +354,11 @@ namespace MercyMode.Lab
 					// The slope is over 40..60, 20..40: open above its diagonal, solid under
 					Check(!map.Blocked(new RectangleF(41f, 21f, 4f, 4f)) && map.Blocked(new RectangleF(54f, 34f, 4f, 4f)), "a slope should only be solid under its diagonal");
 					Check(map.Blocked(new RectangleF(-1f, 30f, 4f, 4f)), "outside the room should be solid");
-					Check(map.ExitAt(new RectangleF(76f, 30f, 4f, 4f))?.Arrival == "obj_marker" && map.Arrivals["obj_marker"] == new Vector2(25f, 40f), "the door or its marker is wrong");
+					Check(map.ExitAt(new RectangleF(76f, 30f, 4f, 4f))?.Arrival == "A" && map.Arrivals["A"] == new Vector2(25f, 40f), "the door or its marker is wrong");
 					Check(map.Nearest(new RectangleF(30f, 45f, 10f, 10f), new Vector2(35f, 50f))?.Text == "* (A chest.)", "the chest isn't where it should be");
 
 					plan.Room = "room_gone";
-					Check(CyberWorld.Read(data, new[] { plan }, rules, out problem) == null && problem.Contains("room_gone"), "a missing room should mean no Cyber World at all");
+					Check(CyberWorld.Read(data, new[] { plan }, solid, out problem) == null && problem.Contains("room_gone"), "a missing room should mean no Cyber World at all");
 					plan.Room = "room_test";
 				}
 			}

@@ -37,6 +37,8 @@ namespace MercyMode.DarkWorld
 		public static DarkWalk Walk { get; private set; } = new(1);
 		/// <summary>Where the feet are drawn: Deltarune moves 30 times a second, so every other tick is halfway there.</summary>
 		private static Vector2 drawPos;
+		public static Vector2 Feet => drawPos;
+		private static DarkRide ride;
 		public static string Text = "";
 		private static int textAge, textShown;
 		private static int age;
@@ -60,6 +62,7 @@ namespace MercyMode.DarkWorld
 			Pos = Map.Start;
 			leaving = null;
 			doorAge = 0;
+			ComeIn();
 			Facing = p.direction;
 			Walk = new DarkWalk(Facing);
 			drawPos = Pos;
@@ -75,6 +78,8 @@ namespace MercyMode.DarkWorld
 		{
 			Active = false;
 			Text = "";
+			ride = null;
+			DarkMusic.Want(null);
 			DarkFall.Stop();
 		}
 
@@ -110,6 +115,14 @@ namespace MercyMode.DarkWorld
 		/// <summary>How black the screen is from walking between rooms.</summary>
 		private static float DoorDark => leaving != null ? Math.Min(1f, doorAge / (float)DoorTicks) : doorAge / (float)DoorTicks;
 
+		private static void ComeIn()
+		{
+			ride = null;
+			foreach (DarkRide r in Map.Rides)
+				r.Wait(Pos);
+			DarkMusic.Want(Map.Music);
+		}
+
 		/// <summary>Between rooms: true while the player can't move.</summary>
 		private static bool UpdateDoor()
 		{
@@ -125,6 +138,7 @@ namespace MercyMode.DarkWorld
 			{
 				Map = next;
 				Pos = drawPos = at;
+				ComeIn();
 			}
 			leaving = null;
 			doorAge = DoorTicks;
@@ -227,6 +241,19 @@ namespace MercyMode.DarkWorld
 
 			if (UpdateDoor())
 				return;
+			if (ride != null)
+			{
+				Pos = drawPos = ride.Update();
+				if (age % 2 == 0)
+					Walk.Stand();
+				if (!ride.Riding)
+				{
+					// Whole and half pixels only, or the walking code would round them into a wall
+					Pos = drawPos = new Vector2((float)Math.Round(Pos.X * 2f) / 2f, (float)Math.Round(Pos.Y * 2f) / 2f);
+					ride = null;
+				}
+				return;
+			}
 			if (age % 2 == 0)
 				StepWalk();
 			else
@@ -264,6 +291,14 @@ namespace MercyMode.DarkWorld
 		/// <summary>Z: the nearest thing in reach, in front of the player.</summary>
 		private static void Interact()
 		{
+			foreach (DarkRide r in Map.Rides)
+				if (r.InReach(Pos))
+				{
+					r.Start(Pos);
+					ride = r;
+					DarkFountain.Sound("select", SoundID.MenuTick, Main.LocalPlayer.Center);
+					return;
+				}
 			DarkThing thing = Map.Nearest(Walk.Reach(Pos), Pos);
 			switch (thing?.Kind)
 			{
@@ -354,7 +389,8 @@ namespace MercyMode.DarkWorld
 				Map.Draw(cam, view, age);
 				if (!DarkFall.Active)
 					DrawPlayer(sb, m, z);
-				Map.DrawOver(cam, view, drawPos, age);
+				if (ride == null)
+					Map.DrawOver(cam, view, drawPos, age);
 				sb.End();
 
 				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);
