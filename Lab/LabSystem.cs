@@ -234,6 +234,7 @@ namespace MercyMode.Lab
 				("party-balance", PartyBalance),
 				("dark-build", DarkBuild),
 				("dark-room", DarkRoom),
+				("dark-theme", DarkTheme),
 				("dark-fountain", DarkFountainRun),
 			};
 			string want = Wanted.Trim().ToLowerInvariant();

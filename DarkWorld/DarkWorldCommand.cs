@@ -27,9 +27,12 @@ namespace MercyMode.DarkWorld
 					Room room = RoomScanner.Scan(RoomScanner.StartFor(p));
 					DarkFountain.ShowRoom(room);
 					if (room.Enclosed)
+					{
 						caller.Reply($"* Closed room: {room.Count} tiles, {room.Bounds.Width}x{room.Bounds.Height}" +
 							(room.PlatformsAsWalls ? ", platforms count as walls" : "") +
 							(room.OpenDoors.Count > 0 ? $", {room.OpenDoors.Count} open door tiles (they'll shut)" : "") + ". Shown in purple.", MercyMode.MercyYellow);
+						ReplyTheme(caller, DarkThemes.Read(room));
+					}
 					else
 						caller.Reply($"* Not a room: {room.Reason} (checked {room.Count} tiles, shown in red)", MercyMode.Gray);
 					return;
@@ -59,7 +62,7 @@ namespace MercyMode.DarkWorld
 					Reply(caller, DarkFountain.BeginFillHere(p));
 					return;
 				case "enter":
-					Reply(caller, DarkFountain.EnterDirectly(p));
+					Reply(caller, DarkFountain.EnterDirectly(p, args.Length > 1 && System.Enum.TryParse(args[1], true, out DarkThemeKind theme) ? theme : DarkThemeKind.None));
 					return;
 				case "exit":
 					if (DarkWorldSystem.Active)
@@ -71,12 +74,21 @@ namespace MercyMode.DarkWorld
 				default:
 					caller.Reply("* /darkworld kit: get the knife", MercyMode.Gray);
 					caller.Reply("* /darkworld build / unbuild: put up a closed stone room around you / take it down", MercyMode.Gray);
-					caller.Reply("* /darkworld room: check the room you're in (shows it for a few seconds)", MercyMode.Gray);
+					caller.Reply("* /darkworld room: check the room you're in and which Dark World it makes", MercyMode.Gray);
 					caller.Reply("* /darkworld stab: the whole jump-stab from where you are, no knife or jump needed", MercyMode.Gray);
 					caller.Reply("* /darkworld fill: skip the stab, darkness fills the room from your feet", MercyMode.Gray);
-					caller.Reply("* /darkworld enter / exit: straight into / out of the Dark World", MercyMode.Gray);
+					caller.Reply("* /darkworld enter [cyber|tv|flower|card] / exit: straight into / out of the Dark World", MercyMode.Gray);
 					return;
 			}
+		}
+
+		/// <summary>Which Dark World the room makes and why, then what else it had some of.</summary>
+		private static void ReplyTheme(CommandCaller caller, DarkThemes.Reading r)
+		{
+			caller.Reply($"* It makes {DarkThemes.Name(r.Kind)}" + (r.Kind == DarkThemeKind.None ? "." : $" ({r.Why(r.Kind)})."), MercyMode.MercyYellow);
+			foreach (DarkThemeKind kind in System.Enum.GetValues<DarkThemeKind>())
+				if (kind != r.Kind && r.Why(kind) != "")
+					caller.Reply($"* Also a bit of {DarkThemes.Name(kind)}: {r.Why(kind)} ({r.Points(kind)} points, {DarkThemes.Needed} needed)", MercyMode.Gray);
 		}
 
 		private static void Reply(CommandCaller caller, string why)

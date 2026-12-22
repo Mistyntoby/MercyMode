@@ -50,7 +50,7 @@ namespace MercyMode.DarkWorld
 
 		public static void Enter(Player p)
 		{
-			Map = DarkMap.Test();
+			Map = DarkThemes.PlaceFor(DarkFountain.Theme);
 			Pos = Map.Start;
 			Facing = p.direction;
 			Walk = new DarkWalk(Facing);
@@ -162,7 +162,7 @@ namespace MercyMode.DarkWorld
 			{
 				DarkFall.Update(Main.screenWidth / Zoom / 2f);
 				if (!DarkFall.Active)
-					Show("* (You fell into a strange, dark place.)");
+					Show(DarkThemes.Arrival(DarkFountain.Theme));
 				return;
 			}
 			textAge++;

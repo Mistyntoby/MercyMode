@@ -169,6 +169,158 @@ namespace MercyMode.Lab
 			yield return null;
 		}
 
+		/// <summary>What's in the room picks the Dark World: a room furnished for each theme, and the near misses.</summary>
+		private IEnumerable DarkTheme()
+		{
+			DarkFountain.Reset();
+			Vector2 oldPos = P.position;
+			int l = RoomLeft, t = RoomTop, floor = t + RoomH - 1;
+
+			// Furniture goes down the way the game places it, so the frames and styles read back are real ones
+			void Put(int x, int y, int type, int style = 0)
+			{
+				WorldGen.PlaceObject(x, y, type, mute: true, style: style);
+				if (!Main.tile[x, y].HasTile || Main.tile[x, y].TileType != type)
+					WorldGen.PlaceTile(x, y, type, mute: true, forced: true, style: style);
+				Check(Main.tile[x, y].HasTile && Main.tile[x, y].TileType == type, $"couldn't place {TileID.Search.GetName(type)} {style} at {x - l},{y - t}");
+			}
+			void Item(int x, int y, int item)
+			{
+				Item i = ContentSamples.ItemsByType[item];
+				Put(x, y, i.createTile, i.placeStyle);
+			}
+			void Flower(int x, int style)
+			{
+				SetTile(x, floor, TileID.Plants);
+				Main.tile[x, floor].TileFrameX = (short)(style * 18);
+			}
+			// Wires and background walls too, which BuildRoom leaves alone
+			void Wipe()
+			{
+				for (int x = l - 1; x <= l + RoomW; x++)
+					for (int y = t - 1; y <= t + RoomH; y++)
+						Main.tile[x, y].ClearEverything();
+			}
+			void Is(string what, DarkThemeKind want)
+			{
+				Room room = RoomScanner.Scan(InRoom);
+				Check(room.Enclosed, $"{what}: the room isn't closed ({room.Reason})");
+				DarkThemes.Reading r = DarkThemes.Read(room);
+				string all = string.Join("; ", System.Linq.Enumerable.Select(Enum.GetValues<DarkThemeKind>(), k => r.Why(k) == "" ? "" : $"{k} {r.Points(k)} ({r.Why(k)}) "));
+				Log($"    {what}: {r.Kind} {all}");
+				Check(r.Kind == want, $"{what} should be {want}, got {r.Kind}");
+				Wipe();
+				BuildRoom();
+			}
+
+			try
+			{
+				BuildRoom();
+				Is("empty room", DarkThemeKind.None);
+
+				Item(l + 5, floor, ItemID.LogicGate_AND);
+				Item(l + 6, floor, ItemID.LogicSensor_Sun);
+				Item(l + 7, floor, ItemID.Timer1Second);
+				Is("logic gate, sensor, timer", DarkThemeKind.Cyber);
+
+				Item(l + 5, floor, ItemID.MartianSofa);
+				Item(l + 9, floor, ItemID.MartianHolobookcase);
+				Item(l + 13, floor, ItemID.MartianTable);
+				Is("Martian furniture", DarkThemeKind.Cyber);
+
+				for (int x = l; x < l + RoomW; x++)
+					for (int y = t; y < t + 4; y++)
+					{
+						Tile wired = Main.tile[x, y];
+						wired.RedWire = true;
+					}
+				Item(l + 5, floor, ItemID.Lever);
+				Is("one lever, 80 wires", DarkThemeKind.None);
+
+				Item(l + 5, floor, ItemID.Sofa);
+				Item(l + 10, floor, ItemID.Fireplace);
+				Is("sofa and fireplace", DarkThemeKind.TV);
+				Item(l + 5, floor, ItemID.Sofa);
+				Item(l + 10, floor, ItemID.EbonwoodSofa);
+				Is("two sofas", DarkThemeKind.None);
+				Item(l + 5, floor, ItemID.Bench);
+				Item(l + 10, floor, ItemID.Fireplace);
+				Is("bench and fireplace", DarkThemeKind.None);
+				Item(l + 5, floor, ItemID.Fireplace);
+				Item(l + 10, floor, ItemID.MusicBoxOverworldDay);
+				Is("fireplace and music box, no sofa", DarkThemeKind.None);
+
+				for (int i = 0; i < 6; i++)
+					Flower(l + 5 + i, 10 + i);
+				Is("six flowers", DarkThemeKind.Flower);
+				for (int i = 0; i < 6; i++)
+					Flower(l + 5 + i, i);
+				Flower(l + 12, 8);
+				Is("grass and a mushroom", DarkThemeKind.None);
+				for (int i = 0; i < 6; i++)
+				{
+					SetTile(l + 5 + i, floor + 1, TileID.PlanterBox);
+					SetTile(l + 5 + i, floor, TileID.BloomingHerbs);
+				}
+				Is("planter boxes of herbs", DarkThemeKind.Flower);
+				for (int i = 0; i < 3; i++)
+				{
+					SetTile(l + 4 + i * 3, floor + 1, TileID.Grass);
+					SetTile(l + 5 + i * 3, floor + 1, TileID.Grass);
+					Item(l + 4 + i * 3, floor, ItemID.Sunflower);
+				}
+				Is("three sunflowers", DarkThemeKind.Flower);
+
+				Item(l + 8, floor, ItemID.WoodenTable);
+				Item(l + 6, floor, ItemID.WoodenChair);
+				Is("table and one chair", DarkThemeKind.None);
+				Item(l + 8, floor, ItemID.WoodenTable);
+				Item(l + 6, floor, ItemID.WoodenChair);
+				Item(l + 10, floor, ItemID.WoodenChair);
+				Is("table and two chairs", DarkThemeKind.Card);
+				for (int x = l; x < l + RoomW; x++)
+					for (int y = t; y < t + RoomH; y++)
+					{
+						Tile back = Main.tile[x, y];
+						back.WallType = WallID.Wood;
+					}
+				Item(l + 8, t + 4, ItemID.GoblinsPlayingPoker);
+				Is("goblins playing poker", DarkThemeKind.Card);
+
+				// Both: more of one wins, and an even split goes to the living room over the table
+				Item(l + 3, floor, ItemID.Sofa);
+				Item(l + 7, floor, ItemID.Fireplace);
+				Item(l + 12, floor, ItemID.WoodenTable);
+				Item(l + 10, floor, ItemID.WoodenChair);
+				Item(l + 14, floor, ItemID.WoodenChair);
+				Is("living room with a dining table", DarkThemeKind.TV);
+
+				// The fountain keeps the room's answer for the whole trip
+				Item(l + 12, floor, ItemID.LogicGate_AND);
+				Item(l + 13, floor, ItemID.LogicSensor_Sun);
+				Item(l + 14, floor, ItemID.Timer1Second);
+				P.velocity = Vector2.Zero;
+				P.Bottom = new Vector2((l + 5) * 16f, (t + RoomH) * 16f);
+				string why = DarkFountain.BeginFillHere(P);
+				Check(why == null, $"the fill didn't start ({why})");
+				Check(DarkFountain.Theme == DarkThemeKind.Cyber, $"the fountain read the room as {DarkFountain.Theme}");
+				yield return Until(() => DarkWorldSystem.Active, "the Dark World opening", 60 * 30);
+				Check(DarkFountain.Theme == DarkThemeKind.Cyber && DarkWorldSystem.Map != null, "the theme got lost on the way in");
+				yield return Until(() => DarkWorldSystem.Text != "", "landing", 60 * 20);
+				Check(DarkWorldSystem.Text.Contains("machine"), $"wrong arrival text for Cyber World ({DarkWorldSystem.Text})");
+				DarkFountain.Reset();
+				Check(DarkFountain.Theme == DarkThemeKind.None, "the theme outlived the fountain");
+			}
+			finally
+			{
+				DarkFountain.Reset();
+				TearDownRoom();
+				Wipe();
+				P.position = oldPos;
+			}
+			yield return null;
+		}
+
 		/// <summary>
 		/// One fresh mouse click with whatever's in hand: Terraria's own right-click check, then whether the item may be
 		/// used (all of Player.ItemCheck needs textures the lab doesn't have).
