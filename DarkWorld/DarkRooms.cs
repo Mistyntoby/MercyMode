@@ -300,7 +300,10 @@ namespace MercyMode.DarkWorld
 		internal static void DrawRims()
 		{
 			if (DarkFountain.Active && DarkFountain.Room != null)
+			{
+				DrawPastRim(DarkFountain.Room, DarkFountain.OutsideDark);
 				DrawRim(DarkFountain.Room, t => DarkFountain.Fill(t) * DarkFountain.RoomDark);
+			}
 			foreach (DarkRoom r in all)
 				if (!Busy(r))
 				{
@@ -311,6 +314,39 @@ namespace MercyMode.DarkWorld
 			foreach (DarkRoom r in all)
 				foreach (var ((t, dir), l) in r.Leaks)
 					DrawLeakShade(t, dir, l);
+		}
+
+		/// <summary>
+		/// While everything outside is dark: the sky right past the walls too, which the soft edge of that darkness (drawn
+		/// over the tiles) would leave showing as a thin line.
+		/// </summary>
+		private static void DrawPastRim(Room room, float dark)
+		{
+			if (dark <= 0f)
+				return;
+			Color c = Color.Black * dark;
+			void Box(Point t, int x, int y, int w, int h) => DrDraw.Rect(t.X * 16f + x - Main.screenPosition.X, t.Y * 16f + y - Main.screenPosition.Y, w, h, c);
+			var past = new HashSet<Point>();
+			foreach (var (t, ways) in room.Rim)
+			{
+				// Open toward the outside: all of it. Otherwise its outer edges, a full block's are see-through in places
+				Tile tile = Main.tile[t.X, t.Y];
+				Rectangle near = RimPart(t, ways, room.PlatformsAsWalls);
+				bool away = (tile.IsHalfBlock || tile.Slope != SlopeType.Solid) && near.Width * near.Height < 256;
+				if (away)
+					Box(t, 0, 0, 16, 16);
+				for (int dx = -1; dx <= 1; dx++)
+					for (int dy = -1; dy <= 1; dy++)
+					{
+						var n = new Point(t.X + dx, t.Y + dy);
+						if (room.Set.Contains(n) || room.Rim.ContainsKey(n))
+							continue;
+						if (past.Add(n))
+							Box(n, 0, 0, 16, 16);
+						if (!away && (dx == 0 || dy == 0))
+							Box(t, dx > 0 ? 12 : 0, dy > 0 ? 12 : 0, dx == 0 ? 16 : 4, dy == 0 ? 16 : 4);
+					}
+			}
 		}
 
 		private static void DrawRim(Room room, Func<Point, float> fill)

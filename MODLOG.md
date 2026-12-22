@@ -609,3 +609,20 @@ Resolution 640x480. All sizes below in those pixels.
 - Music (`DarkMusic`): from the game's `mus` folder, decoded when a room first wants it, at the battle music's volume.
 - Lab: `dark-walk` (original map), `dark-reader` (a made-up data.win), `dark-cyber` (the real rooms; skipped without Deltarune).
   `Lab/DarkRoute.cs` finds and walks the way to the fountain. `MERCYMODE_DEMO=cyber` plays it in the window.
+
+## Sealing the fountain, and rooms that stay dark (2026-12-22)
+- `DarkSeal`: obj_fountainkris, obj_darkfountain and obj_darkfountain_event (chapter 2), 590 frames from the first shine to
+  the end. Always in the fountain's room: `Begin(who, elsewhere: true)` cuts there from any other room, without text to press.
+  Only `/darkworld seal` does that for now; the multiplayer PR should call it on everyone in the Dark World.
+  `FountainLook` holds the fountain's clocks and colours, so it can drain and slow down. Without Deltarune: `FountainMap.Plain`.
+- The room stays dark until its fountain is sealed (`DarkRooms`), registered once it's full and saved with the world
+  (`darkRooms`). Out without sealing: Z in the light at the landing (`DarkWayOut`), it asks first. Walking into a dark room
+  takes you in, but not right after coming out, loading in or respawning there. Its tiles never change with the walls.
+  `/darkworld clear` undoes them all. Nothing is sent in multiplayer.
+- Any open door or hole on its edge leaks: chapter 1's obj_darkdoor, turned sideways. Its shade is behind the tiles, the five
+  sheets in front, each row stopping at the first wall.
+- nick: background showed at doors, half blocks and tile corners. Tiles don't fill their square, and the dark was only drawn on
+  the room's own tiles. `DarkRooms.DrawRims` paints black between the background walls and the tiles (hook on
+  `DoDraw_WallsAndBlacks`): the whole tile if its open part faces the room, else only the near half. `DrawPastRim` does the
+  same outside the walls while everything out there is dark.
+- Lab: `dark-stays`. `MERCYMODE_DEMO=seal` plays it all in the window.
