@@ -662,3 +662,6 @@ Resolution 640x480. All sizes below in those pixels.
   tick. Now both go through `OnPixels`, and `DrawHero` aims for the middle of a pixel.
 - The legs: 14 of Terraria's pictures over Kris's 40 unit cycle, moved on every other tick, so some showed half as long and
   running skipped one a cycle. `drawCycle` goes halfway in between, like the feet.
+- First look in game (nick, 2026-12-22): the icons show, but the second slot sat alone in the middle of the screen. tModLoader
+  wraps accessory slots that don't fit the screen's height into a second column (six rows fit there). The two now have a
+  `CustomLocation`: a column left of the dyes, beside the first accessories and above the defense shield.
