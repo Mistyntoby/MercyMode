@@ -2331,9 +2331,12 @@ namespace MercyMode.Battle
 				DrDraw.Rect(pos.X - 30 + slashTimer * 3, pos.Y - 30 + slashTimer * 3, 8, 8, KrisCyan);
 		}
 
+		/// <summary>The bullet box is on screen, and draws the effects that go with the bullets.</summary>
+		private bool BoxUp => phase is Phase.EnemyIntro or Phase.EnemyTurn or Phase.EnemyOutro or Phase.Build;
+
 		private void DrawBox()
 		{
-			if (phase != Phase.EnemyIntro && phase != Phase.EnemyTurn && phase != Phase.EnemyOutro && phase != Phase.Build)
+			if (!BoxUp)
 				return;
 
 			float t = boxTimer / BoxGrowTicks;

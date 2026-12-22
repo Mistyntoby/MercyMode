@@ -67,6 +67,7 @@ namespace MercyMode.Lab
 				{
 					"talk" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon)),
 					"spells" => SpellsDemo(),
+					"fight" => FightDemo(),
 					"savepoint" => SavePointDemo(),
 					"all" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon), DarkWorldDemo()),
 					"cyber" => CyberDemo(),
@@ -174,24 +175,39 @@ namespace MercyMode.Lab
 		private static readonly List<NPC> squad = new();
 
 		/// <summary>Rude Buster and IceShock on the Eye of Cthulhu, BIG SHOT on three zombies.</summary>
-		private IEnumerator SpellsDemo()
-		{
-			foreach (var (items, types) in new (int[], int[])[]
+		private IEnumerator SpellsDemo() => OneTurnEach(true, new (int[], int[])[]
 			{
 				(new int[] { ItemID.CopperBroadsword }, new int[] { NPCID.EyeofCthulhu }),
 				(new int[] { ItemID.WaterBolt }, new int[] { NPCID.EyeofCthulhu }),
 				(new int[] { ItemID.Minishark, ItemID.MusketBall }, new int[] { NPCID.Zombie, NPCID.Zombie, NPCID.Zombie }),
-			})
+			});
+
+		/// <summary>FIGHT with a sword, a bow, a gun, grenades and a beam.</summary>
+		private IEnumerator FightDemo() => OneTurnEach(false, new (int[], int[])[]
+			{
+				(new int[] { ItemID.CopperBroadsword }, new int[] { NPCID.EyeofCthulhu }),
+				(new int[] { ItemID.WoodenBow, ItemID.WoodenArrow }, new int[] { NPCID.EyeofCthulhu }),
+				(new int[] { ItemID.Minishark, ItemID.MusketBall }, new int[] { NPCID.EyeofCthulhu }),
+				(new int[] { ItemID.Grenade }, new int[] { NPCID.EyeofCthulhu }),
+				(new int[] { ItemID.LastPrism }, new int[] { NPCID.EyeofCthulhu }),
+			});
+
+		/// <summary>A battle for each weapon: its spell, or a FIGHT.</summary>
+		private IEnumerator OneTurnEach(bool spell, (int[], int[])[] rounds)
+		{
+			foreach (var (items, types) in rounds)
 			{
 				for (int i = 0; i < 50; i++)
 					P.inventory[i] = new Item(i < items.Length ? items[i] : 0);
-				P.inventory[1].stack = P.inventory[1].maxStack;
+				for (int i = 0; i < items.Length; i++)
+					P.inventory[i].stack = P.inventory[i].maxStack;
+				P.statMana = P.statManaMax2;
 				P.selectedItem = 0;
 				squad.Clear();
 				for (int i = 0; i < types.Length; i++)
 				{
 					NPC n = Main.npc[NPC.NewNPC(P.GetSource_FromThis(), (int)P.Center.X + 160 + i * 70, (int)P.Center.Y - 40 - i % 2 * 50, types[i])];
-					n.life = n.lifeMax = 5000;
+					n.life = n.lifeMax = 50000;
 					squad.Add(n);
 				}
 				BattleSystem.QueueStart(squad[0], 20);
@@ -203,16 +219,24 @@ namespace MercyMode.Lab
 				{
 					if (b.LabPhase != was)
 					{
-						if (was == Phase.Spell)
+						if (was == Phase.Spell || was == Phase.FightResult || was == Phase.FightBar && b.LabPhase != Phase.FightResult)
 							break;
 						was = b.LabPhase;
-						Log($"  {b.CurrentSpell()} {was} tick {DemoRecorder.Tick}");
+						Log($"  {(spell ? b.CurrentSpell() : P.HeldItem.Name)} {was} tick {DemoRecorder.Tick}");
 					}
 					P.GetModPlayer<MercyPlayer>().TP = 100f;
+					// A beam is held, not pressed
+					if (was == Phase.FightBar && P.HeldItem.type == ItemID.LastPrism)
+					{
+						P.statMana = P.statManaMax2;
+						BattleSystem.ScriptKeys.Add(Keys.Z);
+						yield return null;
+						continue;
+					}
 					Keys? key = was switch
 					{
-						Phase.Menu => b.LabMenuChoice == 1 ? Keys.Z : Keys.Right,
-						Phase.EnemySelect => Keys.Z,
+						Phase.Menu => b.LabMenuChoice == (spell ? 1 : 0) ? Keys.Z : Keys.Right,
+						Phase.WeaponSelect or Phase.EnemySelect or Phase.FightBar => Keys.Z,
 						Phase.ActSelect => b.LabListIndex == b.LabActs.Count - 1 ? Keys.Z : b.LabListIndex + 2 < b.LabActs.Count ? Keys.Down : b.LabListIndex % 2 == 0 ? Keys.Right : Keys.Left,
 						_ => null,
 					};

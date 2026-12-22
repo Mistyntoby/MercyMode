@@ -509,7 +509,7 @@ Resolution 640x480. All sizes below in those pixels.
 
 ## Recording the demo without taking over the screen (2026-12-21)
 
-- `MERCYMODE_DEMO=all` (or `talk`, `darkworld`, `spells`, ...) + `MERCYMODE_DEMO_RECORD=1`: `DemoRecorder` writes the finished frames from
+- `MERCYMODE_DEMO=all` (or `talk`, `darkworld`, `spells`, `fight`, ...) + `MERCYMODE_DEMO_RECORD=1`: `DemoRecorder` writes the finished frames from
   inside the game, so the window can stay behind everything. Start it with `SDL_WINDOW_NO_ACTIVATION_WHEN_SHOWN=1`.
 - Mod updates and missing dependencies stop the launch on a dialog. `-steamworkshopfolder <empty folder>` and deleting
   `LastLaunchedMods.txt` in the lab's save folder skip them.
@@ -590,8 +590,8 @@ Resolution 640x480. All sizes below in those pixels.
   on frame 10 (speed 8, friction 0.2, turning 12 degrees a frame), a white ring growing 6 a frame, damage on frame 15 with the white
   flash. (obj_icespell_hexagon's sprite is `spr_icespell_snowflake`; `spr_icespell_hexagon` exists but isn't it.) The hero swings
   or raises the weapon as for the other spells: the first version only did the ACT pose, with three small flakes.
-- Sparks, Shockwave and the other `WithBullets` effects are only drawn while the bullet box is up. `DrawEffects` draws them too during
-  `Phase.Spell`. FIGHT's hit sparks and shockwaves (Fight.cs) still can't be seen for the same reason.
+- Sparks, Shockwave and the other `WithBullets` effects are drawn over the bullet box while it's up (`BoxUp`), by `DrawEffects`
+  otherwise. They used to be drawn only with the box, so FIGHT's and the spells' hit effects never showed.
 - BIG SHOT sends everyone but the target a small `spr_yheart_shot` of their own, so the splash can be seen coming.
 - Lab: spells, spell-squad, spell-team, spell-balance. Not seen on screen yet.
 
