@@ -97,6 +97,12 @@ namespace MercyMode.DarkWorld
 			{
 				r.Music = r.Room == Before ? Wind : Cyber;
 				r.SkipLayers.Add("TILES_BATTLEBORDER");
+				if (r.Room != Before)
+				{
+					bool dark = r.Room is Maze or Tasque;
+					r.Painted.Add((1005400f, CyberSky.Grid));
+					r.Painted.Add((1005000f, (_, screen, _) => CyberSky.Haze(screen, dark)));
+				}
 				foreach ((string name, ObjectLook look) in Looks())
 					r.Looks[name] = look;
 			}
@@ -106,27 +112,27 @@ namespace MercyMode.DarkWorld
 		/// <summary>The city behind the first rooms (obj_parallaxer_cyber_2): each layer nearer than the last.</summary>
 		private static List<Backdrop> City(float y, float fall = 1f) => new()
 		{
-			new Backdrop { Sprite = "spr_bg_cyber_parallax_clouds", Depth = 1005500f, FollowX = 0.96f, FollowY = 1f, Y = -10f },
-			new Backdrop { Sprite = "spr_bg_cyber_parallax_buildings", Depth = 1005400f, FollowX = 0.94f, FollowY = 0.94f * 0.2f * fall, Y = y },
-			new Backdrop { Sprite = "spr_bg_cyber_parallax_buildings_lights", Depth = 1005400f, FollowX = 0.94f, FollowY = 0.94f * 0.2f * fall, Y = y, Glow = true, Alpha = 0.5f, Pulse = 0.1f },
-			new Backdrop { Sprite = "spr_bg_cyber_parallax_ground", Depth = 1005200f, FollowX = 0.9f, FollowY = 0.9f * 0.2f * fall, Y = y },
+			new Backdrop { Sprite = "spr_bg_cyber_parallax_clouds", Depth = 1005500f, FollowX = 0.96f, FollowY = 1f, Y = -10f, Shadow = true },
+			new Backdrop { Sprite = "spr_bg_cyber_parallax_buildings", Depth = 1005400f, FollowX = 0.94f, FollowY = 0.94f * 0.2f * fall, Y = y, Shadow = true },
+			new Backdrop { Sprite = "spr_bg_cyber_parallax_buildings_lights", Depth = 1005400f, FollowX = 0.94f, FollowY = 0.94f * 0.2f * fall, Y = y + 8f, Glow = true, Alpha = 0.5f, Pulse = 0.1f },
+			new Backdrop { Sprite = "spr_bg_cyber_parallax_ground", Depth = 1005200f, FollowX = 0.9f, FollowY = 0.9f * 0.2f * fall, Y = y, Shadow = true, BlackFrom = 440f },
 		};
 
 		/// <summary>What the objects in these rooms look like. The words are ours.</summary>
 		private static Dictionary<string, ObjectLook> Looks()
 		{
 			const float light = 999000f, screen = 100000f;
-			var glow = new ObjectLook { Sprite = "spr_bullet_laser_square", Scale = 2f, Depth = 900000f, Tint = Color.Yellow * 0.8f };
+			ObjectLook Light(bool wired) => new() { Sprite = "spr_bullet_laser_square", Scale = 2f, Depth = 900000f, Twinkle = true, Wired = wired };
 			ObjectLook Person(string sprite, string text) => new() { Sprite = sprite, Scale = 2f, Frame = 0, Kind = ThingKind.Look, Text = text };
 			return new()
 			{
 				["obj_savepoint"] = new() { Sprite = "spr_savepoint", Scale = 2f, Fps = 6f, Kind = ThingKind.Star, Text = "* (Far below, the city never stops blinking.)\n* (You feel a little better.)" },
 				["obj_treasure_room"] = new() { Sprite = "spr_treasurebox", Scale = 2f, Frame = 1, Kind = ThingKind.Look, Text = "* (The chest is open.)\n* (Someone got here before you.)" },
-				["obj_queenscreen"] = new() { Sprite = "spr_queenscreen", Scale = 2f, Depth = screen },
-				["obj_queenscreen_large"] = new() { Sprite = "spr_queenscreen_large", Scale = 2f, Fps = 3f, Depth = screen },
+				["obj_queenscreen"] = new() { Sprite = "spr_queenscreen", Scale = 2f, Depth = screen, Bob = true },
+				["obj_queenscreen_large"] = new() { Sprite = "spr_queenscreen_large", Scale = 2f, Fps = 3f, Depth = screen, Bob = true },
 				["obj_cyber_tree_spin"] = new() { Sprite = "spr_cyber_tree_black", Scale = 2f, Fps = 3.75f, Depth = 1000100f },
-				["obj_cyber_light"] = glow,
-				["obj_cyber_light_standalone"] = glow,
+				["obj_cyber_light"] = Light(true),
+				["obj_cyber_light_standalone"] = Light(false),
 				// (The end pieces' names are swapped in the game too)
 				["obj_cyber_wall_lights"] = new() { Scale = 1f, Fps = 1.875f, Depth = light, Repeat = true },
 				["obj_cyber_wall_lights_left"] = new() { Sprite = "spr_cyber_wall_lights_right", Scale = 1f, Fps = 1.875f, Depth = light },

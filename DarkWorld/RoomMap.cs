@@ -28,6 +28,12 @@ namespace MercyMode.DarkWorld
 		public int? Frame;
 		/// <summary>Placed stretched sideways, but drawn as that many copies in a row.</summary>
 		public bool Repeat;
+		/// <summary>One of the little lights: it twinkles, with a green and a teal glow beside it.</summary>
+		public bool Twinkle;
+		/// <summary>A light joined to the next one of its kind by a wire.</summary>
+		public bool Wired;
+		/// <summary>Drifts up and down where it hangs.</summary>
+		public bool Bob;
 		/// <summary>Something to press Z at that has no picture of its own.</summary>
 		public bool Unseen;
 		public ThingKind? Kind;
@@ -59,6 +65,8 @@ namespace MercyMode.DarkWorld
 		public List<Rectangle> Slides = new();
 		public List<RidePlan> Rides = new();
 		public List<Backdrop> Backdrops = new();
+		/// <summary>Drawn by code instead of from a picture; behind any backdrop at the same depth.</summary>
+		public List<(float depth, Action<DarkMap, RectangleF, int> draw)> Painted = new();
 		/// <summary>Layers left out (ones the game only shows during its bullet sections).</summary>
 		public HashSet<string> SkipLayers = new();
 		public DarkTrack Music;
@@ -70,6 +78,10 @@ namespace MercyMode.DarkWorld
 		public string Sprite;
 		public float Depth, Scale = 1f, Alpha = 1f, Pulse;
 		public bool Glow, TileDown;
+		/// <summary>Drawn again in grey, 8 room pixels lower, over itself: only a bright edge is left of the first.</summary>
+		public bool Shadow;
+		/// <summary>Black from this far down it to the bottom of the room, in room pixels (0: not).</summary>
+		public float BlackFrom;
 		/// <summary>Room pixels it moves for each one the camera does, and where it starts.</summary>
 		public float FollowX, FollowY, Y;
 	}
@@ -118,6 +130,7 @@ namespace MercyMode.DarkWorld
 			public float Speed;
 			public Color Color;
 			public RectangleF Bounds;
+			public bool Bob;
 		}
 
 		/// <summary>Everything drawn, furthest back first.</summary>
@@ -179,6 +192,10 @@ namespace MercyMode.DarkWorld
 						break;
 				}
 			}
+			if (map.wired.Count > 1)
+				map.items.Add((900001f, (screen, age) => map.DrawWires(age)));
+			foreach ((float depth, var paint) in plan.Painted)
+				map.items.Add((depth, (screen, age) => paint(map, screen, age)));
 			foreach (Backdrop b in plan.Backdrops)
 				if (map.Need(data, b.Sprite))
 					map.items.Add((b.Depth, (screen, age) => map.DrawBackdrop(b, screen, age)));
@@ -254,9 +271,16 @@ namespace MercyMode.DarkWorld
 				return;
 			RawSprite p = sprites[sprite];
 			float foot = Math.Max(i.Y - p.OriginY * sy, i.Y + (p.Height - p.OriginY) * sy) * Half;
+			if (look.Twinkle)
+			{
+				AddLight(sprite, i.X, i.Y, sx, look.Depth ?? DepthAt(foot));
+				if (look.Wired)
+					wired.Add(new Vector2(i.X - p.Width * sx / 2f, i.Y));
+				return;
+			}
 			int copies = look.Repeat ? Math.Max(1, (int)Math.Round(i.ScaleX)) : 1;
 			for (int n = 0; n < copies; n++)
-				AddProp(data, look.Depth ?? DepthAt(foot), sprite, i.X + n * p.Width * sx, i.Y, sx, sy, i.Rotation, look.Frame ?? i.Frame, look.Fps / 30f, look.Tint);
+				AddProp(data, look.Depth ?? DepthAt(foot), sprite, i.X + n * p.Width * sx, i.Y, sx, sy, i.Rotation, look.Frame ?? i.Frame, look.Fps / 30f, look.Tint, look.Bob);
 		}
 
 		private static RectangleF MaskBox(RawMask m, float x, float y, float sx, float sy)
@@ -277,7 +301,7 @@ namespace MercyMode.DarkWorld
 					wall.Shape[y * w + x] = f.Rgba[((m.Top + y) * f.Width + m.Left + x) * 4 + 3] > 0;
 		}
 
-		private void AddProp(DataWin data, float depth, string sprite, float x, float y, float sx, float sy, float rotation, float frame, float speed, Color color)
+		private void AddProp(DataWin data, float depth, string sprite, float x, float y, float sx, float sy, float rotation, float frame, float speed, Color color, bool bob = false)
 		{
 			if (!Need(data, sprite))
 				return;
@@ -293,9 +317,49 @@ namespace MercyMode.DarkWorld
 				Frame = Math.Max(0f, frame),
 				Speed = speed,
 				Color = color,
+				Bob = bob,
 				Bounds = new RectangleF((x - far) * Half, (y - far) * Half, far * 2f * Half, far * 2f * Half),
 			};
 			items.Add((depth, (screen, age) => DrawProp(p, screen, age)));
+			PropCount++;
+		}
+
+		// The lights with a wire between them, in the file's order (room pixels)
+		private readonly List<Vector2> wired = new();
+
+		/// <summary>The wires: across at the first light's height, getting brighter, then up or down to the next, fading out.</summary>
+		private void DrawWires(int age)
+		{
+			const int steps = 16;
+			Color bright = Color.Lerp(new Color(0, 128, 0), new Color(0, 255, 0), 0.8f + 0.2f * (float)Math.Sin(age / 24f));
+			for (int i = 0; i + 1 < wired.Count; i++)
+			{
+				Vector2 a = wired[i], c = wired[i + 1], b = new(c.X, a.Y);
+				for (int k = 0; k < steps; k++)
+				{
+					float t = (k + 0.5f) / steps;
+					DrDraw.Line(Vector2.Lerp(a, b, k / (float)steps) * Half, Vector2.Lerp(a, b, (k + 1f) / steps) * Half, 2f * Half, Color.Lerp(Color.Black, bright, t));
+					DrDraw.Line(Vector2.Lerp(b, c, k / (float)steps) * Half, Vector2.Lerp(b, c, (k + 1f) / steps) * Half, 2f * Half, Color.Lerp(new Color(0, 128, 0), Color.Black, t));
+				}
+			}
+		}
+
+		/// <summary>obj_cyber_light: three of the same square, the bigger ones fainter and to the right.</summary>
+		private void AddLight(string sprite, float x, float y, float scale, float depth)
+		{
+			RawSprite s = sprites[sprite];
+			var origin = new Vector2(s.OriginX, s.OriginY);
+			float wide = s.Width * scale / 2f, start = PropCount * 4f;
+			items.Add((depth, (screen, age) =>
+			{
+				Texture2D t = Textures(sprite)[0];
+				float a = 0.8f + 0.2f * (float)Math.Sin((start + age / 2f) / 12f);
+				void Put(float dx, float size, Color c) =>
+					DrDraw.Sb.Draw(t, new Vector2(x + dx, y) * Half, null, c, 0f, origin, scale * size * Half, SpriteEffects.None, 0f);
+				Put(wide, 2f, new Color(0, 128, 128) * (a - 0.4f));
+				Put(wide / 2f, 1.5f, new Color(0, 128, 0) * (a - 0.2f));
+				Put(0f, 1f, Color.Yellow * a);
+			}));
 			PropCount++;
 		}
 
@@ -417,10 +481,10 @@ namespace MercyMode.DarkWorld
 			x0 += (float)Math.Floor((screen.X - x0) / w) * w;
 			if (b.TileDown)
 				y0 += (float)Math.Floor((screen.Y - y0) / h) * h;
-			Color color = Color.White * (b.Alpha + b.Pulse * (float)Math.Sin(age / 30f));
-			void All()
+			float alpha = b.Alpha + b.Pulse * (float)Math.Sin(age / 24f);
+			void All(float down, Color color)
 			{
-				for (float y = y0; y < screen.Y + screen.H; y += h)
+				for (float y = y0 + down; y < screen.Y + screen.H; y += h)
 				{
 					for (float x = x0; x < screen.X + screen.W; x += w)
 						DrDraw.Sb.Draw(t[0], new Vector2(x, y), null, color, 0f, Vector2.Zero, b.Scale * Half, SpriteEffects.None, 0f);
@@ -429,9 +493,14 @@ namespace MercyMode.DarkWorld
 				}
 			}
 			if (b.Glow)
-				DrDraw.Additive(All);
+				// (Additive takes the alpha by itself: the colour isn't premultiplied)
+				DrDraw.Additive(() => All(0f, new Color(1f, 1f, 1f, alpha)), SamplerState.PointClamp);
 			else
-				All();
+				All(0f, Color.White * alpha);
+			if (b.Shadow)
+				All(8f * Half, new Color(128, 128, 128));
+			if (b.BlackFrom > 0f)
+				DrDraw.Rect(screen.X, y0 + b.BlackFrom * Half, screen.W, PixelH - y0 - b.BlackFrom * Half, Color.Black);
 		}
 
 		private Texture2D[] Textures(string sprite)
@@ -451,7 +520,9 @@ namespace MercyMode.DarkWorld
 			// A negative scale mirrors; the sprite batch wants that said as an effect, turned about the same origin
 			SpriteEffects fx = (p.Scale.X < 0f ? SpriteEffects.FlipHorizontally : 0) | (p.Scale.Y < 0f ? SpriteEffects.FlipVertically : 0);
 			var origin = new Vector2(p.Scale.X < 0f ? s.Width - s.OriginX : s.OriginX, p.Scale.Y < 0f ? s.Height - s.OriginY : s.OriginY);
-			DrDraw.Sb.Draw(t[frame], p.At, null, Premultiplied(p.Color), p.Rotation, origin, new Vector2(Math.Abs(p.Scale.X), Math.Abs(p.Scale.Y)), fx, 0f);
+			// (4 room pixels each way, about three seconds a swing)
+			Vector2 at = p.Bob ? p.At - new Vector2(0f, 4f * Half * (float)Math.Cos((p.At.X + age / 2f) / 16f)) : p.At;
+			DrDraw.Sb.Draw(t[frame], at, null, Premultiplied(p.Color), p.Rotation, origin, new Vector2(Math.Abs(p.Scale.X), Math.Abs(p.Scale.Y)), fx, 0f);
 		}
 
 		private static Color Premultiplied(Color c) => Color.FromNonPremultiplied(c.R, c.G, c.B, c.A);

@@ -10,14 +10,14 @@ namespace MercyMode.DarkWorld
 {
 	/// <summary>
 	/// The Dark Fountain, one screen big, after obj_darkfountain (its numbers re-implemented, its pictures from the player's
-	/// install). The game only uses its room for cutscenes and has no walls there, so the walkable strip is ours.
+	/// install). The game only uses its room for cutscenes and has no walls there, so where one can walk is ours: its floor.
 	/// </summary>
 	public sealed class FountainMap : DarkMap
 	{
 		private static readonly string[] Pictures = { "bg_fountain1", "spr_fountainedge", "spr_fountainbottom" };
 		private const float Half = 0.5f;
-		/// <summary>The strip of floor, in room pixels: between the sides, from the fountain's foot down.</summary>
-		private const int Left = 200, Right = 440, Foot = 280;
+		/// <summary>The fountain, in room pixels: between its sides, and where its foot meets the floor (which is as wide as the room).</summary>
+		private const int Left = 200, Right = 440, Foot = 280, Wide = 640;
 
 		private readonly Dictionary<string, RawSprite> sprites = new();
 		private readonly Dictionary<string, Texture2D> textures = new();
@@ -37,12 +37,12 @@ namespace MercyMode.DarkWorld
 			}
 			data.ClearPageCache();
 			map.Arrivals["in"] = new Vector2(160f, 222f);
-			map.Exits.Add(new DarkExit(new RectangleF(Left * Half, 236f, (Right - Left) * Half, 4f), back, backMarker));
+			map.Exits.Add(new DarkExit(new RectangleF(0f, 236f, Wide * Half, 4f), back, backMarker));
 			map.Things.Add(new DarkThing(ThingKind.Fountain, new RectangleF(Left * Half, 100f, (Right - Left) * Half, 46f)));
 			return map;
 		}
 
-		public override bool Blocked(RectangleF r) => r.X < Left * Half || r.X + r.W > Right * Half || r.Y < Foot * Half + 6f || r.Y + r.H > PixelH;
+		public override bool Blocked(RectangleF r) => r.X < 0f || r.X + r.W > Wide * Half || r.Y < Foot * Half + 6f || r.Y + r.H > PixelH;
 
 		/// <summary>GameMaker's make_color_hsv: all three from 0 to 255.</summary>
 		public static Color Hsv(float h, float s, float v)
@@ -101,18 +101,19 @@ namespace MercyMode.DarkWorld
 			float rise = -(t * 2.5f % 280f), sway = 12f * (float)Math.Sin(t / 16f);
 			for (float y = rise; y < Foot; y += 280f)
 			{
-				Put("spr_fountainedge", 220f - sway, y, Color.White * 0.5f);
-				Put("spr_fountainedge", 220f + sway, y, Color.White * 0.5f);
-				Put("spr_fountainedge", 220f, y, Color.White);
+				Put("spr_fountainedge", 220f - sway, y, main * 0.5f);
+				Put("spr_fountainedge", 220f + sway, y, main * 0.5f);
+				Put("spr_fountainedge", 220f, y, main);
 			}
 			// (The sheets and edges hang below the fountain's foot: the floor covers that)
 			Box(0, Foot, 640, 480, floor);
 			float bob = (float)Math.Sin(t / 16f);
-			Put("spr_fountainbottom", 220f, -8f + 8f * bob, Color.White * 0.3f);
-			Put("spr_fountainbottom", 220f, -4f + 4f * bob, Color.White * 0.5f);
-			Put("spr_fountainbottom", 220f, 0f, Color.White);
-			Box(0, 0, Left, 480, Color.Black);
-			Box(Right, 0, 640, 480, Color.Black);
+			Put("spr_fountainbottom", 220f, -8f + 8f * bob, main * 0.3f);
+			Put("spr_fountainbottom", 220f, -4f + 4f * bob, main * 0.5f);
+			Put("spr_fountainbottom", 220f, 0f, main);
+			// Past the room's edges on a wide screen (the sheets reach out there)
+			Box(-640f, 0f, 0f, 480f, Color.Black);
+			Box(Wide, 0f, Wide + 640f, 480f, Color.Black);
 		}
 
 		public override void DrawOver(Vector2 cam, Vector2 view, Vector2 player, int age) { }

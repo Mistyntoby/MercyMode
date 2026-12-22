@@ -45,7 +45,7 @@ namespace MercyMode.Lab
 			DarkPlace place = TextMap.Original();
 			List<string> wrong = place.Problems();
 			Check(wrong.Count == 0, "the original map: " + string.Join("; ", wrong));
-			Check(DarkRoute.Exists(place, out string how), "there's no way through the original map to its fountain");
+			Check(DarkRoute.Exists(place, out string how), $"there's no way through the original map to its fountain: {how}");
 			Log("    " + how);
 			DarkWorldSystem.NextPlace = place;
 			string why = DarkFountain.EnterDirectly(P);
@@ -113,7 +113,7 @@ namespace MercyMode.Lab
 					Log($"    {m.Name}: {m.PixelW}x{m.PixelH}, {r.WallCount} walls, {r.TileLayerCount} tile layers, {r.PropCount} props, {m.Things.Count} things, missing [{string.Join(", ", r.Missing)}]");
 				Check(m.Music == null || CyberWorld.MusicPath(m.Music.File) != null, $"{m.Name}: no {m.Music?.File}");
 			}
-			Check(DarkRoute.Exists(CyberWorld.Place, out string how), "there's no way from the start to the fountain");
+			Check(DarkRoute.Exists(CyberWorld.Place, out string how), $"there's no way from the start to the fountain: {how}");
 			Log("    " + how);
 
 			// The maze's teacup, there and back

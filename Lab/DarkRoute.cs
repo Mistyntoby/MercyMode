@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using MercyMode.DarkWorld;
@@ -13,7 +14,8 @@ namespace MercyMode.Lab
 	/// </summary>
 	public static class DarkRoute
 	{
-		private const float Step = 2f;
+		// Map pixels: Deltarune's one-tile passages leave the player just this much room
+		private const float Step = 1f;
 
 		private enum Then { Door, Ride, Fountain }
 
@@ -28,7 +30,7 @@ namespace MercyMode.Lab
 			var came = new Dictionary<(string, int, int), ((string, int, int) from, Then? by, DarkRide ride)>();
 			var spots = new Dictionary<(string, int, int), (DarkMap map, Vector2 at)>();
 			var next = new Queue<(string, int, int)>();
-			(string, int, int) Key(DarkMap m, Vector2 p) => (m.Name, (int)Math.Round(p.X / Step), (int)Math.Round(p.Y / Step));
+			(string, int, int) Key(DarkMap m, Vector2 p) => (m.Name, (int)Math.Floor(p.X / Step), (int)Math.Floor(p.Y / Step));
 			void Go(DarkMap m, Vector2 p, (string, int, int) prev, Then? by, DarkRide ride)
 			{
 				var k = Key(m, p);
@@ -58,7 +60,8 @@ namespace MercyMode.Lab
 					break;
 				}
 				foreach (DarkRide r in m.Rides)
-					if (r.InReach(p))
+					// (Well inside its reach: Follow stops up to 2 px short)
+					if (r.InReach(p) && Vector2.Distance(p, r.Board) < 28f)
 						Go(m, r.Land, k, Then.Ride, r);
 				Go(m, p + new Vector2(Step, 0f), k, null, null);
 				Go(m, p - new Vector2(Step, 0f), k, null, null);
@@ -67,7 +70,11 @@ namespace MercyMode.Lab
 					Go(m, p - new Vector2(0f, Step), k, null, null);
 			}
 			if (end == null)
+			{
+				Stuck = string.Join(", ", spots.Values.GroupBy(s => s.map.Name).Select(g =>
+					$"{g.Key} x {g.Min(s => s.at.X)} to {g.Max(s => s.at.X)}, y {g.Min(s => s.at.Y)} to {g.Max(s => s.at.Y)}"));
 				return null;
+			}
 
 			var legs = new List<Leg>();
 			var path = new List<Vector2>();
@@ -87,6 +94,9 @@ namespace MercyMode.Lab
 			}
 		}
 
+		/// <summary>How far the last search that found no way got, room by room.</summary>
+		private static string Stuck = "";
+
 		/// <summary>Whether the fountain can be reached from the first room's start, and what went by on the way.</summary>
 		public static bool Exists(DarkPlace place, out string how)
 		{
@@ -95,7 +105,7 @@ namespace MercyMode.Lab
 					r.Wait(r.Lowest);
 			DarkMap first = place.Rooms[place.First];
 			List<Leg> legs = Plan(place, first, first.Start);
-			how = legs == null ? "no way" : string.Join(", ", legs.ConvertAll(l => $"{l.Map.Name} ({l.Path.Count * Step:0} px, then {l.Then})"));
+			how = legs == null ? "no way; reached " + Stuck : string.Join(", ", legs.ConvertAll(l => $"{l.Map.Name} ({l.Path.Count * Step:0} px, then {l.Then})"));
 			return legs != null;
 		}
 
