@@ -277,13 +277,30 @@ namespace MercyMode.DarkWorld
 			bool run = Held(Keys.X) || !Main.dedServ && PlayerInput.Triggers.Current.SmartSelect;
 			Vector2 old = Pos;
 			var at = new Point((int)Math.Round(Pos.X * 2f), (int)Math.Round(Pos.Y * 2f));
-			at = Walk.Step(at, left, right, Held(Keys.Up), Held(Keys.Down), run, (x, y) => Map.Blocked(Box(new Vector2(x / 2f, y / 2f))));
+			bool up = Held(Keys.Up), down = Held(Keys.Down);
+			bool sliding = OnSlide(Pos);
+			if (sliding)
+				up = down = run = false;
+			at = Walk.Step(at, left, right, up, down, run, (x, y) => Map.Blocked(Box(new Vector2(x / 2f, y / 2f))));
+			for (int i = 0; sliding && i < SlideSpeed && !Map.Blocked(Box(new Vector2(at.X / 2f, (at.Y + 1) / 2f))); i++)
+				at.Y++;
 			Pos = at.ToVector2() / 2f;
 			drawPos = (old + Pos) / 2f;
 			if (left || right)
 				Facing = left ? -1 : 1;
 			if (Walk.Footstep != 0)
 				DarkFountain.Sound(Walk.Footstep == 1 ? "step1" : "step2", SoundID.Run with { Volume = 0.4f }, Main.LocalPlayer.Center);
+		}
+
+		/// <summary>How far a slide carries them each of the game's frames, in room pixels.</summary>
+		private const int SlideSpeed = 12;
+
+		public static bool OnSlide(Vector2 feet)
+		{
+			foreach (RectangleF s in Map.Slides)
+				if (s.Touches(Box(feet)))
+					return true;
+			return false;
 		}
 
 		public static RectangleF Box(Vector2 feet) => new(feet.X - DarkWalk.BoxW / 2f, feet.Y - DarkWalk.BoxH, DarkWalk.BoxW, DarkWalk.BoxH);
@@ -389,8 +406,7 @@ namespace MercyMode.DarkWorld
 				Map.Draw(cam, view, age);
 				if (!DarkFall.Active)
 					DrawPlayer(sb, m, z);
-				if (ride == null)
-					Map.DrawOver(cam, view, drawPos, age);
+				Map.DrawOver(cam, view, drawPos, age);
 				sb.End();
 
 				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);

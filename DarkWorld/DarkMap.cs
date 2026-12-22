@@ -31,6 +31,7 @@ namespace MercyMode.DarkWorld
 		public readonly Dictionary<string, Vector2> Arrivals = new();
 
 		public readonly List<DarkRide> Rides = new();
+		public readonly List<RectangleF> Slides = new();
 		public DarkTrack Music;
 
 		public abstract bool Blocked(RectangleF r);
@@ -56,7 +57,7 @@ namespace MercyMode.DarkWorld
 	{
 		public const int HopTicks = 24;
 		/// <summary>Map pixels a tick.</summary>
-		public const float Speed = 2.5f;
+		public const float Speed = 2f;
 
 		private readonly Vector2 cupA, cupB, footA, footB;
 		private bool atB;
@@ -71,16 +72,30 @@ namespace MercyMode.DarkWorld
 
 		/// <summary>Where the cup is.</summary>
 		public Vector2 Cup { get; private set; }
+		/// <summary>Where it is at its lowest.</summary>
+		public Vector2 CupBottom => cupA.Y > cupB.Y ? cupA : cupB;
+		/// <summary>How far round it's turned, in degrees: whole turns by the time it stops.</summary>
+		public float Spin { get; private set; }
 		public bool Riding => age >= 0;
 		/// <summary>Where the player ends up.</summary>
 		public Vector2 Land => atB ? footA : footB;
 		public Vector2 Board => atB ? footB : footA;
+		/// <summary>
+		/// From the cup to the top left corner of whoever sits at an angle (degrees), in room pixels: -90 is nearest.
+		/// </summary>
+		public static Vector2 Seat(float angle) =>
+			new(112f * (float)Math.Cos(MathHelper.ToRadians(angle)) - 20f, -56f * (float)Math.Sin(MathHelper.ToRadians(angle)) - 70f);
+
+		/// <summary>The rider's feet with the cup here.</summary>
+		private Vector2 Sitting(Vector2 cup) => cup + (Seat(-90f - Spin) + new Vector2(19f, 76f)) / 2f;
+
 		private int GlideTicks => Math.Max(1, (int)(Vector2.Distance(cupA, cupB) / Speed));
 
 		/// <summary>The cup's already at whichever end they came in by.</summary>
 		public void Wait(Vector2 feet)
 		{
 			age = -1;
+			Spin = 0f;
 			atB = Vector2.Distance(feet, footB) < Vector2.Distance(feet, footA);
 			Cup = atB ? cupB : cupA;
 		}
@@ -100,14 +115,20 @@ namespace MercyMode.DarkWorld
 			age++;
 			Vector2 start = atB ? cupB : cupA, end = atB ? cupA : cupB;
 			if (age <= HopTicks)
-				return Hop(from, start, age / (float)HopTicks);
+				return Hop(from, Sitting(start), age / (float)HopTicks);
 			int t = age - HopTicks;
 			if (t <= GlideTicks)
-				return Cup = Vector2.Lerp(start, end, MathHelper.SmoothStep(0f, 1f, t / (float)GlideTicks));
+			{
+				float part = MathHelper.SmoothStep(0f, 1f, t / (float)GlideTicks);
+				Cup = Vector2.Lerp(start, end, part);
+				Spin = part * 360f * Math.Max(1, GlideTicks / 150);
+				return Sitting(Cup);
+			}
 			t -= GlideTicks;
 			Cup = end;
+			Spin = 0f;
 			if (t < HopTicks)
-				return Hop(end, Land, t / (float)HopTicks);
+				return Hop(Sitting(end), Land, t / (float)HopTicks);
 			Vector2 land = Land;
 			atB = !atB;
 			age = -1;

@@ -45,6 +45,7 @@ namespace MercyMode.Lab
 			DarkPlace place = TextMap.Original();
 			List<string> wrong = place.Problems();
 			Check(wrong.Count == 0, "the original map: " + string.Join("; ", wrong));
+			Check(Explore(place).fountain, "there's no way through the original map to its fountain");
 			DarkWorldSystem.NextPlace = place;
 			string why = DarkFountain.EnterDirectly(P);
 			Check(why == null, $"couldn't enter ({why})");
@@ -78,6 +79,100 @@ namespace MercyMode.Lab
 			yield return Wait(2);
 			yield return Press(Keys.Z);
 			Check(!DarkWorldSystem.Active, $"Z at the great fountain should leave ({DarkWorldSystem.Pos})");
+			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
+		}
+
+		/// <summary>
+		/// Everywhere the player can get to from the start of a place by walking, sliding, riding and through doors.
+		/// Returns the rooms reached, and whether they got to the fountain.
+		/// </summary>
+		private static (HashSet<string> rooms, bool fountain) Explore(DarkPlace place)
+		{
+			const float step = 2f;
+			var seen = new HashSet<(string, int, int)>();
+			var next = new Queue<(DarkMap map, Vector2 at)>();
+			var rooms = new HashSet<string>();
+			bool fountain = false;
+			void Go(DarkMap m, Vector2 at)
+			{
+				if (!m.Blocked(DarkWorldSystem.Box(at)) && seen.Add((m.Name, (int)Math.Round(at.X / step), (int)Math.Round(at.Y / step))))
+					next.Enqueue((m, at));
+			}
+			Go(place.Rooms[place.First], place.Rooms[place.First].Start);
+			while (next.Count > 0)
+			{
+				(DarkMap m, Vector2 at) = next.Dequeue();
+				rooms.Add(m.Name);
+				RectangleF box = DarkWorldSystem.Box(at);
+				if (m.ExitAt(box) is DarkExit e)
+				{
+					Go(place.Rooms[e.Room], place.Rooms[e.Room].Arrivals[e.Arrival]);
+					continue;
+				}
+				// What a player facing up would reach
+				if (m.Nearest(new RectangleF(at.X - 8f, at.Y - 33f, 12.5f, 28f), at)?.Kind == ThingKind.Fountain)
+					fountain = true;
+				foreach (DarkRide r in m.Rides)
+				{
+					// (Fresh, so each still waits at the bottom: up is the way forward)
+					if (r.InReach(at))
+						Go(m, r.Land);
+				}
+				Go(m, at + new Vector2(step, 0f));
+				Go(m, at - new Vector2(step, 0f));
+				Go(m, at + new Vector2(0f, step));
+				if (!m.Slides.Exists(s => s.Touches(box)))
+					Go(m, at - new Vector2(0f, step));
+			}
+			return (rooms, fountain);
+		}
+
+		/// <summary>
+		/// The real Cyber World, on a PC that has Deltarune: it reads, fits together, and can be walked to the fountain.
+		/// Without the game there's nothing to check.
+		/// </summary>
+		private IEnumerable DarkCyber()
+		{
+			string install = InstallFinder.FindDeltarune();
+			if (install == null)
+			{
+				Log("    SKIPPED: Deltarune isn't on this machine");
+				yield break;
+			}
+			CyberWorld.Load(InstallFinder.FindDataFiles(install));
+			Log($"    {CyberWorld.Status}");
+			Check(CyberWorld.Place != null, $"Cyber World didn't load: {CyberWorld.Status}");
+			foreach (DarkMap m in CyberWorld.Place.Rooms.Values)
+			{
+				if (m is RoomMap r)
+					Log($"    {m.Name}: {m.PixelW}x{m.PixelH}, {r.WallCount} walls, {r.TileLayerCount} tile layers, {r.PropCount} props, {m.Things.Count} things, missing [{string.Join(", ", r.Missing)}]");
+				Check(m.Music == null || CyberWorld.MusicPath(m.Music.File) != null, $"{m.Name}: no {m.Music?.File}");
+			}
+			var (rooms, fountain) = Explore(CyberWorld.Place);
+			Log($"    reached {string.Join(", ", rooms)}; fountain {fountain}");
+			Check(rooms.Count == CyberWorld.Place.Rooms.Count && fountain, "there's no way from the start to the fountain");
+
+			// The maze's teacup, there and back
+			DarkMap maze = CyberWorld.Place.Rooms["room_dw_cyber_battle_maze_1"];
+			DarkRide ride = maze.Rides[0];
+			Vector2 board = ride.Board, land = ride.Land;
+			DarkWorldSystem.NextPlace = new DarkPlace(maze.Name, CyberWorld.Place.Rooms.Values);
+			maze.Start = board;
+			Check(DarkFountain.EnterDirectly(P) == null, "couldn't enter");
+			yield return Until(() => !DarkFall.Active, "landing", 60 * 20);
+			yield return Wait(15);
+			yield return Press(Keys.X);
+			yield return Press(Keys.Z);
+			yield return Press(Keys.Z);
+			Check(ride.Riding, "Z beside the teacup should start the ride");
+			yield return Until(() => !ride.Riding, "the ride", 60 * 20);
+			yield return null;
+			Check(Vector2.Distance(DarkWorldSystem.Pos, land) < 1f, $"the teacup should land at {land} ({DarkWorldSystem.Pos})");
+			yield return Press(Keys.Z);
+			yield return Until(() => !ride.Riding, "the ride back", 60 * 20);
+			yield return null;
+			Check(Vector2.Distance(DarkWorldSystem.Pos, board) < 1f, $"and back at {board} ({DarkWorldSystem.Pos})");
+			DarkWorldSystem.Exit();
 			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
 		}
 

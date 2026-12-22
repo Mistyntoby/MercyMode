@@ -24,13 +24,19 @@ namespace MercyMode.DarkWorld
 		/// <summary>How far back it is, or null to stand on the floor and sort with the player.</summary>
 		public float? Depth;
 		public Color Tint = Color.White;
+		/// <summary>Which picture, or null for the one it's placed with.</summary>
+		public int? Frame;
+		/// <summary>Placed stretched sideways, but drawn as that many copies in a row.</summary>
+		public bool Repeat;
+		/// <summary>Something to press Z at that has no picture of its own.</summary>
+		public bool Unseen;
 		public ThingKind? Kind;
 		public string Text = "";
 	}
 
 	/// <summary>
-	/// A teacup: Z near either end carries the player to the other. All in room pixels; the player's are their picture's top
-	/// left corner, like the game's.
+	/// A teacup: Z near either end carries the player to the other. All in room pixels; the player's (Board, Land) are their
+	/// picture's top left corner, like the game's.
 	/// </summary>
 	public sealed record RidePlan(Point Cup, Point CupFar, Point Board, Point Land);
 
@@ -47,7 +53,10 @@ namespace MercyMode.DarkWorld
 		public List<(Rectangle box, string room, string marker)> Doors = new();
 		/// <summary>Where the player's top left corner is after coming in.</summary>
 		public Dictionary<string, Point> Markers = new();
+		/// <summary>By object name, or "name@x,y" for the one placed there.</summary>
 		public Dictionary<string, ObjectLook> Looks = new();
+		/// <summary>Slides: they carry the player down, and can't be walked up.</summary>
+		public List<Rectangle> Slides = new();
 		public List<RidePlan> Rides = new();
 		public List<Backdrop> Backdrops = new();
 		/// <summary>Layers left out (ones the game only shows during its bullet sections).</summary>
@@ -152,6 +161,7 @@ namespace MercyMode.DarkWorld
 							break;
 						map.items.Add((l.Depth, (screen, age) => map.DrawTiles(l, screen, age)));
 						map.TileLayerCount++;
+						map.AddFloor(l);
 						break;
 					case RawLayerKind.Background when shown:
 						string picture = map.Need(data, data.SpriteName(l.Sprite)) ? data.SpriteName(l.Sprite) : null;
@@ -173,10 +183,16 @@ namespace MercyMode.DarkWorld
 				if (map.Need(data, b.Sprite))
 					map.items.Add((b.Depth, (screen, age) => map.DrawBackdrop(b, screen, age)));
 			foreach (RidePlan r in plan.Rides)
-				map.Rides.Add(new DarkRide(r.Cup.ToVector2() * Half, r.CupFar.ToVector2() * Half, Feet(r.Board), Feet(r.Land)));
+			{
+				var ride = new DarkRide(r.Cup.ToVector2() * Half, r.CupFar.ToVector2() * Half, Feet(r.Board), Feet(r.Land));
+				map.Rides.Add(ride);
+				map.items.Add((CupDepth, (screen, age) => map.DrawCup(ride, front: false)));
+			}
 			if (plan.Rides.Count > 0)
-				foreach (string s in CyberWorld.CupPictures)
+				foreach (string s in CupPictures)
 					map.Need(data, s);
+			foreach (Rectangle r in plan.Slides)
+				map.Slides.Add(new RectangleF(r.X * Half, r.Y * Half, r.Width * Half, r.Height * Half));
 			foreach ((Rectangle box, string room, string marker) in plan.Doors)
 				map.Exits.Add(new DarkExit(new RectangleF(box.X * Half, box.Y * Half, box.Width * Half, box.Height * Half), room, marker));
 			foreach ((string key, Point at) in plan.Markers)
@@ -212,7 +228,8 @@ namespace MercyMode.DarkWorld
 			RawObject o = data.Object(i.Object);
 			if (o?.Name == null)
 				return;
-			plan.Looks.TryGetValue(o.Name, out ObjectLook look);
+			if (!plan.Looks.TryGetValue($"{o.Name}@{i.X},{i.Y}", out ObjectLook look))
+				plan.Looks.TryGetValue(o.Name, out look);
 			string own = data.SpriteName(o.Sprite), sprite = look?.Sprite ?? own;
 			float grow = look?.Scale ?? 1f, sx = look?.Scale != null ? grow : i.ScaleX, sy = look?.Scale != null ? grow : i.ScaleY;
 
@@ -233,11 +250,13 @@ namespace MercyMode.DarkWorld
 				return;
 			if (look.Kind is ThingKind kind && box.W > 0f)
 				Things.Add(new DarkThing(kind, box, look.Text));
-			if (!Need(data, sprite))
+			if (look.Unseen || !Need(data, sprite))
 				return;
 			RawSprite p = sprites[sprite];
 			float foot = Math.Max(i.Y - p.OriginY * sy, i.Y + (p.Height - p.OriginY) * sy) * Half;
-			AddProp(data, look.Depth ?? DepthAt(foot), sprite, i.X, i.Y, sx, sy, i.Rotation, i.Frame, look.Fps / 30f, look.Tint);
+			int copies = look.Repeat ? Math.Max(1, (int)Math.Round(i.ScaleX)) : 1;
+			for (int n = 0; n < copies; n++)
+				AddProp(data, look.Depth ?? DepthAt(foot), sprite, i.X + n * p.Width * sx, i.Y, sx, sy, i.Rotation, look.Frame ?? i.Frame, look.Fps / 30f, look.Tint);
 		}
 
 		private static RectangleF MaskBox(RawMask m, float x, float y, float sx, float sy)
@@ -280,10 +299,32 @@ namespace MercyMode.DarkWorld
 			PropCount++;
 		}
 
+		// Where there's any tile at all, a yes or no for each 20 map pixels
+		private const float FloorCell = 20f;
+		private bool[,] floor;
+
+		private void AddFloor(RawLayer l)
+		{
+			RawTileset set = tilesets[l.Tileset];
+			floor ??= new bool[(int)Math.Ceiling(PixelW / FloorCell), (int)Math.Ceiling(PixelH / FloorCell)];
+			for (int x = 0; x < floor.GetLength(0); x++)
+				for (int y = 0; y < floor.GetLength(1); y++)
+				{
+					int tx = (int)Math.Floor(((x + 0.5f) * FloorCell / Half - l.X) / set.TileW), ty = (int)Math.Floor(((y + 0.5f) * FloorCell / Half - l.Y) / set.TileH);
+					if (tx >= 0 && ty >= 0 && tx < l.TilesX && ty < l.TilesY && (l.Tiles[ty * l.TilesX + tx] & DataWin.TileIndex) != 0)
+						floor[x, y] = true;
+				}
+		}
+
+		private bool OnFloor(float x, float y) => floor == null || floor[(int)(x / FloorCell), (int)(y / FloorCell)];
+
 		public override bool Blocked(RectangleF r)
 		{
-			// Outside the room is wall too
+			// Outside the room is wall too, and so is the empty dark: the game leaves it open and never lets anyone near it
 			if (r.X < 0f || r.Y < 0f || r.X + r.W > PixelW || r.Y + r.H > PixelH)
+				return true;
+			float right = r.X + r.W - 0.01f, bottom = r.Y + r.H - 0.01f;
+			if (!OnFloor(r.X, r.Y) || !OnFloor(right, r.Y) || !OnFloor(r.X, bottom) || !OnFloor(right, bottom))
 				return true;
 			foreach (Wall w in walls)
 				if (w.Hit(r))
@@ -304,8 +345,6 @@ namespace MercyMode.DarkWorld
 			foreach ((float depth, var draw) in items)
 				if (depth >= player)
 					draw(screen, age);
-			foreach (DarkRide r in Rides)
-				DrawCup(r, age);
 			// Pictures from the backdrop reach past the room; what's outside it is black
 			DrDraw.Rect(cam.X - 1f, cam.Y - 1f, -cam.X + 1f, view.Y + 2f, Color.Black);
 			DrDraw.Rect(PixelW, cam.Y - 1f, cam.X + view.X - PixelW + 1f, view.Y + 2f, Color.Black);
@@ -320,18 +359,52 @@ namespace MercyMode.DarkWorld
 			foreach ((float depth, var draw) in items)
 				if (depth < at)
 					draw(screen, age);
+			foreach (DarkRide r in Rides)
+				if (r.Riding)
+					DrawCup(r, front: true);
 		}
 
-		private void DrawCup(DarkRide r, int age)
+		private const float CupDepth = 900000f;
+		/// <summary>A teacup ride's pictures: the pole it climbs, its foot, the plate and the little cups people sit in.</summary>
+		private static readonly string[] CupPictures = { "spr_teacup_screw_end", "spr_teacup_screw", "spr_teacup_base", "spr_teacup_platform", "spr_teacup_center", "spr_teacup_empty" };
+
+		/// <summary>
+		/// A teacup, like obj_teacup draws it. The three little cups go round with the plate; while someone's riding, theirs
+		/// and any nearer one is drawn over them (<paramref name="front"/>), and the rest under.
+		/// </summary>
+		private void DrawCup(DarkRide r, bool front)
 		{
-			foreach (string name in CyberWorld.CupPictures)
+			Vector2 cup = r.Cup / Half;
+			if (!front)
 			{
-				Texture2D[] t = Textures(name);
-				if (t.Length == 0)
-					continue;
-				RawSprite s = sprites[name];
-				DrDraw.Sb.Draw(t[(r.Riding ? age / 4 : 0) % t.Length], r.Cup, null, Color.White, 0f, new Vector2(s.OriginX, s.OriginY), 1f, SpriteEffects.None, 0f);
+				float bottom = r.CupBottom.Y / Half;
+				int turns = (int)((bottom - cup.Y) / 30f);
+				PutCup("spr_teacup_screw_end", 0, cup.X, bottom + 22f);
+				for (int i = 1; i <= turns; i++)
+					PutCup("spr_teacup_screw", 0, cup.X, bottom + 24f - 30f * i);
+				PutCup("spr_teacup_base", 0, cup.X, bottom + 20f);
+				PutCup("spr_teacup_platform", 0, cup.X, cup.Y);
+				PutCup("spr_teacup_center", (int)(r.Spin / 22.5f), cup.X, cup.Y);
 			}
+			double rider = Math.Sin(MathHelper.ToRadians(-90f - r.Spin));
+			foreach (int i in Enumerable.Range(0, 3).OrderByDescending(i => Math.Sin(MathHelper.ToRadians(-90f + 120f * i - r.Spin))))
+			{
+				float a = -90f + 120f * i - r.Spin;
+				double up = Math.Sin(MathHelper.ToRadians(a));
+				bool over = r.Riding && (i == 0 || up < rider);
+				if (over != front)
+					continue;
+				Vector2 at = cup + DarkRide.Seat(a);
+				PutCup("spr_teacup_empty", (int)(((a % 360f) + 360f) % 360f / 30f), at.X, at.Y);
+			}
+		}
+
+		/// <summary>One of its pictures at double size, in room pixels.</summary>
+		private void PutCup(string name, int frame, float x, float y)
+		{
+			Texture2D[] t = Textures(name);
+			if (t.Length > 0)
+				DrDraw.Sb.Draw(t[frame % t.Length], new Vector2(x, y) * Half, null, Color.White, 0f, new Vector2(sprites[name].OriginX, sprites[name].OriginY), 1f, SpriteEffects.None, 0f);
 		}
 
 		private void DrawBackdrop(Backdrop b, RectangleF screen, int age)

@@ -27,12 +27,9 @@ namespace MercyMode.DarkWorld
 		/// <summary>Walls, and everything that descends from them.</summary>
 		private static readonly HashSet<string> solid = new() { "obj_solidblock", "obj_interactablesolid" };
 
-		/// <summary>A teacup's pictures, back to front.</summary>
-		public static readonly string[] CupPictures = { "spr_teacup_base", "spr_teacup_screw", "spr_teacup_platform", "spr_teacup_center" };
-
 		private static readonly DarkTrack Cyber = new("cyber.ogg"), Wind = new("wind_highplace.ogg"), Holy = new("THE_HOLY.ogg", 0.8f, 0.9f);
 
-		private static RoomPlan[] plans = Array.Empty<RoomPlan>();
+		private static readonly RoomPlan[] plans = Plans();
 		private static string musicFolder;
 
 		/// <summary>A track in the player's install, or null.</summary>
@@ -42,6 +39,104 @@ namespace MercyMode.DarkWorld
 				return null;
 			string path = Path.Combine(musicFolder, file);
 			return File.Exists(path) ? path : null;
+		}
+
+		/// <summary>
+		/// The savepoint, the teacup maze, the bullet room and the Tasque room, joined by their own doors. From there, past
+		/// the rest of Cyber World, to the room before the fountain, and the fountain (<see cref="FountainMap"/>).
+		/// </summary>
+		private static RoomPlan[] Plans()
+		{
+			var rooms = new[]
+			{
+				new RoomPlan
+				{
+					Room = Save,
+					Start = new Point(500, 302),
+					Doors = { (new Rectangle(1660, 320, 20, 80), Maze, "A") },
+					Markers = { ["B"] = new Point(1616, 302) },
+					Backdrops = City(0f),
+				},
+				new RoomPlan
+				{
+					Room = Maze,
+					Doors = { (new Rectangle(0, 200, 20, 80), Save, "B"), (new Rectangle(1660, 160, 20, 120), Bullets, "A") },
+					Markers = { ["A"] = new Point(26, 182), ["B"] = new Point(1616, 166) },
+					Rides = { new RidePlan(new Point(1308, 778), new Point(1308, 240), new Point(1289, 840), new Point(1600, 166)) },
+					Backdrops = City(-100f),
+				},
+				new RoomPlan
+				{
+					Room = Bullets,
+					Doors = { (new Rectangle(0, 2000, 20, 120), Maze, "B"), (new Rectangle(1420, 280, 20, 80), Tasque, "A") },
+					Markers = { ["A"] = new Point(26, 2006), ["B"] = new Point(1376, 262) },
+					Rides =
+					{
+						new RidePlan(new Point(1250, 2040), new Point(1250, 1320), new Point(980, 2026), new Point(980, 1307)),
+						new RidePlan(new Point(190, 1300), new Point(190, 300), new Point(420, 1306), new Point(418, 268)),
+					},
+					Slides = { new Rectangle(520, 1400, 400, 600), new Rectangle(520, 360, 400, 920) },
+					Backdrops = City(60f, 5f),
+				},
+				new RoomPlan
+				{
+					Room = Tasque,
+					Doors = { (new Rectangle(0, 240, 20, 80), Bullets, "B"), (new Rectangle(1300, 240, 20, 80), Before, "A") },
+					Markers = { ["A"] = new Point(26, 222), ["B"] = new Point(1256, 222) },
+					Backdrops = City(60f),
+				},
+				new RoomPlan
+				{
+					Room = Before,
+					Doors = { (new Rectangle(-15, 861, 26, 94), Tasque, "B"), (new Rectangle(224, 212, 198, 21), Fountain, "in") },
+					Markers = { ["A"] = new Point(19, 840), ["fountain"] = new Point(301, 250) },
+					Backdrops = { new Backdrop { Sprite = "spr_mansion_ferris_wheel_bg", Depth = 1000800f, FollowX = -0.125f, FollowY = -0.125f, Y = 620f } },
+				},
+			};
+			foreach (RoomPlan r in rooms)
+			{
+				r.Music = r.Room == Before ? Wind : Cyber;
+				r.SkipLayers.Add("TILES_BATTLEBORDER");
+				foreach ((string name, ObjectLook look) in Looks())
+					r.Looks[name] = look;
+			}
+			return rooms;
+		}
+
+		/// <summary>The city behind the first rooms (obj_parallaxer_cyber_2): each layer nearer than the last.</summary>
+		private static List<Backdrop> City(float y, float fall = 1f) => new()
+		{
+			new Backdrop { Sprite = "spr_bg_cyber_parallax_clouds", Depth = 1005500f, FollowX = 0.96f, FollowY = 1f, Y = -10f },
+			new Backdrop { Sprite = "spr_bg_cyber_parallax_buildings", Depth = 1005400f, FollowX = 0.94f, FollowY = 0.94f * 0.2f * fall, Y = y },
+			new Backdrop { Sprite = "spr_bg_cyber_parallax_buildings_lights", Depth = 1005400f, FollowX = 0.94f, FollowY = 0.94f * 0.2f * fall, Y = y, Glow = true, Alpha = 0.5f, Pulse = 0.1f },
+			new Backdrop { Sprite = "spr_bg_cyber_parallax_ground", Depth = 1005200f, FollowX = 0.9f, FollowY = 0.9f * 0.2f * fall, Y = y },
+		};
+
+		/// <summary>What the objects in these rooms look like. The words are ours.</summary>
+		private static Dictionary<string, ObjectLook> Looks()
+		{
+			const float light = 999000f, screen = 100000f;
+			var glow = new ObjectLook { Sprite = "spr_bullet_laser_square", Scale = 2f, Depth = 900000f, Tint = Color.Yellow * 0.8f };
+			ObjectLook Person(string sprite, string text) => new() { Sprite = sprite, Scale = 2f, Frame = 0, Kind = ThingKind.Look, Text = text };
+			return new()
+			{
+				["obj_savepoint"] = new() { Sprite = "spr_savepoint", Scale = 2f, Fps = 6f, Kind = ThingKind.Star, Text = "* (Far below, the city never stops blinking.)\n* (You feel a little better.)" },
+				["obj_treasure_room"] = new() { Sprite = "spr_treasurebox", Scale = 2f, Frame = 1, Kind = ThingKind.Look, Text = "* (The chest is open.)\n* (Someone got here before you.)" },
+				["obj_queenscreen"] = new() { Sprite = "spr_queenscreen", Scale = 2f, Depth = screen },
+				["obj_queenscreen_large"] = new() { Sprite = "spr_queenscreen_large", Scale = 2f, Fps = 3f, Depth = screen },
+				["obj_cyber_tree_spin"] = new() { Sprite = "spr_cyber_tree_black", Scale = 2f, Fps = 3.75f, Depth = 1000100f },
+				["obj_cyber_light"] = glow,
+				["obj_cyber_light_standalone"] = glow,
+				// (The end pieces' names are swapped in the game too)
+				["obj_cyber_wall_lights"] = new() { Scale = 1f, Fps = 1.875f, Depth = light, Repeat = true },
+				["obj_cyber_wall_lights_left"] = new() { Sprite = "spr_cyber_wall_lights_right", Scale = 1f, Fps = 1.875f, Depth = light },
+				["obj_cyber_wall_lights_right"] = new() { Sprite = "spr_cyber_wall_lights_left", Scale = 1f, Fps = 1.875f, Depth = light },
+				["obj_npc_room@1168,635"] = Person("spr_plugboy_cower", "* D-don't mind me!\n* I'm just waiting for the music to stop!"),
+				["obj_npc_room@1197,413"] = Person("spr_npc_plugboy_girl", "* You're not from around here.\n* You have way too many swords."),
+				["obj_npc_room@252,650"] = Person("spr_npc_plugboy_hat", "* The fountain?\n* Take the east door. It's a shortcut."),
+				["obj_npc_sign"] = new() { Sprite = "spr_losingrecruits", Scale = 2f, Frame = 0, Kind = ThingKind.Look, Text = "* (The sign is covered in pawprints.)" },
+				["obj_readable_room1"] = new() { Unseen = true, Kind = ThingKind.Look, Text = "* (A vending machine.)\n* (It doesn't take coins with faces on them.)" },
+			};
 		}
 
 		/// <summary>Reads the rooms (off the main thread). Never throws: a problem only means the original map.</summary>
@@ -61,7 +156,8 @@ namespace MercyMode.DarkWorld
 				musicFolder = new[] { Path.Combine(folder, "..", "mus"), Path.Combine(folder, "mus") }.FirstOrDefault(Directory.Exists);
 				using var data = new DataWin(path);
 				Place = Read(data, plans, solid, out string problem, FountainMap.Read(data, Fountain, Before, "fountain", Holy));
-				Status = problem ?? $"{Place.Rooms.Count} rooms";
+				var missing = Place?.Rooms.Values.OfType<RoomMap>().SelectMany(m => m.Missing).Distinct().ToList();
+				Status = problem ?? $"{Place.Rooms.Count} rooms" + (missing.Count > 0 ? ", without " + string.Join(", ", missing) : "");
 			}
 			catch (Exception e)
 			{
