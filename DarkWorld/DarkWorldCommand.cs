@@ -9,7 +9,7 @@ namespace MercyMode.DarkWorld
 	{
 		public override CommandType Type => CommandType.Chat;
 		public override string Command => "darkworld";
-		public override string Usage => "/darkworld [kit|build|unbuild|room|stab|fill|enter|exit]";
+		public override string Usage => "/darkworld [kit|build|unbuild|room|stab|fill|enter|exit|seal|clear]";
 		public override string Description => "Dark Fountain test helpers";
 
 		public override void Action(CommandCaller caller, string input, string[] args)
@@ -68,13 +68,33 @@ namespace MercyMode.DarkWorld
 						DarkFountain.Reset();
 					caller.Reply("* Back to normal.", MercyMode.Gray);
 					return;
+				case "seal":
+					// As if someone else had got to the fountain while you're wherever you are
+					if (!DarkWorldSystem.Active || DarkFall.Active)
+						caller.Reply("* You have to be in the Dark World for that.", MercyMode.Gray);
+					else
+						DarkSeal.Begin(p, elsewhere: true);
+					return;
+				case "clear":
+				{
+					if (DarkFountain.Active)
+					{
+						caller.Reply("* Not while you're in it.", MercyMode.Gray);
+						return;
+					}
+					int n = DarkRooms.Clear();
+					caller.Reply(n > 0 ? $"* The darkness left {n} room{(n == 1 ? "" : "s")}." : "* No dark rooms.", MercyMode.Gray);
+					return;
+				}
 				default:
 					caller.Reply("* /darkworld kit: get the knife", MercyMode.Gray);
 					caller.Reply("* /darkworld build / unbuild: put up a closed stone room around you / take it down", MercyMode.Gray);
 					caller.Reply("* /darkworld room: check the room you're in (shows it for a few seconds)", MercyMode.Gray);
 					caller.Reply("* /darkworld stab: the whole jump-stab from where you are, no knife or jump needed", MercyMode.Gray);
 					caller.Reply("* /darkworld fill: skip the stab, darkness fills the room from your feet", MercyMode.Gray);
-					caller.Reply("* /darkworld enter / exit: straight into / out of the Dark World", MercyMode.Gray);
+					caller.Reply("* /darkworld enter / exit: straight into / out of the Dark World (the room stays dark)", MercyMode.Gray);
+					caller.Reply("* /darkworld seal: in the Dark World, see the fountain being sealed as if someone else did it", MercyMode.Gray);
+					caller.Reply("* /darkworld clear: every dark room goes back to normal", MercyMode.Gray);
 					return;
 			}
 		}

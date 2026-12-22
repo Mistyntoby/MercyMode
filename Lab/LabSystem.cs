@@ -226,6 +226,7 @@ namespace MercyMode.Lab
 				("dark-build", DarkBuild),
 				("dark-room", DarkRoom),
 				("dark-fountain", DarkFountainRun),
+				("dark-stays", DarkStays),
 				("dark-walk", DarkWalkThrough),
 				("dark-reader", DarkReader),
 				("dark-cyber", DarkCyber),

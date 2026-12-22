@@ -79,7 +79,7 @@ namespace MercyMode.Lab
 			down.Clear();
 			yield return Wait(2);
 			yield return Press(Keys.Z);
-			Check(!DarkWorldSystem.Active, $"Z at the great fountain should leave ({DarkWorldSystem.Pos})");
+			yield return SealIt();
 			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
 
 			// The same way found by itself (what the demo video uses), with a ride and a slide of our own in the field
@@ -187,7 +187,7 @@ namespace MercyMode.Lab
 			Check(DarkRoute.Went.Count == roomCount, $"stopped in {DarkWorldSystem.Map.Name} at {DarkWorldSystem.Pos}");
 			yield return Wait(2);
 			yield return Press(Keys.Z);
-			Check(!DarkWorldSystem.Active, $"Z at the fountain should leave ({DarkWorldSystem.Map.Name}, {DarkWorldSystem.Pos})");
+			yield return SealIt();
 			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
 		}
 

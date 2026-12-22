@@ -86,18 +86,35 @@ namespace MercyMode.DarkWorld
 			Active = false;
 			Text = "";
 			ride = null;
+			DarkSeal.Stop();
+			DarkWayOut.Asking = false;
 			DarkMusic.Want(null);
 			DarkFall.Stop();
 		}
 
-		/// <summary>Out through the fountain (or /darkworld exit).</summary>
-		public static void Exit()
+		/// <summary>Out: the fountain is sealed, or they climbed back up and it isn't (or /darkworld exit).</summary>
+		public static void Exit(bool isSealed = false)
 		{
 			if (!Active)
 				return;
 			Leave();
-			DarkFountain.ReturnFromDarkWorld();
+			DarkFountain.ReturnFromDarkWorld(isSealed);
 		}
+
+		/// <summary>Straight to a spot in some room, for the seal.</summary>
+		internal static void Show(DarkMap map, Vector2 at)
+		{
+			Map = map;
+			Pos = drawPos = at;
+			ride = null;
+			leaving = null;
+			doorAge = 0;
+			Text = "";
+			DarkMusic.Want(map.Music);
+		}
+
+		/// <summary>The fountain's colours this tick.</summary>
+		internal static FountainLook LookNow() => FountainLook.At(age);
 
 		public static void Show(string text)
 		{
@@ -239,13 +256,27 @@ namespace MercyMode.DarkWorld
 						DarkFountain.Sound("text", SoundID.MenuTick, Main.LocalPlayer.Center);
 					textShown++;
 				}
-				else if (done && Pressed(Keys.Z))
+				else if (done && DarkWayOut.Asking && Pressed(Keys.X))
+				{
 					Text = "";
+					DarkWayOut.Asking = false;
+				}
+				else if (done && Pressed(Keys.Z))
+				{
+					Text = "";
+					if (DarkWayOut.Asking)
+					{
+						Exit();
+						return;
+					}
+				}
 				if (age % 2 == 0)
 					Walk.Stand();
 				return;
 			}
 
+			if (DarkSeal.Update())
+				return;
 			if (UpdateDoor())
 				return;
 			foreach (DarkRide r in Map.Rides)
@@ -333,11 +364,12 @@ namespace MercyMode.DarkWorld
 					return;
 				}
 			DarkThing thing = Map.Nearest(Walk.Reach(Pos), Pos);
+			if (thing == null && DarkWayOut.Try(Pos))
+				return;
 			switch (thing?.Kind)
 			{
 				case ThingKind.Fountain:
-					DarkFountain.Sound("fountainmake", SoundID.Item8, Main.LocalPlayer.Center);
-					Exit();
+					DarkSeal.Begin(Main.LocalPlayer);
 					break;
 				case ThingKind.Star:
 					DarkFountain.Sound("heal", SoundID.Item4, Main.LocalPlayer.Center);
@@ -429,9 +461,12 @@ namespace MercyMode.DarkWorld
 				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, m);
 				DrDraw.Transform = m;
 				Map.Draw(cam, view, age);
-				if (!DarkFall.Active)
+				DarkWayOut.Draw(age);
+				// (While someone seals the fountain, only they are there to see)
+				if (!DarkFall.Active && !DarkSeal.OnStage)
 					DrawPlayer(sb, m, z);
 				Map.DrawOver(cam, view, drawPos, age);
+				DarkSeal.Draw(sb, m, z);
 				sb.End();
 
 				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);
@@ -477,6 +512,9 @@ namespace MercyMode.DarkWorld
 		/// </summary>
 		public const float HeroScale = 0.75f;
 
+		/// <summary>Whose character <see cref="DrawHero"/> draws, when it isn't the player's own.</summary>
+		internal static Player Hero;
+
 		private static readonly RasterizerState scissor = new() { CullMode = CullMode.None, ScissorTestEnable = true };
 
 		/// <summary>
@@ -486,7 +524,7 @@ namespace MercyMode.DarkWorld
 		/// </summary>
 		public static void DrawHero(SpriteBatch sb, Matrix m, float z, Vector2 feet, int dir, int frame, float spin, float fade, Vector2 squash, (float top, float bottom)? clip)
 		{
-			Player p = Main.LocalPlayer;
+			Player p = Hero ?? Main.LocalPlayer;
 			Rectangle oldBody = p.bodyFrame, oldLeg = p.legFrame;
 			int oldDir = p.direction, oldAnim = p.itemAnimation;
 			Player.CompositeArmData oldFront = p.compositeFrontArm, oldBack = p.compositeBackArm;

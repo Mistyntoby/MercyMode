@@ -102,6 +102,10 @@ namespace MercyMode.Deltarune
 			["falldrone"] = new[] { "snd_dtrans_drone" },
 			["fallflip"] = new[] { "snd_dtrans_flip" },
 			["fallland"] = new[] { "snd_him_quick" },
+			// Sealing the fountain: the SOUL coming out, the fountain answering, the light
+			["sealshine"] = new[] { "snd_great_shine" },
+			["sealuse"] = new[] { "snd_usefountain" },
+			["sealbeam"] = new[] { "snd_revival" },
 			// Walking there: one foot, then the other
 			["step1"] = new[] { "snd_step1" },
 			["step2"] = new[] { "snd_step2" },
@@ -125,6 +129,8 @@ namespace MercyMode.Deltarune
 			"spr_textbox_top", "spr_textbox_left", "spr_textbox_topleft", "spr_battleblcon_parts",
 			// The Knife's look (chapter 5)
 			"spr_stolen_knife",
+			// The SOUL that seals the fountain
+			"spr_heart_centered",
 		};
 
 		public static readonly string[] FontNames = { "fnt_mainbig", "fnt_main", "fnt_small", "fnt_dotumche" };

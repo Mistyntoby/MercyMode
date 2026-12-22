@@ -15,7 +15,7 @@ namespace MercyMode.Lab
 {
 	/// <summary>
 	/// Plays a scripted demo in the windowed lab for screen recordings, when the game is started with MERCYMODE_DEMO set
-	/// (MERCYMODE_DEMO=darkworld, fall for the way in, cyber for a walk through Cyber World, talk for the battle's text boxes, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
+	/// (MERCYMODE_DEMO=darkworld, fall for the way in, seal for a room that stays dark and its fountain being sealed, cyber for a walk through Cyber World, talk for the battle's text boxes, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
 	/// start to end, then walks around the Dark World and back out. Each step is written to demo-log.txt in the save
 	/// folder with the time, so a recording can be cut into clips.
 	/// </summary>
@@ -70,6 +70,7 @@ namespace MercyMode.Lab
 					"talk" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon)),
 					"all" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon), DarkWorldDemo()),
 					"fall" => FallDemo(),
+					"seal" => SealDemo(),
 					"cyber" => CyberDemo(),
 					_ => DarkWorldDemo(),
 				};
@@ -321,6 +322,88 @@ namespace MercyMode.Lab
 			}
 			Log("back");
 			foreach (object o in Wait(10))
+				yield return o;
+		}
+
+		/// <summary>
+		/// A dark room from outside with its door opening, in through it, back out without sealing, in again, and the seal as
+		/// if someone else did it.
+		/// </summary>
+		private static IEnumerator SealDemo()
+		{
+			Player p = P;
+			Vector2 home = p.Bottom;
+			RoomBuilder.Build(p);
+			Room room = RoomScanner.Scan(RoomScanner.StartFor(p));
+			if (!room.Enclosed)
+			{
+				Log("FAILED: " + room.Reason);
+				yield break;
+			}
+			DarkRooms.Keep(room, home);
+			// A door in the right wall, and a clear path to it
+			int x = room.Bounds.Right, floor = room.Bounds.Bottom;
+			for (int y = floor - 3; y < floor; y++)
+				WorldGen.KillTile(x, y, noItem: true);
+			WorldGen.PlaceTile(x, floor - 1, TileID.ClosedDoor, mute: true, forced: true);
+			for (int i = 1; i < 14; i++)
+			{
+				if (!Main.tile[x + i, floor].HasTile)
+					WorldGen.PlaceTile(x + i, floor, TileID.Stone, mute: true, forced: true);
+				for (int y = floor - 5; y < floor; y++)
+					if (Main.tile[x + i, y].HasTile)
+						WorldGen.KillTile(x + i, y, noItem: true);
+			}
+			p.Bottom = new Vector2((x + 9) * 16f, floor * 16f);
+			p.velocity = Vector2.Zero;
+			p.direction = -1;
+			foreach (object o in Wait(60))
+				yield return o;
+			Log("door opens: " + WorldGen.OpenDoor(x, floor - 2, 1));
+			foreach (object o in Wait(330))
+				yield return o;
+			Log("walks in");
+			for (int i = 0; i < 240 && !DarkFountain.Active; i++)
+			{
+				p.position.X -= 2f;
+				yield return null;
+			}
+			while (DarkFountain.Active && !DarkWorldSystem.Active)
+				yield return null;
+			while (DarkFall.Active)
+				yield return null;
+			Log("landed");
+			foreach (object o in Wait(100))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			foreach (object o in Wait(40))
+				yield return o;
+			Log("the light");
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			foreach (object o in Wait(200))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			while (DarkFountain.Active)
+				yield return null;
+			Log("back in the dark room");
+			foreach (object o in Wait(100))
+				yield return o;
+			DarkFountain.GoBackIn(p, DarkRooms.All[0]);
+			while (!DarkWorldSystem.Active || DarkFall.Active)
+				yield return null;
+			foreach (object o in Wait(100))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			Log("seal");
+			DarkSeal.Begin(p, elsewhere: true);
+			while (DarkFountain.Active)
+				yield return null;
+			Log("back");
+			foreach (object o in Wait(60))
 				yield return o;
 		}
 
