@@ -13,7 +13,7 @@ namespace MercyMode.Battle.Encounters
 	/// </summary>
 	public static class EnemyFamilies
 	{
-		public static Encounter For(NPC npc) => Armies.ArmyOf(npc) is var army && army != ArmyKind.None ? new ArmyEnemy(army) : npc.aiStyle switch
+		public static Encounter For(NPC npc) => npc.ModNPC is DarkWorld.DarkFoeNpc ? DarkEnemy.For(npc) : Armies.ArmyOf(npc) is var army && army != ArmyKind.None ? new ArmyEnemy(army) : npc.aiStyle switch
 		{
 			NPCAIStyleID.Slime => new SlimeEnemy(),
 			NPCAIStyleID.Fighter => new FighterEnemy(),

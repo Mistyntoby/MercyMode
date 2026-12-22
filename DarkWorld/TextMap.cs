@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using MercyMode.Battle;
 using Terraria;
@@ -136,7 +137,7 @@ namespace MercyMode.DarkWorld
 				"###########........#####################",
 				"########################################",
 			}, new() { ['1'] = "landing", ['2'] = "fountain" },
-				star: "* (A cold wind blows from the east.)\n* (Something enormous is humming there.)", crate: "* (It's humming.)\n* (You decide not to open it.)"),
+				star: "* (A cold wind blows from the east.)\n* (Something enormous is humming there.)", crate: "* (It's humming.)\n* (You decide not to open it.)") { Lively = true, Foes = { FoeKind.Naglet, FoeKind.Whirrby, FoeKind.Cordell } },
 			new TextMap("fountain", new[]
 			{
 				"######################",
@@ -210,6 +211,14 @@ namespace MercyMode.DarkWorld
 			// Last: it's wider than its tiles' turn, and stands over the wall behind. (Its middle can be off the screen.)
 			foreach ((float cx, float bottom, float w) in fountains)
 				DrawFountain(cx, bottom, w, age);
+			DrawActors(float.MinValue, DarkWorldSystem.Feet.Y);
+		}
+
+		private void DrawActors(float from, float to)
+		{
+			foreach ((float y, Action draw) in Actors.OrderBy(a => a.y))
+				if (y > from && y <= to)
+					draw();
 		}
 
 		/// <summary>Walls: a dark top; where floor is below, a front face; a bright edge where they meet the floor.</summary>
@@ -290,6 +299,7 @@ namespace MercyMode.DarkWorld
 		/// <summary>Things that draw over the player: pillar tops when the player walks behind them.</summary>
 		public override void DrawOver(Vector2 cam, Vector2 view, Vector2 player, int age)
 		{
+			DrawActors(player.Y, float.MaxValue);
 			int tx = (int)(player.X / Tile), ty = (int)(player.Y / Tile);
 			for (int y = ty; y <= ty + 2; y++)
 				for (int x = tx - 1; x <= tx + 1; x++)

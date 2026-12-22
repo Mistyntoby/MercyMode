@@ -2001,7 +2001,8 @@ namespace MercyMode.Battle
 			// chat is open, so it has to stay visible)
 			foreach (var l in layers)
 			{
-				if (l.Name.Contains("Logic") || l.Name.Contains("Ingame Options") || l.Name.Contains("Cursor") || l.Name.Contains("Player Chat"))
+				if (l.Name.Contains("Logic") || l.Name.Contains("Ingame Options") || l.Name.Contains("Cursor") || l.Name.Contains("Player Chat")
+					|| l.Name == DarkWorld.DarkWorldSystem.LayerName)
 					continue;
 				l.Active = false;
 			}
@@ -2012,12 +2013,14 @@ namespace MercyMode.Battle
 				index = layers.FindIndex(l => l.Name.Contains("Player Chat"));
 			if (index < 0)
 				index = layers.Count;
-			layers.Insert(index, new LegacyGameInterfaceLayer("MercyMode: Battle", () =>
+			layers.Insert(index, new LegacyGameInterfaceLayer(LayerName, () =>
 			{
 				DrawBattle(Main.spriteBatch);
 				return true;
 			}, InterfaceScaleType.None));
 		}
+
+		public const string LayerName = "MercyMode: Battle";
 
 		private void DrawBattle(SpriteBatch sb)
 		{

@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using MercyMode.Battle;
@@ -15,7 +16,7 @@ namespace MercyMode.Lab
 {
 	/// <summary>
 	/// Plays a scripted demo in the windowed lab for screen recordings, when the game is started with MERCYMODE_DEMO set
-	/// (MERCYMODE_DEMO=darkworld, fall for the way in, seal for a room that stays dark and its fountain being sealed, cyber for a walk through Cyber World, talk for the battle's text boxes, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
+	/// (MERCYMODE_DEMO=darkworld, fall for the way in, seal for a room that stays dark and its fountain being sealed, cyber for a walk through Cyber World, foes for its enemies and everything Z works on, talk for the battle's text boxes, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
 	/// start to end, then walks around the Dark World and back out. Each step is written to demo-log.txt in the save
 	/// folder with the time, so a recording can be cut into clips.
 	/// </summary>
@@ -49,7 +50,7 @@ namespace MercyMode.Lab
 			ticks++;
 			// Nothing gets in the way of the camera: no enemies (a touch would start a battle), always noon (or midnight)
 			foreach (NPC n in Main.npc)
-				if (n.active && !n.townNPC && !n.friendly && n != guest)
+				if (n.active && !n.townNPC && !n.friendly && n != guest && n.ModNPC is not DarkFoeNpc)
 					n.active = false;
 			Main.dayTime = !Dark;
 			Main.time = Dark ? 16200 : 27000;
@@ -72,6 +73,7 @@ namespace MercyMode.Lab
 					"fall" => FallDemo(),
 					"seal" => SealDemo(),
 					"cyber" => CyberDemo(),
+					"foes" => FoesDemo(),
 					_ => DarkWorldDemo(),
 				};
 			}
@@ -451,6 +453,7 @@ namespace MercyMode.Lab
 		private static IEnumerator CyberDemo()
 		{
 			Log("cyber: " + CyberWorld.Status);
+			DarkFoes.Off = true;
 			DarkFountain.EnterDirectly(P);
 			while (DarkFall.Active)
 				yield return null;
@@ -476,6 +479,118 @@ namespace MercyMode.Lab
 			Log("back");
 			foreach (object o in Wait(60))
 				yield return o;
+		}
+
+		/// <summary>Every room of Cyber World: Z at each thing in it, then a battle with each kind of enemy (three turns of ACT, Check).</summary>
+		private static IEnumerator FoesDemo()
+		{
+			Log("cyber: " + CyberWorld.Status);
+			P.GetModPlayer<DarkChests>().Opened.Clear();
+			DarkFountain.EnterDirectly(P);
+			while (DarkFall.Active)
+				yield return null;
+			foreach (object o in Wait(110))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			var met = new HashSet<FoeKind>();
+			string room = "";
+			foreach (object walk in DarkRoute.Play(40))
+			{
+				if (DarkWorldSystem.Map.Name != room)
+				{
+					DarkMap map = DarkWorldSystem.Map;
+					Log(room = map.Name);
+					DarkWorldSystem.ScriptKeys.Clear();
+					Vector2 back = DarkWorldSystem.Pos;
+					DarkFoes.Off = true;
+					foreach (DarkThing t in map.Things.Where(t => t.Kind != ThingKind.Fountain))
+					{
+						if (DarkRoute.Beside(map, t) is not (Vector2 at, DarkWalk.Way way))
+						{
+							Log($"  {t.Kind}: OUT OF REACH");
+							continue;
+						}
+						DarkWorldSystem.Pos = at;
+						foreach (object o in Wait(45))
+							yield return o;
+						for (int time = 0; time < (t.More != "" && t.Kind == ThingKind.Look ? 2 : 1); time++)
+						{
+							DarkWorldSystem.Walk.Facing = way;
+							foreach (object o in Tap(Keys.Z))
+								yield return o;
+							for (int page = 0; page < 4 && DarkWorldSystem.Text != ""; page++)
+							{
+								Log($"  {t.Kind}: {DarkWorldSystem.Text.Replace("\n", " / ")}{(DarkTalk.Asking ? " [asks]" : "")}");
+								foreach (object o in Tap(Keys.X))
+									yield return o;
+								foreach (object o in Wait(80))
+									yield return o;
+								foreach (object o in Tap(Keys.Z))
+									yield return o;
+							}
+						}
+					}
+					DarkFoes.Off = false;
+					DarkFoes.ComeIn(map);
+					foreach (FoeKind kind in map.Foes.Distinct().Where(met.Add).ToList())
+					{
+						DarkFoe foe = DarkFoes.In(map).FirstOrDefault(f => f.Kind == kind);
+						if (foe == null)
+							continue;
+						// In sight first, to see it wander, notice and come
+						DarkWorldSystem.Pos = foe.Pos + new Vector2(0f, 12f);
+						for (int d = 70; d > 0; d -= 5)
+							if (new[] { new Vector2(d, 0f), new Vector2(-d, 0f), new Vector2(0f, d), new Vector2(0f, -d) }
+								.Select(v => foe.Pos + v).FirstOrDefault(v => !map.Blocked(DarkWorldSystem.Box(v))) is Vector2 v && v != default)
+							{
+								DarkWorldSystem.Pos = v;
+								break;
+							}
+						for (int i = 0; i < 60 * 8 && !BattleSystem.Active; i++)
+							yield return null;
+						Log($"  {kind}: battle {BattleSystem.Active}");
+						if (!BattleSystem.Active)
+							continue;
+						BattleSystem b = BattleSystem.Instance;
+						int turns = 0, since = 0;
+						Phase was = Phase.None;
+						for (int i = 0; i < 60 * 90 && BattleSystem.Active && turns < 4; i++)
+						{
+							P.statLife = P.statLifeMax2;
+							if (b.LabPhase != was)
+							{
+								was = b.LabPhase;
+								since = 0;
+								Log("    " + was);
+								if (was == Phase.Menu)
+									turns++;
+							}
+							if (turns < 4 && was != Phase.EnemyTurn && ++since % 50 == 49)
+								foreach (object o in Press(was == Phase.Menu && b.LabMenuChoice != 1 ? Keys.Right : Keys.Z))
+									yield return o;
+							yield return null;
+						}
+						foreach (NPC n in Main.npc.Where(n => n.active && n.ModNPC is DarkFoeNpc).ToList())
+							n.StrikeInstantKill();
+						for (int i = 0; i < 60 * 10 && BattleSystem.Active; i++)
+							foreach (object o in Press(Keys.Z))
+								yield return o;
+						Log($"  {kind}: over {!BattleSystem.Active}");
+						foreach (object o in Wait(60))
+							yield return o;
+					}
+					DarkFoes.Off = true;
+					DarkWorldSystem.Pos = back;
+				}
+				yield return walk;
+			}
+			DarkFoes.Off = false;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			while (DarkFountain.Active)
+				yield return null;
+			Log("back");
 		}
 
 		private static IEnumerable Tap(Keys k)

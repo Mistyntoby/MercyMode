@@ -633,3 +633,23 @@ Resolution 640x480. All sizes below in those pixels.
   drained the darkness out of the room in view (nick: wrong); now the room is ordinary before it fades in. Lengths: great_shine
   2.3 s, usefountain 14.3 s, revival 6.4 s, so none of the three reaches the room anyway. snd_dtrans_lw (4.4 s) does run on into
   the room after the light, in the game too.
+
+## Dark World enemies, and things to press Z at (2026-12-22)
+
+- The enemies are this mod's own (names, art, ACTs, attacks), not Deltarune's: Naglet, Cordell, Whirrby. Sprites are `DarkWorld/*.png`,
+  4 pictures each: two calm, two riled, facing left.
+- `DarkFoe` walks about in map pixels: wanders, sees the player (85 px, not through walls), startles for 26 ticks, chases, gives up
+  after 6 s, 150 px away or 190 from home. Naglet hops, Cordell weaves and lunges, Whirrby swings wide. Running gets away from all three.
+- `RoomPlan.Foes` / `DarkMap.Foes` says who lives in a room; `DarkFoes.Spots` finds where: open floor that can be reached, at least
+  100 px from any way in, as far apart as possible. They keep 40 px off doors, rides and landings.
+- Touching one makes a real NPC (`DarkFoeNpc`, sized by how far the world is) at the player's body, and `BattleSystem.StartDark` fights
+  it over the room; up to two at once. Beaten or spared ones stay gone until the next visit. Losing kills the player in Terraria.
+- `DarkEnemy`: each turn one of three things is up, the text says which, and only its ACT gives MERCY (27; any other 4).
+- A battle in the Dark World needed: both screens' layers kept (each used to hide the other), `ImmuneTo` letting the battle's own
+  hits through, the world's sounds not blocked, the room's music paused, the glide starting from the room.
+- `DarkTalk`: chest (once per character, saved), vending machine, sign, star (heals, offers to save the character), people with a second line.
+  `ObjectLook.Near`: the screens pop open when someone's close.
+- The text box holds three lines and a choice's answers are the third, so a question is two lines at most (`DarkTalk.Say`, then `Ask`).
+- `DarkBits`: the skitters and drifting lights, for looks only. Only on `DarkMap.Floor`: no collision box doesn't mean floor in these rooms.
+- `MERCYMODE_DEMO=foes`: every interactible and one battle with each enemy, in the real rooms.
+- `DarkFoes.Off` keeps enemies out of scripts that walk through on their own. Lab: `dark-foes`, `dark-things`.

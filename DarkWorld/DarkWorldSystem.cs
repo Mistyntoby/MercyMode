@@ -65,6 +65,8 @@ namespace MercyMode.DarkWorld
 		{
 			Place = NextPlace ?? CyberWorld.Place ?? TextMap.Original();
 			NextPlace = null;
+			DarkFoes.Reset();
+			DarkTalk.Reset();
 			Map = Place.Rooms[Place.First];
 			Pos = Map.Start;
 			leaving = null;
@@ -88,6 +90,7 @@ namespace MercyMode.DarkWorld
 			ride = null;
 			DarkSeal.Stop();
 			DarkWayOut.Stop();
+			DarkFoes.Reset();
 			DarkMusic.Want(null);
 			DarkFall.Stop();
 		}
@@ -118,6 +121,7 @@ namespace MercyMode.DarkWorld
 
 		public static void Show(string text)
 		{
+			DarkTalk.Forget();
 			Text = DrDraw.WrapColumns(text, DrDraw.WriterColumns);
 			textAge = 0;
 			textShown = 0;
@@ -145,6 +149,8 @@ namespace MercyMode.DarkWorld
 			foreach (DarkRide r in Map.Rides)
 				r.Wait(Pos);
 			DarkMusic.Want(Map.Music);
+			DarkFoes.ComeIn(Map);
+			DarkBits.ComeIn(Map);
 		}
 
 		/// <summary>Between rooms: true while the player can't move.</summary>
@@ -234,7 +240,16 @@ namespace MercyMode.DarkWorld
 		{
 			if (!Active)
 				return;
+			if (Battle.BattleSystem.Active)
+				return;
+			if (DarkFoes.Fighting)
+			{
+				DarkFoes.AfterBattle(Map);
+				// The Z that closed the battle isn't one for the room
+				return;
+			}
 			age++;
+			DarkBits.Update(Map, Pos);
 			if (DarkFall.Active)
 			{
 				DarkFall.Update(Main.screenWidth / Zoom / 2f);
@@ -256,6 +271,12 @@ namespace MercyMode.DarkWorld
 						DarkFountain.Sound("text", SoundID.MenuTick, Main.LocalPlayer.Center);
 					textShown++;
 				}
+				else if (done && DarkTalk.Asking)
+				{
+					DarkTalk.Move(Pressed(Keys.Left), Pressed(Keys.Right));
+					if (Pressed(Keys.Z))
+						DarkTalk.Choose();
+				}
 				else if (done && DarkWayOut.Asking && Pressed(Keys.X))
 				{
 					Text = "";
@@ -263,8 +284,9 @@ namespace MercyMode.DarkWorld
 				}
 				else if (done && Pressed(Keys.Z))
 				{
-					Text = "";
-					if (DarkWayOut.Asking)
+					bool up = DarkWayOut.Asking;
+					DarkTalk.Read();
+					if (up)
 						DarkWayOut.Rise();
 				}
 				if (age % 2 == 0)
@@ -276,6 +298,11 @@ namespace MercyMode.DarkWorld
 				return;
 			if (UpdateDoor())
 				return;
+			if (DarkFoes.Update(Map, Pos, busy: ride != null || OnSlide(Pos)))
+			{
+				Walk.Stand();
+				return;
+			}
 			foreach (DarkRide r in Map.Rides)
 				r.Idle(Pos);
 			if (ride != null)
@@ -368,12 +395,8 @@ namespace MercyMode.DarkWorld
 				case ThingKind.Fountain:
 					DarkSeal.Begin(Main.LocalPlayer);
 					break;
-				case ThingKind.Star:
-					DarkFountain.Sound("heal", SoundID.Item4, Main.LocalPlayer.Center);
-					Show(thing.Text);
-					break;
-				case ThingKind.Look:
-					Show(thing.Text);
+				case not null:
+					DarkTalk.Look(Map, thing);
 					break;
 			}
 		}
@@ -387,16 +410,20 @@ namespace MercyMode.DarkWorld
 			// Hide the normal HUD and the world (like a battle); keep the pause menu, cursor and chat
 			foreach (var l in layers)
 			{
-				if (l.Name.Contains("Logic") || l.Name.Contains("Ingame Options") || l.Name.Contains("Cursor") || l.Name.Contains("Player Chat"))
+				if (l.Name.Contains("Logic") || l.Name.Contains("Ingame Options") || l.Name.Contains("Cursor") || l.Name.Contains("Player Chat")
+					|| l.Name == Battle.BattleSystem.LayerName)
 					continue;
 				l.Active = false;
 			}
-			int index = layers.FindIndex(l => l.Name.Contains("Ingame Options"));
+			// Under a battle, which fades in and out over the room
+			int index = layers.FindIndex(l => l.Name == Battle.BattleSystem.LayerName);
+			if (index < 0)
+				index = layers.FindIndex(l => l.Name.Contains("Ingame Options"));
 			if (index < 0)
 				index = layers.FindIndex(l => l.Name.Contains("Player Chat"));
 			if (index < 0)
 				index = layers.Count;
-			layers.Insert(index, new LegacyGameInterfaceLayer("MercyMode: Dark World", () =>
+			layers.Insert(index, new LegacyGameInterfaceLayer(LayerName, () =>
 			{
 				Draw(Main.spriteBatch);
 				return true;
@@ -404,7 +431,12 @@ namespace MercyMode.DarkWorld
 		}
 
 		/// <summary>Screen pixels per map pixel: the screen shows 240 map pixels top to bottom, like Deltarune's 320x240.</summary>
-		private static float Zoom => Math.Max(1, Main.screenHeight) / 240f;
+		public static float Zoom => Math.Max(1, Main.screenHeight) / 240f;
+
+		public const string LayerName = "MercyMode: Dark World";
+
+		/// <summary>Where a spot in the room is on the screen right now.</summary>
+		public static Vector2 OnScreen(Vector2 at) => Vector2.Transform(OnPixels(at), Camera(out _, out _));
 
 		/// <summary>The camera (map pixels to screen), and where the player's feet are in it, in the fall's coordinates.</summary>
 		private static (Matrix m, Vector2 feet) View()
@@ -457,10 +489,22 @@ namespace MercyMode.DarkWorld
 
 				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, m);
 				DrDraw.Transform = m;
-				Map.Draw(cam, view, age);
-				DarkWayOut.Draw(sb, m, z, age);
+				Map.Actors.Clear();
 				// (While someone seals the fountain, only they are there to see)
-				if (!DarkFall.Active && !DarkSeal.OnStage && !DarkWayOut.Rising)
+				if (!DarkSeal.OnStage)
+				{
+					Map.Actors.AddRange(DarkBits.Actors(age));
+					if (!DarkFall.Active)
+						foreach (DarkFoe f in DarkFoes.In(Map))
+							if (!DarkFoes.InBattle(f))
+								Map.Actors.Add((f.Pos.Y, f.Draw));
+				}
+				Map.Draw(cam, view, age);
+				if (!DarkSeal.OnStage)
+					DarkBits.DrawMotes(new RectangleF(cam.X, cam.Y, view.X, view.Y), age);
+				DarkWayOut.Draw(sb, m, z, age);
+				// (In a battle, the battle draws them)
+				if (!DarkFall.Active && !Battle.BattleSystem.Active && !DarkSeal.OnStage && !DarkWayOut.Rising)
 					DrawPlayer(sb, m, z);
 				Map.DrawOver(cam, view, drawPos, age);
 				DarkWayOut.DrawOver(age);
@@ -524,7 +568,7 @@ namespace MercyMode.DarkWorld
 		{
 			Player p = Hero ?? Main.LocalPlayer;
 			Rectangle oldBody = p.bodyFrame, oldLeg = p.legFrame;
-			int oldDir = p.direction, oldAnim = p.itemAnimation;
+			int oldDir = p.direction, oldAnim = p.itemAnimation, oldFade = p.immuneAlpha;
 			Player.CompositeArmData oldFront = p.compositeFrontArm, oldBack = p.compositeBackArm;
 			float oldGfx = p.gfxOffY;
 			Rectangle oldScissor = sb.GraphicsDevice.ScissorRectangle;
@@ -532,6 +576,8 @@ namespace MercyMode.DarkWorld
 			{
 				p.direction = dir;
 				p.itemAnimation = 0;
+				// (Terraria's blinking after a hit, which a battle leaves on)
+				p.immuneAlpha = 0;
 				p.compositeFrontArm = default;
 				p.compositeBackArm = default;
 				p.gfxOffY = 0f;
@@ -564,6 +610,7 @@ namespace MercyMode.DarkWorld
 				p.legFrame = oldLeg;
 				p.direction = oldDir;
 				p.itemAnimation = oldAnim;
+				p.immuneAlpha = oldFade;
 				p.compositeFrontArm = oldFront;
 				p.compositeBackArm = oldBack;
 				p.gfxOffY = oldGfx;
@@ -592,6 +639,8 @@ namespace MercyMode.DarkWorld
 			// The corner jewels turn a frame every 10 of Deltarune's
 			DrDraw.DarkBox(24f, y, 616f, y + 166f, textAge / 20);
 			DrDraw.Write(Text, textShown, 58f, y + 28f, Color.White, DrDraw.WriterH, DrDraw.DarkWriterV);
+			if (DarkTalk.Asking && textShown >= Text.Length)
+				DarkTalk.DrawChoice(y + 28f + 2f * DrDraw.DarkWriterV);
 			sb.End();
 			sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);
 			DrDraw.Transform = Matrix.Identity;
