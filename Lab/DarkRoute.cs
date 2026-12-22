@@ -124,8 +124,20 @@ namespace MercyMode.Lab
 					var path = new List<Vector2> { p };
 					while (from[p] != p)
 						path.Insert(0, p = from[p]);
+					bool slid = false;
 					foreach (object o in Follow(new Leg(m, path, Then.Ride, null)))
+					{
 						yield return o;
+						bool sliding = DarkWorldSystem.OnSlide(DarkWorldSystem.Pos);
+						if (slid && !sliding)
+							break;
+						slid = sliding;
+					}
+					DarkWorldSystem.ScriptKeys.Clear();
+					// (A slide takes them off the path: from its end, look again)
+					if (slid)
+						foreach (object o in WalkTo(to))
+							yield return o;
 					yield break;
 				}
 				bool slide = DarkWorldSystem.OnSlide(p);

@@ -153,11 +153,14 @@ namespace MercyMode.Lab
 			yield return Press(Keys.Z);
 			yield return Press(Keys.Z);
 			yield return Until(() => !ride.Riding && ride.Board != board, "the ride up", 60 * 20);
-			foreach (object o in DarkRoute.WalkTo(new Vector2(390f, 990f)))
-				yield return o;
-			Check(DarkWorldSystem.Pos.Y > 950f, $"the slide should have carried them down ({DarkWorldSystem.Pos})");
+			int walk = 0;
 			foreach (object o in DarkRoute.WalkTo(board))
+			{
+				walk++;
 				yield return o;
+			}
+			Log($"    down the slide and back to the teacup in {walk / 60f:0.0}s");
+			Check(Vector2.Distance(DarkWorldSystem.Pos, board) < 4f, $"the slide should have led back down to {board} ({DarkWorldSystem.Pos})");
 			yield return Until(() => ride.InReach(DarkWorldSystem.Pos), "the teacup to come back", 60 * 10);
 			DarkWorldSystem.Exit();
 			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
