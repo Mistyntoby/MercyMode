@@ -133,7 +133,7 @@ namespace MercyMode.Deltarune
 			// The Knife's look (chapter 5)
 			"spr_stolen_knife",
 			// TP spells (Rude Buster, IceShock)
-			"spr_rudebuster_beam", "spr_icespell_hexagon",
+			"spr_rudebuster_beam", "spr_icespell_snowflake",
 			// The SAVE point (SavePoints/)
 			"spr_savepoint",
 		};

@@ -6,13 +6,13 @@ using Terraria;
 namespace MercyMode.Battle
 {
 	/// <summary>
-	/// IceShock, after obj_icespell and obj_icespell_hexagon (chapter 2 decompile): three big ice crystals appear around the
+	/// IceShock, after obj_icespell and obj_icespell_hexagon (chapter 2 decompile): three big snowflakes appear around the
 	/// enemy one after another, then each breaks into six that spiral out and fade, with a white ring spreading from the
 	/// middle. The damage comes 15 Deltarune frames in, while the pieces are still flying.
 	/// </summary>
 	public sealed class IceShockEffect : BattleEffect
 	{
-		private const string Crystal = "spr_icespell_hexagon";
+		private const string Flake = "spr_icespell_snowflake";
 		private const float Scale = 1.5f, PieceScale = 0.75f;
 		private const float Gap = 3f, BurstFrame = 9f, PieceFrames = 20f, FadeFrames = 10f;
 
@@ -52,7 +52,7 @@ namespace MercyMode.Battle
 			{
 				for (int i = 0; i < Spots.Length; i++)
 					if (t >= i * Gap)
-						DrawCrystal(center + Spots[i], Scale, 0f, 1f);
+						DrawFlake(center + Spots[i], Scale, 0f, 1f);
 				return;
 			}
 			float age = t - BurstFrame;
@@ -61,7 +61,7 @@ namespace MercyMode.Battle
 			Vector2 offset = Vector2.Lerp(Path[step], Path[step + 1], age - step);
 			foreach (Vector2 spot in Spots)
 				for (int j = 0; j < 6; j++)
-					DrawCrystal(center + spot + offset.RotatedBy(j * MathHelper.Pi / 3f), PieceScale, -MathHelper.ToRadians(8f) * age, alpha);
+					DrawFlake(center + spot + offset.RotatedBy(j * MathHelper.Pi / 3f), PieceScale, -MathHelper.ToRadians(8f) * age, alpha);
 			DrawRing(age * 6f, Math.Min(1f, 1.2f - age / 10f));
 		}
 
@@ -75,12 +75,12 @@ namespace MercyMode.Battle
 					center + (MathHelper.TwoPi * (i + 1) / segments).ToRotationVector2() * radius, 3f, Color.White * alpha);
 		}
 
-		private static void DrawCrystal(Vector2 at, float scale, float angle, float alpha)
+		private static void DrawFlake(Vector2 at, float scale, float angle, float alpha)
 		{
-			if (DrDraw.Sprite(Crystal, 0, at.X, at.Y, Color.White, scale, angle, alpha))
+			if (DrDraw.Sprite(Flake, 0, at.X, at.Y, Color.White, scale, angle, alpha))
 				return;
 			// Without Deltarune: a snowflake about as big
-			float size = 14f * scale;
+			float size = 22f * scale;
 			var ice = new Color(170, 225, 255);
 			for (int i = 0; i < 6; i++)
 			{

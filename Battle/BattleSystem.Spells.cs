@@ -158,7 +158,7 @@ namespace MercyMode.Battle
 			spellImpact = SpellImpactTick;
 			fightWeapon = SpellWeapon();
 			hitStack.Clear();
-			SetHeroPose(spell == Spell.IceShock ? HeroPose.Act : HeroPose.AttackReady);
+			SetHeroPose(HeroPose.AttackReady);
 			Sfx("spellcast");
 			SetText($"* {Player.name} cast {name.ToUpperInvariant()}!");
 			SetPhase(Phase.Spell);
@@ -207,6 +207,7 @@ namespace MercyMode.Battle
 				case Spell.IceShock:
 					if (phaseTicks == SpellLaunchTick)
 					{
+						SetHeroPose(HeroPose.Attack);
 						Sfx("iceshock");
 						AddEffect(new IceShockEffect(at));
 					}
