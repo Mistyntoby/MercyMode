@@ -818,7 +818,7 @@ namespace MercyMode.DarkWorld
 			}
 			// The sprite's blade points up-right: a quarter and a half turn points it straight down. The handle (bottom
 			// left of the sprite) sits in the hand
-			Main.spriteBatch.Draw(tex, S(hand), null, color, MathHelper.Pi * 0.75f, new Vector2(5f, 22f), 1f, SpriteEffects.None, 0f);
+			Main.spriteBatch.Draw(tex, S(hand), null, color, MathHelper.Pi * 0.75f, DarkKnife.Grip, 1f, SpriteEffects.None, 0f);
 			// A glint on the blade as they reach the top
 			if (Phase == FountainPhase.Hover && Age < ShineTicks)
 			{

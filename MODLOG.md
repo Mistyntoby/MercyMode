@@ -554,3 +554,11 @@ Resolution 640x480. All sizes below in those pixels.
 - Walk cycle: 40 units at 1.5 a frame, 3 running; steps (`snd_step1`, `snd_step2`) on pictures 1 and 3.
 - The star is 20 x 19, like the save point. The test map went from 34 x 17 to 24 x 13 tiles to suit the speed. The exit fountain
   is still a 16 px stand-in; the game's fills most of a screen.
+- The character was drawn at 0.9, which came out 43 px tall with a helmet (Kris is 38) and 41 wide with wings and a shield (19).
+  Now `DarkWorldSystem.HeroScale` 0.75: 36 tall. The collision box is still Kris's.
+
+## The Knife's look (2026-12-22)
+
+- Deltarune mostly draws the knife inside Kris's sprites. The one that stands alone is chapter 5's `spr_stolen_knife` (55 x 21,
+  white with a black outline). `DarkKnife.UseRealSprite` turns it 45 degrees at 0.7 when the assets load and puts it in
+  `TextureAssets.Item`, so every place that draws the item gets it. No chapter 5, or assets off: the redrawn `DarkKnife.png`.

@@ -123,6 +123,8 @@ namespace MercyMode.Deltarune
 			"spr_kris_make_fountain_crack_alone", "spr_kris_make_fountain_flash", "spr_kris_shine", "spr_kris_fountain_ball", "spr_doorblack",
 			// The Dark World's text box, and the enemies' speech bubble tail
 			"spr_textbox_top", "spr_textbox_left", "spr_textbox_topleft", "spr_battleblcon_parts",
+			// The Knife's look (chapter 5)
+			"spr_stolen_knife",
 		};
 
 		public static readonly string[] FontNames = { "fnt_mainbig", "fnt_main", "fnt_small", "fnt_dotumche" };
@@ -428,6 +430,15 @@ namespace MercyMode.Deltarune
 				}
 				if (music is { } m)
 					BattleMusic = new SoundEffect(m.pcm, m.rate, m.channels == 1 ? AudioChannels.Mono : AudioChannels.Stereo);
+
+				try
+				{
+					DarkWorld.DarkKnife.UseRealSprite(sprites.GetValueOrDefault("spr_stolen_knife"));
+				}
+				catch (Exception e)
+				{
+					log.Warn($"Couldn't use Deltarune's knife: {e.Message}");
+				}
 
 				State = LoadState.Ready;
 				StatusMessage = $"Loaded SOUL, {sounds.Count}/{SoundRoles.Count} sounds, {sprites.Count}/{SpriteNames.Length} sprites, " +
