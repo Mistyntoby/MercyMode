@@ -53,7 +53,12 @@ namespace MercyMode.DarkWorld
 		{
 			if (Main.dedServ)
 				return;
+			// All of them: skin, clothes and armor are lit through GetColorClamped, some accessories and other mods' layers through the rest
 			On_Lighting.GetColor_int_int += (orig, x, y) => DrawingPlayer ? Color.White : orig(x, y);
+			On_Lighting.GetColor_int_int_Color += (orig, x, y, color) => DrawingPlayer ? color : orig(x, y, color);
+			On_Lighting.GetColor_Point += (orig, tile) => DrawingPlayer ? Color.White : orig(tile);
+			On_Lighting.GetColor_Point_Color += (orig, tile, color) => DrawingPlayer ? color : orig(tile, color);
+			On_Lighting.GetColorClamped += (orig, x, y, color) => DrawingPlayer ? color : orig(x, y, color);
 		}
 
 		public static void Enter(Player p)
