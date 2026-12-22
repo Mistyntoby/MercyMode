@@ -167,6 +167,7 @@ namespace MercyMode.Deltarune
 
 		public override void Unload()
 		{
+			DarkWorld.CyberWorld.Unload();
 			var textures = new List<Texture2D>();
 			if (Soul != null)
 				textures.Add(Soul);
@@ -362,6 +363,10 @@ namespace MercyMode.Deltarune
 					break;
 			}
 
+			StatusMessage = "Reading Cyber World...";
+			DarkWorld.CyberWorld.Unload();
+			DarkWorld.CyberWorld.Load(dataFiles);
+
 			if (soulFrame == null)
 			{
 				State = LoadState.Failed;
@@ -472,7 +477,7 @@ namespace MercyMode.Deltarune
 			}
 		}
 
-		private static Texture2D MakeTexture(RawFrame frame)
+		internal static Texture2D MakeTexture(RawFrame frame)
 		{
 			// SpriteBatch expects premultiplied alpha
 			byte[] px = (byte[])frame.Rgba.Clone();

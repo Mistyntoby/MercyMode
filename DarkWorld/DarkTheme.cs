@@ -46,10 +46,13 @@ namespace MercyMode.DarkWorld
 			_ => "* (You fell into a strange, dark place.)",
 		};
 
-		/// <summary>The map for a theme. Every theme shares one until it has its own.</summary>
-		public static DarkMap PlaceFor(DarkThemeKind kind) => kind switch
+		/// <summary>
+		/// The rooms for a theme. Only Cyber World has its own so far, so the others go there too; without chapter 2 it's the
+		/// original map.
+		/// </summary>
+		public static DarkPlace PlaceFor(DarkThemeKind kind) => kind switch
 		{
-			_ => DarkMap.Test(),
+			_ => CyberWorld.Place ?? TextMap.Original(),
 		};
 
 		/// <summary>What was found for each theme.</summary>
