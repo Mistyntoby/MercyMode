@@ -629,6 +629,7 @@ Resolution 640x480. All sizes below in those pixels.
 - The light (`DarkWayOut`) is chapter 5's obj_dw_leave (also in 2 to 4): spr_dtrans_lightpillar's foot under them and its
   pillar over them, 11 frames to step in, 81 up, additive white to 1.2, then a white fade in at 0.08 a frame. Touching it is
   enough in the game; ours takes Z, since it blocks the way through Cyber World's first room, and only asks on the landing spot.
-- After the seal: the game stops every sound (snd_free_all) and fades into the next room from black at 0.08 a frame. Ours let
-  snd_revival's tail run on and drained the darkness out of the room in view (nick: wrong). `DarkSeal.Stop` cuts its sounds, and
-  the room is ordinary before it fades in.
+- After the seal: the game stops every sound (snd_free_all) and fades into the next room from black at 0.08 a frame. Ours
+  drained the darkness out of the room in view (nick: wrong); now the room is ordinary before it fades in. Lengths: great_shine
+  2.3 s, usefountain 14.3 s, revival 6.4 s, so none of the three reaches the room anyway. snd_dtrans_lw (4.4 s) does run on into
+  the room after the light, in the game too.

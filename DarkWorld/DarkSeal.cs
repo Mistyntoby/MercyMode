@@ -75,8 +75,8 @@ namespace MercyMode.DarkWorld
 				part = Part.Wait;
 		}
 
-		// Its sounds, by role, so they can be cut off: the game does that before it leaves the room (snd_free_all), and the
-		// last one is longer than what's left of the scene
+		// Its sounds, by role, so they can be cut off: the game does that before it leaves the room (snd_free_all). Played through,
+		// the last is over about two seconds before that; this is for leaving early
 		private static readonly List<(string role, SoundEffectInstance sound)> sounds = new();
 		/// <summary>What was still playing when it ended (for the demo's log).</summary>
 		internal static string CutOff = "";
