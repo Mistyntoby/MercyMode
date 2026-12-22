@@ -541,7 +541,7 @@ namespace MercyMode.Battle
 		// ---- drawing the party ----
 
 		/// <summary>Party boxes sit side by side across the panel (one centred, three filling it), like Deltarune's.</summary>
-		private static int PartyBoxX(int index) => (int)Math.Round(320f - BattleNet.PartySize * 213f / 2f + index * 213f + 0.5f);
+		private int PartyBoxX(int index) => (int)Math.Round(320f - PartyBoxCount * 213f / 2f + index * 213f + 0.5f);
 
 		/// <summary>Where the other party members stand: one above-behind, one below-behind the player.</summary>
 		private static readonly Vector2[] AllyFeet = { new(70, 146), new(70, 292) };

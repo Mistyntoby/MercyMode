@@ -47,6 +47,7 @@ dotnet tModLoader.dll -tmlsavedirectory "%USERPROFILE%\tml-lab" -skipselect "You
 - `Battle/` — battle state, UI and drawing, hero animation, world freeze/control lock, projectiles/bullets, attack patterns, and test chat command.
   - `BattleSystem.cs` — battle lifecycle, phases, input, combat, battle UI, and music.
   - `BattleSystem.Hero.cs` — Terraria player rendering, weapon pose, and hero-side battle effects/animations.
+  - `BattleSystem.Spells.cs` — TP spells by weapon class (balance numbers at the top).
   - `BattleFreeze.cs` — NPC/projectile freeze and player lock/immune rules during battles.
   - `Encounter.cs` — encounter abstraction, registry, and shared battle behavior.
   - `Encounters/EyeOfCthulhu.cs` — Eye of Cthulhu encounter.
@@ -59,6 +60,7 @@ dotnet tModLoader.dll -tmlsavedirectory "%USERPROFILE%\tml-lab" -skipselect "You
   - `BattleCommand.cs` — `/mmbattle` developer/test commands.
   - `BattleTrigger.cs` — what starts a battle (config mode), the Start Battle key and its target marker, the enemy-battles toggle key, and which hits start one. `ShotOrigin.cs` — which projectiles came from a weapon.
   - `BattleSystem.Rewards.cs` — end-of-battle bonuses (Lucky for a spare, coins for a no-hit win and grazes).
+  - `TownParty.cs`, `BattleSystem.Partners.cs` — town NPCs in the party (singleplayer): joining, their actions, being targeted, DOWN.
   - `Net/BattleNet.cs`, `Net/NetSystems.cs`, `BattleSystem.Net.cs` — multiplayer party battles (server round: choose, act in order, shared bullet box; colours; join prompt; outside view).
   - `Net/DuelNet.cs`, `BattleSystem.Duel.cs` — PvP duels: a PvP hit opens a challenge (join key, 0/2 → 2/2); alternate turns against the other player (drawn live, backed by a stand-in NPC at index 200 that is never synced); the waiting player builds the bullet box attack live from pieces based on their weapons; real death, or SPARE at 100% MERCY.
 - `Deltarune/` — local Deltarune asset discovery/loading, `/drassets`, and GameMaker `data.win` reader.
