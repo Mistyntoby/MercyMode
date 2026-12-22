@@ -562,3 +562,18 @@ Resolution 640x480. All sizes below in those pixels.
 - Deltarune mostly draws the knife inside Kris's sprites. The one that stands alone is chapter 5's `spr_stolen_knife` (55 x 21,
   white with a black outline). `DarkKnife.UseRealSprite` turns it 45 degrees at 0.7 when the assets load and puts it in
   `TextureAssets.Item`, so every place that draws the item gets it. No chapter 5, or assets off: the redrawn `DarkKnife.png`.
+
+## Deltarune equipment (2026-12-22)
+
+- `Equipment/`: Pink Ribbon, TensionBow, Dealmaker, GreenApron. Accessories that only act in a battle, worn in two slots of
+  their own (`BattleGearSlot`, a tML `ModAccessorySlot`), like Deltarune's two armor slots. The slots take nothing else, the
+  pieces go nowhere else, both stay hidden until the player has a piece, and loadouts share them.
+- No reforging and no defense (in Deltarune they give some): two more slots of Warding would be a buff to all of Terraria.
+- Numbers (deltarune.wiki): ribbon 20% wider and taller graze area, Dealmaker +30% money, apron 16% of max HP on DEFEND.
+  TensionBow is +10% there; here +50%, because a graze gives only 1 TP and 0.1 more would never show. The ribbon's TP and
+  graze-time penalty from chapter 3 on was left out.
+- Dealmaker pays 30% of the enemies' `npc.value` plus 30% of the no-hit bonus, on the same terms as the other rewards (every
+  enemy beaten or spared; no test battles or duels), but also with `BattleRewards` off.
+- The graze outline grows with the ribbon. `/mmbattle gear` gives all four. Lab: `gear`. The lab's player never finishes
+  `Player.Update` (`UpdateBiomes` throws on a server), so accessories don't count there unless a scenario runs `UpdateEquips`.
+- Not seen on screen yet: the slots, the icons, the outline.

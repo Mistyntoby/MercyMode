@@ -789,10 +789,7 @@ namespace MercyMode.Battle
 				{
 					float a = graze / (float)TicksPerFrame / 6f;
 					Vector2 gc = shown + new Vector2(SoulSize / 2f);
-					if (!DrDraw.Sprite("spr_grazeappear", 0, gc.X, gc.Y, Color.White, 1f, 0f, a))
-						DrDraw.Outline(gc.X - GrazeSize / 2f, gc.Y - GrazeSize / 2f, GrazeSize, GrazeSize, Color.White * a, 2);
-					else
-						DrDraw.Sprite("spr_grazeappear", 3, gc.X, gc.Y, Color.White, 1f, 0f, a - 0.2f);
+					DrawGrazeOutline(Main.player[who], gc, a);
 				}
 				// Hit: their SOUL blinks dark while invincible, like ours
 				if ((mode & 0x40) != 0)
