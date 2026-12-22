@@ -601,3 +601,21 @@ Resolution 640x480. All sizes below in those pixels.
 - Music (`DarkMusic`): from the game's `mus` folder, decoded when a room first wants it, at the battle music's volume.
 - Lab: `dark-walk` (original map), `dark-reader` (a made-up data.win), `dark-cyber` (the real rooms; skipped without Deltarune).
   `Lab/DarkRoute.cs` finds and walks the way to the fountain. `MERCYMODE_DEMO=cyber` plays it in the window.
+
+## Dark World enemies, and things to press Z at (2026-12-22)
+
+- The enemies are this mod's own (names, art, ACTs, attacks), not Deltarune's: Naglet, Cordell, Whirrby. Sprites are `DarkWorld/*.png`,
+  4 pictures each: two calm, two riled, facing left.
+- `DarkFoe` walks about in map pixels: wanders, sees the player (85 px, not through walls), startles for 26 ticks, chases, gives up
+  after 6 s, 150 px away or 190 from home. Naglet hops, Cordell weaves and lunges, Whirrby swings wide. Running gets away from all three.
+- `RoomPlan.Foes` / `DarkMap.Foes` says who lives in a room; `DarkFoes.Spots` finds where: open floor that can be reached, at least
+  100 px from any way in, as far apart as possible. They keep 40 px off doors, rides and landings.
+- Touching one makes a real NPC (`DarkFoeNpc`, sized by how far the world is) at the player's body, and `BattleSystem.StartDark` fights
+  it over the room; up to two at once. Beaten or spared ones stay gone until the next visit. Losing kills the player in Terraria.
+- `DarkEnemy`: each turn one of three things is up, the text says which, and only its ACT gives MERCY (27; any other 4).
+- A battle in the Dark World needed: both screens' layers kept (each used to hide the other), `ImmuneTo` letting the battle's own
+  hits through, the world's sounds not blocked, the room's music paused, the glide starting from the room.
+- `DarkTalk`: chest (once per character, saved), vending machine, sign, star (heals, offers to save the character), people with a second line.
+  `ObjectLook.Near`: the screens pop open when someone's close.
+- `DarkBits`: the skitters and drifting lights. For looks only.
+- `DarkFoes.Off` keeps enemies out of scripts that walk through on their own. Lab: `dark-foes`, `dark-things`.

@@ -36,14 +36,23 @@ namespace MercyMode.DarkWorld
 		{
 			if (Main.dedServ)
 				return;
-			if (playing != null && playing != wanted)
+			// A battle has its own music; the room's waits where it was
+			if (Battle.BattleSystem.Active && playing != null)
+			{
+				level = Math.Max(0f, level - 1f / FadeTicks);
+				if (level <= 0f && instance?.State == SoundState.Playing)
+					instance.Pause();
+			}
+			else if (instance?.State == SoundState.Paused)
+				instance.Resume();
+			else if (playing != null && playing != wanted)
 			{
 				level -= 1f / FadeTicks;
 				if (level <= 0f)
 					Stop();
 			}
 			// Not over the fall: it has its own sounds
-			else if (playing == null && wanted != null && !DarkFall.Active)
+			else if (playing == null && wanted != null && !DarkFall.Active && !Battle.BattleSystem.Active)
 				Start();
 			else if (playing != null)
 				level = Math.Min(1f, level + 1f / FadeTicks);

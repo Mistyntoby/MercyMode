@@ -5,10 +5,10 @@ using Microsoft.Xna.Framework;
 
 namespace MercyMode.DarkWorld
 {
-	public enum ThingKind { Look, Star, Fountain }
+	public enum ThingKind { Look, Star, Fountain, Chest, Shop, Sign }
 
-	/// <summary>Something to press Z at.</summary>
-	public sealed record DarkThing(ThingKind Kind, RectangleF Box, string Text = "");
+	/// <summary>Something to press Z at. <paramref name="More"/>: what it says from the second time on, or a sign's small print.</summary>
+	public sealed record DarkThing(ThingKind Kind, RectangleF Box, string Text = "", string More = "");
 
 	/// <summary>A way into another room: touching the box leads to the room's arrival spot of the same key.</summary>
 	public sealed record DarkExit(RectangleF Box, string Room, string Arrival);
@@ -33,6 +33,26 @@ namespace MercyMode.DarkWorld
 		public readonly List<DarkRide> Rides = new();
 		public readonly List<RectangleF> Slides = new();
 		public DarkTrack Music;
+		/// <summary>The enemies that live here; where is up to <see cref="DarkFoes.Spots"/>.</summary>
+		public readonly List<FoeKind> Foes = new();
+		/// <summary>Has small life in it (<see cref="DarkBits"/>).</summary>
+		public bool Lively;
+		/// <summary>Whoever else is in the room this frame, by their feet's height: drawn in between the rest of it.</summary>
+		public readonly List<(float y, Action draw)> Actors = new();
+
+		/// <summary>Where the player comes in, gets on or lands: no enemies near those.</summary>
+		public IEnumerable<Vector2> Quiet()
+		{
+			if (Start != Vector2.Zero)
+				yield return Start;
+			foreach (Vector2 a in Arrivals.Values)
+				yield return a;
+			foreach (DarkRide r in Rides)
+			{
+				yield return r.Board;
+				yield return r.Land;
+			}
+		}
 
 		public abstract bool Blocked(RectangleF r);
 		public abstract void Draw(Vector2 cam, Vector2 view, int age);

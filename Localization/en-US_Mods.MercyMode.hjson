@@ -256,4 +256,9 @@ Configs: {
 	}
 }
 
-NPCs.LabDyingBoss.DisplayName: Lab Dying Boss
+NPCs: {
+	LabDyingBoss.DisplayName: Lab Dying Boss
+	Naglet.DisplayName: Naglet
+	Cordell.DisplayName: Cordell
+	Whirrby.DisplayName: Whirrby
+}

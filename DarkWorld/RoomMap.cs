@@ -37,7 +37,9 @@ namespace MercyMode.DarkWorld
 		/// <summary>Something to press Z at that has no picture of its own.</summary>
 		public bool Unseen;
 		public ThingKind? Kind;
-		public string Text = "";
+		public string Text = "", More = "";
+		/// <summary>Hidden until someone's this close, then it pops open (room pixels; 0: always there).</summary>
+		public float Near;
 	}
 
 	/// <summary>
@@ -70,6 +72,10 @@ namespace MercyMode.DarkWorld
 		/// <summary>Layers left out (ones the game only shows during its bullet sections).</summary>
 		public HashSet<string> SkipLayers = new();
 		public DarkTrack Music;
+		/// <summary>Things to press Z at that aren't objects in the room.</summary>
+		public List<(Rectangle box, ThingKind kind, string text, string more)> Extras = new();
+		public List<FoeKind> Foes = new();
+		public bool Lively;
 	}
 
 	/// <summary>A picture far behind the room, repeated sideways, that moves slower than the floor.</summary>
@@ -131,6 +137,8 @@ namespace MercyMode.DarkWorld
 			public Color Color;
 			public RectangleF Bounds;
 			public bool Bob;
+			public float Near, Open;
+			public int OpenAt;
 		}
 
 		/// <summary>Everything drawn, furthest back first.</summary>
@@ -220,6 +228,10 @@ namespace MercyMode.DarkWorld
 			var sorted = map.items.OrderByDescending(x => x.depth).ToList();
 			map.items.Clear();
 			map.items.AddRange(sorted);
+			foreach ((Rectangle b, ThingKind kind, string text, string more) in plan.Extras)
+				map.Things.Add(new DarkThing(kind, new RectangleF(b.X * Half, b.Y * Half, b.Width * Half, b.Height * Half), text, more));
+			map.Lively = plan.Lively;
+			map.Foes.AddRange(plan.Foes);
 			data.ClearPageCache();
 			return map;
 		}
@@ -266,7 +278,7 @@ namespace MercyMode.DarkWorld
 			if (look == null)
 				return;
 			if (look.Kind is ThingKind kind && box.W > 0f)
-				Things.Add(new DarkThing(kind, box, look.Text));
+				Things.Add(new DarkThing(kind, box, look.Text, look.More));
 			if (look.Unseen || !Need(data, sprite))
 				return;
 			RawSprite p = sprites[sprite];
@@ -280,7 +292,7 @@ namespace MercyMode.DarkWorld
 			}
 			int copies = look.Repeat ? Math.Max(1, (int)Math.Round(i.ScaleX)) : 1;
 			for (int n = 0; n < copies; n++)
-				AddProp(data, look.Depth ?? DepthAt(foot), sprite, i.X + n * p.Width * sx, i.Y, sx, sy, i.Rotation, look.Frame ?? i.Frame, look.Fps / 30f, look.Tint, look.Bob);
+				AddProp(data, look.Depth ?? DepthAt(foot), sprite, i.X + n * p.Width * sx, i.Y, sx, sy, i.Rotation, look.Frame ?? i.Frame, look.Fps / 30f, look.Tint, look.Bob, look.Near);
 		}
 
 		private static RectangleF MaskBox(RawMask m, float x, float y, float sx, float sy)
@@ -301,7 +313,7 @@ namespace MercyMode.DarkWorld
 					wall.Shape[y * w + x] = f.Rgba[((m.Top + y) * f.Width + m.Left + x) * 4 + 3] > 0;
 		}
 
-		private void AddProp(DataWin data, float depth, string sprite, float x, float y, float sx, float sy, float rotation, float frame, float speed, Color color, bool bob = false)
+		private void AddProp(DataWin data, float depth, string sprite, float x, float y, float sx, float sy, float rotation, float frame, float speed, Color color, bool bob = false, float near = 0f)
 		{
 			if (!Need(data, sprite))
 				return;
@@ -318,6 +330,7 @@ namespace MercyMode.DarkWorld
 				Speed = speed,
 				Color = color,
 				Bob = bob,
+				Near = near * Half,
 				Bounds = new RectangleF((x - far) * Half, (y - far) * Half, far * 2f * Half, far * 2f * Half),
 			};
 			items.Add((depth, (screen, age) => DrawProp(p, screen, age)));
@@ -406,9 +419,7 @@ namespace MercyMode.DarkWorld
 			DrDraw.Rect(0, 0, PixelW, PixelH, back);
 			var screen = new RectangleF(cam.X, cam.Y, view.X, view.Y);
 			float player = DepthAt(DarkWorldSystem.Feet.Y);
-			foreach ((float depth, var draw) in items)
-				if (depth >= player)
-					draw(screen, age);
+			DrawBetween(float.MaxValue, player, screen, age);
 			// Pictures from the backdrop reach past the room; what's outside it is black
 			DrDraw.Rect(cam.X - 1f, cam.Y - 1f, -cam.X + 1f, view.Y + 2f, Color.Black);
 			DrDraw.Rect(PixelW, cam.Y - 1f, cam.X + view.X - PixelW + 1f, view.Y + 2f, Color.Black);
@@ -416,13 +427,28 @@ namespace MercyMode.DarkWorld
 			DrDraw.Rect(cam.X - 1f, PixelH, view.X + 2f, cam.Y + view.Y - PixelH + 1f, Color.Black);
 		}
 
+		/// <summary>Everything from one depth (not itself) to a nearer one, with the actors in between.</summary>
+		private void DrawBetween(float far, float near, RectangleF screen, int age)
+		{
+			var actors = Actors.Select(a => (depth: DepthAt(a.y), a.draw)).Where(a => (a.depth < far || far == float.MaxValue) && a.depth >= near).OrderByDescending(a => a.depth).ToList();
+			int next = 0;
+			foreach ((float depth, var draw) in items)
+			{
+				if (depth >= far || depth < near)
+					continue;
+				while (next < actors.Count && actors[next].depth > depth)
+					actors[next++].draw();
+				draw(screen, age);
+			}
+			while (next < actors.Count)
+				actors[next++].draw();
+		}
+
 		public override void DrawOver(Vector2 cam, Vector2 view, Vector2 player, int age)
 		{
 			var screen = new RectangleF(cam.X, cam.Y, view.X, view.Y);
 			float at = DepthAt(player.Y);
-			foreach ((float depth, var draw) in items)
-				if (depth < at)
-					draw(screen, age);
+			DrawBetween(at, float.MinValue, screen, age);
 			foreach (DarkRide r in Rides)
 				if (r.Riding)
 					DrawCup(r, front: true);
@@ -516,6 +542,16 @@ namespace MercyMode.DarkWorld
 			Texture2D[] t = Textures(p.Sprite);
 			if (t.Length == 0 || !p.Bounds.Touches(screen))
 				return;
+			if (p.Near > 0f)
+			{
+				// From a line to its full height, and back when they've gone
+				bool close = Vector2.Distance(DarkWorldSystem.Feet, p.At) < p.Near + (p.Open > 0f ? 20f : 0f);
+				if (age != p.OpenAt)
+					p.Open = MathHelper.Clamp(p.Open + (close ? 0.1f : -0.1f), 0f, 1f);
+				p.OpenAt = age;
+				if (p.Open <= 0f)
+					return;
+			}
 			RawSprite s = sprites[p.Sprite];
 			int frame = (int)(p.Frame + age / 2 * p.Speed) % t.Length;
 			// A negative scale mirrors; the sprite batch wants that said as an effect, turned about the same origin
@@ -523,7 +559,7 @@ namespace MercyMode.DarkWorld
 			var origin = new Vector2(p.Scale.X < 0f ? s.Width - s.OriginX : s.OriginX, p.Scale.Y < 0f ? s.Height - s.OriginY : s.OriginY);
 			// (4 room pixels each way, about three seconds a swing)
 			Vector2 at = p.Bob ? p.At - new Vector2(0f, 4f * Half * (float)Math.Cos((p.At.X + age / 2f) / 16f)) : p.At;
-			DrDraw.Sb.Draw(t[frame], at, null, Premultiplied(p.Color), p.Rotation, origin, new Vector2(Math.Abs(p.Scale.X), Math.Abs(p.Scale.Y)), fx, 0f);
+			DrDraw.Sb.Draw(t[frame], at, null, Premultiplied(p.Color), p.Rotation, origin, new Vector2(Math.Abs(p.Scale.X), Math.Abs(p.Scale.Y) * (p.Near > 0f ? p.Open : 1f)), fx, 0f);
 		}
 
 		private static Color Premultiplied(Color c) => Color.FromNonPremultiplied(c.R, c.G, c.B, c.A);

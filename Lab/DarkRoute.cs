@@ -232,5 +232,45 @@ namespace MercyMode.Lab
 					yield return null;
 			keys.Clear();
 		}
+
+		/// <summary>Somewhere that can be walked to where Z gets this thing, and which way to face. Null: it can't be used.</summary>
+		public static (Vector2 at, DarkWalk.Way way)? Beside(DarkMap map, DarkThing thing)
+		{
+			const float step = 5f;
+			var seen = new HashSet<Point>();
+			var next = new Queue<Point>();
+			Vector2 Spot(Point c) => new(c.X * step, c.Y * step);
+			void Add(Point c)
+			{
+				if (!seen.Contains(c) && !map.Blocked(DarkWorldSystem.Box(Spot(c))))
+				{
+					seen.Add(c);
+					next.Enqueue(c);
+				}
+			}
+			foreach (Vector2 q in map.Quiet())
+				for (int x = -3; x <= 3; x++)
+					for (int y = -3; y <= 3; y++)
+						Add(new Point((int)(q.X / step) + x, (int)(q.Y / step) + y));
+			var walk = new DarkWalk(1);
+			(Vector2, DarkWalk.Way)? best = null;
+			float near = float.MaxValue;
+			while (next.TryDequeue(out Point c))
+			{
+				Vector2 at = Spot(c);
+				foreach (DarkWalk.Way way in System.Enum.GetValues<DarkWalk.Way>())
+				{
+					walk.Facing = way;
+					float far = Vector2.Distance(at, thing.Box.Center) - (way == DarkWalk.Way.Up ? 30f : 0f);
+					if (far < near && map.Nearest(walk.Reach(at), at) == thing && !map.Rides.Any(r => r.InReach(at)))
+						(best, near) = ((at, way), far);
+				}
+				Add(c + new Point(1, 0));
+				Add(c + new Point(-1, 0));
+				Add(c + new Point(0, 1));
+				Add(c + new Point(0, -1));
+			}
+			return best;
+		}
 	}
 }
