@@ -168,7 +168,7 @@ namespace MercyMode.Battle
 					{
 						SetHeroPose(HeroPose.Attack);
 						Sfx("rudebuster");
-						AddEffect(new SpellBolt("spr_rudebuster_bolt", Muzzle(), at, FlightFrames, new Color(200, 60, 255), 16f));
+						AddEffect(new SpellBolt("spr_rudebuster_beam", Muzzle(), at, FlightFrames, new Color(200, 60, 255), 16f, 2f));
 					}
 					// One try: a press before the window wastes it, so mashing doesn't work
 					if (phaseTicks > SpellLaunchTick && phaseTicks < SpellImpactTick && !spellPressed && Confirm)
@@ -272,11 +272,11 @@ namespace MercyMode.Battle
 	{
 		private readonly string sprite;
 		private readonly Vector2 from, to;
-		private readonly float frames, radius;
+		private readonly float frames, radius, scale;
 		private readonly Color color;
 		private float t;
 
-		public SpellBolt(string sprite, Vector2 from, Vector2 to, float frames, Color color, float radius)
+		public SpellBolt(string sprite, Vector2 from, Vector2 to, float frames, Color color, float radius, float scale = 1f)
 		{
 			this.sprite = sprite;
 			this.from = from;
@@ -284,6 +284,7 @@ namespace MercyMode.Battle
 			this.frames = frames;
 			this.color = color;
 			this.radius = radius;
+			this.scale = scale;
 		}
 
 		public override void Step(float dt)
@@ -311,7 +312,7 @@ namespace MercyMode.Battle
 				DrDraw.Glow(pos, radius, Color.White);
 			});
 			float angle = (float)Math.Atan2(to.Y - from.Y, to.X - from.X);
-			DrDraw.Sprite(sprite, (int)(t / 2f), pos.X, pos.Y, Color.White, 1f, angle);
+			DrDraw.Sprite(sprite, (int)(t / 2f), pos.X, pos.Y, Color.White, scale, angle);
 		}
 	}
 

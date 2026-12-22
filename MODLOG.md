@@ -581,8 +581,8 @@ Resolution 640x480. All sizes below in those pixels.
 - Phase `Spell`: text box up, spell plays out, lands at tick 50, enemy turn at 100. `StrikeEnemy` (Fight.cs) is the shared
   "one hit that isn't a FIGHT bolt" (summons use it too): use it for any new attacker.
 - ACT lists over six entries (regular enemies: Check, three ACTs, HealPrayer, Pacify, spell) draw four tighter rows, then scroll.
-- Deltarune names used if installed: `spr_rudebuster_bolt`, `spr_icespell_snowflake`, `snd_rudebuster_swing`, `snd_rudebuster_hit`,
-  `snd_icespell`. From memory, NOT checked against a real data.win; a wrong name just means the drawn fallback.
+- Deltarune names used if installed: `spr_rudebuster_beam` (drawn at 2, like obj_rudebuster_bolt), `spr_icespell_snowflake`, `snd_rudebuster_swing`, `snd_rudebuster_hit`,
+  `snd_icespell`. All five checked against the asset lists of a real install (2026-12-22).
 - Lab: spells, spell-squad, spell-team, spell-balance. Not seen on screen yet.
 
 ## Town NPCs in the party (2026-12-22)
