@@ -20,7 +20,45 @@ Items: {
 			In a closed-in room: jump, then right click to stab the floor
 			'''
 	}
+
+	PinkRibbon: {
+		DisplayName: Pink Ribbon
+		Tooltip:
+			'''
+			Battle equipment
+			A cute hair ribbon. You graze bullets from 20% further away
+			'''
+	}
+
+	TensionBow: {
+		DisplayName: TensionBow
+		Tooltip:
+			'''
+			Battle equipment
+			50% more TP from grazing
+			'''
+	}
+
+	Dealmaker: {
+		DisplayName: Dealmaker
+		Tooltip:
+			'''
+			Battle equipment
+			30% more money from battles you win
+			'''
+	}
+
+	GreenApron: {
+		DisplayName: GreenApron
+		Tooltip:
+			'''
+			Battle equipment
+			DEFEND also heals 16% of your max HP
+			'''
+	}
 }
+
+BattleGear.SlotHover: Battle equipment
 
 Configs: {
 	MercyConfig: {

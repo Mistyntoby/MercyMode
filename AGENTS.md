@@ -69,6 +69,8 @@ dotnet tModLoader.dll -tmlsavedirectory "%USERPROFILE%\tml-lab" -skipselect "You
   `DarkKnife.cs` (Deltarune's sprite if installed, else original `DarkKnife.png`), `DarkFountain.cs` (jump-stab, darkness fill, fades),
   `DarkFountainPlayer.cs` (player lock), `DarkWorldSystem.cs` + `DarkMap.cs` (top-down overlay and its text
   map), `DarkWorldCommand.cs` (`/darkworld`). Lab scenarios `dark-room`, `dark-fountain` (`Lab/LabSystem.DarkWorld.cs`).
+- `Equipment/`: Deltarune equipment, accessories that only act in battles, in two slots of their own (`BattleGearSlot`).
+  Their effects hook in through `BattleGearPlayer` and `Battle/BattleSystem.Gear.cs`. Lab scenario `gear`.
 - `Lab/LabSystem.cs`, `tools/lab/` — headless lab runner and launch scripts. `Lab/LabDyingBoss.cs` is a lab-only boss (loaded only when the lab runs) that dies like Calamity's.
 - `Localization/en-US_Mods.MercyMode.hjson` — English localization strings.
 - `MODLOG.md` — project design/technical notes, decompile-derived gameplay values, lab instructions, verified scenarios, and known balance decisions.
