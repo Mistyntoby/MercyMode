@@ -202,13 +202,12 @@ namespace MercyMode.Battle
 					DrDraw.Rect(p.X + x * r - (x > 0 ? 8f : 0f), p.Y + y * r - 1f, 8f, 2f, edge);
 					DrDraw.Rect(p.X + x * r - 1f, p.Y + y * r - (y > 0 ? 8f : 0f), 2f, 8f, edge);
 				}
-			// Point, two edges and the tail
+			// The outline first, all of it, and then point, edges and tail over that
 			for (int i = 0; i < 14; i++)
-			{
 				DrDraw.Rect(p.X - 2f, p.Y + i * 2f - 2f, Math.Max(2f, i * 1.6f) + 4f, 6f, Color.Black);
-				DrDraw.Rect(p.X, p.Y + i * 2f, Math.Max(2f, i * 1.6f), 2f, c);
-			}
 			DrDraw.Line(p + new Vector2(8f, 26f), p + new Vector2(14f, 38f), 8f, Color.Black);
+			for (int i = 0; i < 14; i++)
+				DrDraw.Rect(p.X, p.Y + i * 2f, Math.Max(2f, i * 1.6f), 2f, c);
 			DrDraw.Line(p + new Vector2(8f, 24f), p + new Vector2(14f, 36f), 4f, c);
 		}
 	}

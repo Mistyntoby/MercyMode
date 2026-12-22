@@ -97,7 +97,7 @@ namespace MercyMode.Battle.Encounters
 		private static readonly Color Pink = new(255, 96, 150), Mint = new(120, 240, 230);
 
 		protected override string Arrival => "* NAGLET popped up!";
-		protected override string CheckText => "* Wants five minutes of your time. Has wanted them since 2003.";
+		protected override string CheckText => "* Wants five minutes of your time. Since 2003.";
 		protected override string[] Bubbles => new[] { "Are you sure?", "Are you SURE you're sure?", "Rate me!", "[shake]Before you go![/shake]", "One more thing!" };
 
 		protected override Trouble[] Troubles => new Trouble[]
@@ -144,7 +144,7 @@ namespace MercyMode.Battle.Encounters
 	public class WhirrbyEnemy : DarkEnemy
 	{
 		protected override string Arrival => "* WHIRRBY blew in!";
-		protected override string CheckText => "* Used to cool something important. That something is now quite warm.";
+		protected override string CheckText => "* Used to cool something important. It's warm now.";
 		protected override string[] Bubbles => new[] { "[wave]Whirrrrr![/wave]", "Hold on to your hat!", "I'm a BIG fan.", "[wave]Wheeee![/wave]", "Is it hot in here?" };
 
 		protected override Trouble[] Troubles => new Trouble[]

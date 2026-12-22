@@ -43,7 +43,7 @@ namespace MercyMode.DarkWorld
 				if ((int)(p.X / Cell) % 2 == 0 && (int)(p.Y / Cell) % 2 == 0 && !map.Slides.Any(s => s.Touches(new RectangleF(p.X - 6f, p.Y - 6f, 12f, 12f))))
 					open.Add(p);
 			}
-			int many = Math.Min(14, open.Count / 28);
+			int many = open.Count < 6 ? 0 : Math.Clamp(open.Count / 9, 3, 12);
 			for (int i = 0; i < many; i++)
 			{
 				Vector2 at = open[(i * 2 + 1) * open.Count / (many * 2)];
@@ -109,15 +109,15 @@ namespace MercyMode.DarkWorld
 		public static void DrawMotes(RectangleF screen, int age)
 		{
 			// (Where each one is only depends on the time, so there's nothing to keep track of)
-			for (int i = 0; i < open.Count; i += 9)
+			for (int i = 0; i < open.Count; i += 4)
 			{
 				Vector2 from = open[i];
 				if (!new RectangleF(from.X - 10f, from.Y - 60f, 20f, 70f).Touches(screen))
 					continue;
 				float life = ((age + i * 61) % 260) / 260f;
-				float a = (float)Math.Sin(life * Math.PI) * 0.7f;
-				float size = i % 2 == 0 ? 1.5f : 1f;
-				DrDraw.Rect(from.X + 4f * (float)Math.Sin(life * 7f + i), from.Y - life * 50f, size, size, colours[i % colours.Length] * a);
+				float a = (float)Math.Sin(life * Math.PI) * 0.9f;
+				float size = i % 8 == 0 ? 2.5f : 1.5f;
+				DrDraw.Rect(from.X + 4f * (float)Math.Sin(life * 7f + i), from.Y - life * 50f, size, size, colours[i / 4 % colours.Length] * a);
 			}
 		}
 	}
