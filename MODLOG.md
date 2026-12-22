@@ -590,6 +590,8 @@ Resolution 640x480. All sizes below in those pixels.
   on frame 10 (speed 8, friction 0.2, turning 12 degrees a frame), a white ring growing 6 a frame, damage on frame 15 with the white
   flash. (obj_icespell_hexagon's sprite is `spr_icespell_snowflake`; `spr_icespell_hexagon` exists but isn't it.) The hero swings
   or raises the weapon as for the other spells: the first version only did the ACT pose, with three small flakes.
+- Sparks, Shockwave and the other `WithBullets` effects are only drawn while the bullet box is up. `DrawEffects` draws them too during
+  `Phase.Spell`. FIGHT's hit sparks and shockwaves (Fight.cs) still can't be seen for the same reason.
 - BIG SHOT sends everyone but the target a small `spr_yheart_shot` of their own, so the splash can be seen coming.
 - Lab: spells, spell-squad, spell-team, spell-balance. Not seen on screen yet.
 
