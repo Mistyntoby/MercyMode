@@ -2636,7 +2636,7 @@ namespace MercyMode.Battle
 			}
 		}
 
-		private void DrawHeartCursor(float x, float y)
+		internal static void DrawHeartCursor(float x, float y)
 		{
 			if (!DrDraw.Sprite("spr_heart", 0, x, y, Color.White))
 				DrDraw.HeartShapeAt(x, y, 16, Color.Red);

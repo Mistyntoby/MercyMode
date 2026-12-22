@@ -79,9 +79,10 @@ namespace MercyMode.DarkWorld
 		{
 			void One(string s, float x, bool on)
 			{
-				DrDraw.Write(s, s.Length, x, y, on ? Color.Yellow : Color.White, DrDraw.WriterH, DrDraw.DarkWriterV);
+				// (Like the battle's choices: the plain font, without the typed text's blue shadow, and Deltarune's own heart)
+				DrDraw.Text(s, x, y, on ? new Color(255, 255, 0) : Color.White);
 				if (on)
-					DrDraw.HeartShapeAt(x - 26f, y + 8f, 16f, Color.Red);
+					BattleSystem.DrawHeartCursor(x - 25f, y + 10f);
 			}
 			One(yes, 130f, OnYes);
 			One(no, 370f, !OnYes);
