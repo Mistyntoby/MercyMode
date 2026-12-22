@@ -95,8 +95,8 @@ owner before building.
 
 **Status (Dec 2026):** 5.1 to 5.4 are in (see MODLOG "Community feedback batch"). Defaults picked without the owner
 (they were away): trigger mode Automatic, Start Battle on V, the toggle key unbound, rewards on. Calamity is hardened
-from reading its source but has never been loaded. 5.5 not looked at. Nothing below has been seen in game yet: the
-target marker and reward popup in particular.
+from reading its source but has never been loaded. 5.5 not looked at. Seen working in game: the Start Battle key
+(after a fix for a blank binding) and the reward popup. Not yet: Hotkey For Enemies, summons, the toggle key, Calamity.
 
 ### 5.1 Start battles on purpose, not only on contact (Starbow, the biggest one)
 
