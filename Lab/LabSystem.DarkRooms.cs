@@ -45,7 +45,8 @@ namespace MercyMode.Lab
 			DarkPlace place = TextMap.Original();
 			List<string> wrong = place.Problems();
 			Check(wrong.Count == 0, "the original map: " + string.Join("; ", wrong));
-			Check(Explore(place).fountain, "there's no way through the original map to its fountain");
+			Check(DarkRoute.Exists(place, out string how), "there's no way through the original map to its fountain");
+			Log("    " + how);
 			DarkWorldSystem.NextPlace = place;
 			string why = DarkFountain.EnterDirectly(P);
 			Check(why == null, $"couldn't enter ({why})");
@@ -80,51 +81,15 @@ namespace MercyMode.Lab
 			yield return Press(Keys.Z);
 			Check(!DarkWorldSystem.Active, $"Z at the great fountain should leave ({DarkWorldSystem.Pos})");
 			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
-		}
 
-		/// <summary>
-		/// Everywhere the player can get to from the start of a place by walking, sliding, riding and through doors.
-		/// Returns the rooms reached, and whether they got to the fountain.
-		/// </summary>
-		private static (HashSet<string> rooms, bool fountain) Explore(DarkPlace place)
-		{
-			const float step = 2f;
-			var seen = new HashSet<(string, int, int)>();
-			var next = new Queue<(DarkMap map, Vector2 at)>();
-			var rooms = new HashSet<string>();
-			bool fountain = false;
-			void Go(DarkMap m, Vector2 at)
-			{
-				if (!m.Blocked(DarkWorldSystem.Box(at)) && seen.Add((m.Name, (int)Math.Round(at.X / step), (int)Math.Round(at.Y / step))))
-					next.Enqueue((m, at));
-			}
-			Go(place.Rooms[place.First], place.Rooms[place.First].Start);
-			while (next.Count > 0)
-			{
-				(DarkMap m, Vector2 at) = next.Dequeue();
-				rooms.Add(m.Name);
-				RectangleF box = DarkWorldSystem.Box(at);
-				if (m.ExitAt(box) is DarkExit e)
-				{
-					Go(place.Rooms[e.Room], place.Rooms[e.Room].Arrivals[e.Arrival]);
-					continue;
-				}
-				// What a player facing up would reach
-				if (m.Nearest(new RectangleF(at.X - 8f, at.Y - 33f, 12.5f, 28f), at)?.Kind == ThingKind.Fountain)
-					fountain = true;
-				foreach (DarkRide r in m.Rides)
-				{
-					// (Fresh, so each still waits at the bottom: up is the way forward)
-					if (r.InReach(at))
-						Go(m, r.Land);
-				}
-				Go(m, at + new Vector2(step, 0f));
-				Go(m, at - new Vector2(step, 0f));
-				Go(m, at + new Vector2(0f, step));
-				if (!m.Slides.Exists(s => s.Touches(box)))
-					Go(m, at - new Vector2(0f, step));
-			}
-			return (rooms, fountain);
+			// The same way found by itself (what the demo video uses), with a ride and a slide of our own in the field
+			DarkMap field = place.Rooms["field"];
+			field.Slides.Add(new RectangleF(500f, 100f, 20f, 20f));
+			field.Rides.Add(new DarkRide(new Vector2(130f, 90f), new Vector2(560f, 60f), new Vector2(60f, 117f), new Vector2(560f, 150f)));
+			DarkWorldSystem.NextPlace = place;
+			Check(DarkFountain.EnterDirectly(P) == null, "couldn't enter again");
+			yield return PlayThrough(3);
+			Check(field.Rides[0].Board != field.Rides[0].Lowest, "the way through should have taken the ride");
 		}
 
 		/// <summary>
@@ -148,9 +113,8 @@ namespace MercyMode.Lab
 					Log($"    {m.Name}: {m.PixelW}x{m.PixelH}, {r.WallCount} walls, {r.TileLayerCount} tile layers, {r.PropCount} props, {m.Things.Count} things, missing [{string.Join(", ", r.Missing)}]");
 				Check(m.Music == null || CyberWorld.MusicPath(m.Music.File) != null, $"{m.Name}: no {m.Music?.File}");
 			}
-			var (rooms, fountain) = Explore(CyberWorld.Place);
-			Log($"    reached {string.Join(", ", rooms)}; fountain {fountain}");
-			Check(rooms.Count == CyberWorld.Place.Rooms.Count && fountain, "there's no way from the start to the fountain");
+			Check(DarkRoute.Exists(CyberWorld.Place, out string how), "there's no way from the start to the fountain");
+			Log("    " + how);
 
 			// The maze's teacup, there and back
 			DarkMap maze = CyberWorld.Place.Rooms["room_dw_cyber_battle_maze_1"];
@@ -173,6 +137,31 @@ namespace MercyMode.Lab
 			yield return null;
 			Check(Vector2.Distance(DarkWorldSystem.Pos, board) < 1f, $"and back at {board} ({DarkWorldSystem.Pos})");
 			DarkWorldSystem.Exit();
+			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
+
+			// And the whole way, on the keys
+			Check(DarkFountain.EnterDirectly(P) == null, "couldn't enter again");
+			yield return PlayThrough(CyberWorld.Place.Rooms.Count);
+		}
+
+		/// <summary>From the landing, all the way to the fountain and out.</summary>
+		private IEnumerable PlayThrough(int roomCount)
+		{
+			yield return Until(() => !DarkFall.Active, "landing", 60 * 20);
+			yield return Wait(15);
+			yield return Press(Keys.X);
+			yield return Press(Keys.Z);
+			int ticks = 0;
+			foreach (object o in DarkRoute.Play(0))
+			{
+				ticks++;
+				yield return o;
+			}
+			Log($"    walked {string.Join(", ", DarkRoute.Went)} in {ticks / 60f:0}s");
+			Check(DarkRoute.Went.Count == roomCount, $"stopped in {DarkWorldSystem.Map.Name} at {DarkWorldSystem.Pos}");
+			yield return Wait(2);
+			yield return Press(Keys.Z);
+			Check(!DarkWorldSystem.Active, $"Z at the fountain should leave ({DarkWorldSystem.Map.Name}, {DarkWorldSystem.Pos})");
 			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
 		}
 

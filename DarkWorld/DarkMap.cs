@@ -74,6 +74,8 @@ namespace MercyMode.DarkWorld
 		public Vector2 Cup { get; private set; }
 		/// <summary>Where it is at its lowest.</summary>
 		public Vector2 CupBottom => cupA.Y > cupB.Y ? cupA : cupB;
+		/// <summary>The end to board from first: the low one.</summary>
+		public Vector2 Lowest => cupA.Y > cupB.Y ? footA : footB;
 		/// <summary>How far round it's turned, in degrees: whole turns by the time it stops.</summary>
 		public float Spin { get; private set; }
 		public bool Riding => age >= 0;
