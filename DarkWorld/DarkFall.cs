@@ -14,8 +14,9 @@ namespace MercyMode.DarkWorld
 	/// <summary>
 	/// The fall into the Dark World, after chapter 2's obj_dw_transition (its numbers re-implemented): squares of light rush
 	/// past, streaks fly up, a white line passes up the player and brings their colours back, then they curl up, drop
-	/// off the screen and land in the Dark World. Runs at Deltarune's 30 frames a second, in its 320x240 pixels (the screen's
-	/// 240 tall here too, and as wide as it is). The long version plays once per visit to a world, the game's own quick one
+	/// off the screen and land in the Dark World. In its 320x240 pixels (the screen's 240 tall here too, and as wide as it is).
+	/// It moves in Deltarune's frames, 30 a second, and is drawn halfway between them on the ticks in between, so it's as long
+	/// as the game's but smooth at 60. One change from it: they fall in from the top, where Kris jumps up from a doorway. The long version plays once per visit to a world, the game's own quick one
 	/// after that.
 	/// </summary>
 	public static class DarkFall
@@ -30,8 +31,20 @@ namespace MercyMode.DarkWorld
 		private static bool quick;
 
 		private static Part part;
-		private static int ticks, frame, timer, squares, squareTimer, squareSounds, streakSound, getUp;
+		private static int ticks, frame, timer, squares, squareTimer, squareSounds, streakSound;
 		private static float brightness, size0, shake, changeTop;
+		/// <summary>What was true a frame ago, to draw between the two.</summary>
+		private static (Vector2 feet, float size0, float brightness, float changeTop, float shake, float cover, int timer) was;
+		/// <summary>How far from the last frame to this one, for the tick being drawn: half, then all of it.</summary>
+		private static float Between => ticks % 2 == 0 ? 0.5f : 1f;
+		private static float Mid(float from, float to) => MathHelper.Lerp(from, to, Between);
+		/// <summary>Frames into the part, with the halves.</summary>
+		private static float Time => Mid(was.timer, timer);
+
+		/// <summary>How they come in: from over the top of the screen, slowing down for this many frames to about its middle.</summary>
+		private const int FallIn = 27;
+		private const float InFrom = -6f, InTo = 72f;
+
 		/// <summary>The feet, in Deltarune pixels from the middle of the screen's top edge.</summary>
 		private static Vector2 feet;
 		private static float speed, slow;
@@ -66,19 +79,23 @@ namespace MercyMode.DarkWorld
 			Cover = 1f;
 			landing = landAt;
 			part = Part.Squares;
-			ticks = frame = timer = squareSounds = streakSound = getUp = 0;
+			ticks = frame = timer = squareSounds = streakSound = 0;
 			squareTimer = 3;
 			squares = quick ? 3 : 6;
 			showSquares = true;
 			brightness = 0f;
 			size0 = 1f;
 			shake = 0f;
-			feet = new Vector2(0f, 122f);
-			speed = -4f;
-			slow = 0.15f;
+			feet = new Vector2(0f, InFrom);
+			// (Slowing by the same amount every frame, it covers just this much)
+			slow = 2f * (InTo - InFrom) / (FallIn * (FallIn + 1));
+			speed = slow * (FallIn + 1);
 			changeTop = Tall;
 			streaking = false;
+			Remember();
 		}
+
+		private static void Remember() => was = (feet, size0, brightness, changeTop, shake, Cover, timer);
 
 		public static void Stop()
 		{
@@ -124,7 +141,7 @@ namespace MercyMode.DarkWorld
 		private static void Next(Part next)
 		{
 			part = next;
-			timer = 0;
+			timer = was.timer = 0;
 		}
 
 		/// <summary>One tick. Every other one is a frame.</summary>
@@ -132,6 +149,7 @@ namespace MercyMode.DarkWorld
 		{
 			if (!Active || ++ticks % 2 != 0)
 				return;
+			Remember();
 			frame++;
 			timer++;
 			int fast = quick ? 1 : 0;
@@ -153,7 +171,7 @@ namespace MercyMode.DarkWorld
 						squareSounds++;
 						Sound("fallsquare", SoundID.Item24);
 					}
-					if (speed >= 0f)
+					if (timer > FallIn)
 					{
 						slow = 0f;
 						speed += 0.005f;
@@ -234,7 +252,7 @@ namespace MercyMode.DarkWorld
 						streaking = false;
 					// Off the bottom, and back in from the top over where they'll land
 					if (timer == 30)
-						feet = new Vector2(landing.X, -14f - 13f);
+						was.feet = feet = new Vector2(landing.X, -14f - 13f);
 					if (timer == 39)
 						Sound("fallflip", SoundID.Item1);
 					if (timer > 30 && feet.Y + speed >= landing.Y)
@@ -262,7 +280,6 @@ namespace MercyMode.DarkWorld
 						Sound("fallland", SoundID.Item29);
 					if (timer >= 30)
 						Cover = Math.Max(0f, Cover - (quick ? 0.1f : 0.05f));
-					getUp = timer >= 53 ? 2 : timer >= 50 ? 1 : 0;
 					if (timer >= 55)
 						Stop();
 					break;
@@ -353,14 +370,15 @@ namespace MercyMode.DarkWorld
 		public static void Draw(SpriteBatch sb, Matrix m, float z, float halfWidth)
 		{
 			if (Cover > 0f)
-				DrDraw.Rect(-halfWidth - 2f, -2f, halfWidth * 2f + 4f, 244f, Color.Black * Cover);
+				DrDraw.Rect(-halfWidth - 2f, -2f, halfWidth * 2f + 4f, 244f, Color.Black * Mid(was.cover, Cover));
 			if (showSquares)
 				DrawSquares(sb);
 			foreach (Streak s in streaks)
-				DrDraw.Rect(s.X, s.Y, 2f, 184f, Color.White * 0.5f);
+				DrDraw.Rect(s.X, s.Y + s.Speed * (1f - Between), 2f, 184f, Color.White * 0.5f);
 
 			int dir = DarkWorldSystem.Facing;
-			Vector2 at = feet;
+			Vector2 at = Vector2.Lerp(was.feet, feet, Between);
+			float time = Time, top = Mid(was.changeTop, changeTop);
 			switch (part)
 			{
 				case Part.Squares:
@@ -368,37 +386,50 @@ namespace MercyMode.DarkWorld
 					break;
 				case Part.Turn:
 					// Round once, like Kris turning to face us
-					float turn = (float)Math.Cos(MathHelper.TwoPi * Math.Min(1f, timer / 35f));
+					float turn = (float)Math.Cos(MathHelper.TwoPi * Math.Min(1f, time / 35f));
 					Hero(sb, m, z, at, turn < 0f ? -dir : dir, Look.Dim, new Vector2(Math.Max(0.25f, Math.Abs(turn)), 1f));
 					break;
 				case Part.Drift:
 					Hero(sb, m, z, at, dir, Look.Dim);
 					break;
 				case Part.Change:
-					float line = at.Y - Tall + changeTop;
-					if (changeTop > 0f)
+					float line = at.Y - Tall + top;
+					if (top > 0f)
 						Hero(sb, m, z, at, dir, Look.Dim, clip: (-100f, line));
 					Hero(sb, m, z, at, dir, Look.Normal, clip: (line, 340f));
-					if (changeTop > 0f && timer >= 4)
+					if (top > 0f && timer >= 4)
 						Hero(sb, m, z, at, dir, Look.White, clip: (line, line + 1f));
 					break;
 				case Part.Smear:
-					Hero(sb, m, z, at, dir, Look.Normal, timer < 8 ? new Vector2(0.92f, 1.12f) : timer < 12 ? new Vector2(1.1f, 0.88f) : new Vector2(0.8f, 1.3f));
+					Hero(sb, m, z, at, dir, Look.Normal, Shape(time, (0f, 1f, 1f), (3f, 0.92f, 1.12f), (7f, 0.92f, 1.12f), (10f, 1.1f, 0.88f), (12f, 1.1f, 0.88f), (14f, 0.8f, 1.3f)));
 					break;
 				case Part.Drop:
 					// Curled up and spinning, with two fading copies behind
-					float spin = timer / 2 * MathHelper.PiOver2 * dir;
+					// (a quarter turn every 2 frames)
+					float spin = time / 2f * MathHelper.PiOver2 * dir;
 					Hero(sb, m, z, at - new Vector2(0f, speed * 2f), dir, Look.Normal, spin: spin, fade: 0.75f);
 					Hero(sb, m, z, at - new Vector2(0f, speed), dir, Look.Normal, spin: spin, fade: 0.5f);
 					Hero(sb, m, z, at, dir, Look.Normal, spin: spin);
 					break;
 				case Part.Land:
 					// Down low where they hit, then up
-					Hero(sb, m, z, at + new Vector2(shake, 0f), dir, Look.Normal, getUp == 0 ? new Vector2(1.12f, 0.72f) : getUp == 1 ? new Vector2(1.05f, 0.88f) : Vector2.One, standing: true);
+					Hero(sb, m, z, at + new Vector2(Mid(was.shake, shake), 0f), dir, Look.Normal, Shape(time, (49f, 1.12f, 0.72f), (54f, 1f, 1f)), standing: true);
 					break;
 			}
 			foreach (Speck s in specks)
-				DrDraw.Rect(s.Pos.X, s.Pos.Y, 2f, 2f, Color.White * s.Alpha);
+				DrDraw.Rect(s.Pos.X - s.Vel.X * (1f - Between), s.Pos.Y - s.Vel.Y * (1f - Between), 2f, 2f, Color.White * (s.Alpha + 0.05f * (1f - Between)));
+		}
+
+		/// <summary>Squashed and stretched: from one shape to the next by the frames given.</summary>
+		private static Vector2 Shape(float time, params (float at, float x, float y)[] keys)
+		{
+			for (int i = 1; i < keys.Length; i++)
+				if (time < keys[i].at)
+				{
+					float k = MathHelper.Clamp((time - keys[i - 1].at) / (keys[i].at - keys[i - 1].at), 0f, 1f);
+					return new Vector2(MathHelper.SmoothStep(keys[i - 1].x, keys[i].x, k), MathHelper.SmoothStep(keys[i - 1].y, keys[i].y, k));
+				}
+			return new Vector2(keys[^1].x, keys[^1].y);
 		}
 
 		private static void DrawSquares(SpriteBatch sb)
@@ -408,10 +439,10 @@ namespace MercyMode.DarkWorld
 			Rectangle src = door != null ? tex.Bounds : new Rectangle(0, 0, 1, 1);
 			for (int i = 0; i < squares; i++)
 			{
-				float size = size0 - i * 2f;
+				float size = Mid(was.size0, size0) - i * 2f;
 				if (size <= 0f)
 					continue;
-				float light = MathHelper.Clamp((5f - size * 0.8f) * brightness, 0f, 1f);
+				float light = MathHelper.Clamp((5f - size * 0.8f) * Mid(was.brightness, brightness), 0f, 1f);
 				// (Black ones have gone past; there's only black behind them)
 				if (light <= 0f)
 					continue;
