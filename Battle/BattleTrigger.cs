@@ -5,6 +5,7 @@ using Microsoft.Xna.Framework.Input;
 using Terraria;
 using Terraria.DataStructures;
 using Terraria.GameContent;
+using Terraria.GameInput;
 using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.UI;
@@ -128,47 +129,114 @@ namespace MercyMode.Battle
 			CombatText.NewText(player.Hitbox, MercyMode.Gray, text);
 		}
 
-		/// <summary>A key bound on either the gameplay or the inventory side (see <see cref="MercyMode.AssignedKeys"/>).</summary>
-		private static bool Pressed(ModKeybind bind)
+		/// <summary>
+		/// The real keys for a keybind, from both the gameplay and the inventory side. A keybind with no key at all (or
+		/// only "None") falls back to <paramref name="fallback"/>: the Start Battle key still answers to V even if the
+		/// binding came out blank (it did for the first tester).
+		/// </summary>
+		public static List<Keys> KeysOf(ModKeybind bind, string fallback)
 		{
-			if (bind == null || Main.drawingPlayerChat || Main.editSign || Main.editChest || Main.blockInput)
+			var keys = new List<Keys>();
+			foreach (string k in MercyMode.AssignedKeys(bind))
+				if (System.Enum.TryParse(k, out Keys key) && key != Keys.None && !keys.Contains(key))
+					keys.Add(key);
+			if (keys.Count == 0 && fallback != null && System.Enum.TryParse(fallback, out Keys def))
+				keys.Add(def);
+			return keys;
+		}
+
+		private static bool Typing => Main.drawingPlayerChat || Main.editSign || Main.editChest || Main.blockInput || !Main.hasFocus;
+
+		/// <summary>Pressed this frame: Terraria's own trigger, or the key itself read off the keyboard.</summary>
+		private static bool Pressed(ModKeybind bind, string fallback)
+		{
+			if (bind == null || Typing)
 				return false;
 			if (bind.JustPressed)
 				return true;
-			foreach (string k in MercyMode.AssignedKeys(bind))
-				if (System.Enum.TryParse(k, out Keys key) && Main.keyState.IsKeyDown(key) && !Main.oldKeyState.IsKeyDown(key))
+			foreach (Keys key in KeysOf(bind, fallback))
+				if (Main.keyState.IsKeyDown(key) && !Main.oldKeyState.IsKeyDown(key))
 					return true;
 			return false;
 		}
 
-		private static bool Held(ModKeybind bind)
+		private static bool Held(ModKeybind bind, string fallback)
 		{
-			if (bind == null || Main.drawingPlayerChat || Main.editSign || Main.editChest || Main.blockInput)
+			if (bind == null || Typing)
 				return false;
 			if (bind.Current)
 				return true;
-			foreach (string k in MercyMode.AssignedKeys(bind))
-				if (System.Enum.TryParse(k, out Keys key) && Main.keyState.IsKeyDown(key))
+			foreach (Keys key in KeysOf(bind, fallback))
+				if (Main.keyState.IsKeyDown(key))
 					return true;
 			return false;
 		}
 
-		public override void PostUpdateEverything()
+		/// <summary>Presses caught by Terraria's trigger hook (<see cref="BattleTriggerPlayer"/>), handled on the next input read.</summary>
+		internal static bool startQueued, toggleQueued;
+		private static uint lastStart, lastToggle;
+
+		// Read with the battle's own keys (PostUpdateInput), every frame the game reads input
+		public override void PostUpdateInput()
 		{
-			marked = null;
 			if (Main.dedServ || Main.gameMenu)
 				return;
 			Player me = Main.LocalPlayer;
 			if (me == null || !me.active)
 				return;
-			if (Pressed(MercyMode.ToggleEnemyBattlesKey))
+			bool toggle = toggleQueued || Pressed(MercyMode.ToggleEnemyBattlesKey, null);
+			bool start = startQueued || Pressed(MercyMode.StartBattleKey, "V");
+			toggleQueued = startQueued = false;
+			// (Both paths can see the same press: once per few ticks)
+			if (toggle && Main.GameUpdateCount - lastToggle > 10)
+			{
+				lastToggle = Main.GameUpdateCount;
 				ToggleEnemyBattles();
+			}
 			if (BattleSystem.Active || me.dead || Net.BattleNet.Online && Net.BattleNet.RequestPending)
 				return;
-			if (Pressed(MercyMode.StartBattleKey))
-				StartFromHotkey(me, Main.MouseWorld);
-			else if (Held(MercyMode.StartBattleKey))
+			if (start && Main.GameUpdateCount - lastStart > 10)
+			{
+				lastStart = Main.GameUpdateCount;
+				bool started = StartFromHotkey(me, Main.MouseWorld);
+				ModContent.GetInstance<MercyMode>().Logger.Info($"Start Battle pressed ({Mode}): {(started ? "started" : "no battle")}");
+			}
+		}
+
+		public override void PostUpdateEverything()
+		{
+			marked = null;
+			if (Main.dedServ || Main.gameMenu || BattleSystem.Active)
+				return;
+			Player me = Main.LocalPlayer;
+			if (me != null && me.active && !me.dead && Held(MercyMode.StartBattleKey, "V"))
 				marked = FindTarget(me, Main.MouseWorld);
+		}
+
+		/// <summary>What the Start Battle key sees right now, for /mmbattle hotkey.</summary>
+		public static List<string> Diagnose(Player player)
+		{
+			var lines = new List<string>
+			{
+				$"* Mode: {Mode}. Battles: {(ModContent.GetInstance<MercyConfig>()?.TurnBasedBattles != false ? "on" : "OFF")}, with regular enemies: {(ModContent.GetInstance<MercyConfig>()?.BattlesWithEnemies != false ? "on" : "OFF")}.",
+				$"* Start Battle bound to: [{string.Join(", ", MercyMode.AssignedKeys(MercyMode.StartBattleKey))}] (answers to: {string.Join(", ", KeysOf(MercyMode.StartBattleKey, "V"))}).",
+				$"* Toggle key bound to: [{string.Join(", ", MercyMode.AssignedKeys(MercyMode.ToggleEnemyBattlesKey))}].",
+			};
+			int near = 0, eligible = 0, inSight = 0;
+			foreach (NPC n in Main.ActiveNPCs)
+			{
+				if (n.friendly || n.townNPC || Vector2.Distance(n.Hitbox.ClosestPointInRect(player.Center), player.Center) > Range)
+					continue;
+				near++;
+				if (!EncounterRegistry.Eligible(EncounterRegistry.ResolveRoot(n)))
+					continue;
+				eligible++;
+				if (Collision.CanHitLine(player.position, player.width, player.height, n.position, n.width, n.height))
+					inSight++;
+			}
+			NPC target = FindTarget(player, Main.MouseWorld);
+			lines.Add($"* Within 30 tiles: {near} enemies, {eligible} can battle, {inSight} in sight. Target at the cursor: {target?.FullName ?? "none"}.");
+			return lines;
 		}
 
 		/// <summary>Flips "Battles with regular enemies" and saves the config, so it isn't a trip to the menu each time.</summary>
@@ -231,6 +299,18 @@ namespace MercyMode.Battle
 			int top = box.Top - 18 + (int)(System.Math.Sin(Main.GlobalTimeWrappedHourly * 5f) * 3f);
 			for (int row = 0; row < 6; row++)
 				Line(cx - (6 - row), top + row * 2, (6 - row) * 2, 2);
+		}
+	}
+
+	/// <summary>Terraria's own trigger hook for our keys (the usual way mods read them), queued for <see cref="BattleTrigger"/>.</summary>
+	public class BattleTriggerPlayer : ModPlayer
+	{
+		public override void ProcessTriggers(TriggersSet triggersSet)
+		{
+			if (MercyMode.StartBattleKey?.JustPressed == true)
+				BattleTrigger.startQueued = true;
+			if (MercyMode.ToggleEnemyBattlesKey?.JustPressed == true)
+				BattleTrigger.toggleQueued = true;
 		}
 	}
 
