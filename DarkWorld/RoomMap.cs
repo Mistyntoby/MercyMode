@@ -374,7 +374,7 @@ namespace MercyMode.DarkWorld
 		/// </summary>
 		private void DrawCup(DarkRide r, bool front)
 		{
-			Vector2 cup = r.Cup / Half;
+			Vector2 cup = DarkWorldSystem.OnPixels(r.Cup) / Half;
 			if (!front)
 			{
 				float bottom = r.CupBottom.Y / Half;
@@ -394,7 +394,8 @@ namespace MercyMode.DarkWorld
 				bool over = r.Riding && (i == 0 || up < rider);
 				if (over != front)
 					continue;
-				Vector2 at = cup + DarkRide.Seat(a);
+				// (On the same whole screen pixels as whoever sits in it, or it shakes against them)
+				Vector2 feet = new(9.5f, 38f), at = (DarkWorldSystem.OnPixels(r.Cup + DarkRide.Seat(a) * Half + feet) - feet) / Half;
 				PutCup("spr_teacup_empty", (int)(((a % 360f) + 360f) % 360f / 30f), at.X, at.Y);
 			}
 		}
