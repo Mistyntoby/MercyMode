@@ -562,3 +562,11 @@ Resolution 640x480. All sizes below in those pixels.
 - Deltarune mostly draws the knife inside Kris's sprites. The one that stands alone is chapter 5's `spr_stolen_knife` (55 x 21,
   white with a black outline). `DarkKnife.UseRealSprite` turns it 45 degrees at 0.7 when the assets load and puts it in
   `TextureAssets.Item`, so every place that draws the item gets it. No chapter 5, or assets off: the redrawn `DarkKnife.png`.
+
+## The stutter when walking (2026-12-22)
+
+- The camera was on whole screen pixels but the feet weren't (a map pixel is 4.5 screen pixels at 1080p), and Terraria cuts the
+  character's position down to whole ones. So while the camera followed, the character jumped a pixel back and forth, up to every
+  tick. Now both go through `OnPixels`, and `DrawHero` aims for the middle of a pixel.
+- The legs: 14 of Terraria's pictures over Kris's 40 unit cycle, moved on every other tick, so some showed half as long and
+  running skipped one a cycle. `drawCycle` goes halfway in between, like the feet.

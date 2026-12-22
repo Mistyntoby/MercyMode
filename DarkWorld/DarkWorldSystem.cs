@@ -33,6 +33,8 @@ namespace MercyMode.DarkWorld
 		public static DarkWalk Walk { get; private set; } = new(1);
 		/// <summary>Where the feet are drawn: Deltarune moves 30 times a second, so every other tick is halfway there.</summary>
 		private static Vector2 drawPos;
+		/// <summary>The walk cycle to draw: halfway on the ticks in between, like the feet.</summary>
+		private static float drawCycle;
 		public static string Text = "";
 		private static int textAge, textShown;
 		private static int age;
@@ -189,7 +191,10 @@ namespace MercyMode.DarkWorld
 			if (age % 2 == 0)
 				StepWalk();
 			else
+			{
 				drawPos = Pos;
+				drawCycle = Walk.Cycle;
+			}
 
 			if (Pressed(Keys.Z))
 				Interact();
@@ -200,10 +205,14 @@ namespace MercyMode.DarkWorld
 			bool left = Held(Keys.Left), right = Held(Keys.Right);
 			bool run = Held(Keys.X) || !Main.dedServ && PlayerInput.Triggers.Current.SmartSelect;
 			Vector2 old = Pos;
+			float oldCycle = Walk.Cycle;
 			var at = new Point((int)Math.Round(Pos.X * 2f), (int)Math.Round(Pos.Y * 2f));
 			at = Walk.Step(at, left, right, Held(Keys.Up), Held(Keys.Down), run, (x, y) => Map.Blocked(Box(new Vector2(x / 2f, y / 2f))));
 			Pos = at.ToVector2() / 2f;
 			drawPos = (old + Pos) / 2f;
+			// (Only while it runs on: stopping sets it back)
+			float cycle = Walk.Cycle < oldCycle ? Walk.Cycle + 1f : Walk.Cycle;
+			drawCycle = Walk.Moving && cycle - oldCycle < 0.1f ? (oldCycle + cycle) / 2f % 1f : Walk.Cycle;
 			if (left || right)
 				Facing = left ? -1 : 1;
 			if (Walk.Footstep != 0)
@@ -264,8 +273,18 @@ namespace MercyMode.DarkWorld
 		{
 			float z = Zoom;
 			Matrix m = Camera(out _, out _);
-			Vector2 at = Vector2.Transform(drawPos, m) / z;
+			Vector2 at = Vector2.Transform(OnPixels(drawPos), m) / z;
 			return (m, new Vector2(at.X - Main.screenWidth / z / 2f, at.Y));
+		}
+
+		/// <summary>
+		/// Where the feet are drawn, on the screen's own pixels. The camera is on them too, and Terraria cuts the character's
+		/// position down to them: with the feet in between, the character shook a pixel against the camera as they walked.
+		/// </summary>
+		private static Vector2 OnPixels(Vector2 at)
+		{
+			float z = Zoom;
+			return new Vector2((float)Math.Round(at.X * z) / z, (float)Math.Round(at.Y * z) / z);
 		}
 
 		private static Matrix Camera(out Vector2 cam, out Vector2 view)
@@ -273,12 +292,11 @@ namespace MercyMode.DarkWorld
 			float z = Zoom;
 			// Camera: centred on the middle of the player (Kris is 38 tall), kept inside the map
 			view = new(Main.screenWidth / z, Main.screenHeight / z);
-			cam = drawPos - new Vector2(0f, 19f) - view / 2f;
+			cam = OnPixels(drawPos) - new Vector2(0f, 19f) - view / 2f;
 			Vector2 size = new(Map.Width * DarkMap.Tile, Map.Height * DarkMap.Tile);
 			cam.X = size.X <= view.X ? (size.X - view.X) / 2f : MathHelper.Clamp(cam.X, 0f, size.X - view.X);
 			cam.Y = size.Y <= view.Y ? (size.Y - view.Y) / 2f : MathHelper.Clamp(cam.Y, 0f, size.Y - view.Y);
-			// To the screen's own pixels, so the player doesn't shake against the floor at half a map pixel a tick
-			cam = new Vector2((float)Math.Round(cam.X * z) / z, (float)Math.Round(cam.Y * z) / z);
+			cam = OnPixels(cam);
 			return Matrix.CreateTranslation(-cam.X, -cam.Y, 0f) * Matrix.CreateScale(z, z, 1f);
 		}
 
@@ -335,10 +353,11 @@ namespace MercyMode.DarkWorld
 		private static void DrawPlayer(SpriteBatch sb, Matrix m, float z)
 		{
 			// A soft shadow under the feet
-			DrDraw.Rect(drawPos.X - 7f, drawPos.Y - 1.5f, 14f, 3f, Color.Black * 0.5f);
+			Vector2 feet = OnPixels(drawPos);
+			DrDraw.Rect(feet.X - 7f, feet.Y - 1.5f, 14f, 3f, Color.Black * 0.5f);
 			// Terraria's walk cycle is frames 6-19, spread over Kris's
-			playerScreenY = Vector2.Transform(drawPos, m).Y;
-			DrawHero(sb, m, z, drawPos, Facing, Walk.Walking ? 6 + (int)(Walk.Cycle * 14f) : 0, 0f, 0f, Vector2.One, null);
+			playerScreenY = Vector2.Transform(feet, m).Y;
+			DrawHero(sb, m, z, feet, Facing, Walk.Walking ? 6 + (int)(drawCycle * 14f) % 14 : 0, 0f, 0f, Vector2.One, null);
 		}
 
 		/// <summary>
@@ -386,7 +405,9 @@ namespace MercyMode.DarkWorld
 				}
 				sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, clip != null ? scissor : RasterizerState.CullNone, null, shape);
 				DrawingPlayer = true;
-				Vector2 position = Main.screenPosition + feetScreen - new Vector2(p.width / 2f, p.height);
+				// The middle of a pixel: far out in the world a float is only good to 1/128, and Terraria cuts it down to whole pixels
+				Vector2 onPixel = new((float)Math.Floor(feetScreen.X + 0.5f) + 0.5f, (float)Math.Floor(feetScreen.Y + 0.5f) + 0.5f);
+				Vector2 position = Main.screenPosition + onPixel - new Vector2(p.width / 2f, p.height);
 				Main.PlayerRenderer.DrawPlayer(Main.Camera, p, position, spin, new Vector2(p.width, p.height) / 2f, fade, scale);
 			}
 			finally
