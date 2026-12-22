@@ -60,6 +60,9 @@ namespace MercyMode.Lab
 				GrazeProbe probe = null;
 				yield return ForcedTurn(() => probe = new GrazeProbe { Gap = 20f });
 				B.LabAimAt(0);
+				// (TP carries over from battle to battle, and a full bar can't gain any)
+				Log($"  TP before the graze: {Tp.TP:0}");
+				Tp.TP = 0f;
 				float before = Tp.TP;
 				yield return Wait(30);
 				Check(probe?.Shot != null && System.Math.Abs(Tp.TP - before - 1.5f) < 0.01f, $"grazing for a partner gave {Tp.TP - before} TP");
