@@ -37,12 +37,17 @@ namespace MercyMode.Battle
 		// ---- timing (ticks) ----
 		private const int SpellLaunchTick = 20;
 		private const int SpellImpactTick = 50;
-		/// <summary>Rude Buster's Z counts this long before it lands; an earlier press wastes it.</summary>
-		private const int SpellPressWindow = 16;
-		private const int SpellEndTick = SpellImpactTick + 50;
+		/// <summary>
+		/// Rude Buster's Z counts from the bolt's 4th Deltarune frame until it lands, as in the game; before that it's wasted.
+		/// </summary>
+		private const int SpellPressTick = SpellLaunchTick + 4 * TicksPerFrame;
+		/// <summary>After the hit, before the enemy's turn.</summary>
+		private const int SpellAfterTicks = 50;
 
 		private Spell castSpell;
 		private bool spellPressed, spellTimed;
+		/// <summary>When it lands: Rude Buster as soon as its bolt gets there, the others at <see cref="SpellImpactTick"/>.</summary>
+		private int spellImpact;
 
 		private static bool IsTool(Item item) => item != null && (item.pick > 0 || item.axe > 0 || item.hammer > 0);
 
@@ -149,6 +154,7 @@ namespace MercyMode.Battle
 		{
 			castSpell = spell;
 			spellPressed = spellTimed = false;
+			spellImpact = SpellImpactTick;
 			fightWeapon = SpellWeapon();
 			hitStack.Clear();
 			SetHeroPose(spell == Spell.IceShock ? HeroPose.Act : HeroPose.AttackReady);
@@ -167,15 +173,17 @@ namespace MercyMode.Battle
 					{
 						SetHeroPose(HeroPose.Attack);
 						Sfx("rudebuster");
-						AddEffect(new SpellBolt("spr_rudebuster_bolt", Muzzle(), at, FlightFrames, new Color(200, 60, 255), 16f));
+						// From the body, not the weapon's tip: the bolt is as big as the hero
+						// (The fixed spot, not HeroFeetNow: when it lands mustn't depend on the window)
+						var bolt = new RudeBusterEffect(HeroFeet + new Vector2(30f, -34f), at);
+						spellImpact = phaseTicks + bolt.FlightFrames * TicksPerFrame;
+						AddEffect(bolt);
 					}
 					// One try: a press before the window wastes it, so mashing doesn't work
-					if (phaseTicks > SpellLaunchTick && phaseTicks < SpellImpactTick && !spellPressed && Confirm)
+					if (phaseTicks > SpellLaunchTick && phaseTicks < spellImpact && !spellPressed && Confirm)
 					{
 						spellPressed = true;
-						spellTimed = phaseTicks >= SpellImpactTick - SpellPressWindow;
-						if (spellTimed)
-							Sfx("crit");
+						spellTimed = phaseTicks >= SpellPressTick;
 					}
 					break;
 				case Spell.BigShot:
@@ -204,9 +212,9 @@ namespace MercyMode.Battle
 					break;
 			}
 
-			if (phaseTicks == SpellImpactTick)
+			if (phaseTicks == spellImpact)
 				LandSpell(at);
-			if (phaseTicks >= SpellEndTick)
+			if (phaseTicks >= spellImpact + SpellAfterTicks)
 				AfterAttack();
 		}
 
@@ -219,9 +227,11 @@ namespace MercyMode.Battle
 			{
 				case Spell.RudeBuster:
 					Sfx("rudebusterhit");
-					ShakeScreen(spellTimed ? 6f : 4f);
-					AddEffect(new Shockwave(at, new Color(200, 60, 255), spellTimed ? 80f : 56f));
-					Sparks.Burst(this, at, spellTimed ? 26 : 16, new Color(255, 90, 160), 4f);
+					if (spellTimed)
+						Sfx("rudebustertimed");
+					// A boss drawn in pieces has no single picture to flash
+					if (!encounter.DrawsSelf && !encounter.DrawWithTerraria)
+						AddEffect(new EnemyFlash(() => target.Override == null ? target.Snap : null));
 					SpellHit(target, spellTimed ? RudeBusterTimedPower : RudeBusterPower, false, spellTimed);
 					break;
 				case Spell.IceShock:
@@ -266,7 +276,7 @@ namespace MercyMode.Battle
 		}
 	}
 
-	/// <summary>A spell's bolt flying to the enemy: its Deltarune sprite if installed, over a glow with a fading tail.</summary>
+	/// <summary>A shot flying to the enemy: its Deltarune sprite if installed, over a glow with a fading tail.</summary>
 	public sealed class SpellBolt : BattleEffect
 	{
 		private readonly string sprite;

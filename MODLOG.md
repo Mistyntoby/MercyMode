@@ -570,7 +570,7 @@ Resolution 640x480. All sizes below in those pixels.
   tools to fight with count as a summoner. A pickaxe in hand is skipped if there's a real weapon in the bag. Not in duels.
 - Damage is in FIGHT turns of the same weapon (`FightWorth`: bolts, or the shots / beam hits guns and beams really get, crits
   averaged in). No ammo or mana used, no TP back, and a boss loses half its MERCY like after a FIGHT.
-  - Rude Buster 50 TP, 1.75 (2.0 with Z in the last 16 ticks before it lands; a press before that wastes it).
+  - Rude Buster 50 TP, 1.75 (2.0 with Z from the bolt's 4th frame until it lands; a press before that wastes it).
   - IceShock 32 TP, 1.4, ignores defense. BIG SHOT 40 TP, 1.6, half of that to every other enemy.
   - Team ACT 40 TP: +50 MERCY to every enemy, bosses 30 listed (15 given), falling off with repeats like any ACT. Calls a summon
     from the bag if none is out; greyed out with no summon at all. Sparing a boss goes from about 14 ACT turns to about 11.
@@ -578,9 +578,12 @@ Resolution 640x480. All sizes below in those pixels.
   of grazing a turn a 16-turn boss takes 13 to 15 turns; at 16 a turn, 12 to 14. Lab `spell-balance` prints this and fails if a
   change breaks it. TP carries over between battles, so walking into a boss with 100 is worth about one turn more.
 - Deltarune's own costs are Rude Buster 50 and IceShock 16 (deltarune.wiki). At 16, IceShock would be castable nearly every turn here.
-- Phase `Spell`: text box up, spell plays out, lands at tick 50, enemy turn at 100. `StrikeEnemy` (Fight.cs) is the shared
+- Phase `Spell`: text box up, spell plays out, lands at tick 50 (Rude Buster when its bolt arrives, about 42), enemy turn 50 ticks later. `StrikeEnemy` (Fight.cs) is the shared
   "one hit that isn't a FIGHT bolt" (summons use it too): use it for any new attacker.
 - ACT lists over six entries (regular enemies: Check, three ACTs, HealPrayer, Pacify, spell) draw four tighter rows, then scroll.
-- Deltarune names used if installed: `spr_rudebuster_bolt`, `spr_icespell_snowflake`, `snd_rudebuster_swing`, `snd_rudebuster_hit`,
-  `snd_icespell`. From memory, NOT checked against a real data.win; a wrong name just means the drawn fallback.
+- Deltarune names used if installed: `spr_rudebuster_beam`, `snd_rudebuster_swing`, `snd_rudebuster_hit`,
+  `snd_scytheburst` (checked in chapter 2), and `spr_icespell_snowflake`, `snd_icespell` (from memory, unchecked).
+- Rude Buster's look (`RudeBusterEffect.cs`) is obj_rudebuster_bolt: 20 degrees low, turns a quarter of the way to the target each
+  frame, speed 24 + 1.5 a frame, hits within 40 px; a still copy per frame thinning 0.1; eight pieces on the diagonals at speed 25
+  (x0.75 and x0.8 a frame), squashing x0.8; the enemy flashes white, sin(n / 3). No glow, sparks or screen shake in the game.
 - Lab: spells, spell-squad, spell-team, spell-balance. Not seen on screen yet.

@@ -94,6 +94,7 @@ namespace MercyMode.Deltarune
 			// TP spells
 			["rudebuster"] = new[] { "snd_rudebuster_swing" },
 			["rudebusterhit"] = new[] { "snd_rudebuster_hit" },
+			["rudebustertimed"] = new[] { "snd_scytheburst" },
 			["iceshock"] = new[] { "snd_icespell" },
 			["soulshatter"] = new[] { "snd_break2" },
 			// The Dark Fountain (DarkWorld/): the twinkle as the knife goes up, the fountain being made, and its rumble
@@ -130,7 +131,7 @@ namespace MercyMode.Deltarune
 			// The Knife's look (chapter 5)
 			"spr_stolen_knife",
 			// TP spells (Rude Buster, IceShock)
-			"spr_rudebuster_bolt", "spr_icespell_snowflake",
+			"spr_rudebuster_beam", "spr_icespell_snowflake",
 		};
 
 		public static readonly string[] FontNames = { "fnt_mainbig", "fnt_main", "fnt_small", "fnt_dotumche" };

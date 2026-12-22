@@ -93,8 +93,9 @@ Each spell is the last entry in the ACT list, in its own colour. Start each chec
 `/mmbattle clearinv confirm` (deletes your bag), then the loadout, then put the weapon named in your hand.
 
 - [ ] **S1 Rude Buster.** `/mmbattle loadout melee`, hold Night's Edge, `/mmbattle eye`, `/mmbattle tp 100`, ACT > Rude Buster.
-  *Expect:* the text says you cast it, a purple bolt flies over, one big number, TP drops by 50, then the Eye's turn.
-- [ ] **S2 The Z press.** Same again, press Z right before the bolt lands. *Expect:* a crit sound, a bigger burst and a
+  *Expect:* the text says you cast it, a big purple crescent swoops down and up into the Eye with a trail
+  behind it, bursts into pieces along the diagonals, the enemy flashes white, one big number, TP drops by 50, then the Eye's turn.
+- [ ] **S2 The Z press.** Same again, press Z as the bolt is about to land. *Expect:* an extra slash sound on the hit and a
   yellow, higher number. Pressing as it leaves your hand gives the normal hit.
 - [ ] **S3 IceShock.** `/mmbattle loadout magic`, hold Water Bolt. *Expect:* three snowflakes around the enemy, then one hit. No mana used.
 - [ ] **S4 BIG SHOT.** `/mmbattle loadout ranged`, hold the Minishark, `/mmbattle group 3 zombie`, `/mmbattle tp 100`.
