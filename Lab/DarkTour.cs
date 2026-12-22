@@ -27,6 +27,7 @@ namespace MercyMode.Lab
 		public static readonly List<int> Fought = new();
 		public static int TopUps { get; private set; }
 
+		/// <summary>MERCYMODE_DEMO_ROOM (part of a room's name) stops in that one only.</summary>
 		public static IEnumerable Play(Action<string> logTo)
 		{
 			log = logTo;
@@ -42,10 +43,15 @@ namespace MercyMode.Lab
 				yield return o;
 			foreach (object o in Tap(Keys.Z))
 				yield return o;
-			string room = "";
+			string room = "", only = Environment.GetEnvironmentVariable("MERCYMODE_DEMO_ROOM") ?? "";
 			foreach (object walk in DarkRoute.Play(20))
 			{
-				if (DarkWorldSystem.Map.Name != room)
+				if (DarkWorldSystem.Map.Name != room && !DarkWorldSystem.Map.Name.Contains(only))
+				{
+					DarkFoes.Off = true;
+					room = DarkWorldSystem.Map.Name;
+				}
+				else if (DarkWorldSystem.Map.Name != room)
 				{
 					DarkMap map = DarkWorldSystem.Map;
 					DarkWorldSystem.ScriptKeys.Clear();
@@ -53,7 +59,7 @@ namespace MercyMode.Lab
 					Vector2 back = DarkWorldSystem.Pos;
 					foreach (object o in Stop(map, room))
 						yield return o;
-					if (room.EndsWith("prefountain"))
+					if (only != "" || room.EndsWith("prefountain"))
 						break;
 					// The rest of the room is only walked through
 					DarkFoes.Off = true;
@@ -152,9 +158,20 @@ namespace MercyMode.Lab
 			}
 			DarkFoe other = two ? here.FirstOrDefault(f => f != foe) : null;
 			// Near enough to see it wander, and then on up to it
-			Vector2 near = map.Floor(5f).OrderBy(p => Math.Abs(Vector2.Distance(p, foe.Pos) - 110f)).FirstOrDefault(DarkWorldSystem.Pos);
-			if (Vector2.Distance(DarkWorldSystem.Pos, foe.Pos) > 200f)
-				DarkWorldSystem.Pos = near;
+			// (with nothing in between, slides least of all: there's no walking back up one)
+			bool Clear(Vector2 from)
+			{
+				int steps = (int)(Vector2.Distance(from, foe.Pos) / 4f) + 1;
+				for (int i = 0; i <= steps; i++)
+				{
+					RectangleF at = DarkWorldSystem.Box(Vector2.Lerp(from, foe.Pos, i / (float)steps));
+					if (map.Blocked(at) || map.Slides.Any(s => s.Touches(at)))
+						return false;
+				}
+				return true;
+			}
+			if (Vector2.Distance(DarkWorldSystem.Pos, foe.Pos) > 200f || !Clear(DarkWorldSystem.Pos))
+				DarkWorldSystem.Pos = map.Floor(5f).Where(Clear).OrderBy(p => Math.Abs(Vector2.Distance(p, foe.Pos) - 110f)).FirstOrDefault(DarkWorldSystem.Pos);
 			for (int i = 0; i < 60; i++)
 			{
 				if (other != null)
