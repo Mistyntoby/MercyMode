@@ -21,6 +21,7 @@ namespace MercyMode.Battle
 		internal int LabWeaponCount => weaponOptions.Count;
 		internal List<ActOption> LabActs => ActList();
 		internal int LabPhaseTicks => phaseTicks;
+		internal int LabSpellImpact => spellImpact;
 		/// <summary>A perfect FIGHT turn on the target with the spell's weapon, before defense (no crits).</summary>
 		internal float LabPerfectTurn => SpellWeapon().ShotDamage * SpellWeapon().Bolts * HitScale(encounter);
 		internal Vector2 LabSoul => soul;

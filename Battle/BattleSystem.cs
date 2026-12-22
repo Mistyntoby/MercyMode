@@ -918,6 +918,7 @@ namespace MercyMode.Battle
 			"spellcast" => SoundID.Item4,
 			"rudebuster" => SoundID.Item71,
 			"rudebusterhit" => SoundID.Item14,
+			"rudebustertimed" => SoundID.Item71,
 			"iceshock" => SoundID.Item28,
 			"chargeshot" => SoundID.Item15,
 			"chargefire" => SoundID.Item92,

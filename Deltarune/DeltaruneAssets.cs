@@ -94,6 +94,7 @@ namespace MercyMode.Deltarune
 			// TP spells
 			["rudebuster"] = new[] { "snd_rudebuster_swing" },
 			["rudebusterhit"] = new[] { "snd_rudebuster_hit" },
+			["rudebustertimed"] = new[] { "snd_scytheburst" },
 			["iceshock"] = new[] { "snd_icespell" },
 			["soulshatter"] = new[] { "snd_break2" },
 			// The Dark Fountain (DarkWorld/): the twinkle as the knife goes up, the fountain being made, and its rumble

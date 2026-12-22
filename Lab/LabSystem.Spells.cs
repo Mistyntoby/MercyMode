@@ -120,7 +120,7 @@ namespace MercyMode.Lab
 			foreach (var (label, items, cost, power, press) in new (string, int[], float, float, int)[]
 			{
 				("Rude Buster", new int[] { ItemID.CopperBroadsword }, BattleSystem.RudeBusterCost, BattleSystem.RudeBusterPower, -1),
-				("Rude Buster, timed", new int[] { ItemID.CopperBroadsword }, BattleSystem.RudeBusterCost, BattleSystem.RudeBusterTimedPower, 40),
+				("Rude Buster, timed", new int[] { ItemID.CopperBroadsword }, BattleSystem.RudeBusterCost, BattleSystem.RudeBusterTimedPower, 34),
 				("Rude Buster, early", new int[] { ItemID.CopperBroadsword }, BattleSystem.RudeBusterCost, BattleSystem.RudeBusterPower, 24),
 				("IceShock", new int[] { ItemID.WaterBolt }, BattleSystem.IceShockCost, BattleSystem.IceShockPower, -1),
 				("BIG SHOT", new int[] { ItemID.WoodenBow, ItemID.WoodenArrow }, BattleSystem.BigShotCost, BattleSystem.BigShotPower, -1),
@@ -136,8 +136,10 @@ namespace MercyMode.Lab
 				float turn = B.LabPerfectTurn;
 				int before = eye.Life;
 				yield return CastSpell(0, press);
+				// (Rude Buster lands when its bolt gets there)
+				Check(B.LabSpellImpact is >= 36 and <= 60, $"{label} landed at tick {B.LabSpellImpact}");
 				dealt[label] = before - eye.Life;
-				Log($"  {label}: {dealt[label]} damage, {dealt[label] / turn:0.00}x a perfect FIGHT ({turn:0}), TP 60 -> {Tp.TP:0}, MERCY 60 -> {eye.Mercy:0}");
+				Log($"  {label}: lands at tick {B.LabSpellImpact}, {dealt[label]} damage, {dealt[label] / turn:0.00}x a perfect FIGHT ({turn:0}), TP 60 -> {Tp.TP:0}, MERCY 60 -> {eye.Mercy:0}");
 				Check(Tp.TP == 60f - cost, $"{label} left {Tp.TP} TP");
 				Check(eye.Mercy == 30f, $"{label} left the boss's MERCY at {eye.Mercy}, expected it halved");
 				Check(P.inventory[1].stack == ammo, $"{label} used ammo");
