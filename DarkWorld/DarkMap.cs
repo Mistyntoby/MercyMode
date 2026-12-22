@@ -1,211 +1,182 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
-using MercyMode.Battle;
-using Terraria;
 
 namespace MercyMode.DarkWorld
 {
+	public enum ThingKind { Look, Star, Fountain }
+
+	/// <summary>Something to press Z at.</summary>
+	public sealed record DarkThing(ThingKind Kind, RectangleF Box, string Text = "");
+
+	/// <summary>A way into another room: touching the box leads to the room's arrival spot of the same key.</summary>
+	public sealed record DarkExit(RectangleF Box, string Room, string Arrival);
+
 	/// <summary>
-	/// A Dark World map: a grid of 20 px tiles (Deltarune's size), made from text so a new map is just a new string list.
-	/// '#' wall, '.' floor, 'P' start (floor), 'B' crate, 'S' glowing star (talk to it), 'F' fountain (the way out),
-	/// 'o' pillar. Everything except floor is solid. The art is drawn here, nothing from Deltarune.
+	/// One room of a Dark World. Everything is in map pixels: the screen shows 240 of them top to bottom, a tile is 20.
 	/// </summary>
-	public sealed class DarkMap
+	public abstract class DarkMap
 	{
 		public const int Tile = 20;
-		public readonly string[] Rows;
-		public readonly int Width, Height;
-		public readonly Vector2 Start;
 
-		public DarkMap(string[] rows)
+		public string Name = "";
+		/// <summary>Size in map pixels.</summary>
+		public float PixelW, PixelH;
+		/// <summary>Where the feet land on falling in.</summary>
+		public Vector2 Start;
+		public readonly List<DarkThing> Things = new();
+		public readonly List<DarkExit> Exits = new();
+		/// <summary>Where the feet are after coming in through an exit, by its key.</summary>
+		public readonly Dictionary<string, Vector2> Arrivals = new();
+
+		public readonly List<DarkRide> Rides = new();
+		public readonly List<RectangleF> Slides = new();
+		public DarkTrack Music;
+
+		public abstract bool Blocked(RectangleF r);
+		public abstract void Draw(Vector2 cam, Vector2 view, int age);
+		/// <summary>What's in front of the player.</summary>
+		public abstract void DrawOver(Vector2 cam, Vector2 view, Vector2 player, int age);
+
+		/// <summary>Frees its textures (main thread).</summary>
+		public virtual void Dispose() { }
+
+		/// <summary>The thing inside a rectangle that's closest to a point, or null.</summary>
+		public DarkThing Nearest(RectangleF r, Vector2 to) =>
+			Things.Where(t => t.Box.Touches(r)).OrderBy(t => Vector2.DistanceSquared(t.Box.Center, to)).FirstOrDefault();
+
+		public DarkExit ExitAt(RectangleF feet) => Exits.FirstOrDefault(e => e.Box.Touches(feet));
+	}
+
+	/// <summary>
+	/// A lift between two places that can't be walked between (Cyber World's teacups): it waits at one end, Z near either
+	/// end hops the player on and it carries them to the other. In map pixels.
+	/// </summary>
+	public sealed class DarkRide
+	{
+		public const int HopTicks = 24;
+		/// <summary>Map pixels a tick.</summary>
+		public const float Speed = 2f;
+
+		private readonly Vector2 cupA, cupB, footA, footB;
+		private bool atB;
+		private int age = -1;
+		private Vector2 from;
+
+		public DarkRide(Vector2 cupA, Vector2 cupB, Vector2 board, Vector2 land)
 		{
-			Rows = rows;
-			Height = rows.Length;
-			foreach (string r in rows)
-				Width = Math.Max(Width, r.Length);
-			Start = new Vector2(Width * Tile / 2f, Height * Tile / 2f);
-			for (int y = 0; y < Height; y++)
-				for (int x = 0; x < rows[y].Length; x++)
-					if (rows[y][x] == 'P')
-						Start = new Vector2(x * Tile + Tile / 2f, y * Tile + Tile - 2f);
+			(this.cupA, this.cupB, footA, footB) = (cupA, cupB, board, land);
+			Cup = cupA;
 		}
 
+		/// <summary>Where the cup is.</summary>
+		public Vector2 Cup { get; private set; }
+		/// <summary>Where it is at its lowest.</summary>
+		public Vector2 CupBottom => cupA.Y > cupB.Y ? cupA : cupB;
+		/// <summary>The end to board from first: the low one.</summary>
+		public Vector2 Lowest => cupA.Y > cupB.Y ? footA : footB;
+		/// <summary>How far round it's turned, in degrees: whole turns by the time it stops.</summary>
+		public float Spin { get; private set; }
+		public bool Riding => age >= 0;
+		/// <summary>Where the player ends up.</summary>
+		public Vector2 Land => atB ? footA : footB;
+		public Vector2 Board => atB ? footB : footA;
 		/// <summary>
-		/// The test map: a room with the fountain at the top, a star, crates and pillars, and a hall east with a side room.
-		/// About 5 seconds across at Kris's walking speed.
+		/// From the cup to the top left corner of whoever sits at an angle (degrees), in room pixels: -90 is nearest.
 		/// </summary>
-		public static DarkMap Test() => new(new[]
+		public static Vector2 Seat(float angle) =>
+			new(112f * (float)Math.Cos(MathHelper.ToRadians(angle)) - 20f, -56f * (float)Math.Sin(MathHelper.ToRadians(angle)) - 70f);
+
+		/// <summary>The rider's feet with the cup here.</summary>
+		private Vector2 Sitting(Vector2 cup) => cup + (Seat(-90f - Spin) + new Vector2(19f, 76f)) / 2f;
+
+		private int GlideTicks => Math.Max(1, (int)(Vector2.Distance(cupA, cupB) / Speed));
+
+		/// <summary>The cup's already at whichever end they came in by.</summary>
+		public void Wait(Vector2 feet)
 		{
-			"########################",
-			"#######...F...##########",
-			"#######.......##########",
-			"####.............#######",
-			"####.B...S.......#######",
-			"####.............#######",
-			"####....o...o.......####",
-			"####................####",
-			"####.............##..###",
-			"####.BB...P......##.B###",
-			"####.............##..###",
-			"#######.......##########",
-			"########################",
-		});
-
-		public char At(int tx, int ty) => ty < 0 || ty >= Height || tx < 0 || tx >= Rows[ty].Length ? '#' : Rows[ty][tx];
-
-		public char At(Vector2 px) => At((int)Math.Floor(px.X / Tile), (int)Math.Floor(px.Y / Tile));
-
-		public static bool Solid(char c) => c is not ('.' or 'P');
-
-		public bool Blocked(RectangleF r)
-		{
-			int x0 = (int)Math.Floor(r.X / Tile), x1 = (int)Math.Floor((r.X + r.W - 0.001f) / Tile);
-			int y0 = (int)Math.Floor(r.Y / Tile), y1 = (int)Math.Floor((r.Y + r.H - 0.001f) / Tile);
-			for (int y = y0; y <= y1; y++)
-				for (int x = x0; x <= x1; x++)
-					if (Solid(At(x, y)))
-						return true;
-			return false;
+			age = -1;
+			Spin = 0f;
+			atB = Vector2.Distance(feet, footB) < Vector2.Distance(feet, footA);
+			Cup = atB ? cupB : cupA;
 		}
 
-		/// <summary>The thing (crate, star, fountain) inside a rectangle that's closest to a point; '.' for none.</summary>
-		public char Nearest(RectangleF r, Vector2 to)
+		/// <summary>Whether someone standing here can get on, at the end the cup's at.</summary>
+		public bool InReach(Vector2 feet) => !Riding && Vector2.Distance(feet, Board) < 34f;
+
+		public void Start(Vector2 feet)
 		{
-			char found = '.';
-			float best = float.MaxValue;
-			for (int y = (int)Math.Floor(r.Y / Tile); y * Tile < r.Y + r.H; y++)
-				for (int x = (int)Math.Floor(r.X / Tile); x * Tile < r.X + r.W; x++)
-				{
-					char c = At(x, y);
-					float far = Vector2.DistanceSquared(new Vector2(x + 0.5f, y + 0.5f) * Tile, to);
-					if (c is 'B' or 'S' or 'F' && far < best)
-						(found, best) = (c, far);
-				}
-			return found;
+			from = feet;
+			age = 0;
 		}
 
-		// ---------------------------------------------------------------- drawing (DrDraw, already in map space)
-
-		private static readonly Color Floor1 = new(36, 20, 62), Floor2 = new(42, 24, 72), FloorDot = new(58, 34, 96);
-		private static readonly Color WallTop = new(14, 8, 24), WallFace = new(64, 28, 104), WallFaceDark = new(44, 18, 74), Edge = new(170, 70, 230);
-
-		public void Draw(Vector2 cam, Vector2 view, int age)
+		/// <summary>One tick: where the feet are now. Over once <see cref="Riding"/> is false.</summary>
+		public Vector2 Update()
 		{
-			int x0 = Math.Max(0, (int)(cam.X / Tile) - 1), x1 = Math.Min(Width - 1, (int)((cam.X + view.X) / Tile) + 1);
-			int y0 = Math.Max(0, (int)(cam.Y / Tile) - 1), y1 = Math.Min(Height - 1, (int)((cam.Y + view.Y) / Tile) + 1);
-			for (int y = y0; y <= y1; y++)
-				for (int x = x0; x <= x1; x++)
-				{
-					char c = At(x, y);
-					float px = x * Tile, py = y * Tile;
-					if (c == '#')
-					{
-						DrawWall(x, y, px, py);
-						continue;
-					}
-					// Every non-wall tile has floor under it
-					DrDraw.Rect(px, py, Tile, Tile, (x + y) % 2 == 0 ? Floor1 : Floor2);
-					DrDraw.Rect(px + 4, py + 4, 2, 2, FloorDot);
-					DrDraw.Rect(px + 13, py + 12, 2, 2, FloorDot);
-					switch (c)
-					{
-						case 'B':
-							DrawCrate(px, py);
-							break;
-						case 'o':
-							DrawPillar(px, py);
-							break;
-						case 'S':
-							DrawStar(px + Tile / 2f, py + Tile / 2f, age);
-							break;
-						case 'F':
-							DrawFountain(px + Tile / 2f, py + Tile, age);
-							break;
-					}
-				}
-		}
-
-		/// <summary>Walls: a dark top; where floor is below, a front face; a bright edge where they meet the floor.</summary>
-		private void DrawWall(int x, int y, float px, float py)
-		{
-			bool floorBelow = !IsWall(x, y + 1);
-			DrDraw.Rect(px, py, Tile, Tile, floorBelow ? WallFace : WallTop);
-			if (floorBelow)
+			age++;
+			Vector2 start = atB ? cupB : cupA, end = atB ? cupA : cupB;
+			if (age <= HopTicks)
+				return Hop(from, Sitting(start), age / (float)HopTicks);
+			int t = age - HopTicks;
+			if (t <= GlideTicks)
 			{
-				// Bricks on the face
-				DrDraw.Rect(px, py + 9, Tile, 1, WallFaceDark);
-				DrDraw.Rect(px + (x % 2 == 0 ? 6 : 14), py, 1, 9, WallFaceDark);
-				DrDraw.Rect(px + (x % 2 == 0 ? 12 : 3), py + 10, 1, 10, WallFaceDark);
-				// The top edge of the face
-				if (IsWall(x, y - 1))
-					DrDraw.Rect(px, py, Tile, 2, Edge);
+				float part = MathHelper.SmoothStep(0f, 1f, t / (float)GlideTicks);
+				Cup = Vector2.Lerp(start, end, part);
+				Spin = part * 360f * Math.Max(1, GlideTicks / 150);
+				return Sitting(Cup);
 			}
-			if (!IsWall(x - 1, y) && !floorBelow)
-				DrDraw.Rect(px, py, 2, Tile, Edge);
-			if (!IsWall(x + 1, y) && !floorBelow)
-				DrDraw.Rect(px + Tile - 2, py, 2, Tile, Edge);
-			if (!IsWall(x, y - 1))
-				DrDraw.Rect(px, py, Tile, 2, Edge);
+			t -= GlideTicks;
+			Cup = end;
+			Spin = 0f;
+			if (t < HopTicks)
+				return Hop(Sitting(end), Land, t / (float)HopTicks);
+			Vector2 land = Land;
+			atB = !atB;
+			age = -1;
+			return land;
 		}
 
-		private bool IsWall(int x, int y) => At(x, y) == '#';
+		private static Vector2 Hop(Vector2 a, Vector2 b, float t) => Vector2.Lerp(a, b, t) - new Vector2(0f, 24f * 4f * t * (1f - t));
+	}
 
-		private static void DrawCrate(float px, float py)
+	/// <summary>The rooms of one Dark World.</summary>
+	public sealed class DarkPlace
+	{
+		public readonly Dictionary<string, DarkMap> Rooms = new();
+		public readonly string First;
+
+		public DarkPlace(string first, IEnumerable<DarkMap> rooms)
 		{
-			DrDraw.Rect(px + 1, py + 2, 18, 17, new Color(20, 10, 30));
-			DrDraw.Rect(px + 2, py + 3, 16, 6, new Color(120, 70, 150));
-			DrDraw.Rect(px + 2, py + 9, 16, 9, new Color(84, 44, 110));
-			DrDraw.Rect(px + 9, py + 9, 2, 9, new Color(50, 24, 70));
+			First = first;
+			foreach (DarkMap m in rooms)
+				Rooms[m.Name] = m;
 		}
 
-		private static void DrawPillar(float px, float py)
+		/// <summary>What's wrong with how the rooms fit together: exits to nowhere, spots inside walls. Empty when it's fine.</summary>
+		public List<string> Problems()
 		{
-			DrDraw.Rect(px + 3, py - 18, 14, 36, new Color(20, 10, 30));
-			DrDraw.Rect(px + 4, py - 17, 12, 34, new Color(96, 50, 140));
-			DrDraw.Rect(px + 4, py - 17, 12, 4, new Color(170, 110, 210));
-			DrDraw.Rect(px + 13, py - 13, 3, 30, new Color(70, 34, 104));
-		}
-
-		/// <summary>A floating yellow star that bobs and glows (an original stand-in for a save point, and its size: 20 x 19).</summary>
-		private static void DrawStar(float cx, float cy, int age)
-		{
-			float bob = (float)Math.Sin(age / 20f) * 1.5f;
-			DrDraw.Additive(() => DrDraw.Glow(new Vector2(cx, cy + bob), 20f, new Color(255, 230, 90) * 0.5f));
-			for (int i = 0; i < 5; i++)
+			var wrong = new List<string>();
+			if (!Rooms.TryGetValue(First, out DarkMap first))
+				return new List<string> { $"the first room, {First}, isn't there" };
+			if (first.Blocked(DarkWorldSystem.Box(first.Start)))
+				wrong.Add($"{First}: the start is inside a wall");
+			foreach (DarkMap m in Rooms.Values)
 			{
-				float a = -MathHelper.PiOver2 + i * MathHelper.TwoPi / 5f + age / 90f;
-				DrDraw.Line(new Vector2(cx, cy + bob), new Vector2(cx, cy + bob) + a.ToRotationVector2() * 10f, 4f, new Color(255, 230, 90));
+				foreach (DarkRide r in m.Rides)
+					if (m.Blocked(DarkWorldSystem.Box(r.Board)) || m.Blocked(DarkWorldSystem.Box(r.Land)))
+						wrong.Add($"{m.Name}: a ride starts or ends inside a wall ({r.Board} to {r.Land})");
+				foreach (DarkExit e in m.Exits)
+					if (!Rooms.TryGetValue(e.Room, out DarkMap to))
+						wrong.Add($"{m.Name}: an exit goes to {e.Room}, which isn't there");
+					else if (!to.Arrivals.TryGetValue(e.Arrival, out Vector2 at))
+						wrong.Add($"{m.Name}: an exit goes to {e.Room} at {e.Arrival}, which isn't there");
+					else if (to.Blocked(DarkWorldSystem.Box(at)))
+						wrong.Add($"{e.Room}: arriving at {e.Arrival} is inside a wall");
+					else if (to.ExitAt(DarkWorldSystem.Box(at)) != null)
+						wrong.Add($"{e.Room}: arriving at {e.Arrival} touches an exit");
 			}
-			DrDraw.Rect(cx - 3, cy + bob - 3, 6, 6, Color.White);
-		}
-
-		/// <summary>The way out: a pillar of darkness rising off the top of the screen, with specks drifting up.</summary>
-		private static void DrawFountain(float cx, float bottom, int age)
-		{
-			DrDraw.Additive(() => DrDraw.Glow(new Vector2(cx, bottom - 10f), 26f, new Color(120, 60, 200) * 0.4f));
-			float w = 16f + (float)Math.Sin(age / 12f) * 1.5f;
-			DrDraw.Rect(cx - w / 2f, bottom - 300f, w, 300f, Color.Black);
-			DrDraw.Rect(cx - w / 2f - 1, bottom - 300f, 1, 300f, Color.White * 0.8f);
-			DrDraw.Rect(cx + w / 2f, bottom - 300f, 1, 300f, Color.White * 0.8f);
-			for (int i = 0; i < 6; i++)
-			{
-				float t = (age * 0.8f + i * 37f) % 120f;
-				float sx = cx + (float)Math.Sin(i * 1.7f + age / 30f) * (w / 2f - 2f);
-				DrDraw.Rect(sx, bottom - t * 2f, 2, 2, Color.White * (1f - t / 120f));
-			}
-			// The basin at its foot
-			DrDraw.Rect(cx - 12f, bottom - 4f, 24f, 4f, new Color(20, 10, 30));
-			DrDraw.Rect(cx - 11f, bottom - 4f, 22f, 1f, Edge);
-		}
-
-		/// <summary>Things that draw over the player: pillar tops when the player walks behind them.</summary>
-		public void DrawOver(Vector2 cam, Vector2 view, Vector2 player, int age)
-		{
-			int tx = (int)(player.X / Tile), ty = (int)(player.Y / Tile);
-			for (int y = ty; y <= ty + 2; y++)
-				for (int x = tx - 1; x <= tx + 1; x++)
-					if (At(x, y) == 'o' && player.Y < y * Tile + 2)
-						DrawPillar(x * Tile, y * Tile);
+			return wrong;
 		}
 	}
 }

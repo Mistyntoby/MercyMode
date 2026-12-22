@@ -15,7 +15,7 @@ namespace MercyMode.Lab
 {
 	/// <summary>
 	/// Plays a scripted demo in the windowed lab for screen recordings, when the game is started with MERCYMODE_DEMO set
-	/// (MERCYMODE_DEMO=darkworld, or talk for the battle's text boxes, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
+	/// (MERCYMODE_DEMO=darkworld, or cyber for a walk through Cyber World, talk for the battle's text boxes, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
 	/// start to end, then walks around the Dark World and back out. Each step is written to demo-log.txt in the save
 	/// folder with the time, so a recording can be cut into clips.
 	/// </summary>
@@ -67,6 +67,7 @@ namespace MercyMode.Lab
 				{
 					"talk" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon)),
 					"all" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon), DarkWorldDemo()),
+					"cyber" => CyberDemo(),
 					_ => DarkWorldDemo(),
 				};
 			}
@@ -222,6 +223,7 @@ namespace MercyMode.Lab
 			int guard = 0;
 			while (p.velocity.Y < -0.5f && guard++ < 60)
 				yield return null;
+			DarkWorldSystem.NextPlace = new DarkPlace("test", new[] { TextMap.Test() });
 			why = DarkFountain.TryBegin(p);
 			if (why != null)
 			{
@@ -297,6 +299,37 @@ namespace MercyMode.Lab
 			DarkFountain.EnterDirectly(p);
 			while (DarkFall.Active)
 				yield return null;
+			foreach (object o in Wait(60))
+				yield return o;
+		}
+
+		/// <summary>Cyber World from the landing to the Dark Fountain and out.</summary>
+		private static IEnumerator CyberDemo()
+		{
+			Log("cyber: " + CyberWorld.Status);
+			DarkFountain.EnterDirectly(P);
+			while (DarkFall.Active)
+				yield return null;
+			Log("landed in " + DarkWorldSystem.Map.Name);
+			foreach (object o in Wait(110))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			string room = "";
+			foreach (object o in DarkRoute.Play(40))
+			{
+				if (DarkWorldSystem.Map.Name != room)
+					Log(room = DarkWorldSystem.Map.Name);
+				yield return o;
+			}
+			Log("at the fountain");
+			foreach (object o in Wait(240))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			while (DarkFountain.Active)
+				yield return null;
+			Log("back");
 			foreach (object o in Wait(60))
 				yield return o;
 		}
