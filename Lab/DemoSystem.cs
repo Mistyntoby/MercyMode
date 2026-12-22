@@ -72,6 +72,7 @@ namespace MercyMode.Lab
 					"all" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon), DarkWorldDemo()),
 					"cyber" => CyberDemo(),
 					"foes" => FoesDemo(),
+					"tour" => DarkTour.Play(Log).GetEnumerator(),
 					_ => DarkWorldDemo(),
 				};
 			}
