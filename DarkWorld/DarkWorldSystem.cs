@@ -14,7 +14,7 @@ namespace MercyMode.DarkWorld
 {
 	/// <summary>
 	/// The Dark World: a top-down area drawn over the whole screen, where the player walks around as their own Terraria
-	/// character with Deltarune's movement (8 directions, no inertia, diagonals at full speed on both axes, hold to run).
+	/// character with Deltarune's movement (<see cref="DarkWalk"/>).
 	///
 	/// Why an overlay and not a real second world (a subworld): a subworld means a hard dependency on another mod, a
 	/// loading screen and a save/load of the world each way, and the player becomes a side-view Terraria player in it
@@ -29,17 +29,13 @@ namespace MercyMode.DarkWorld
 		/// <summary>The player's feet, in map pixels (Deltarune-sized pixels: a tile is 20).</summary>
 		public static Vector2 Pos;
 		public static int Facing = 1;
-		/// <summary>Ticks spent moving (the walk cycle), and holding run.</summary>
-		private static int walkTicks, runTicks;
-		private static bool moving;
+		/// <summary>Speeds, collisions, facing and the walk cycle.</summary>
+		public static DarkWalk Walk { get; private set; } = new(1);
+		/// <summary>Where the feet are drawn: Deltarune moves 30 times a second, so every other tick is halfway there.</summary>
+		private static Vector2 drawPos;
 		public static string Text = "";
 		private static int textAge, textShown;
 		private static int age;
-
-		/// <summary>Collision box at the feet, like Deltarune's (the head can overlap walls above you).</summary>
-		public const float BoxW = 14f, BoxH = 8f;
-		/// <summary>Map pixels per tick. Walk 2 = Deltarune's 4 px a frame at 30 fps; running builds up to 4.</summary>
-		public const float WalkSpeed = 2f, RunSpeed = 3f, RunSpeedMax = 4f;
 
 		/// <summary>Whether DrawPlayer is running for the Dark World (lit fully, not by the tile the player stands on).</summary>
 		public static bool DrawingPlayer;
@@ -57,7 +53,8 @@ namespace MercyMode.DarkWorld
 			Map = DarkMap.Test();
 			Pos = Map.Start;
 			Facing = p.direction;
-			walkTicks = runTicks = 0;
+			Walk = new DarkWalk(Facing);
+			drawPos = Pos;
 			age = 0;
 			Active = true;
 			Text = "";
@@ -184,69 +181,53 @@ namespace MercyMode.DarkWorld
 				}
 				else if (done && Pressed(Keys.Z))
 					Text = "";
-				moving = false;
+				if (age % 2 == 0)
+					Walk.Stand();
 				return;
 			}
 
-			int dx = (Held(Keys.Right) ? 1 : 0) - (Held(Keys.Left) ? 1 : 0);
-			int dy = (Held(Keys.Down) ? 1 : 0) - (Held(Keys.Up) ? 1 : 0);
-			bool run = Held(Keys.X) || !Main.dedServ && PlayerInput.Triggers.Current.SmartSelect;
-			runTicks = run && (dx != 0 || dy != 0) ? runTicks + 1 : 0;
-			float speed = !run ? WalkSpeed : runTicks > 60 ? RunSpeedMax : runTicks > 20 ? (RunSpeed + RunSpeedMax) / 2f : RunSpeed;
-			if (dx != 0)
-				Facing = dx;
-			moving = dx != 0 || dy != 0;
-			walkTicks = moving ? walkTicks + 1 : 0;
-			// Axis by axis, so you slide along walls
-			Move(dx * speed, 0f);
-			Move(0f, dy * speed);
+			if (age % 2 == 0)
+				StepWalk();
+			else
+				drawPos = Pos;
 
 			if (Pressed(Keys.Z))
 				Interact();
 		}
 
-		/// <summary>Moves a pixel at a time, stopping at the first solid tile.</summary>
-		private static void Move(float mx, float my)
+		private static void StepWalk()
 		{
-			float total = Math.Max(Math.Abs(mx), Math.Abs(my));
-			if (total <= 0f)
-				return;
-			Vector2 step = new Vector2(mx, my) / total;
-			float done = 0f;
-			while (done < total)
-			{
-				float part = Math.Min(1f, total - done);
-				Vector2 next = Pos + step * part;
-				if (Map.Blocked(Box(next)))
-					return;
-				Pos = next;
-				done += part;
-			}
+			bool left = Held(Keys.Left), right = Held(Keys.Right);
+			bool run = Held(Keys.X) || !Main.dedServ && PlayerInput.Triggers.Current.SmartSelect;
+			Vector2 old = Pos;
+			var at = new Point((int)Math.Round(Pos.X * 2f), (int)Math.Round(Pos.Y * 2f));
+			at = Walk.Step(at, left, right, Held(Keys.Up), Held(Keys.Down), run, (x, y) => Map.Blocked(Box(new Vector2(x / 2f, y / 2f))));
+			Pos = at.ToVector2() / 2f;
+			drawPos = (old + Pos) / 2f;
+			if (left || right)
+				Facing = left ? -1 : 1;
+			if (Walk.Footstep != 0)
+				DarkFountain.Sound(Walk.Footstep == 1 ? "step1" : "step2", SoundID.Run with { Volume = 0.4f }, Main.LocalPlayer.Center);
 		}
 
-		public static RectangleF Box(Vector2 feet) => new(feet.X - BoxW / 2f, feet.Y - BoxH, BoxW, BoxH);
+		public static RectangleF Box(Vector2 feet) => new(feet.X - DarkWalk.BoxW / 2f, feet.Y - DarkWalk.BoxH, DarkWalk.BoxW, DarkWalk.BoxH);
 
-		/// <summary>Z: whatever is just in front of (or under) the player.</summary>
+		/// <summary>Z: the nearest thing in reach, in front of the player.</summary>
 		private static void Interact()
 		{
-			// Check the feet and a little ahead in the direction they face
-			foreach (Vector2 probe in new[] { Pos, Pos + new Vector2(Facing * 14f, 0f), Pos + new Vector2(0f, -16f), Pos + new Vector2(0f, 10f) })
+			switch (Map.Nearest(Walk.Reach(Pos), Pos))
 			{
-				char c = Map.At(probe);
-				switch (c)
-				{
-					case 'F':
-						DarkFountain.Sound("fountainmake", SoundID.Item8, Main.LocalPlayer.Center);
-						Exit();
-						return;
-					case 'S':
-						DarkFountain.Sound("heal", SoundID.Item4, Main.LocalPlayer.Center);
-						Show("* (The darkness hums quietly.)\n* (You feel like this is only a test.)");
-						return;
-					case 'B':
-						Show("* (A crate. It's locked tight.)");
-						return;
-				}
+				case 'F':
+					DarkFountain.Sound("fountainmake", SoundID.Item8, Main.LocalPlayer.Center);
+					Exit();
+					break;
+				case 'S':
+					DarkFountain.Sound("heal", SoundID.Item4, Main.LocalPlayer.Center);
+					Show("* (The darkness hums quietly.)\n* (You feel like this is only a test.)");
+					break;
+				case 'B':
+					Show("* (A crate. It's locked tight.)");
+					break;
 			}
 		}
 
@@ -283,20 +264,21 @@ namespace MercyMode.DarkWorld
 		{
 			float z = Zoom;
 			Matrix m = Camera(out _, out _);
-			Vector2 at = Vector2.Transform(Pos, m) / z;
+			Vector2 at = Vector2.Transform(drawPos, m) / z;
 			return (m, new Vector2(at.X - Main.screenWidth / z / 2f, at.Y));
 		}
 
 		private static Matrix Camera(out Vector2 cam, out Vector2 view)
 		{
 			float z = Zoom;
-			// Camera: centred on the player, kept inside the map
+			// Camera: centred on the middle of the player (Kris is 38 tall), kept inside the map
 			view = new(Main.screenWidth / z, Main.screenHeight / z);
-			cam = Pos - new Vector2(0f, 16f) - view / 2f;
+			cam = drawPos - new Vector2(0f, 19f) - view / 2f;
 			Vector2 size = new(Map.Width * DarkMap.Tile, Map.Height * DarkMap.Tile);
 			cam.X = size.X <= view.X ? (size.X - view.X) / 2f : MathHelper.Clamp(cam.X, 0f, size.X - view.X);
 			cam.Y = size.Y <= view.Y ? (size.Y - view.Y) / 2f : MathHelper.Clamp(cam.Y, 0f, size.Y - view.Y);
-			cam = new Vector2((float)Math.Round(cam.X), (float)Math.Round(cam.Y));
+			// To the screen's own pixels, so the player doesn't shake against the floor at half a map pixel a tick
+			cam = new Vector2((float)Math.Round(cam.X * z) / z, (float)Math.Round(cam.Y * z) / z);
 			return Matrix.CreateTranslation(-cam.X, -cam.Y, 0f) * Matrix.CreateScale(z, z, 1f);
 		}
 
@@ -322,7 +304,7 @@ namespace MercyMode.DarkWorld
 				Map.Draw(cam, view, age);
 				if (!DarkFall.Active)
 					DrawPlayer(sb, m, z);
-				Map.DrawOver(cam, view, Pos, age);
+				Map.DrawOver(cam, view, drawPos, age);
 				sb.End();
 
 				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);
@@ -353,10 +335,10 @@ namespace MercyMode.DarkWorld
 		private static void DrawPlayer(SpriteBatch sb, Matrix m, float z)
 		{
 			// A soft shadow under the feet
-			DrDraw.Rect(Pos.X - 7f, Pos.Y - 1.5f, 14f, 3f, Color.Black * 0.5f);
-			// Terraria's walk cycle is frames 6-19
-			playerScreenY = Vector2.Transform(Pos, m).Y;
-			DrawHero(sb, m, z, Pos, Facing, moving ? 6 + walkTicks / 4 % 14 : 0, 0f, 0f, Vector2.One, null);
+			DrDraw.Rect(drawPos.X - 7f, drawPos.Y - 1.5f, 14f, 3f, Color.Black * 0.5f);
+			// Terraria's walk cycle is frames 6-19, spread over Kris's
+			playerScreenY = Vector2.Transform(drawPos, m).Y;
+			DrawHero(sb, m, z, drawPos, Facing, Walk.Walking ? 6 + (int)(Walk.Cycle * 14f) : 0, 0f, 0f, Vector2.One, null);
 		}
 
 		private static readonly RasterizerState scissor = new() { CullMode = CullMode.None, ScissorTestEnable = true };

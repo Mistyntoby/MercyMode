@@ -30,26 +30,25 @@ namespace MercyMode.DarkWorld
 						Start = new Vector2(x * Tile + Tile / 2f, y * Tile + Tile - 2f);
 		}
 
-		/// <summary>The test map: a square with the fountain at the top, a star, crates and pillars, and a hall east.</summary>
+		/// <summary>
+		/// The test map: a room with the fountain at the top, a star, crates and pillars, and a hall east with a side room.
+		/// About 5 seconds across at Kris's walking speed.
+		/// </summary>
 		public static DarkMap Test() => new(new[]
 		{
-			"##################################",
-			"##########.......F......##########",
-			"##########..............##########",
-			"####......................########",
-			"####..B.......S...........########",
-			"####..B...................########",
-			"####......o........o......########",
-			"####......................########",
-			"####.........................#####",
-			"####............................##",
-			"####......o........o............##",
-			"####.........................##.##",
-			"####.....................####...##",
-			"####..BB.........P.......####...##",
-			"####.....................####.B.##",
-			"##########..........#########...##",
-			"##################################",
+			"########################",
+			"#######...F...##########",
+			"#######.......##########",
+			"####.............#######",
+			"####.B...S.......#######",
+			"####.............#######",
+			"####....o...o.......####",
+			"####................####",
+			"####.............##..###",
+			"####.BB...P......##.B###",
+			"####.............##..###",
+			"#######.......##########",
+			"########################",
 		});
 
 		public char At(int tx, int ty) => ty < 0 || ty >= Height || tx < 0 || tx >= Rows[ty].Length ? '#' : Rows[ty][tx];
@@ -67,6 +66,22 @@ namespace MercyMode.DarkWorld
 					if (Solid(At(x, y)))
 						return true;
 			return false;
+		}
+
+		/// <summary>The thing (crate, star, fountain) inside a rectangle that's closest to a point; '.' for none.</summary>
+		public char Nearest(RectangleF r, Vector2 to)
+		{
+			char found = '.';
+			float best = float.MaxValue;
+			for (int y = (int)Math.Floor(r.Y / Tile); y * Tile < r.Y + r.H; y++)
+				for (int x = (int)Math.Floor(r.X / Tile); x * Tile < r.X + r.W; x++)
+				{
+					char c = At(x, y);
+					float far = Vector2.DistanceSquared(new Vector2(x + 0.5f, y + 0.5f) * Tile, to);
+					if (c is 'B' or 'S' or 'F' && far < best)
+						(found, best) = (c, far);
+				}
+			return found;
 		}
 
 		// ---------------------------------------------------------------- drawing (DrDraw, already in map space)
@@ -151,17 +166,17 @@ namespace MercyMode.DarkWorld
 			DrDraw.Rect(px + 13, py - 13, 3, 30, new Color(70, 34, 104));
 		}
 
-		/// <summary>A floating yellow star that bobs and glows (an original stand-in for a save point).</summary>
+		/// <summary>A floating yellow star that bobs and glows (an original stand-in for a save point, and its size: 20 x 19).</summary>
 		private static void DrawStar(float cx, float cy, int age)
 		{
 			float bob = (float)Math.Sin(age / 20f) * 1.5f;
-			DrDraw.Additive(() => DrDraw.Glow(new Vector2(cx, cy + bob), 14f, new Color(255, 230, 90) * 0.5f));
+			DrDraw.Additive(() => DrDraw.Glow(new Vector2(cx, cy + bob), 20f, new Color(255, 230, 90) * 0.5f));
 			for (int i = 0; i < 5; i++)
 			{
 				float a = -MathHelper.PiOver2 + i * MathHelper.TwoPi / 5f + age / 90f;
-				DrDraw.Line(new Vector2(cx, cy + bob), new Vector2(cx, cy + bob) + a.ToRotationVector2() * 7f, 3f, new Color(255, 230, 90));
+				DrDraw.Line(new Vector2(cx, cy + bob), new Vector2(cx, cy + bob) + a.ToRotationVector2() * 10f, 4f, new Color(255, 230, 90));
 			}
-			DrDraw.Rect(cx - 2, cy + bob - 2, 4, 4, Color.White);
+			DrDraw.Rect(cx - 3, cy + bob - 3, 6, 6, Color.White);
 		}
 
 		/// <summary>The way out: a pillar of darkness rising off the top of the screen, with specks drifting up.</summary>

@@ -102,6 +102,9 @@ namespace MercyMode.Deltarune
 			["falldrone"] = new[] { "snd_dtrans_drone" },
 			["fallflip"] = new[] { "snd_dtrans_flip" },
 			["fallland"] = new[] { "snd_him_quick" },
+			// Walking there: one foot, then the other
+			["step1"] = new[] { "snd_step1" },
+			["step2"] = new[] { "snd_step2" },
 		};
 
 		/// <summary>Sprites the battle screen uses. Missing ones fall back to simple shapes.</summary>

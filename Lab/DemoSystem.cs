@@ -264,8 +264,8 @@ namespace MercyMode.Lab
 			foreach (object o in Hold(25, Keys.Up, Keys.Right))
 				yield return o;
 			Log("walk-to-star");
-			// Below the star: x 290, feet y 110 (from about 350, 278)
-			foreach (object o in Steer(new Vector2(290f, 110f), run: false))
+			// Below the star (from about 210, 198)
+			foreach (object o in Steer(new Vector2(190f, 114f), run: false))
 				yield return o;
 			foreach (object o in Tap(Keys.Z))
 				yield return o;
@@ -275,11 +275,11 @@ namespace MercyMode.Lab
 			foreach (object o in Tap(Keys.Z))
 				yield return o;
 			Log("run");
-			foreach (object o in Steer(new Vector2(560f, 190f), run: true))
+			foreach (object o in Steer(new Vector2(340f, 158f), run: true))
 				yield return o;
-			foreach (object o in Steer(new Vector2(350f, 70f), run: true))
+			foreach (object o in Steer(new Vector2(210f, 70f), run: true))
 				yield return o;
-			foreach (object o in Steer(new Vector2(350f, 54f), run: false))
+			foreach (object o in Steer(new Vector2(210f, 54f), run: false))
 				yield return o;
 			foreach (object o in Wait(30))
 				yield return o;
@@ -325,16 +325,18 @@ namespace MercyMode.Lab
 			for (int i = 0; i < 600 && DarkWorldSystem.Active; i++)
 			{
 				Vector2 d = to - DarkWorldSystem.Pos;
+				// (A step is up to 4.5 px when running)
+				float near = run ? 5f : 2f;
 				keys.Clear();
 				if (run)
 					keys.Add(Keys.X);
-				if (d.X > 2f)
+				if (d.X > near)
 					keys.Add(Keys.Right);
-				else if (d.X < -2f)
+				else if (d.X < -near)
 					keys.Add(Keys.Left);
-				if (d.Y > 2f)
+				if (d.Y > near)
 					keys.Add(Keys.Down);
-				else if (d.Y < -2f)
+				else if (d.Y < -near)
 					keys.Add(Keys.Up);
 				if (keys.Count <= (run ? 1 : 0))
 					break;

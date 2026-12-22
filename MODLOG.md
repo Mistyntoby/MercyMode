@@ -542,3 +542,15 @@ Resolution 640x480. All sizes below in those pixels.
   `headPosition.Y` and `bodyPosition.Y` are zeroed in `PlayerDrawSet.BoringSetup`, so they only work from `ModifyDrawInfo`.
 - Building and recording without the lab or the real Mods folder: `dotnet build "-p:ExtraBuildModFlags=-tmlsavedirectory <dir>"`
   puts the .tmod in `<dir>\Mods`; copy Players, Worlds, ModConfigs and config.json from the lab there and launch with the same flag.
+
+## Dark World walking, after obj_mainchara (2026-12-22)
+
+- `DarkWorld/DarkWalk.cs`: one `Step` per Deltarune frame (every 2 ticks), in its Dark World pixels (2 to a map pixel). Drawing
+  goes halfway in between. The old speeds were twice too fast: they missed that the Dark World is drawn at double size.
+- Walk 4 a frame; run 6, 8 past 10 frames, 9 past 60, back to the start on touching any wall. Left beats right, up beats down.
+- Collision box 19 x 13 at the feet (`spr_krisd_dark` 0..18, 25..37). Blocked: sidestep up to one step if that clears it, never
+  against a held key, then as far as there's room.
+- Z reaches by facing (4 ways, the game's rectangles). The Terraria character still only draws left and right.
+- Walk cycle: 40 units at 1.5 a frame, 3 running; steps (`snd_step1`, `snd_step2`) on pictures 1 and 3.
+- The star is 20 x 19, like the save point. The test map went from 34 x 17 to 24 x 13 tiles to suit the speed. The exit fountain
+  is still a 16 px stand-in; the game's fills most of a screen.

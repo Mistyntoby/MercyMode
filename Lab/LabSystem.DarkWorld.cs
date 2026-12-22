@@ -289,7 +289,7 @@ namespace MercyMode.Lab
 			down.Clear();
 			float walked = DarkWorldSystem.Pos.X - start.X;
 			Log($"    walked right {walked:0} px in 30 ticks");
-			Check(walked >= 59f && walked <= 61f, $"walking should be 2 px a tick (moved {walked:0.0} in 30)");
+			Check(walked == 30f, $"walking should be 1 px a tick (moved {walked:0.0} in 30)");
 			// Diagonals move at full speed on both axes, like Deltarune
 			yield return Wait(2);
 			down.Add(Keys.Left);
@@ -299,18 +299,71 @@ namespace MercyMode.Lab
 			yield return Wait(10);
 			down.Clear();
 			float mx = start.X - DarkWorldSystem.Pos.X, my = start.Y - DarkWorldSystem.Pos.Y;
-			Check(Math.Abs(mx - my) < 0.5f && mx >= 19f && mx <= 21f, $"diagonal should be 2 px a tick each way (moved {mx:0.0}, {my:0.0})");
-			// Into a wall: stops, never inside it
+			Check(Math.Abs(mx - my) < 0.5f && mx == 10f, $"diagonal should be 1 px a tick each way (moved {mx:0.0}, {my:0.0})");
+			// Left and right together: left wins
+			DarkWorldSystem.Pos = new Vector2(300f, 158f);
 			down.Add(Keys.Left);
-			yield return Wait(400);
+			down.Add(Keys.Right);
+			yield return Wait(10);
 			down.Clear();
-			Check(!DarkWorldSystem.Map.Blocked(DarkWorldSystem.Box(DarkWorldSystem.Pos)), "the player ended up inside a wall");
-			Log($"    stopped at the west wall, x {DarkWorldSystem.Pos.X:0}");
-			Check(DarkWorldSystem.Pos.X < 4 * DarkMap.Tile + 12f, $"should have walked up to the west wall (x {DarkWorldSystem.Pos.X})");
+			yield return Wait(2);
+			Check(DarkWorldSystem.Pos.X < 300f && DarkWorldSystem.Walk.Facing == DarkWalk.Way.Left, $"left should beat right (x {DarkWorldSystem.Pos.X})");
+			// Running: 3 px a frame for 11 frames, 4 for 50, then 4.5 (one frame either way, for when the keys were seen)
+			DarkWorldSystem.Pos = new Vector2(90f, 158f);
+			down.Add(Keys.Right);
+			down.Add(Keys.X);
+			yield return Wait(141);
+			float ran = DarkWorldSystem.Pos.X - 90f;
+			Log($"    ran {ran:0.0} px in 141 ticks, {DarkWorldSystem.Walk.RunFrames} frames");
+			Check(ran >= 268f && ran <= 279f, $"a run should cover about 273 px in 70 frames ({ran:0.0})");
+			yield return Wait(60);
+			Check(DarkWorldSystem.Walk.RunFrames == 0 && !DarkWorldSystem.Walk.Moving, "running into a wall should end the run");
+			down.Clear();
+			yield return Wait(2);
+			// A pillar's corner, 1.5 px in the way: slip round it. In the middle of it: stop.
+			DarkWorldSystem.Pos = new Vector2(150.5f, 121.5f);
+			down.Add(Keys.Right);
+			yield return Wait(40);
+			down.Clear();
+			Check(DarkWorldSystem.Pos.X > 180f && DarkWorldSystem.Pos.Y <= 120f, $"should have slipped round the pillar's corner ({DarkWorldSystem.Pos})");
+			yield return Wait(2);
+			DarkWorldSystem.Pos = new Vector2(140f, 135f);
+			down.Add(Keys.Right);
+			yield return Wait(40);
+			down.Clear();
+			Check(DarkWorldSystem.Pos == new Vector2(150.5f, 135f), $"should have stopped flat against the pillar ({DarkWorldSystem.Pos})");
+			yield return Wait(2);
+			// Along a wall with a diagonal held: slides
+			DarkWorldSystem.Pos = new Vector2(100f, 118f);
+			down.Add(Keys.Left);
+			down.Add(Keys.Down);
+			yield return Wait(60);
+			down.Clear();
+			Check(DarkWorldSystem.Pos.X == 89.5f && DarkWorldSystem.Pos.Y > 165f, $"should have slid down the west wall ({DarkWorldSystem.Pos})");
+			yield return Wait(2);
+			// Everywhere at random: never inside anything
+			var random = new Random(7);
+			Keys[] arrows = { Keys.Left, Keys.Right, Keys.Up, Keys.Down, Keys.X };
+			for (int i = 0; i < 150; i++)
+			{
+				down.Clear();
+				foreach (Keys k in arrows)
+					if (random.Next(5) < 2)
+						down.Add(k);
+				yield return Wait(random.Next(4, 30));
+				Check(!DarkWorldSystem.Map.Blocked(DarkWorldSystem.Box(DarkWorldSystem.Pos)), $"the player ended up inside a wall ({DarkWorldSystem.Pos})");
+			}
+			down.Clear();
+			yield return Wait(2);
 
 			// Out through the fountain: stand under it, Z
-			DarkWorldSystem.Pos = new Vector2(17 * DarkMap.Tile + 10f, 2 * DarkMap.Tile + 14f);
+			DarkWorldSystem.Pos = new Vector2(10 * DarkMap.Tile + 10f, 2 * DarkMap.Tile + 14f);
 			Check(DarkWorldSystem.Map.At(DarkWorldSystem.Pos + new Vector2(0f, -16f)) == 'F', "the test map's fountain moved");
+			// (Z only reaches the way they face)
+			down.Add(Keys.Up);
+			yield return Wait(4);
+			down.Clear();
+			yield return Wait(2);
 			yield return Press(Keys.Z);
 			Check(!DarkWorldSystem.Active, "Z at the fountain should leave the Dark World");
 			Check(DarkQuiet.Level < 0.1f, "it should still have been quiet inside the Dark World");
