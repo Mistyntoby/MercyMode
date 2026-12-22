@@ -309,8 +309,6 @@ Configs: {
 	}
 }
 
-NPCs.LabDyingBoss.DisplayName: Lab Dying Boss
-
 SavePoint: {
 	Shimmer:
 		'''
@@ -456,4 +454,10 @@ SavePoint: {
 	EventLock: * The star is dim. It won't heal you until things calm down.
 	SpawnSet: * You will wake up here from now on.
 	Blocked: * There's no room to stand here, so you can't wake up here.
+
+NPCs: {
+	LabDyingBoss.DisplayName: Lab Dying Boss
+	Naglet.DisplayName: Naglet
+	Cordell.DisplayName: Cordell
+	Whirrby.DisplayName: Whirrby
 }

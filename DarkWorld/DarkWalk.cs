@@ -17,7 +17,7 @@ namespace MercyMode.DarkWorld
 		public const float BoxW = 19f, BoxH = 13f;
 		private const int Walk = 4;
 
-		public Way Facing { get; private set; } = Way.Down;
+		public Way Facing { get; internal set; } = Way.Down;
 		/// <summary>Frames spent running without touching anything: the run picks up at 10 and again at 60.</summary>
 		public int RunFrames { get; private set; }
 		/// <summary>Actually getting somewhere (not pushing at a wall).</summary>

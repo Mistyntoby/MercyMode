@@ -6,6 +6,7 @@ using System.Text;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using MercyMode.Battle;
 using MercyMode.DarkWorld;
 using MercyMode.Deltarune;
 
@@ -42,6 +43,7 @@ namespace MercyMode.Lab
 		private IEnumerable DarkWalkThrough()
 		{
 			DarkFountain.Reset();
+			DarkFoes.Off = true;
 			DarkPlace place = TextMap.Original();
 			List<string> wrong = place.Problems();
 			Check(wrong.Count == 0, "the original map: " + string.Join("; ", wrong));
@@ -104,6 +106,7 @@ namespace MercyMode.Lab
 				Log("    SKIPPED: Deltarune isn't on this machine");
 				yield break;
 			}
+			DarkFoes.Off = true;
 			CyberWorld.Load(InstallFinder.FindDataFiles(install));
 			Log($"    {CyberWorld.Status}");
 			Check(CyberWorld.Place != null, $"Cyber World didn't load: {CyberWorld.Status}");
@@ -115,6 +118,28 @@ namespace MercyMode.Lab
 			}
 			Check(DarkRoute.Exists(CyberWorld.Place, out string how), $"there's no way from the start to the fountain: {how}");
 			Log("    " + how);
+			foreach (DarkMap m in CyberWorld.Place.Rooms.Values)
+			{
+				List<Vector2> spots = DarkFoes.Spots(m, m.Foes.Count);
+				Log($"    {m.Name}: {spots.Count} of {m.Foes.Count} enemies at {string.Join(", ", spots)}");
+				Check(m.Foes.Count == 0 || spots.Count > 0, $"{m.Name}: nowhere to put its enemies");
+				Check(spots.TrueForAll(s => DarkFoe.CanStand(m, s)), $"{m.Name}: an enemy starts inside something");
+				foreach (DarkThing t in m.Things)
+				{
+					foreach (string text in new[] { t.Text, t.More })
+						Check(DrDraw.WrapColumns(text, DrDraw.WriterColumns).Split('\n').Length <= 3, $"{m.Name}: too long for the box: {text}");
+					var beside = DarkRoute.Beside(m, t);
+					Log($"      {t.Kind} at {t.Box.X},{t.Box.Y}: {(beside == null ? "OUT OF REACH" : beside.ToString())}");
+					Check(beside != null, $"{m.Name}: nobody can get to the {t.Kind} at {t.Box.X},{t.Box.Y}");
+				}
+			}
+
+			foreach (DarkMap m in CyberWorld.Place.Rooms.Values)
+			{
+				DarkBits.ComeIn(m);
+				Check(DarkBits.OnFloor, $"{m.Name}: a skitter in a wall");
+				Log($"    {m.Name}: {DarkBits.Count} skitters");
+			}
 
 			// The maze's teacup, there and back
 			DarkMap maze = CyberWorld.Place.Rooms["room_dw_cyber_battle_maze_1"];

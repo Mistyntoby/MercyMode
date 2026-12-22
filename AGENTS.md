@@ -70,7 +70,8 @@ dotnet tModLoader.dll -tmlsavedirectory "%USERPROFILE%\tml-lab" -skipselect "You
 - `DarkWorld/` — the Dark Fountain and the Dark World (single-player): `RoomScanner.cs` (closed-room flood fill), `RoomBuilder.cs` (`/darkworld build`), `DarkTheme.cs` (what's in the room picks the Dark World),
   `DarkKnife.cs` (Deltarune's sprite if installed, else original `DarkKnife.png`), `DarkFountain.cs` (jump-stab, darkness fill, fades),
   `DarkFountainPlayer.cs` (player lock), `DarkWorldSystem.cs` (top-down overlay), `DarkMap.cs`, `RoomMap.cs`, `FountainMap.cs`, `TextMap.cs` (its
-  rooms), `CyberWorld.cs` (which rooms), `DarkWorldCommand.cs` (`/darkworld`). Lab scenarios `dark-room`, `dark-theme`, `dark-fountain` (`Lab/LabSystem.DarkWorld.cs`).
+  rooms), `CyberWorld.cs` (which rooms), `DarkFoes.cs` and `DarkFoeNpcs.cs` (its enemies; their battles are
+  `Battle/Encounters/DarkEnemies.cs` and `Battle/PatternsDark.cs`), `DarkTalk.cs` (what Z does), `DarkBits.cs` (small life), `DarkWorldCommand.cs` (`/darkworld`). Lab scenarios `dark-room`, `dark-theme`, `dark-fountain` (`Lab/LabSystem.DarkWorld.cs`).
 - `Equipment/`: Deltarune equipment, accessories that only act in battles, in two slots of their own (`BattleGearSlot`).
   Their effects hook in through `BattleGearPlayer` and `Battle/BattleSystem.Gear.cs`. Lab scenario `gear`.
 - `SavePoints/` — the placeable SAVE point (`SavePoint.cs`: item, tile, heal lock, place texts, respawning there; `SavePointBox.cs`: its text box). Lab scenario `save-point`.

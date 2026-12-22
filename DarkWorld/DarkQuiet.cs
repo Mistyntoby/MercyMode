@@ -41,8 +41,9 @@ namespace MercyMode.DarkWorld
 
 		public override void OnWorldUnload() => Level = 1f;
 
-		/// <summary>Whether a sound with a place in the world (or an ambient one) is held back right now.</summary>
-		public static bool Blocks(SoundType type, bool inWorld) => Level <= 0f && !Ours && (inWorld || type == SoundType.Ambient);
+		/// <summary>Whether a sound with a place in the world (or an ambient one) is held back right now. (In a battle the world stands still: the
+		/// sounds are the battle's.)</summary>
+		public static bool Blocks(SoundType type, bool inWorld) => Level <= 0f && !Ours && !Battle.BattleSystem.Active && (inWorld || type == SoundType.Ambient);
 
 		private static void TurnedDown(On_Main.orig_UpdateAudio orig, Main self)
 		{

@@ -63,6 +63,9 @@ namespace MercyMode.DarkWorld
 				hunched = false;
 				Player.headPosition = Player.bodyPosition = Vector2.Zero;
 			}
+			// (The battle screen draws them its own way, afterimages and all)
+			if (Battle.BattleSystem.DrawingHero)
+				return;
 			if (DarkWorldSystem.DrawingPlayer)
 			{
 				DarkSeal.Recolour(ref drawInfo);
@@ -102,7 +105,8 @@ namespace MercyMode.DarkWorld
 
 		public override bool CanBeHitByProjectile(Projectile proj) => !(Mine && DarkFountain.Active);
 
-		public override bool ImmuneTo(PlayerDeathReason damageSource, int cooldownCounter, bool dodgeable) => Mine && DarkFountain.Active;
+		public override bool ImmuneTo(PlayerDeathReason damageSource, int cooldownCounter, bool dodgeable) =>
+			Mine && DarkFountain.Active && !Battle.BattleSystem.HurtingPlayer;
 
 		public override void OnEnterWorld()
 		{
