@@ -243,6 +243,8 @@ namespace MercyMode.DarkWorld
 
 			if (UpdateDoor())
 				return;
+			foreach (DarkRide r in Map.Rides)
+				r.Idle(Pos);
 			if (ride != null)
 			{
 				Pos = drawPos = ride.Update();

@@ -61,7 +61,7 @@ namespace MercyMode.DarkWorld
 
 		private readonly Vector2 cupA, cupB, footA, footB;
 		private bool atB;
-		private int age = -1;
+		private int age = -1, coming = -1;
 		private Vector2 from;
 
 		public DarkRide(Vector2 cupA, Vector2 cupB, Vector2 board, Vector2 land)
@@ -96,14 +96,33 @@ namespace MercyMode.DarkWorld
 		/// <summary>The cup's already at whichever end they came in by.</summary>
 		public void Wait(Vector2 feet)
 		{
-			age = -1;
+			age = coming = -1;
 			Spin = 0f;
 			atB = Vector2.Distance(feet, footB) < Vector2.Distance(feet, footA);
 			Cup = atB ? cupB : cupA;
 		}
 
 		/// <summary>Whether someone standing here can get on, at the end the cup's at.</summary>
-		public bool InReach(Vector2 feet) => !Riding && Vector2.Distance(feet, Board) < 34f;
+		public bool InReach(Vector2 feet) => !Riding && coming < 0 && Vector2.Distance(feet, Board) < 34f;
+
+		/// <summary>
+		/// One tick with nobody on: it comes over empty to someone at the end it isn't at (a slide can take them back down
+		/// without it).
+		/// </summary>
+		public void Idle(Vector2 feet)
+		{
+			if (Riding || coming < 0 && Vector2.Distance(feet, Land) > 60f)
+				return;
+			coming++;
+			float part = MathHelper.SmoothStep(0f, 1f, Math.Min(1f, coming / (float)GlideTicks));
+			Cup = Vector2.Lerp(atB ? cupB : cupA, atB ? cupA : cupB, part);
+			Spin = part * 360f * Math.Max(1, GlideTicks / 150);
+			if (coming < GlideTicks)
+				return;
+			Spin = 0f;
+			atB = !atB;
+			coming = -1;
+		}
 
 		public void Start(Vector2 feet)
 		{
