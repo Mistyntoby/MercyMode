@@ -22,6 +22,8 @@ namespace MercyMode.Lab
 	public class DemoSystem : ModSystem
 	{
 		private static readonly string Wanted = Environment.GetEnvironmentVariable("MERCYMODE_DEMO");
+		/// <summary>MERCYMODE_DEMO_DARK=1: midnight, and no light in the demo's room.</summary>
+		private static readonly bool Dark = Environment.GetEnvironmentVariable("MERCYMODE_DEMO_DARK") == "1";
 		public static bool Enabled => !Main.dedServ && !string.IsNullOrWhiteSpace(Wanted);
 
 		private IEnumerator script;
@@ -45,12 +47,12 @@ namespace MercyMode.Lab
 			if (!Enabled || Main.gameMenu || P == null || !P.active)
 				return;
 			ticks++;
-			// Nothing gets in the way of the camera: no enemies (a touch would start a battle), always noon
+			// Nothing gets in the way of the camera: no enemies (a touch would start a battle), always noon (or midnight)
 			foreach (NPC n in Main.npc)
 				if (n.active && !n.townNPC && !n.friendly && n != guest)
 					n.active = false;
-			Main.dayTime = true;
-			Main.time = 27000;
+			Main.dayTime = !Dark;
+			Main.time = Dark ? 16200 : 27000;
 			Main.raining = false;
 			Main.cloudAlpha = 0f;
 			if (script == null)
@@ -436,6 +438,8 @@ namespace MercyMode.Lab
 				for (int y = t - 2; y <= t + H + 3; y++)
 					WorldGen.SquareWallFrame(x, y);
 			WorldGen.OpenDoor(l - 1, t + H - 2, 1);
+			if (Dark)
+				return;
 			WorldGen.PlaceTile(l + 3, t + 2, TileID.Torches, mute: true);
 			WorldGen.PlaceTile(l + W - 4, t + 2, TileID.Torches, mute: true);
 			WorldGen.PlaceTile(l + 12, t + 1, TileID.Torches, mute: true);

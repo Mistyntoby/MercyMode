@@ -594,3 +594,10 @@ Resolution 640x480. All sizes below in those pixels.
 - Music (`DarkMusic`): from the game's `mus` folder, decoded when a room first wants it, at the battle music's volume.
 - Lab: `dark-walk` (original map), `dark-reader` (a made-up data.win), `dark-cyber` (the real rooms; skipped without Deltarune).
   `Lab/DarkRoute.cs` finds and walks the way to the fountain. `MERCYMODE_DEMO=cyber` plays it in the window.
+
+## The character was black in the Dark World in the dark (2026-12-22)
+
+- `DrawHero` only overrode `Lighting.GetColor(int, int)`, but Terraria lights skin, hair, clothes and armor with
+  `GetColorClamped`. So the character had the light of the tile they stand on in Terraria: fine at noon outside, black in an unlit
+  room. Every `GetColor` that takes a tile is now white while the Dark World draws the player.
+- The demos force noon, which hid it. `MERCYMODE_DEMO_DARK=1` makes them midnight in a room without light.
