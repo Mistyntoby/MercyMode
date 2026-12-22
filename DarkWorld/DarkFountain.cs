@@ -550,11 +550,19 @@ namespace MercyMode.DarkWorld
 
 		// ================================================================== helpers
 
-		public static void Sound(string role, SoundStyle fallback, Vector2 at)
+		public static void Sound(string role, SoundStyle fallback, Vector2 at, float pitch = 0f)
 		{
 			if (Main.dedServ)
 				return;
-			DeltaruneAssets.Play(role, fallback, at);
+			DarkQuiet.Ours = true;
+			try
+			{
+				DeltaruneAssets.Play(role, fallback, at, pitch);
+			}
+			finally
+			{
+				DarkQuiet.Ours = false;
+			}
 		}
 
 		/// <summary>The last thing <see cref="Say"/> said (the lab reads it).</summary>

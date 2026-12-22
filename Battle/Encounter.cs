@@ -602,10 +602,6 @@ namespace MercyMode.Battle
 				return false;
 			if (ModdedNeverBattle(root))
 				return false;
-			// Another mod's boss that can't be hurt right now (Calamity's Ceaseless Void behind its Dark Energy, a phase
-			// change): the battle would be unwinnable, so it waits until it can be
-			if (root.type >= NPCID.Count && !HasCustom(root.type) && Untouchable(root))
-				return false;
 			if (IsBossFight(root))
 				return true;
 
@@ -622,15 +618,6 @@ namespace MercyMode.Battle
 				return false;
 			return root.damage > 0 && root.lifeMax > 5 && !root.dontTakeDamage && !root.immortal
 				&& !NPCID.Sets.CountsAsCritter[root.type] && !NPCID.Sets.ProjectileNPC[root.type];
-		}
-
-		/// <summary>Every part of it (the root and the segments that share its life) is invulnerable.</summary>
-		private static bool Untouchable(NPC root)
-		{
-			foreach (NPC n in Main.ActiveNPCs)
-				if ((n.whoAmI == root.whoAmI || n.realLife == root.whoAmI) && n.life > 0 && !n.dontTakeDamage && !n.immortal)
-					return false;
-			return true;
 		}
 
 		public static Encounter Create(NPC root)

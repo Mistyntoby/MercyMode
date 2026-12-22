@@ -473,13 +473,6 @@ namespace MercyMode.Lab
 			int type = ModContent.NPCType<LabDyingBoss>();
 			var (turnDamage, hp, defense) = BattleSystem.BossStage(type);
 			Log($"  modded boss stage: {Lang.GetNPCNameValue(TestLoadoutPlayer.ProgressStage() ?? 0)} ({hp:0} HP, {defense:0} defense, {turnDamage:0} a turn)");
-			// Invulnerable (behind its helpers, say): no battle until it can be hurt
-			NPC shielded = SpawnNear(type, 200, -40);
-			shielded.dontTakeDamage = true;
-			Check(!EncounterRegistry.Eligible(shielded), "an invulnerable modded boss could start a battle");
-			shielded.dontTakeDamage = false;
-			Check(EncounterRegistry.Eligible(shielded), "the modded boss can't start a battle once it can be hurt");
-			shielded.active = false;
 			yield return StartWith(type);
 			Check(B.LabTarget is GenericBoss, $"the lab boss is {B.LabTarget?.GetType().Name}");
 			NPC boss = B.LabTarget.Npc;

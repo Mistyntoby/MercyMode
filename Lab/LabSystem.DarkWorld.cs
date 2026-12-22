@@ -233,9 +233,12 @@ namespace MercyMode.Lab
 			float floor = (t + RoomH) * 16f;
 			Log($"    landed at feet y {P.Bottom.Y}, floor {floor}, stab tile {DarkFountain.StabTile}");
 			Check(Math.Abs(P.Bottom.Y - floor) <= 1f, $"the stab should be on the floor (feet {P.Bottom.Y}, floor {floor})");
+			Check(DarkQuiet.Level > 0.9f, $"the music should only start fading at the stab (level {DarkQuiet.Level:0.00})");
 			Check(DarkFountain.StabTile.Y == t + RoomH, $"the stab tile should be the floor row ({DarkFountain.StabTile})");
 
 			yield return Until(() => DarkFountain.Phase == FountainPhase.Flood, "the flood starting", 60 * 15);
+			Check(DarkQuiet.Level <= 0f, $"the music should have faded out by the flood (level {DarkQuiet.Level:0.00})");
+			Check(DarkQuiet.Blocks(Terraria.Audio.SoundType.Sound, inWorld: true), "world sounds should be held back once it's quiet");
 			Check(DarkFountain.OutsideDark >= 1f, $"the world outside should be dark by the flood ({DarkFountain.OutsideDark:0.00})");
 			Check(DarkFountain.OverPlayer <= 0f, "the player should still be in front of the darkness as the flood starts");
 			// Halfway: the ceiling over the crack is dark, the far bottom corner isn't yet
@@ -310,10 +313,13 @@ namespace MercyMode.Lab
 			Check(DarkWorldSystem.Map.At(DarkWorldSystem.Pos + new Vector2(0f, -16f)) == 'F', "the test map's fountain moved");
 			yield return Press(Keys.Z);
 			Check(!DarkWorldSystem.Active, "Z at the fountain should leave the Dark World");
+			Check(DarkQuiet.Level < 0.1f, "it should still have been quiet inside the Dark World");
 			yield return Until(() => DarkFountain.Phase == FountainPhase.Drain && DarkFountain.Age >= DarkFountain.DrainTicks - 1, "the darkness draining away", 60 * 5);
 			Check(DarkFountain.OutsideDark <= 0.05f, $"the outside should be back before it's over ({DarkFountain.OutsideDark:0.00})");
 			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "the darkness being gone", 60 * 5);
 			Check(Math.Abs(P.Bottom.Y - floor) <= 1f, "the player should be back where they stabbed");
+			yield return Wait(DarkQuiet.InTicks);
+			Check(DarkQuiet.Level >= 1f, $"the music should be back ({DarkQuiet.Level:0.00})");
 			TearDownRoom();
 			P.position = oldPos;
 		}

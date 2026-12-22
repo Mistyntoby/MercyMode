@@ -104,7 +104,7 @@ namespace MercyMode.DarkWorld
 		private static void Sound(string role, Terraria.Audio.SoundStyle fallback, float pitch = 0f)
 		{
 			if (!Main.dedServ)
-				DeltaruneAssets.Play(role, fallback, Main.LocalPlayer.Center, pitch);
+				DarkFountain.Sound(role, fallback, Main.LocalPlayer.Center, pitch);
 		}
 
 		/// <summary>GameMaker's pitch is a speed (1 is normal), XNA's is in octaves.</summary>

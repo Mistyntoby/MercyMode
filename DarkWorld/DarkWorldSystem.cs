@@ -456,14 +456,3 @@ namespace MercyMode.DarkWorld
 		}
 	}
 }
-
-namespace MercyMode.DarkWorld
-{
-	/// <summary>Terraria's music goes quiet in the Dark World (the overworld's track would be odd there).</summary>
-	public class DarkWorldQuiet : Terraria.ModLoader.ModSceneEffect
-	{
-		public override int Music => 0;
-		public override Terraria.ModLoader.SceneEffectPriority Priority => Terraria.ModLoader.SceneEffectPriority.BossHigh;
-		public override bool IsSceneEffectActive(Terraria.Player player) => DarkWorldSystem.Active;
-	}
-}
