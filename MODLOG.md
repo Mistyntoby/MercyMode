@@ -562,3 +562,16 @@ Resolution 640x480. All sizes below in those pixels.
 - Deltarune mostly draws the knife inside Kris's sprites. The one that stands alone is chapter 5's `spr_stolen_knife` (55 x 21,
   white with a black outline). `DarkKnife.UseRealSprite` turns it 45 degrees at 0.7 when the assets load and puts it in
   `TextureAssets.Item`, so every place that draws the item gets it. No chapter 5, or assets off: the redrawn `DarkKnife.png`.
+
+## The room picks the Dark World (2026-12-22)
+
+- `DarkWorld/DarkTheme.cs`. `DarkThemes.Read(room)` gives points per theme for the furniture in the room (and in its walls);
+  6 are needed, the most wins, ties go Cyber, TV, Flower, Card. `DarkFountain.Theme` is set as the knife lands.
+- Terraria has no computer, TV or board game. Stand-ins: machines and Martian furniture (Cyber), a sofa plus a fireplace, music
+  box, disco ball or lava/plasma lamp (TV), flowers (Flower), a table with a chair at both ends or Goblins Playing Poker (Card).
+- Wires alone never make Cyber World (3 points at most): a lever's wire to a lamp crosses half a base.
+- Furniture is read by the item it drops (`TileLoader.GetItemDropFromTypeAndStyle`), so lists are item IDs. Modded tables and
+  chairs count through `AdjTiles`; other modded furniture doesn't.
+- `DarkThemes.PlaceFor` picks the map. No theme has its own yet, so for now a theme only changes the arrival text.
+- `/darkworld room` says what the room makes and why; `/darkworld enter cyber|tv|flower|card` skips the room.
+- Lab scenario: dark-theme.
