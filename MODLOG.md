@@ -514,12 +514,6 @@ Resolution 640x480. All sizes below in those pixels.
 - Mod updates and missing dependencies stop the launch on a dialog. `-steamworkshopfolder <empty folder>` and deleting
   `LastLaunchedMods.txt` in the lab's save folder skip them.
 
-## The character was black in the Dark World in the dark (2026-12-22)
-
-- `DrawHero` only overrode `Lighting.GetColor(int, int)`, but Terraria lights skin, hair, clothes and armor with
-  `GetColorClamped`. So the character had the light of the tile they stand on in Terraria: fine at noon outside, black in an unlit
-  room. Every `GetColor` that takes a tile is now white while the Dark World draws the player.
-
 ## Community feedback batch (Dec 2026, after 1.0.1)
 
 - Battle trigger (Starbow's request). `MercyConfig.BattleTrigger` (`Battle/BattleTrigger.cs`, enum `BattleTriggerMode`): Automatic (default, unchanged behaviour), HotkeyForEnemies (bosses still start on contact or hit; regular enemies only by key), HotkeyOnly. The touch and hit paths in `BattleFreeze.cs` check `BattleTrigger.AutoStarts`. Boulders always start (separate path). Default stays Automatic so an update doesn't change how the mod plays for existing players.
