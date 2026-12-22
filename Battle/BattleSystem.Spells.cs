@@ -282,11 +282,11 @@ namespace MercyMode.Battle
 	{
 		private readonly string sprite;
 		private readonly Vector2 from, to;
-		private readonly float frames, radius, scale;
+		private readonly float frames, radius;
 		private readonly Color color;
 		private float t;
 
-		public SpellBolt(string sprite, Vector2 from, Vector2 to, float frames, Color color, float radius, float scale = 1f)
+		public SpellBolt(string sprite, Vector2 from, Vector2 to, float frames, Color color, float radius)
 		{
 			this.sprite = sprite;
 			this.from = from;
@@ -294,7 +294,6 @@ namespace MercyMode.Battle
 			this.frames = frames;
 			this.color = color;
 			this.radius = radius;
-			this.scale = scale;
 		}
 
 		public override void Step(float dt)
@@ -322,7 +321,7 @@ namespace MercyMode.Battle
 				DrDraw.Glow(pos, radius, Color.White);
 			});
 			float angle = (float)Math.Atan2(to.Y - from.Y, to.X - from.X);
-			DrDraw.Sprite(sprite, (int)(t / 2f), pos.X, pos.Y, Color.White, scale, angle);
+			DrDraw.Sprite(sprite, (int)(t / 2f), pos.X, pos.Y, Color.White, 1f, angle);
 		}
 	}
 
