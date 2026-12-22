@@ -105,7 +105,7 @@ namespace MercyMode.Battle.Encounters
 			new("* {0} unrolls a form with 212 questions.", "* {0} has a long form.", "Scroll", "Read to\nthe end",
 				"* You read all of it. Out loud. {0} has never felt so seen.", "* You scroll past {0}. It takes that personally."),
 			new("* {0} is stuck at 99%. It's sweating.", "* {0} is stuck at 99%.", "Wait", "Give it\na moment",
-				"* You wait. And wait. 100%! {0} does a small lap of honour.", "* You wait. {0} wasn't loading anything. This is awkward."),
+				"* You wait. And wait. 100%! {0} does a small lap of honour.", "* You wait. {0} wasn't loading anything. Awkward."),
 			new("* {0}'s corner button is twitching.", "* {0}'s X is twitching.", "Close", "Press the\nlittle X",
 				"* You press the X, very gently. {0} sighs with relief.", "* You go for the X. It moves. {0} is offended."),
 		};
@@ -129,9 +129,9 @@ namespace MercyMode.Battle.Encounters
 			new("* {0} has tied itself in a knot.", "* {0} is in a knot.", "Untangle", "Work the\nknot loose",
 				"* Over, under, through. {0} stretches out all the way. Bliss.", "* There's no knot. Now there is. {0} glares at you."),
 			new("* Sparks keep jumping off {0}'s prongs.", "* {0} is sparking.", "Ground", "Lead it off\nsafely",
-				"* You hold a sword to the floor and let {0} touch it. The tingling stops.", "* You put a sword in the floor. Nothing happens. Nice sword, though."),
+				"* You lower a sword. {0} touches it. The tingling stops.", "* You put a sword in the floor. Nothing happens."),
 			new("* {0} is limp. It's running on nothing.", "* {0} has gone limp.", "Plug in", "Find it\nan outlet",
-				"* You find a wall socket. {0} perks right up and forgets what it was mad about.", "* {0} is fully charged already. Now it's a bit TOO charged."),
+				"* You find a wall socket. {0} perks right up.", "* {0} was full already. Now it's TOO charged."),
 		};
 
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
@@ -152,7 +152,7 @@ namespace MercyMode.Battle.Encounters
 			new("* {0} coughs up a ball of dust.", "* {0} coughs dust.", "Dust off", "Clean its\nblades",
 				"* You wipe down every blade. {0} spins without a sound.", "* {0} is spotless. You got fingerprints on it."),
 			new("* {0} is glowing red and smells of toast.", "* {0} glows red hot.", "Fan", "Fan the\nfan",
-				"* You fan {0} with your hands. Nobody's ever done that for it before.", "* You fan {0}. It's already freezing. It sneezes."),
+				"* You fan {0} by hand. It has never been so happy.", "* You fan {0}. It's already freezing. It sneezes."),
 			new("* {0} rattles. One of its screws is loose.", "* {0} is rattling.", "Tighten", "Turn the\nscrew",
 				"* A quarter turn is all it takes. The rattling stops. {0} purrs.", "* You tighten a screw that was fine. {0} creaks."),
 		};

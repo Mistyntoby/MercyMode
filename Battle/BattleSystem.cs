@@ -525,8 +525,8 @@ namespace MercyMode.Battle
 
 		private static void StopInMenu()
 		{
-			if (Main.gameMenu && !Main.dedServ && (Instance?.phase != Phase.None || Instance?.music != null))
-				Instance.OnWorldUnload();
+			if (Main.gameMenu && !Main.dedServ && Instance is { } b && (b.phase != Phase.None || b.music != null))
+				b.OnWorldUnload();
 		}
 
 		public override void PreSaveAndQuit()
