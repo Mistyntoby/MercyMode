@@ -569,6 +569,9 @@ namespace MercyMode.Lab
 				yield return o;
 			Log("seal");
 			DarkSeal.Begin(p, elsewhere: true);
+			while (DarkWorldSystem.Active)
+				yield return null;
+			Log("sealed, cut off: " + DarkSeal.CutOff);
 			while (DarkFountain.Active)
 				yield return null;
 			Log("back");
