@@ -239,6 +239,7 @@ namespace MercyMode.Lab
 				("dark-theme", DarkTheme),
 				("dark-fountain", DarkFountainRun),
 				("save-point", SavePointRun),
+				("dark-stays", DarkStays),
 				("dark-walk", DarkWalkThrough),
 				("dark-reader", DarkReader),
 				("dark-cyber", DarkCyber),

@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
@@ -52,6 +53,137 @@ namespace MercyMode.Lab
 			for (int x = l - 12; x < l + RoomW + 12; x++)
 				for (int y = t - 12; y < t + RoomH + 12; y++)
 					Clear(x, y);
+		}
+
+		/// <summary>Z has been pressed at the fountain: the line of text, the light, and out.</summary>
+		private IEnumerable SealIt()
+		{
+			Check(DarkSeal.Active && DarkWorldSystem.Active, "Z at the fountain should start sealing it");
+			yield return Until(() => DarkWorldSystem.Text != "", "the text before the seal", 60 * 10);
+			Check(DarkSeal.OnStage && DarkWorldSystem.Map is FountainMap, "the seal should play in the fountain's room");
+			yield return Press(Keys.X);
+			yield return Press(Keys.Z);
+			int ticks = 0;
+			while (DarkWorldSystem.Active && ticks++ < 60 * 30)
+				yield return null;
+			Log($"    sealed in {ticks / 60f:0.0}s");
+			// The game's own is 590 frames
+			Check(!DarkWorldSystem.Active && ticks > 60 * 18 && ticks < 60 * 21, $"the seal should take about 19.7 s and then let them out ({ticks / 60f:0.0} s, {DarkSeal.State})");
+			Check(DarkFountain.Sealed, "the fountain should count as sealed");
+		}
+
+		/// <summary>A room stays dark until its fountain is sealed: saving, coming and going, an open door, and seeing someone else seal it.</summary>
+		private IEnumerable DarkStays()
+		{
+			DarkFountain.Reset();
+			DarkRooms.Clear();
+			BuildRoom();
+			int l = RoomLeft, t = RoomTop, floor = t + RoomH;
+			Vector2 oldPos = P.position, stab = new((l + 5) * 16f + 8f, floor * 16f), outside = new((l + RoomW + 6) * 16f, floor * 16f);
+			SetTile(l + RoomW + 6, floor, TileID.Stone);
+			P.velocity = Vector2.Zero;
+			P.Bottom = stab;
+			yield return Wait(5);
+			Room room = RoomScanner.Scan(RoomScanner.StartFor(P));
+			Check(room.Enclosed, "the test room isn't closed");
+			DarkRooms.Keep(room, stab);
+
+			// Saved and loaded: the same tiles, and standing in it on loading in doesn't take them
+			var tag = new Terraria.ModLoader.IO.TagCompound();
+			var system = Terraria.ModLoader.ModContent.GetInstance<DarkRooms>();
+			system.SaveWorldData(tag);
+			system.ClearWorld();
+			Check(!DarkRooms.Any, "a cleared world shouldn't have dark rooms");
+			system.LoadWorldData(tag);
+			Check(DarkRooms.All.Count == 1 && DarkRooms.All[0].Room.Set.SetEquals(room.Set) && DarkRooms.All[0].Stab == stab, "the dark room should be the same after saving and loading");
+			DarkRoom dark = DarkRooms.All[0];
+			yield return Wait(60);
+			Check(!DarkFountain.Active, "loading in inside a dark room shouldn't take them down");
+
+			// Out and back in: it takes them
+			P.Bottom = outside;
+			yield return Wait(10);
+			Check(!DarkFountain.Active, "it shouldn't take them from outside");
+			P.velocity = Vector2.Zero;
+			P.Bottom = stab;
+			DarkWorldSystem.NextPlace = TextMap.Original();
+			yield return Until(() => DarkWorldSystem.Active, "the dark room taking them in", 60 * 5);
+			Check(DarkFountain.Room == dark.Room, "should have gone in through the same room");
+			yield return Until(() => !DarkFall.Active, "landing", 60 * 20);
+			yield return Wait(15);
+			yield return Press(Keys.X);
+			yield return Press(Keys.Z);
+
+			// Back up through the light: X stays, Z goes, and the room is still dark
+			yield return Press(Keys.Z);
+			Check(DarkWayOut.Asking && DarkWorldSystem.Text != "", "Z in the light should ask");
+			yield return Press(Keys.X);
+			yield return Press(Keys.X);
+			Check(DarkWorldSystem.Active && DarkWorldSystem.Text == "" && !DarkWayOut.Asking, "X should stay");
+			yield return Press(Keys.Z);
+			yield return Press(Keys.X);
+			// (X finished the line; a second one would have closed it)
+			yield return Press(Keys.Z);
+			Check(!DarkWorldSystem.Active, "Z should climb back up");
+			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
+			Check(DarkRooms.All.Count == 1, "leaving without sealing should keep the room dark");
+			yield return Wait(60);
+			Check(!DarkFountain.Active, "they should be able to stand in it after coming out");
+
+			// A hole in the wall leaks, and stops when it's filled. The dark tiles stay the same.
+			Check(!DarkRooms.LeaksOf(dark).Any(), "a closed room shouldn't leak");
+			for (int y = floor - 3; y < floor; y++)
+				Clear(l + RoomW, y);
+			yield return Wait(260);
+			var leaks = DarkRooms.LeaksOf(dark).ToList();
+			Check(leaks.Count == 1 && leaks[0].length == 3 && leaks[0].dir == new Point(1, 0) && leaks[0].level >= 1f, $"a door's worth of hole should be one leak to the right ({string.Join("; ", leaks)})");
+			Check(dark.Room.Count == RoomW * RoomH, "the dark room shouldn't change with its walls");
+			for (int y = floor - 3; y < floor; y++)
+				SetTile(l + RoomW, y, TileID.Stone);
+			yield return Wait(60);
+			Check(!DarkRooms.LeaksOf(dark).Any(), "a filled hole should stop leaking");
+
+			// Behind the edge: all of a half block or a slope that's open to the room, only the near side of the rest
+			int px = l + 9;
+			Rectangle Part(int x, int y) => DarkRooms.RimPart(new Point(x, y), dark.Room.Rim[new Point(x, y)], false);
+			var whole = new Rectangle(0, 0, 16, 16);
+			Check(Part(px, floor) == new Rectangle(0, 0, 16, 8), $"a full floor block should be dark behind its top half ({Part(px, floor)})");
+			Check(Part(l - 1, t + 2) == new Rectangle(8, 0, 8, 16), $"a full left wall should be dark behind its right half ({Part(l - 1, t + 2)})");
+			Check(Part(l - 1, t - 1) == new Rectangle(8, 8, 8, 8), $"a corner should be dark in the near quarter ({Part(l - 1, t - 1)})");
+			Tile floorTile = Main.tile[px, floor], roof = Main.tile[px, t - 1];
+			floorTile.IsHalfBlock = true;
+			Check(Part(px, floor) == whole, "a half block in the floor should be dark behind all of it");
+			floorTile.IsHalfBlock = false;
+			floorTile.Slope = SlopeType.SlopeDownLeft;
+			Check(Part(px, floor) == whole, "a slope in the floor should be dark behind all of it");
+			floorTile.Slope = SlopeType.Solid;
+			roof.Slope = SlopeType.SlopeDownLeft;
+			Check(Part(px, t - 1) == new Rectangle(0, 8, 16, 8), $"a roof sloped on the outside shouldn't be dark out there ({Part(px, t - 1)})");
+			roof.Slope = SlopeType.SlopeUpLeft;
+			Check(Part(px, t - 1) == whole, "a roof sloped on the inside should be dark behind all of it");
+			roof.Slope = SlopeType.Solid;
+
+			// Down again, and someone else gets to the fountain while they're still in the first room
+			P.Bottom = outside;
+			yield return Wait(10);
+			P.velocity = Vector2.Zero;
+			P.Bottom = stab;
+			DarkWorldSystem.NextPlace = TextMap.Original();
+			yield return Until(() => DarkWorldSystem.Active && !DarkFall.Active, "going in again", 60 * 25);
+			yield return Wait(15);
+			yield return Press(Keys.X);
+			yield return Press(Keys.Z);
+			Check(DarkWorldSystem.Map.Name == "landing", "should be in the first room");
+			DarkSeal.Begin(P, elsewhere: true);
+			yield return Until(() => DarkSeal.OnStage, "the view going to the fountain", 60);
+			Check(DarkWorldSystem.Map is FountainMap, "should be looking at the fountain's room");
+			yield return Until(() => DarkSeal.Shining, "the seal starting without a key", 60 * 10);
+			Check(DarkWorldSystem.Text == "", "someone watching shouldn't have text to press through");
+			yield return Until(() => !DarkWorldSystem.Active, "the seal ending", 60 * 25);
+			Check(!DarkRooms.Any, "the room should be free once it's sealed");
+			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "the darkness being gone", 60 * 5);
+			TearDownRoom();
+			P.position = oldPos;
 		}
 
 		private static Point InRoom => new(RoomLeft + 3, RoomTop + RoomH - 2);
@@ -310,10 +442,23 @@ namespace MercyMode.Lab
 				Check(DarkWorldSystem.Text.Contains("machine"), $"wrong arrival text for Cyber World ({DarkWorldSystem.Text})");
 				DarkFountain.Reset();
 				Check(DarkFountain.Theme == DarkThemeKind.None, "the theme outlived the fountain");
+
+				// The room stays dark, and going back in is the same Dark World: saved, loaded and with the machines gone
+				Check(DarkRooms.All.Count == 1, "the room should have stayed dark");
+				var tag = new Terraria.ModLoader.IO.TagCompound();
+				var system = Terraria.ModLoader.ModContent.GetInstance<DarkRooms>();
+				system.SaveWorldData(tag);
+				system.ClearWorld();
+				system.LoadWorldData(tag);
+				Wipe();
+				DarkFountain.GoBackIn(P, DarkRooms.All[0]);
+				yield return Until(() => DarkWorldSystem.Text != "", "landing again", 60 * 30);
+				Check(DarkFountain.Theme == DarkThemeKind.Cyber && DarkWorldSystem.Text.Contains("machine"), $"going back in changed the Dark World to {DarkFountain.Theme} ({DarkWorldSystem.Text})");
 			}
 			finally
 			{
 				DarkFountain.Reset();
+				DarkRooms.Clear();
 				TearDownRoom();
 				Wipe();
 				P.position = oldPos;
@@ -518,7 +663,9 @@ namespace MercyMode.Lab
 			down.Clear();
 			yield return Wait(2);
 			yield return Press(Keys.Z);
-			Check(!DarkWorldSystem.Active, "Z at the fountain should leave the Dark World");
+			Check(DarkRooms.At(InRoom) != null, "the room should be on the list of dark rooms until it's sealed");
+			yield return SealIt();
+			Check(DarkRooms.At(InRoom) == null, "a sealed room shouldn't stay dark");
 			Check(DarkQuiet.Level < 0.1f, "it should still have been quiet inside the Dark World");
 			yield return Until(() => DarkFountain.Phase == FountainPhase.Drain && DarkFountain.Age >= DarkFountain.DrainTicks - 1, "the darkness draining away", 60 * 5);
 			Check(DarkFountain.OutsideDark <= 0.05f, $"the outside should be back before it's over ({DarkFountain.OutsideDark:0.00})");

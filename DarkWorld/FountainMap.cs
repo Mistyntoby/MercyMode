@@ -24,6 +24,14 @@ namespace MercyMode.DarkWorld
 
 		private FountainMap() { }
 
+		/// <summary>One of our own, without any of the game's pictures, to seal a fountain in front of.</summary>
+		public static FountainMap Plain()
+		{
+			var map = new FountainMap { Name = "seal", PixelW = 320f, PixelH = 240f };
+			map.Start = map.Arrivals["in"] = new Vector2(160f, 222f);
+			return map;
+		}
+
 		/// <summary>Null if this version of the game doesn't have the pictures.</summary>
 		public static FountainMap Read(DataWin data, string name, string back, string backMarker, DarkTrack music)
 		{
@@ -80,25 +88,31 @@ namespace MercyMode.DarkWorld
 
 		public override void Draw(Vector2 cam, Vector2 view, int age)
 		{
-			// The game's frames, in halves so it moves every tick
-			float t = 100f + age / 2f;
-			Color main = Hsv(t / 4f, 160f + 60f * (float)Math.Sin(t / 32f), 255f), floor = Hsv(t / 4f, 255f, 60f + 40f * (float)Math.Sin(t / 16f));
+			FountainLook look = DarkSeal.Look ?? FountainLook.At(age);
+			float t = look.Time;
+			Color main = look.Colour, floor = look.Floor;
 			Box(0, 0, 640, 480, floor);
+			float rise = -(look.Rise * 40f % 280f), sway = 12f * (float)Math.Sin(t / 16f);
+			if (sprites.Count == 0)
+			{
+				PlainFountain(main, rise, sway, look.Inside);
+				Box(0, Foot, 640, 480, floor);
+				return;
+			}
 			// Two sheets of the same pattern sliding past each other
 			RawSprite sheet = sprites["bg_fountain1"];
 			float w = sheet.Width * 2f, h = sheet.Height * 2f;
-			foreach ((float dir, float alpha) in new[] { (-1f, 0.7f), (1f, 0.3f) })
+			foreach ((float dir, float across, float alpha) in new[] { (-1f, -t, 0.7f), (1f, look.Across, 0.3f) })
 			{
-				float ox = (dir * t % w + w) % w - w, oy = (dir * t % h + h) % h - h;
+				float ox = (across % w + w) % w - w, oy = (dir * t % h + h) % h - h;
 				for (float y = oy; y < Foot; y += h)
 					for (float x = ox; x < 640f; x += w)
 						// (The sides are painted over; only what's between them shows)
 						if (x < 420f && x + w > 220f)
-							DrDraw.Sb.Draw(Texture("bg_fountain1"), new Vector2(x, y) * Half, null, main * alpha, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
+							DrDraw.Sb.Draw(Texture("bg_fountain1"), new Vector2(x, y) * Half, null, main * (alpha * look.Inside), 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
 			}
 			Box(0, 0, 220, Foot, Color.Black);
 			Box(420, 0, 640, Foot, Color.Black);
-			float rise = -(t * 2.5f % 280f), sway = 12f * (float)Math.Sin(t / 16f);
 			for (float y = rise; y < Foot; y += 280f)
 			{
 				Put("spr_fountainedge", 220f - sway, y, main * 0.5f);
@@ -116,6 +130,25 @@ namespace MercyMode.DarkWorld
 			Box(Wide, 0f, Wide + 640f, 480f, Color.Black);
 		}
 
+		/// <summary>A column of light with waves going up it, swaying at the sides.</summary>
+		private static void PlainFountain(Color main, float rise, float sway, float inside)
+		{
+			Box(0, 0, 640, Foot, Color.Black);
+			Box(220, 0, 420, Foot, main * (0.35f * inside));
+			for (float y = rise; y < Foot; y += 28f)
+			{
+				float wave = 10f * (float)Math.Sin(y / 40f);
+				Box(240f + wave, y, 400f + wave, Math.Min(Foot, y + 10f), main * (0.35f * inside));
+			}
+			for (int side = -1; side <= 1; side += 2)
+				for (int i = -1; i <= 1; i++)
+				{
+					float x = 320f + side * 100f + i * sway;
+					Box(x - 8f, 0f, x + 8f, Foot, main * (i == 0 ? 1f : 0.5f));
+				}
+			Box(212f, Foot - 12f, 428f, Foot, main);
+		}
+
 		public override void DrawOver(Vector2 cam, Vector2 view, Vector2 player, int age) { }
 
 		public override void Dispose()
@@ -123,6 +156,65 @@ namespace MercyMode.DarkWorld
 			foreach (Texture2D t in textures.Values)
 				t.Dispose();
 			textures.Clear();
+		}
+	}
+
+	/// <summary>Where obj_darkfountain is in its colours and its movement.</summary>
+	public sealed class FountainLook
+	{
+		/// <summary>siner and hscroll: they run together until it's being sealed.</summary>
+		public float Time, Across;
+		/// <summary>bgsiner: 7 is once around.</summary>
+		public float Rise;
+		/// <summary>eyebody: how much shows between its sides.</summary>
+		public float Inside = 1f;
+		/// <summary>adjust: 0 as usual, 1 its colours draining to white, 2 slowing to a stop on a white floor.</summary>
+		public int Part;
+		private float slow;
+		private Vector3 colour, floor;
+
+		public Color Colour => new(colour);
+		public Color Floor => new(floor);
+
+		/// <summary>As it usually is, this many ticks in (two to one of the game's frames).</summary>
+		public static FountainLook At(int ticks)
+		{
+			float t = 100f + ticks / 2f;
+			return new FountainLook
+			{
+				Time = t,
+				Across = t,
+				Rise = t * 0.0625f,
+				colour = FountainMap.Hsv(t / 4f, 160f + 60f * (float)Math.Sin(t / 32f), 255f).ToVector3(),
+				floor = FountainMap.Hsv(t / 4f, 255f, 60f + 40f * (float)Math.Sin(t / 16f)).ToVector3(),
+			};
+		}
+
+		/// <summary>Part of a frame, while it's being sealed (before that it keeps the colours it had).</summary>
+		public void Step(float frame)
+		{
+			static float Toward(float part, float frame) => 1f - (float)Math.Pow(1f - part, frame);
+			Time += frame;
+			Across += frame;
+			if (Part == 0)
+			{
+				colour = FountainMap.Hsv(Time / 4f, 160f + 60f * (float)Math.Sin(Time / 32f), 255f).ToVector3();
+				floor = FountainMap.Hsv(Time / 4f, 255f, 60f + 40f * (float)Math.Sin(Time / 16f)).ToVector3();
+			}
+			else if (Part == 1)
+			{
+				colour = Vector3.Lerp(colour, Vector3.One, Toward(0.06f, frame));
+				floor = Vector3.Lerp(floor, Vector3.Zero, Toward(0.06f, frame));
+				Inside *= (float)Math.Pow(0.98f, frame);
+			}
+			else
+			{
+				slow = Math.Min(1f, slow + 0.02f * frame);
+				Time -= slow * frame;
+				Rise -= slow / 16f * frame;
+				floor = Vector3.Lerp(floor, Vector3.One, Toward(0.03f, frame));
+			}
+			Rise += 0.0625f * frame;
 		}
 	}
 }

@@ -15,7 +15,7 @@ namespace MercyMode.Lab
 {
 	/// <summary>
 	/// Plays a scripted demo in the windowed lab for screen recordings, when the game is started with MERCYMODE_DEMO set
-	/// (MERCYMODE_DEMO=darkworld, or cyber for a walk through Cyber World, fall for the way in, talk for the battle's text boxes, spells, savepoint, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
+	/// (MERCYMODE_DEMO=darkworld, fall for the way in, seal for a room that stays dark and its fountain being sealed, cyber for a walk through Cyber World, talk for the battle's text boxes, spells, fight, savepoint, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
 	/// start to end, then walks around the Dark World and back out. Each step is written to demo-log.txt in the save
 	/// folder with the time, so a recording can be cut into clips.
 	/// </summary>
@@ -72,8 +72,9 @@ namespace MercyMode.Lab
 					"fight" => FightDemo(),
 					"savepoint" => SavePointDemo(),
 					"all" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon), DarkWorldDemo()),
-					"cyber" => CyberDemo(),
 					"fall" => FallDemo(),
+					"seal" => SealDemo(),
+					"cyber" => CyberDemo(),
 					_ => DarkWorldDemo(),
 				};
 			}
@@ -436,6 +437,143 @@ namespace MercyMode.Lab
 				yield return o;
 		}
 
+		/// <summary>Only the way in, the long one and the quick one.</summary>
+		private static IEnumerator FallDemo()
+		{
+			for (int i = 0; i < 2; i++)
+			{
+				Log("fall");
+				DarkFountain.EnterDirectly(P);
+				while (DarkFall.Active)
+					yield return null;
+				foreach (object o in Wait(20))
+					yield return o;
+				DarkFountain.Reset();
+			}
+			Log("back");
+			foreach (object o in Wait(10))
+				yield return o;
+		}
+
+		/// <summary>
+		/// A dark room from outside with its door opening, in through it, back out without sealing, in again, and the seal as
+		/// if someone else did it.
+		/// </summary>
+		private static IEnumerator SealDemo()
+		{
+			Player p = P;
+			Point feet = p.Bottom.ToTileCoordinates();
+			// Gravestones nearby make a graveyard (grey fog over everything): clear them for the camera
+			for (int gx = feet.X - 120; gx < feet.X + 120; gx++)
+				for (int gy = feet.Y - 60; gy < feet.Y + 40; gy++)
+					if (WorldGen.InWorld(gx, gy) && Main.tile[gx, gy].HasTile && Main.tile[gx, gy].TileType == TileID.Tombstones)
+						WorldGen.KillTile(gx, gy, noItem: true);
+			foreach (object o in Wait(240))
+				yield return o;
+			int left = feet.X - W / 2, high = feet.Y - 40;
+			BuildRoom(left, high);
+			Vector2 home = new((left + 6) * 16f, (high + H) * 16f);
+			p.Bottom = home;
+			p.velocity = Vector2.Zero;
+			// A grassy bump in the floor, like a real cave's
+			foreach (Point g in new[] { new Point(9, 1), new Point(10, 1), new Point(11, 1), new Point(10, 2) })
+			{
+				WorldGen.PlaceTile(left + g.X, high + H - g.Y, TileID.Dirt, mute: true, forced: true);
+				Main.tile[left + g.X, high + H - g.Y].TileType = TileID.Grass;
+			}
+			WorldGen.RangeFrame(left + 7, high + H - 4, left + 14, high + H + 1);
+			Room room = RoomScanner.Scan(RoomScanner.StartFor(p));
+			if (!room.Enclosed)
+			{
+				Log("FAILED: " + room.Reason);
+				yield break;
+			}
+			// A door in the right wall, and a clear path to it
+			int x = room.Bounds.Right, floor = room.Bounds.Bottom;
+			for (int y = floor - 3; y < floor; y++)
+				WorldGen.KillTile(x, y, noItem: true);
+			WorldGen.PlaceTile(x, floor - 1, TileID.ClosedDoor, mute: true, forced: true);
+			for (int i = 1; i < 14; i++)
+			{
+				if (!Main.tile[x + i, floor].HasTile)
+					WorldGen.PlaceTile(x + i, floor, TileID.Stone, mute: true, forced: true);
+				for (int y = floor - 5; y < floor; y++)
+					if (Main.tile[x + i, y].HasTile)
+						WorldGen.KillTile(x + i, y, noItem: true);
+			}
+			// Half blocks and slopes in the floor, walls and roof
+			int l = room.Bounds.Left, top = room.Bounds.Top;
+			foreach (int hx in new[] { x - 3, x - 4 })
+			{
+				Tile half = Main.tile[hx, floor];
+				half.IsHalfBlock = true;
+			}
+			Tile a = Main.tile[x - 7, floor], b = Main.tile[x - 6, top - 1], c = Main.tile[x, floor - 5], d = Main.tile[l, floor];
+			a.Slope = d.Slope = SlopeType.SlopeDownLeft;
+			b.Slope = SlopeType.SlopeUpRight;
+			c.IsHalfBlock = true;
+			foreach (object o in Wait(20))
+				yield return o;
+			// The darkness fills it, half blocks and all
+			Log("fills " + DarkFountain.BeginFillHere(p));
+			while (DarkFountain.Active && !DarkWorldSystem.Active)
+				yield return null;
+			DarkWorldSystem.Exit();
+			while (DarkFountain.Active)
+				yield return null;
+			p.Bottom = new Vector2((x + 9) * 16f, floor * 16f);
+			p.velocity = Vector2.Zero;
+			p.direction = -1;
+			foreach (object o in Wait(60))
+				yield return o;
+			Log("door opens: " + WorldGen.OpenDoor(x, floor - 2, 1));
+			foreach (object o in Wait(330))
+				yield return o;
+			Log("walks in");
+			for (int i = 0; i < 240 && !DarkFountain.Active; i++)
+			{
+				p.position.X -= 2f;
+				yield return null;
+			}
+			while (DarkFountain.Active && !DarkWorldSystem.Active)
+				yield return null;
+			while (DarkFall.Active)
+				yield return null;
+			Log("landed");
+			foreach (object o in Wait(100))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			foreach (object o in Wait(40))
+				yield return o;
+			Log("the light");
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			foreach (object o in Wait(200))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			while (DarkFountain.Active)
+				yield return null;
+			Log("back in the dark room");
+			foreach (object o in Wait(100))
+				yield return o;
+			DarkFountain.GoBackIn(p, DarkRooms.All[0]);
+			while (!DarkWorldSystem.Active || DarkFall.Active)
+				yield return null;
+			foreach (object o in Wait(100))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			Log("seal");
+			DarkSeal.Begin(p, elsewhere: true);
+			while (DarkFountain.Active)
+				yield return null;
+			Log("back");
+			foreach (object o in Wait(60))
+				yield return o;
+		}
+
 		/// <summary>Cyber World from the landing to the Dark Fountain and out.</summary>
 		private static IEnumerator CyberDemo()
 		{
@@ -464,24 +602,6 @@ namespace MercyMode.Lab
 				yield return null;
 			Log("back");
 			foreach (object o in Wait(60))
-				yield return o;
-		}
-
-		/// <summary>Only the way in, the long one and the quick one.</summary>
-		private static IEnumerator FallDemo()
-		{
-			for (int i = 0; i < 2; i++)
-			{
-				Log("fall");
-				DarkFountain.EnterDirectly(P);
-				while (DarkFall.Active)
-					yield return null;
-				foreach (object o in Wait(20))
-					yield return o;
-				DarkFountain.Reset();
-			}
-			Log("back");
-			foreach (object o in Wait(10))
 				yield return o;
 		}
 

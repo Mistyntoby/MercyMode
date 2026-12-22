@@ -450,6 +450,8 @@ namespace MercyMode.DarkWorld
 		public static float OverPlayer => Phase switch
 		{
 			FountainPhase.Flood => Ramp(Age, 10f, 50f),
+			// Left without sealing it: it clears around them enough to find the door
+			FountainPhase.Drain when !Sealed => 1f - Ramp(Age, 0f, 40f),
 			FountainPhase.Full or FountainPhase.FadeOut or FountainPhase.FadeIn or FountainPhase.Drain => 1f,
 			_ => 0f,
 		};

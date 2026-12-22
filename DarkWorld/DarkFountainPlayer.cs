@@ -63,8 +63,9 @@ namespace MercyMode.DarkWorld
 				hunched = false;
 				Player.headPosition = Player.bodyPosition = Vector2.Zero;
 			}
-			if (Mine && DarkWorldSystem.DrawingPlayer)
+			if (DarkWorldSystem.DrawingPlayer)
 			{
+				DarkSeal.Recolour(ref drawInfo);
 				DarkFall.Recolour(ref drawInfo);
 				return;
 			}
