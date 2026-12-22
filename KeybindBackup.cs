@@ -47,7 +47,7 @@ namespace MercyMode
 			typeof(ModKeybind).GetProperty("FullName", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
 
 		/// <summary>The name tModLoader files the binding under ("MercyMode/BattleConfirm").</summary>
-		private static string KeyOf(ModKeybind bind) => FullNameProp?.GetValue(bind) as string ?? bind.ToString();
+		internal static string KeyOf(ModKeybind bind) => FullNameProp?.GetValue(bind) as string ?? bind.ToString();
 
 		private static List<string> Assigned(ModKeybind bind, InputMode mode)
 		{

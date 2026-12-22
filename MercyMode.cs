@@ -109,18 +109,15 @@ namespace MercyMode
 			bool changed = false;
 			foreach (var (bind, key) in keyDefaults)
 			{
-				try
+				// Not in the profile yet: tModLoader will use the default itself. (Looked up rather than asked for: asking
+				// throws, and tModLoader logs every such exception as a "Silently Caught Exception" warning)
+				var status = Terraria.GameInput.PlayerInput.CurrentProfile?.InputModes[Terraria.GameInput.InputMode.Keyboard]?.KeyStatus;
+				if (status == null || !status.TryGetValue(KeybindBackup.KeyOf(bind), out List<string> keys) || keys == null)
+					continue;
+				if (keys.Count == 0)
 				{
-					List<string> keys = bind.GetAssignedKeys(Terraria.GameInput.InputMode.Keyboard);
-					if (keys != null && keys.Count == 0)
-					{
-						keys.Add(key);
-						changed = true;
-					}
-				}
-				catch (KeyNotFoundException)
-				{
-					// Not in the profile yet: tModLoader will use the default itself
+					keys.Add(key);
+					changed = true;
 				}
 			}
 			if (changed)
