@@ -15,7 +15,7 @@ namespace MercyMode.Lab
 {
 	/// <summary>
 	/// Plays a scripted demo in the windowed lab for screen recordings, when the game is started with MERCYMODE_DEMO set
-	/// (MERCYMODE_DEMO=darkworld, or talk for the battle's text boxes, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
+	/// (MERCYMODE_DEMO=darkworld, or talk for the battle's text boxes, spells, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
 	/// start to end, then walks around the Dark World and back out. Each step is written to demo-log.txt in the save
 	/// folder with the time, so a recording can be cut into clips.
 	/// </summary>
@@ -47,7 +47,7 @@ namespace MercyMode.Lab
 			ticks++;
 			// Nothing gets in the way of the camera: no enemies (a touch would start a battle), always noon
 			foreach (NPC n in Main.npc)
-				if (n.active && !n.townNPC && !n.friendly && n != guest)
+				if (n.active && !n.townNPC && !n.friendly && n != guest && !squad.Contains(n))
 					n.active = false;
 			Main.dayTime = true;
 			Main.time = 27000;
@@ -66,6 +66,7 @@ namespace MercyMode.Lab
 				script = Wanted.Trim().ToLowerInvariant() switch
 				{
 					"talk" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon)),
+					"spells" => SpellsDemo(),
 					"all" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon), DarkWorldDemo()),
 					_ => DarkWorldDemo(),
 				};
@@ -164,6 +165,69 @@ namespace MercyMode.Lab
 				yield return null;
 			foreach (object o in Wait(60))
 				yield return o;
+		}
+
+		// ------------------------------------------------------------------ the TP spells demo
+
+		private static readonly List<NPC> squad = new();
+
+		/// <summary>Rude Buster and IceShock on the Eye of Cthulhu, BIG SHOT on three zombies.</summary>
+		private IEnumerator SpellsDemo()
+		{
+			foreach (var (items, types) in new (int[], int[])[]
+			{
+				(new int[] { ItemID.CopperBroadsword }, new int[] { NPCID.EyeofCthulhu }),
+				(new int[] { ItemID.WaterBolt }, new int[] { NPCID.EyeofCthulhu }),
+				(new int[] { ItemID.Minishark, ItemID.MusketBall }, new int[] { NPCID.Zombie, NPCID.Zombie, NPCID.Zombie }),
+			})
+			{
+				for (int i = 0; i < 50; i++)
+					P.inventory[i] = new Item(i < items.Length ? items[i] : 0);
+				P.inventory[1].stack = P.inventory[1].maxStack;
+				P.selectedItem = 0;
+				squad.Clear();
+				for (int i = 0; i < types.Length; i++)
+				{
+					NPC n = Main.npc[NPC.NewNPC(P.GetSource_FromThis(), (int)P.Center.X + 160 + i * 70, (int)P.Center.Y - 40 - i % 2 * 50, types[i])];
+					n.life = n.lifeMax = 5000;
+					squad.Add(n);
+				}
+				BattleSystem.QueueStart(squad[0], 20);
+				for (int i = 0; i < 300 && !BattleSystem.Active; i++)
+					yield return null;
+				BattleSystem b = BattleSystem.Instance;
+				Phase was = Phase.None;
+				for (int i = 0; i < 60 * 30 && BattleSystem.Active; i++)
+				{
+					if (b.LabPhase != was)
+					{
+						if (was == Phase.Spell)
+							break;
+						was = b.LabPhase;
+						Log($"  {b.CurrentSpell()} {was} tick {DemoRecorder.Tick}");
+					}
+					P.GetModPlayer<MercyPlayer>().TP = 100f;
+					Keys? key = was switch
+					{
+						Phase.Menu => b.LabMenuChoice == 1 ? Keys.Z : Keys.Right,
+						Phase.EnemySelect => Keys.Z,
+						Phase.ActSelect => b.LabListIndex == b.LabActs.Count - 1 ? Keys.Z : b.LabListIndex + 2 < b.LabActs.Count ? Keys.Down : b.LabListIndex % 2 == 0 ? Keys.Right : Keys.Left,
+						_ => null,
+					};
+					if (key is Keys k && b.LabPhaseTicks > 20)
+						foreach (object o in Press(k))
+							yield return o;
+					yield return null;
+				}
+				BattleSystem.ScriptKeys.Clear();
+				foreach (NPC n in squad)
+					n.active = false;
+				squad.Clear();
+				for (int i = 0; i < 600 && BattleSystem.Active; i++)
+					yield return null;
+				foreach (object o in Wait(200))
+					yield return o;
+			}
 		}
 
 		// ------------------------------------------------------------------ the Dark World demo

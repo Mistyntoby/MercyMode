@@ -91,6 +91,11 @@ namespace MercyMode.Deltarune
 			// PACIFY: the spell being cast, and the target falling asleep
 			["spellcast"] = new[] { "snd_spellcast" },
 			["pacify"] = new[] { "snd_spell_pacify", "snd_pacify" },
+			// TP spells
+			["rudebuster"] = new[] { "snd_rudebuster_swing" },
+			["rudebusterhit"] = new[] { "snd_rudebuster_hit" },
+			["rudebustertimed"] = new[] { "snd_scytheburst" },
+			["iceshock"] = new[] { "snd_icespell" },
 			["soulshatter"] = new[] { "snd_break2" },
 			// The Dark Fountain (DarkWorld/): the twinkle as the knife goes up, the fountain being made, and its rumble
 			["fountainspark"] = new[] { "snd_fountain_target" },
@@ -125,6 +130,8 @@ namespace MercyMode.Deltarune
 			"spr_textbox_top", "spr_textbox_left", "spr_textbox_topleft", "spr_battleblcon_parts",
 			// The Knife's look (chapter 5)
 			"spr_stolen_knife",
+			// TP spells (Rude Buster, IceShock)
+			"spr_rudebuster_beam", "spr_icespell_snowflake",
 		};
 
 		public static readonly string[] FontNames = { "fnt_mainbig", "fnt_main", "fnt_small", "fnt_dotumche" };

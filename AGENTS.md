@@ -47,6 +47,7 @@ dotnet tModLoader.dll -tmlsavedirectory "%USERPROFILE%\tml-lab" -skipselect "You
 - `Battle/` — battle state, UI and drawing, hero animation, world freeze/control lock, projectiles/bullets, attack patterns, and test chat command.
   - `BattleSystem.cs` — battle lifecycle, phases, input, combat, battle UI, and music.
   - `BattleSystem.Hero.cs` — Terraria player rendering, weapon pose, and hero-side battle effects/animations.
+  - `BattleSystem.Spells.cs` — TP spells by weapon class (balance numbers at the top).
   - `BattleFreeze.cs` — NPC/projectile freeze and player lock/immune rules during battles.
   - `Encounter.cs` — encounter abstraction, registry, and shared battle behavior.
   - `Encounters/EyeOfCthulhu.cs` — Eye of Cthulhu encounter.

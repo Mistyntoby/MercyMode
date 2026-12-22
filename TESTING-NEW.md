@@ -86,3 +86,23 @@ Tick a box when what you see matches; if it doesn't, note the number and grab a 
   *Expect:* 1/2 then 2/2, duel starts, turns alternate, no stuck 1/2.
 
 The 1.0.1 change (bad multiplayer packets are dropped instead of crashing) can't be triggered from normal play.
+
+## TP spells
+
+Each spell is the last entry in the ACT list, in its own colour. Start each check in a throwaway world with
+`/mmbattle clearinv confirm` (deletes your bag), then the loadout, then put the weapon named in your hand.
+
+- [ ] **S1 Rude Buster.** `/mmbattle loadout melee`, hold Night's Edge, `/mmbattle eye`, `/mmbattle tp 100`, ACT > Rude Buster.
+  *Expect:* the text says you cast it, a big purple crescent swoops down and up into the Eye with a trail
+  behind it, bursts into pieces along the diagonals, the enemy flashes white, one big number, TP drops by 50, then the Eye's turn.
+- [ ] **S2 The Z press.** Same again, press Z as the bolt is about to land. *Expect:* an extra slash sound on the hit and a
+  yellow, higher number. Pressing as it leaves your hand gives the normal hit.
+- [ ] **S3 IceShock.** `/mmbattle loadout magic`, hold Water Bolt. *Expect:* three snowflakes on the enemy that break into spinning pieces, a white ring, then one hit. No mana used.
+- [ ] **S4 BIG SHOT.** `/mmbattle loadout ranged`, hold the Minishark, `/mmbattle group 3 zombie`, `/mmbattle tp 100`.
+  *Expect:* all three zombies take damage, the one you picked the most. No ammo used.
+- [ ] **S5 Team ACT.** `/mmbattle loadout summon`, hold the whip, `/mmbattle group 2 zombie`, `/mmbattle tp 100`.
+  *Expect:* a summon gets called, the text names it, and both zombies gain 50 MERCY.
+- [ ] **S6 The list fits.** On a zombie the ACT list has seven entries in four rows. *Expect:* nothing cut off at the bottom,
+  and the text on the right doesn't run off the screen.
+- [ ] **S7 Too little TP.** `/mmbattle tp 10`. *Expect:* the spell is grey and Z only buzzes.
+- [ ] **S8 Feel.** Fight a boss with `-test` without setting TP. *Expect:* two to four casts in the whole fight, FIGHT the rest.

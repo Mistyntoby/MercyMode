@@ -653,8 +653,9 @@ namespace MercyMode.Battle
 
 		private void DrawEffects()
 		{
+			// Sparks and shockwaves are drawn with the bullets, over the box; a spell has no box, so they go here
 			foreach (var e in effects)
-				if (!e.WithBullets)
+				if (!e.WithBullets || phase == Phase.Spell)
 					e.Draw();
 		}
 

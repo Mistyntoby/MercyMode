@@ -509,7 +509,7 @@ Resolution 640x480. All sizes below in those pixels.
 
 ## Recording the demo without taking over the screen (2026-12-21)
 
-- `MERCYMODE_DEMO=all` (or `talk`, `darkworld`) + `MERCYMODE_DEMO_RECORD=1`: `DemoRecorder` writes the finished frames from
+- `MERCYMODE_DEMO=all` (or `talk`, `darkworld`, `spells`, ...) + `MERCYMODE_DEMO_RECORD=1`: `DemoRecorder` writes the finished frames from
   inside the game, so the window can stay behind everything. Start it with `SDL_WINDOW_NO_ACTIVATION_WHEN_SHOWN=1`.
 - Mod updates and missing dependencies stop the launch on a dialog. `-steamworkshopfolder <empty folder>` and deleting
   `LastLaunchedMods.txt` in the lab's save folder skip them.
@@ -570,3 +570,35 @@ Resolution 640x480. All sizes below in those pixels.
   tick. Now both go through `OnPixels`, and `DrawHero` aims for the middle of a pixel.
 - The legs: 14 of Terraria's pictures over Kris's 40 unit cycle, moved on every other tick, so some showed half as long and
   running skipped one a cycle. `drawCycle` goes halfway in between, like the feet.
+
+## TP spells by weapon class (2026-12-22)
+
+- `Battle/BattleSystem.Spells.cs`. Last entry of the ACT list, one spell, by the weapon FIGHT would use (`CurrentSpell`): melee Rude
+  Buster, magic IceShock, ranged (and thrown) BIG SHOT, summoner Team ACT. A whip, a summon staff in hand, or summons with only
+  tools to fight with count as a summoner. A pickaxe in hand is skipped if there's a real weapon in the bag. Not in duels.
+- Damage is in FIGHT turns of the same weapon (`FightWorth`: bolts, or the shots / beam hits guns and beams really get, crits
+  averaged in). No ammo or mana used, no TP back, and a boss loses half its MERCY like after a FIGHT.
+  - Rude Buster 50 TP, 1.75 (2.0 with Z from the bolt's 4th frame until it lands; a press before that wastes it).
+  - IceShock 32 TP, 1.4, ignores defense. BIG SHOT 40 TP, 1.6, half of that to every other enemy.
+  - Team ACT 40 TP: +50 MERCY to every enemy, bosses 30 listed (15 given), falling off with repeats like any ACT. Calls a summon
+    from the bag if none is out; greyed out with no summon at all. Sparing a boss goes from about 14 ACT turns to about 11.
+- Why these costs: DEFEND gives 16 TP, so power has to stay under 1 + cost / 16 or DEFEND, DEFEND, spell beats attacking. At 8 TP
+  of grazing a turn a 16-turn boss takes 13 to 15 turns; at 16 a turn, 12 to 14. Lab `spell-balance` prints this and fails if a
+  change breaks it. TP carries over between battles, so walking into a boss with 100 is worth about one turn more.
+- Deltarune's own costs are Rude Buster 50 and IceShock 16 (deltarune.wiki). At 16, IceShock would be castable nearly every turn here.
+- Phase `Spell`: text box up, spell plays out, lands at tick 50 (Rude Buster when its bolt arrives, about 42), enemy turn 50 ticks later. `StrikeEnemy` (Fight.cs) is the shared
+  "one hit that isn't a FIGHT bolt" (summons use it too): use it for any new attacker.
+- ACT lists over six entries (regular enemies: Check, three ACTs, HealPrayer, Pacify, spell) draw four tighter rows, then scroll.
+- Deltarune names used if installed: `spr_rudebuster_beam`, `snd_rudebuster_swing`, `snd_rudebuster_hit`,
+  `snd_scytheburst`, `spr_icespell_snowflake`, `snd_icespell`. All checked against a real install (2026-12-22).
+- Rude Buster's look (`RudeBusterEffect.cs`) is obj_rudebuster_bolt: 20 degrees low, turns a quarter of the way to the target each
+  frame, speed 24 + 1.5 a frame, hits within 40 px; a still copy per frame thinning 0.1; eight pieces on the diagonals at speed 25
+  (x0.75 and x0.8 a frame), squashing x0.8; the enemy flashes white, sin(n / 3). No glow, sparks or screen shake in the game.
+- IceShock's look (`IceShockEffect.cs`) is obj_icespell: three snowflakes (46 px) at 1.5x on frames 1, 4 and 7, each breaking into six at 0.75x
+  on frame 10 (speed 8, friction 0.2, turning 12 degrees a frame), a white ring growing 6 a frame, damage on frame 15 with the white
+  flash. (obj_icespell_hexagon's sprite is `spr_icespell_snowflake`; `spr_icespell_hexagon` exists but isn't it.) The hero swings
+  or raises the weapon as for the other spells: the first version only did the ACT pose, with three small flakes.
+- Sparks, Shockwave and the other `WithBullets` effects are only drawn while the bullet box is up. `DrawEffects` draws them too during
+  `Phase.Spell`. FIGHT's hit sparks and shockwaves (Fight.cs) still can't be seen for the same reason.
+- BIG SHOT sends everyone but the target a small `spr_yheart_shot` of their own, so the splash can be seen coming.
+- Lab: spells, spell-squad, spell-team, spell-balance. Demo recording: `MERCYMODE_DEMO=spells`.

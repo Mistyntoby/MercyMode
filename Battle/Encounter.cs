@@ -22,6 +22,10 @@ namespace MercyMode.Battle
 		public float TPCost;
 		/// <summary>Runs the act and returns the lines to show. Each string is one text box.</summary>
 		public Func<BattleSystem, List<string>> Run;
+		/// <summary>Instead of <see cref="Run"/>: starts a spell that plays out by itself and ends the turn.</summary>
+		public Action Cast;
+		/// <summary>Shown greyed out and can't be picked, whatever the TP.</summary>
+		public bool Locked;
 	}
 
 	/// <summary>
@@ -318,6 +322,12 @@ namespace MercyMode.Battle
 			BattleSystem.Instance.ShowMercyGain(gained);
 			return gained;
 		}
+
+		/// <summary>
+		/// MERCY from a summoner's Team ACT. Falls off with repeats like any ACT. On a boss it's worth one good ACT more, so
+		/// sparing takes about 11 ACT turns instead of 14 if the TP all goes here.
+		/// </summary>
+		internal void GainTeamMercy() => GainMercy("Team ACT", IsBoss ? 30f : 50f);
 
 		/// <summary>The line Deltarune adds when an enemy becomes spareable.</summary>
 		protected string SpareableLine => $"* {Name} doesn't want to fight anymore.";
