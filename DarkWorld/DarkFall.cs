@@ -54,7 +54,7 @@ namespace MercyMode.DarkWorld
 		private static readonly List<Speck> specks = new();
 
 		/// <summary>Head to toe, with room for hair and hats.</summary>
-		private const float Tall = 48f;
+		private const float Tall = 53f * DarkWorldSystem.HeroScale;
 		private const float SquareW = 44f, SquareH = 54f, SquareY = 91f;
 
 		public static void Begin(Vector2 landAt)

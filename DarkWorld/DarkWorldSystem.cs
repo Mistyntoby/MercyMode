@@ -341,6 +341,12 @@ namespace MercyMode.DarkWorld
 			DrawHero(sb, m, z, drawPos, Facing, Walk.Walking ? 6 + (int)(Walk.Cycle * 14f) : 0, 0f, 0f, Vector2.One, null);
 		}
 
+		/// <summary>
+		/// Map pixels to one of Terraria's world pixels on the character. Helmet to boots is about 47 of them, so 36 map pixels:
+		/// a touch under Kris's 38, because armor, wings and a shield make Terraria characters up to twice as wide.
+		/// </summary>
+		public const float HeroScale = 0.75f;
+
 		private static readonly RasterizerState scissor = new() { CullMode = CullMode.None, ScissorTestEnable = true };
 
 		/// <summary>
@@ -367,8 +373,7 @@ namespace MercyMode.DarkWorld
 				p.bodyFrame.Y = frame * frameH;
 				p.legFrame.Y = frame * frameH;
 
-				// The character is ~42 world px tall; Kris is ~38 map px
-				float scale = 0.9f * z;
+				float scale = HeroScale * z;
 				Vector2 feetScreen = Vector2.Transform(feet, m);
 				Matrix shape = squash == Vector2.One ? Matrix.Identity
 					: Matrix.CreateTranslation(-feetScreen.X, -feetScreen.Y, 0f) * Matrix.CreateScale(squash.X, squash.Y, 1f) * Matrix.CreateTranslation(feetScreen.X, feetScreen.Y, 0f);
