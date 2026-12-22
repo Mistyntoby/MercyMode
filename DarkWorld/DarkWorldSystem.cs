@@ -26,6 +26,10 @@ namespace MercyMode.DarkWorld
 	{
 		public static bool Active { get; private set; }
 		public static DarkMap Map { get; private set; }
+		/// <summary>The Dark World they're in: its rooms.</summary>
+		public static DarkPlace Place { get; private set; }
+		/// <summary>Goes here instead the next time (the lab and the demo, which need to know where things are).</summary>
+		public static DarkPlace NextPlace;
 		/// <summary>The player's feet, in map pixels (Deltarune-sized pixels: a tile is 20).</summary>
 		public static Vector2 Pos;
 		public static int Facing = 1;
@@ -33,6 +37,8 @@ namespace MercyMode.DarkWorld
 		public static DarkWalk Walk { get; private set; } = new(1);
 		/// <summary>Where the feet are drawn: Deltarune moves 30 times a second, so every other tick is halfway there.</summary>
 		private static Vector2 drawPos;
+		public static Vector2 Feet => drawPos;
+		private static DarkRide ride;
 		/// <summary>The walk cycle to draw: halfway on the ticks in between, like the feet.</summary>
 		private static float drawCycle;
 		public static string Text = "";
@@ -57,8 +63,13 @@ namespace MercyMode.DarkWorld
 
 		public static void Enter(Player p)
 		{
-			Map = DarkMap.Test();
+			Place = NextPlace ?? CyberWorld.Place ?? TextMap.Original();
+			NextPlace = null;
+			Map = Place.Rooms[Place.First];
 			Pos = Map.Start;
+			leaving = null;
+			doorAge = 0;
+			ComeIn();
 			Facing = p.direction;
 			Walk = new DarkWalk(Facing);
 			drawPos = Pos;
@@ -74,6 +85,8 @@ namespace MercyMode.DarkWorld
 		{
 			Active = false;
 			Text = "";
+			ride = null;
+			DarkMusic.Want(null);
 			DarkFall.Stop();
 		}
 
@@ -97,6 +110,46 @@ namespace MercyMode.DarkWorld
 		{
 			Leave();
 			DarkFall.ForgetSeen();
+		}
+
+		// ================================================================== from room to room
+
+		/// <summary>Ticks for the screen to go black on the way out of a room, and to come back in the next.</summary>
+		public const int DoorTicks = 16;
+		private static DarkExit leaving;
+		private static int doorAge;
+
+		/// <summary>How black the screen is from walking between rooms.</summary>
+		private static float DoorDark => leaving != null ? Math.Min(1f, doorAge / (float)DoorTicks) : doorAge / (float)DoorTicks;
+
+		private static void ComeIn()
+		{
+			ride = null;
+			foreach (DarkRide r in Map.Rides)
+				r.Wait(Pos);
+			DarkMusic.Want(Map.Music);
+		}
+
+		/// <summary>Between rooms: true while the player can't move.</summary>
+		private static bool UpdateDoor()
+		{
+			if (leaving == null)
+			{
+				// Coming back up doesn't hold them
+				doorAge = Math.Max(0, doorAge - 1);
+				return false;
+			}
+			if (++doorAge < DoorTicks)
+				return true;
+			if (Place.Rooms.TryGetValue(leaving.Room, out DarkMap next) && next.Arrivals.TryGetValue(leaving.Arrival, out Vector2 at))
+			{
+				Map = next;
+				Pos = drawPos = at;
+				ComeIn();
+			}
+			leaving = null;
+			doorAge = DoorTicks;
+			return true;
 		}
 
 		// ================================================================== input
@@ -193,12 +246,37 @@ namespace MercyMode.DarkWorld
 				return;
 			}
 
+			if (UpdateDoor())
+				return;
+			foreach (DarkRide r in Map.Rides)
+				r.Idle(Pos);
+			if (ride != null)
+			{
+				Pos = drawPos = ride.Update();
+				if (age % 2 == 0)
+					Walk.Stand();
+				if (!ride.Riding)
+				{
+					// Whole and half pixels only, or the walking code would round them into a wall
+					Pos = drawPos = new Vector2((float)Math.Round(Pos.X * 2f) / 2f, (float)Math.Round(Pos.Y * 2f) / 2f);
+					ride = null;
+				}
+				return;
+			}
 			if (age % 2 == 0)
 				StepWalk();
 			else
 			{
 				drawPos = Pos;
 				drawCycle = Walk.Cycle;
+			}
+			// Only by walking into it: standing where an exit is never sends them off
+			if (Walk.Moving && Map.ExitAt(Box(Pos)) is DarkExit exit && Place.Rooms.ContainsKey(exit.Room))
+			{
+				leaving = exit;
+				doorAge = 0;
+				Walk.Stand();
+				return;
 			}
 
 			if (Pressed(Keys.Z))
@@ -212,7 +290,13 @@ namespace MercyMode.DarkWorld
 			Vector2 old = Pos;
 			float oldCycle = Walk.Cycle;
 			var at = new Point((int)Math.Round(Pos.X * 2f), (int)Math.Round(Pos.Y * 2f));
-			at = Walk.Step(at, left, right, Held(Keys.Up), Held(Keys.Down), run, (x, y) => Map.Blocked(Box(new Vector2(x / 2f, y / 2f))));
+			bool up = Held(Keys.Up), down = Held(Keys.Down);
+			bool sliding = OnSlide(Pos);
+			if (sliding)
+				up = down = run = false;
+			at = Walk.Step(at, left, right, up, down, run, (x, y) => Map.Blocked(Box(new Vector2(x / 2f, y / 2f))));
+			for (int i = 0; sliding && i < SlideSpeed && !Map.Blocked(Box(new Vector2(at.X / 2f, (at.Y + 1) / 2f))); i++)
+				at.Y++;
 			Pos = at.ToVector2() / 2f;
 			drawPos = (old + Pos) / 2f;
 			// (Only while it runs on: stopping sets it back)
@@ -224,23 +308,43 @@ namespace MercyMode.DarkWorld
 				DarkFountain.Sound(Walk.Footstep == 1 ? "step1" : "step2", SoundID.Run with { Volume = 0.4f }, Main.LocalPlayer.Center);
 		}
 
+		/// <summary>How far a slide carries them each of the game's frames, in room pixels.</summary>
+		private const int SlideSpeed = 12;
+
+		public static bool OnSlide(Vector2 feet)
+		{
+			foreach (RectangleF s in Map.Slides)
+				if (s.Touches(Box(feet)))
+					return true;
+			return false;
+		}
+
 		public static RectangleF Box(Vector2 feet) => new(feet.X - DarkWalk.BoxW / 2f, feet.Y - DarkWalk.BoxH, DarkWalk.BoxW, DarkWalk.BoxH);
 
 		/// <summary>Z: the nearest thing in reach, in front of the player.</summary>
 		private static void Interact()
 		{
-			switch (Map.Nearest(Walk.Reach(Pos), Pos))
+			foreach (DarkRide r in Map.Rides)
+				if (r.InReach(Pos))
+				{
+					r.Start(Pos);
+					ride = r;
+					DarkFountain.Sound("select", SoundID.MenuTick, Main.LocalPlayer.Center);
+					return;
+				}
+			DarkThing thing = Map.Nearest(Walk.Reach(Pos), Pos);
+			switch (thing?.Kind)
 			{
-				case 'F':
+				case ThingKind.Fountain:
 					DarkFountain.Sound("fountainmake", SoundID.Item8, Main.LocalPlayer.Center);
 					Exit();
 					break;
-				case 'S':
+				case ThingKind.Star:
 					DarkFountain.Sound("heal", SoundID.Item4, Main.LocalPlayer.Center);
-					Show("* (The darkness hums quietly.)\n* (You feel like this is only a test.)");
+					Show(thing.Text);
 					break;
-				case 'B':
-					Show("* (A crate. It's locked tight.)");
+				case ThingKind.Look:
+					Show(thing.Text);
 					break;
 			}
 		}
@@ -286,7 +390,7 @@ namespace MercyMode.DarkWorld
 		/// Where the feet are drawn, on the screen's own pixels. The camera is on them too, and Terraria cuts the character's
 		/// position down to them: with the feet in between, the character shook a pixel against the camera as they walked.
 		/// </summary>
-		private static Vector2 OnPixels(Vector2 at)
+		public static Vector2 OnPixels(Vector2 at)
 		{
 			float z = Zoom;
 			return new Vector2((float)Math.Round(at.X * z) / z, (float)Math.Round(at.Y * z) / z);
@@ -298,7 +402,7 @@ namespace MercyMode.DarkWorld
 			// Camera: centred on the middle of the player (Kris is 38 tall), kept inside the map
 			view = new(Main.screenWidth / z, Main.screenHeight / z);
 			cam = OnPixels(drawPos) - new Vector2(0f, 19f) - view / 2f;
-			Vector2 size = new(Map.Width * DarkMap.Tile, Map.Height * DarkMap.Tile);
+			Vector2 size = new(Map.PixelW, Map.PixelH);
 			cam.X = size.X <= view.X ? (size.X - view.X) / 2f : MathHelper.Clamp(cam.X, 0f, size.X - view.X);
 			cam.Y = size.Y <= view.Y ? (size.Y - view.Y) / 2f : MathHelper.Clamp(cam.Y, 0f, size.Y - view.Y);
 			cam = OnPixels(cam);
@@ -332,6 +436,8 @@ namespace MercyMode.DarkWorld
 
 				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);
 				DrDraw.Transform = Matrix.Identity;
+				if (DoorDark > 0f)
+					DrDraw.Rect(0, 0, Main.screenWidth, Main.screenHeight, Color.Black * DoorDark);
 				DrawText(sb, z);
 				if (DarkFall.Active)
 				{
@@ -467,5 +573,8 @@ namespace MercyMode.DarkWorld
 			W = w;
 			H = h;
 		}
+
+		public Vector2 Center => new(X + W / 2f, Y + H / 2f);
+		public bool Touches(RectangleF o) => X < o.X + o.W && o.X < X + W && Y < o.Y + o.H && o.Y < Y + H;
 	}
 }

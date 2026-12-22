@@ -226,6 +226,9 @@ namespace MercyMode.Lab
 				("dark-build", DarkBuild),
 				("dark-room", DarkRoom),
 				("dark-fountain", DarkFountainRun),
+				("dark-walk", DarkWalkThrough),
+				("dark-reader", DarkReader),
+				("dark-cyber", DarkCyber),
 			};
 			string want = Wanted.Trim().ToLowerInvariant();
 			foreach (var s in all)

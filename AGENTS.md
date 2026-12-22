@@ -67,8 +67,8 @@ dotnet tModLoader.dll -tmlsavedirectory "%USERPROFILE%\tml-lab" -skipselect "You
   - `AssetsCommand.cs` — `/drassets` status and reload command.
 - `DarkWorld/` — the Dark Fountain and the Dark World (single-player): `RoomScanner.cs` (closed-room flood fill), `RoomBuilder.cs` (`/darkworld build`),
   `DarkKnife.cs` (Deltarune's sprite if installed, else original `DarkKnife.png`), `DarkFountain.cs` (jump-stab, darkness fill, fades),
-  `DarkFountainPlayer.cs` (player lock), `DarkWorldSystem.cs` + `DarkMap.cs` (top-down overlay and its text
-  map), `DarkWorldCommand.cs` (`/darkworld`). Lab scenarios `dark-room`, `dark-fountain` (`Lab/LabSystem.DarkWorld.cs`).
+  `DarkFountainPlayer.cs` (player lock), `DarkWorldSystem.cs` (top-down overlay), `DarkMap.cs`, `RoomMap.cs`, `FountainMap.cs`, `TextMap.cs` (its
+  rooms), `CyberWorld.cs` (which rooms), `DarkWorldCommand.cs` (`/darkworld`). Lab scenarios `dark-room`, `dark-fountain` (`Lab/LabSystem.DarkWorld.cs`).
 - `Lab/LabSystem.cs`, `tools/lab/` — headless lab runner and launch scripts. `Lab/LabDyingBoss.cs` is a lab-only boss (loaded only when the lab runs) that dies like Calamity's.
 - `Localization/en-US_Mods.MercyMode.hjson` — English localization strings.
 - `MODLOG.md` — project design/technical notes, decompile-derived gameplay values, lab instructions, verified scenarios, and known balance decisions.

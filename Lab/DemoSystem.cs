@@ -15,13 +15,15 @@ namespace MercyMode.Lab
 {
 	/// <summary>
 	/// Plays a scripted demo in the windowed lab for screen recordings, when the game is started with MERCYMODE_DEMO set
-	/// (MERCYMODE_DEMO=darkworld, or fall for the way in, talk for the battle's text boxes, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
+	/// (MERCYMODE_DEMO=darkworld, fall for the way in, cyber for a walk through Cyber World, talk for the battle's text boxes, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
 	/// start to end, then walks around the Dark World and back out. Each step is written to demo-log.txt in the save
 	/// folder with the time, so a recording can be cut into clips.
 	/// </summary>
 	public class DemoSystem : ModSystem
 	{
 		private static readonly string Wanted = Environment.GetEnvironmentVariable("MERCYMODE_DEMO");
+		/// <summary>MERCYMODE_DEMO_DARK=1: midnight, and no light in the demo's room.</summary>
+		private static readonly bool Dark = Environment.GetEnvironmentVariable("MERCYMODE_DEMO_DARK") == "1";
 		public static bool Enabled => !Main.dedServ && !string.IsNullOrWhiteSpace(Wanted);
 
 		private IEnumerator script;
@@ -45,12 +47,12 @@ namespace MercyMode.Lab
 			if (!Enabled || Main.gameMenu || P == null || !P.active)
 				return;
 			ticks++;
-			// Nothing gets in the way of the camera: no enemies (a touch would start a battle), always noon
+			// Nothing gets in the way of the camera: no enemies (a touch would start a battle), always noon (or midnight)
 			foreach (NPC n in Main.npc)
 				if (n.active && !n.townNPC && !n.friendly && n != guest)
 					n.active = false;
-			Main.dayTime = true;
-			Main.time = 27000;
+			Main.dayTime = !Dark;
+			Main.time = Dark ? 16200 : 27000;
 			Main.raining = false;
 			Main.cloudAlpha = 0f;
 			if (script == null)
@@ -68,6 +70,7 @@ namespace MercyMode.Lab
 					"talk" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon)),
 					"all" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon), DarkWorldDemo()),
 					"fall" => FallDemo(),
+					"cyber" => CyberDemo(),
 					_ => DarkWorldDemo(),
 				};
 			}
@@ -223,6 +226,7 @@ namespace MercyMode.Lab
 			int guard = 0;
 			while (p.velocity.Y < -0.5f && guard++ < 60)
 				yield return null;
+			DarkWorldSystem.NextPlace = new DarkPlace("test", new[] { TextMap.Test() });
 			why = DarkFountain.TryBegin(p);
 			if (why != null)
 			{
@@ -317,6 +321,37 @@ namespace MercyMode.Lab
 			}
 			Log("back");
 			foreach (object o in Wait(10))
+				yield return o;
+		}
+
+		/// <summary>Cyber World from the landing to the Dark Fountain and out.</summary>
+		private static IEnumerator CyberDemo()
+		{
+			Log("cyber: " + CyberWorld.Status);
+			DarkFountain.EnterDirectly(P);
+			while (DarkFall.Active)
+				yield return null;
+			Log("landed in " + DarkWorldSystem.Map.Name);
+			foreach (object o in Wait(110))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			string room = "";
+			foreach (object o in DarkRoute.Play(40))
+			{
+				if (DarkWorldSystem.Map.Name != room)
+					Log(room = DarkWorldSystem.Map.Name);
+				yield return o;
+			}
+			Log("at the fountain");
+			foreach (object o in Wait(240))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			while (DarkFountain.Active)
+				yield return null;
+			Log("back");
+			foreach (object o in Wait(60))
 				yield return o;
 		}
 
@@ -422,6 +457,8 @@ namespace MercyMode.Lab
 				for (int y = t - 2; y <= t + H + 3; y++)
 					WorldGen.SquareWallFrame(x, y);
 			WorldGen.OpenDoor(l - 1, t + H - 2, 1);
+			if (Dark)
+				return;
 			WorldGen.PlaceTile(l + 3, t + 2, TileID.Torches, mute: true);
 			WorldGen.PlaceTile(l + W - 4, t + 2, TileID.Torches, mute: true);
 			WorldGen.PlaceTile(l + 12, t + 1, TileID.Torches, mute: true);

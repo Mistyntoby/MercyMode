@@ -21,10 +21,10 @@ namespace MercyMode.Battle
 		public static Matrix Transform = Matrix.Identity;
 
 		/// <summary>Draws with additive blending (glows), then goes back to the battle's normal batch.</summary>
-		public static void Additive(Action draw)
+		public static void Additive(Action draw, SamplerState sampler = null)
 		{
 			Sb.End();
-			Sb.Begin(SpriteSortMode.Deferred, BlendState.Additive, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Transform);
+			Sb.Begin(SpriteSortMode.Deferred, BlendState.Additive, sampler ?? SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Transform);
 			try
 			{
 				draw();
