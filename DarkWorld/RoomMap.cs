@@ -139,6 +139,8 @@ namespace MercyMode.DarkWorld
 			public bool Bob;
 			public float Near, Open;
 			public int OpenAt;
+			/// <summary>For a chest: which one. Its second picture's the open one.</summary>
+			public string Chest;
 		}
 
 		/// <summary>Everything drawn, furthest back first.</summary>
@@ -292,7 +294,8 @@ namespace MercyMode.DarkWorld
 			}
 			int copies = look.Repeat ? Math.Max(1, (int)Math.Round(i.ScaleX)) : 1;
 			for (int n = 0; n < copies; n++)
-				AddProp(data, look.Depth ?? DepthAt(foot), sprite, i.X + n * p.Width * sx, i.Y, sx, sy, i.Rotation, look.Frame ?? i.Frame, look.Fps / 30f, look.Tint, look.Bob, look.Near);
+				AddProp(data, look.Depth ?? DepthAt(foot), sprite, i.X + n * p.Width * sx, i.Y, sx, sy, i.Rotation, look.Frame ?? i.Frame, look.Fps / 30f, look.Tint, look.Bob, look.Near,
+					look.Kind == ThingKind.Chest ? DarkTalk.ChestKey(this, box) : null);
 		}
 
 		private static RectangleF MaskBox(RawMask m, float x, float y, float sx, float sy)
@@ -313,7 +316,7 @@ namespace MercyMode.DarkWorld
 					wall.Shape[y * w + x] = f.Rgba[((m.Top + y) * f.Width + m.Left + x) * 4 + 3] > 0;
 		}
 
-		private void AddProp(DataWin data, float depth, string sprite, float x, float y, float sx, float sy, float rotation, float frame, float speed, Color color, bool bob = false, float near = 0f)
+		private void AddProp(DataWin data, float depth, string sprite, float x, float y, float sx, float sy, float rotation, float frame, float speed, Color color, bool bob = false, float near = 0f, string chest = null)
 		{
 			if (!Need(data, sprite))
 				return;
@@ -331,6 +334,7 @@ namespace MercyMode.DarkWorld
 				Color = color,
 				Bob = bob,
 				Near = near * Half,
+				Chest = chest,
 				Bounds = new RectangleF((x - far) * Half, (y - far) * Half, far * 2f * Half, far * 2f * Half),
 			};
 			items.Add((depth, (screen, age) => DrawProp(p, screen, age)));
@@ -554,6 +558,8 @@ namespace MercyMode.DarkWorld
 			}
 			RawSprite s = sprites[p.Sprite];
 			int frame = (int)(p.Frame + age / 2 * p.Speed) % t.Length;
+			if (p.Chest != null)
+				frame = DarkTalk.IsOpen(p.Chest) ? t.Length - 1 : 0;
 			// A negative scale mirrors; the sprite batch wants that said as an effect, turned about the same origin
 			SpriteEffects fx = (p.Scale.X < 0f ? SpriteEffects.FlipHorizontally : 0) | (p.Scale.Y < 0f ? SpriteEffects.FlipVertically : 0);
 			var origin = new Vector2(p.Scale.X < 0f ? s.Width - s.OriginX : s.OriginX, p.Scale.Y < 0f ? s.Height - s.OriginY : s.OriginY);

@@ -261,7 +261,7 @@ namespace MercyMode.DarkWorld
 						DarkTalk.Choose();
 				}
 				else if (done && Pressed(Keys.Z))
-					Text = "";
+					DarkTalk.Read();
 				if (age % 2 == 0)
 					Walk.Stand();
 				return;
@@ -527,7 +527,7 @@ namespace MercyMode.DarkWorld
 		{
 			Player p = Main.LocalPlayer;
 			Rectangle oldBody = p.bodyFrame, oldLeg = p.legFrame;
-			int oldDir = p.direction, oldAnim = p.itemAnimation;
+			int oldDir = p.direction, oldAnim = p.itemAnimation, oldFade = p.immuneAlpha;
 			Player.CompositeArmData oldFront = p.compositeFrontArm, oldBack = p.compositeBackArm;
 			float oldGfx = p.gfxOffY;
 			Rectangle oldScissor = sb.GraphicsDevice.ScissorRectangle;
@@ -535,6 +535,8 @@ namespace MercyMode.DarkWorld
 			{
 				p.direction = dir;
 				p.itemAnimation = 0;
+				// (Terraria's blinking after a hit, which a battle leaves on)
+				p.immuneAlpha = 0;
 				p.compositeFrontArm = default;
 				p.compositeBackArm = default;
 				p.gfxOffY = 0f;
@@ -567,6 +569,7 @@ namespace MercyMode.DarkWorld
 				p.legFrame = oldLeg;
 				p.direction = oldDir;
 				p.itemAnimation = oldAnim;
+				p.immuneAlpha = oldFade;
 				p.compositeFrontArm = oldFront;
 				p.compositeBackArm = oldBack;
 				p.gfxOffY = oldGfx;
@@ -596,7 +599,7 @@ namespace MercyMode.DarkWorld
 			DrDraw.DarkBox(24f, y, 616f, y + 166f, textAge / 20);
 			DrDraw.Write(Text, textShown, 58f, y + 28f, Color.White, DrDraw.WriterH, DrDraw.DarkWriterV);
 			if (DarkTalk.Asking && textShown >= Text.Length)
-				DarkTalk.DrawChoice(y + 28f + 3f * DrDraw.DarkWriterV);
+				DarkTalk.DrawChoice(y + 28f + 2f * DrDraw.DarkWriterV);
 			sb.End();
 			sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);
 			DrDraw.Transform = Matrix.Identity;

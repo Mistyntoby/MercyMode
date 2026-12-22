@@ -290,34 +290,15 @@ namespace MercyMode.DarkWorld
 		/// </summary>
 		public static List<Vector2> Spots(DarkMap map, int count)
 		{
-			const float step = 10f;
 			var found = new List<Vector2>();
 			if (count <= 0)
 				return found;
 			List<Vector2> safe = map.Quiet().ToList();
-			var seen = new HashSet<Point>();
-			var next = new Queue<Point>();
-			Point Cell(Vector2 p) => new((int)Math.Floor(p.X / step), (int)Math.Floor(p.Y / step));
-			Vector2 Spot(Point c) => new((c.X + 0.5f) * step, (c.Y + 0.5f) * step);
-			foreach (Vector2 s in safe)
-				if (seen.Add(Cell(s)))
-					next.Enqueue(Cell(s));
-			var open = new List<Vector2>();
-			while (next.TryDequeue(out Point c))
+			List<Vector2> open = map.Floor(10f).Where(p =>
 			{
-				Vector2 p = Spot(c);
-				if (!map.Blocked(new RectangleF(p.X - 26f, p.Y - 24f, 52f, 36f)) && !map.Slides.Any(s => s.Touches(new RectangleF(p.X - 26f, p.Y - 24f, 52f, 36f))))
-					open.Add(p);
-				foreach (Point d in new[] { new Point(1, 0), new Point(-1, 0), new Point(0, 1), new Point(0, -1) })
-				{
-					Point n = c + d;
-					if (!seen.Contains(n) && !map.Blocked(DarkFoe.Box(Spot(n))))
-					{
-						seen.Add(n);
-						next.Enqueue(n);
-					}
-				}
-			}
+				var around = new RectangleF(p.X - 26f, p.Y - 24f, 52f, 36f);
+				return !map.Blocked(around) && !map.Slides.Any(s => s.Touches(around));
+			}).ToList();
 			while (found.Count < count && open.Count > 0)
 			{
 				float Room(Vector2 p) => safe.Concat(found).Select(q => Vector2.Distance(p, q)).DefaultIfEmpty(999f).Min();

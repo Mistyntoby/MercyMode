@@ -151,7 +151,7 @@ namespace MercyMode.DarkWorld
 				["obj_npc_room@1168,635"] = Person("spr_plugboy_cower", "* D-don't mind me!\n* I'm just waiting for the music to stop!", "* You're still here?\n* That fan is still out there, isn't it."),
 				["obj_npc_room@1197,413"] = Person("spr_npc_plugboy_girl", "* You're not from around here.\n* You have way too many swords.", "* If something's wrong with one of those things, fix THAT.\n* Hitting it is so last year."),
 				["obj_npc_room@252,650"] = Person("spr_npc_plugboy_hat", "* The fountain?\n* Take the east door. It's a shortcut.", "* There's another door, way down.\n* It's been locked since the update."),
-				["obj_npc_sign"] = new() { Sprite = "spr_losingrecruits", Scale = 2f, Frame = 0, Kind = ThingKind.Sign, Text = "* (The sign is covered in pawprints.)\n* (There's small print.)", More = "* (\"Do not feed the windows.\")\n* (\"They only ask for more.\")" },
+				["obj_npc_sign"] = new() { Sprite = "spr_losingrecruits", Scale = 2f, Frame = 0, Kind = ThingKind.Sign, Text = "* (The sign is covered in pawprints.)", More = "* (\"Do not feed the windows.\")\n* (\"They only ask for more.\")" },
 				["obj_readable_room1"] = new() { Unseen = true, Kind = ThingKind.Shop },
 			};
 		}

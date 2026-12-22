@@ -617,5 +617,7 @@ Resolution 640x480. All sizes below in those pixels.
   hits through, the world's sounds not blocked, the room's music paused, the glide starting from the room.
 - `DarkTalk`: chest (once per character, saved), vending machine, sign, star (heals, offers to save the character), people with a second line.
   `ObjectLook.Near`: the screens pop open when someone's close.
-- `DarkBits`: the skitters and drifting lights. For looks only.
+- The text box holds three lines and a choice's answers are the third, so a question is two lines at most (`DarkTalk.Say`, then `Ask`).
+- `DarkBits`: the skitters and drifting lights, for looks only. Only on `DarkMap.Floor`: no collision box doesn't mean floor in these rooms.
+- `MERCYMODE_DEMO=foes`: every interactible and one battle with each enemy, in the real rooms.
 - `DarkFoes.Off` keeps enemies out of scripts that walk through on their own. Lab: `dark-foes`, `dark-things`.

@@ -36,6 +36,7 @@ namespace MercyMode.Lab
 		/// <summary>Text up, all of it, and then Z (and Left or Right first, for a choice).</summary>
 		private IEnumerable Answer(Keys? first = null)
 		{
+			Check(DarkWorldSystem.Text.Split('\n').Length <= (DarkTalk.Asking ? 2 : 3), $"too long for the box: {DarkWorldSystem.Text}");
 			yield return Press(Keys.X);
 			yield return Wait(2);
 			if (first is Keys k)
@@ -60,10 +61,16 @@ namespace MercyMode.Lab
 					Check(DarkRoute.Beside(m, t) != null, $"{m.Name}: nobody can get to the {t.Kind} at {t.Box.X},{t.Box.Y}");
 					Log($"    {m.Name}: {t.Kind} can be used");
 				}
+			Check(DarkBits.Count > 0 && DarkBits.OnFloor, "a skitter in a wall");
+			for (int i = 0; i < 1200; i++)
+				DarkBits.Update(map, DarkWorldSystem.Pos + new Vector2(i / 4 % 90, 0f));
+			Check(DarkBits.OnFloor, "a skitter ran into a wall");
 			P.GetModPlayer<DarkChests>().Opened.Clear();
 			int bands = Has(Terraria.ID.ItemID.BandofRegeneration);
 			DarkTalk.Look(map, Thing(ThingKind.Chest));
 			Check(Has(Terraria.ID.ItemID.BandofRegeneration) == bands + 1, "the chest gave nothing");
+			yield return Answer();
+			Check(DarkWorldSystem.Text.Contains("gold"), "the rest of what was in the chest");
 			yield return Answer();
 			Check(DarkWorldSystem.Text == "", "the text should close");
 			DarkTalk.Look(map, Thing(ThingKind.Chest));
@@ -82,15 +89,18 @@ namespace MercyMode.Lab
 					i.TurnToAir();
 			int had = Has(item);
 			DarkTalk.Look(map, Thing(ThingKind.Shop));
+			yield return Answer();
 			Check(DarkTalk.Asking, "the vending machine should ask");
 			yield return Answer();
 			Check(Has(item) == had && DarkWorldSystem.Text.Contains("afford"), $"sold something for nothing (\"{DarkWorldSystem.Text}\")");
 			yield return Answer();
 			P.inventory[50].SetDefaults(Terraria.ID.ItemID.GoldCoin);
 			DarkTalk.Look(map, Thing(ThingKind.Shop));
+			yield return Answer();
 			yield return Answer(Keys.Right);
 			Check(Has(item) == had && DarkWorldSystem.Text == "" && P.inventory[50].type == Terraria.ID.ItemID.GoldCoin, "said no, and it sold anyway");
 			DarkTalk.Look(map, Thing(ThingKind.Shop));
+			yield return Answer();
 			yield return Answer();
 			long left = Terraria.Utils.CoinsCount(out _, P.inventory);
 			Check(Has(item) == had + 1, "paid for nothing");
@@ -99,11 +109,14 @@ namespace MercyMode.Lab
 
 			DarkTalk.Look(map, Thing(ThingKind.Sign, "* (A sign.)", "* (Small print.)"));
 			yield return Answer();
+			yield return Answer();
 			Check(DarkWorldSystem.Text.Contains("Small print"), "reading the sign should show the rest");
 			yield return Answer();
 			P.statLife = 20;
 			DarkTalk.Look(map, Thing(ThingKind.Star, "* (Stars.)"));
-			Check(P.statLife == P.statLifeMax2 && DarkTalk.Asking, "the star should heal and offer to save");
+			Check(P.statLife == P.statLifeMax2, "the star should heal");
+			yield return Answer();
+			Check(DarkTalk.Asking, "and offer to save");
 			yield return Answer(Keys.Right);
 			DarkThing person = Thing(ThingKind.Look, "* Hi.", "* Hi again.");
 			DarkTalk.Look(map, person);

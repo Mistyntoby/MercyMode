@@ -6,6 +6,7 @@ using System.Text;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using MercyMode.Battle;
 using MercyMode.DarkWorld;
 using MercyMode.Deltarune;
 
@@ -125,10 +126,19 @@ namespace MercyMode.Lab
 				Check(spots.TrueForAll(s => DarkFoe.CanStand(m, s)), $"{m.Name}: an enemy starts inside something");
 				foreach (DarkThing t in m.Things)
 				{
+					foreach (string text in new[] { t.Text, t.More })
+						Check(DrDraw.WrapColumns(text, DrDraw.WriterColumns).Split('\n').Length <= 3, $"{m.Name}: too long for the box: {text}");
 					var beside = DarkRoute.Beside(m, t);
 					Log($"      {t.Kind} at {t.Box.X},{t.Box.Y}: {(beside == null ? "OUT OF REACH" : beside.ToString())}");
 					Check(beside != null, $"{m.Name}: nobody can get to the {t.Kind} at {t.Box.X},{t.Box.Y}");
 				}
+			}
+
+			foreach (DarkMap m in CyberWorld.Place.Rooms.Values)
+			{
+				DarkBits.ComeIn(m);
+				Check(DarkBits.OnFloor, $"{m.Name}: a skitter in a wall");
+				Log($"    {m.Name}: {DarkBits.Count} skitters");
 			}
 
 			// The maze's teacup, there and back

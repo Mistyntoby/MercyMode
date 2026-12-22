@@ -192,17 +192,24 @@ namespace MercyMode.Battle
 			int t = b.Age % every;
 			bool set = t >= every - 16;
 			Vector2 p = b.Position;
-			if (set)
-				DrDraw.Outline(p.X - 9f, p.Y - 9f, 18f, 18f, new Color(255, 220, 90) * (t % 4 < 2 ? 1f : 0.5f), 1f);
 			Color c = set ? new Color(255, 220, 90) : Color.White;
+			// Corners that close in on the point, so it can be seen past the SOUL
+			float r = set ? MathHelper.Lerp(30f, 12f, (t - (every - 16)) / 15f) : 26f;
+			foreach (int x in new[] { -1, 1 })
+				foreach (int y in new[] { -1, 1 })
+				{
+					Color edge = c * (set ? 1f : 0.55f);
+					DrDraw.Rect(p.X + x * r - (x > 0 ? 8f : 0f), p.Y + y * r - 1f, 8f, 2f, edge);
+					DrDraw.Rect(p.X + x * r - 1f, p.Y + y * r - (y > 0 ? 8f : 0f), 2f, 8f, edge);
+				}
 			// Point, two edges and the tail
-			for (int i = 0; i < 12; i++)
+			for (int i = 0; i < 14; i++)
 			{
-				DrDraw.Rect(p.X - 1f, p.Y + i * 1.5f - 1f, Math.Max(2f, i * 1.1f) + 2f, 3.5f, Color.Black);
-				DrDraw.Rect(p.X, p.Y + i * 1.5f, Math.Max(1f, i * 1.1f), 1.5f, c);
+				DrDraw.Rect(p.X - 2f, p.Y + i * 2f - 2f, Math.Max(2f, i * 1.6f) + 4f, 6f, Color.Black);
+				DrDraw.Rect(p.X, p.Y + i * 2f, Math.Max(2f, i * 1.6f), 2f, c);
 			}
-			DrDraw.Line(p + new Vector2(5f, 16f), p + new Vector2(9f, 24f), 5f, Color.Black);
-			DrDraw.Line(p + new Vector2(5f, 15f), p + new Vector2(9f, 23f), 3f, c);
+			DrDraw.Line(p + new Vector2(8f, 26f), p + new Vector2(14f, 38f), 8f, Color.Black);
+			DrDraw.Line(p + new Vector2(8f, 24f), p + new Vector2(14f, 36f), 4f, c);
 		}
 	}
 
@@ -277,6 +284,7 @@ namespace MercyMode.Battle
 		private const int Blow = 100, Rest = 24;
 		private readonly int every;
 		private readonly int first = Main.rand.NextBool() ? 1 : -1;
+		private int thrown;
 
 		public Gusts(int every) => this.every = every;
 
@@ -301,10 +309,13 @@ namespace MercyMode.Battle
 			battle.PullSoul(new Vector2(side * Push, 0f));
 			if (tick % every != 0 || tick > Duration - 50)
 				return;
-			Bullet d = DarkShots.Fluff(new Vector2(side > 0 ? box.Left - 16 : box.Right + 16, Main.rand.NextFloat(box.Top + 6, box.Bottom - 6)),
+			// Every third one comes in level with the SOUL and nearly straight, so a corner's no place to sit it out
+			bool aimed = thrown++ % 3 == 0;
+			float height = aimed ? MathHelper.Clamp(battle.SoulCenter.Y, box.Top + 6, box.Bottom - 6) : Main.rand.NextFloat(box.Top + 6, box.Bottom - 6);
+			Bullet d = DarkShots.Fluff(new Vector2(side > 0 ? box.Left - 16 : box.Right + 16, height),
 				new Vector2(side * Main.rand.NextFloat(2f, 3.2f), 0f), Main.rand.NextFloat(4f, 7f));
 			float phase = Main.rand.NextFloat(MathHelper.TwoPi);
-			d.OnUpdate += b => b.Velocity.Y = (float)Math.Sin(b.Age / 13f + phase) * 0.7f;
+			d.OnUpdate += b => b.Velocity.Y = (float)Math.Sin(b.Age / 13f + phase) * (aimed ? 0.15f : 0.7f);
 			battle.Spawn(d);
 		}
 	}

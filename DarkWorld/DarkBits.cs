@@ -22,6 +22,10 @@ namespace MercyMode.DarkWorld
 		private static readonly Color[] colours = { new(255, 96, 150), new(120, 240, 230), new(255, 220, 90), new(150, 130, 255) };
 		private static readonly List<Skitter> skitters = new();
 		private static readonly List<Vector2> open = new();
+		private const float Cell = 10f;
+		private static readonly HashSet<Point> floor = new();
+		/// <summary>All of them on floor that can be walked on (the lab).</summary>
+		public static bool OnFloor => skitters.All(s => floor.Contains((s.Pos / Cell).ToPoint()));
 
 		public static int Count => skitters.Count;
 
@@ -29,13 +33,16 @@ namespace MercyMode.DarkWorld
 		{
 			skitters.Clear();
 			open.Clear();
+			floor.Clear();
 			if (Main.dedServ && !Lab.LabSystem.Enabled || !map.Lively)
 				return;
-			// Bits of floor all over the room
-			for (float y = 15f; y < map.PixelH; y += 20f)
-				for (float x = 15f; x < map.PixelW; x += 20f)
-					if (!map.Blocked(new RectangleF(x - 6f, y - 6f, 12f, 12f)))
-						open.Add(new Vector2(x, y));
+			// Only where someone could walk: most of a room without a wall in it is a drop, or the wall itself
+			foreach (Vector2 p in map.Floor(Cell).OrderBy(p => p.Y).ThenBy(p => p.X))
+			{
+				floor.Add((p / Cell).ToPoint());
+				if ((int)(p.X / Cell) % 2 == 0 && (int)(p.Y / Cell) % 2 == 0 && !map.Slides.Any(s => s.Touches(new RectangleF(p.X - 6f, p.Y - 6f, 12f, 12f))))
+					open.Add(p);
+			}
 			int many = Math.Min(14, open.Count / 28);
 			for (int i = 0; i < many; i++)
 			{
@@ -67,7 +74,7 @@ namespace MercyMode.DarkWorld
 				Vector2 d = s.Goal - s.Pos;
 				Vector2 to = d.Length() <= fast ? s.Goal : s.Pos + Vector2.Normalize(d) * fast;
 				bool there = d.Length() <= fast;
-				if (!there && !map.Blocked(new RectangleF(to.X - 3f, to.Y - 3f, 6f, 4f)))
+				if (!there && floor.Contains((to / Cell).ToPoint()) && !map.Blocked(new RectangleF(to.X - 3f, to.Y - 3f, 6f, 4f)))
 				{
 					s.Pos = to;
 					continue;

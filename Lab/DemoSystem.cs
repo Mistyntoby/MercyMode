@@ -50,7 +50,7 @@ namespace MercyMode.Lab
 			ticks++;
 			// Nothing gets in the way of the camera: no enemies (a touch would start a battle), always noon (or midnight)
 			foreach (NPC n in Main.npc)
-				if (n.active && !n.townNPC && !n.friendly && n != guest)
+				if (n.active && !n.townNPC && !n.friendly && n != guest && n.ModNPC is not DarkFoeNpc)
 					n.active = false;
 			Main.dayTime = !Dark;
 			Main.time = Dark ? 16200 : 27000;
@@ -347,6 +347,10 @@ namespace MercyMode.Lab
 			DarkFountain.EnterDirectly(P);
 			while (DarkFall.Active)
 				yield return null;
+			foreach (object o in Wait(110))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
 			var met = new HashSet<FoeKind>();
 			string room = "";
 			foreach (object walk in DarkRoute.Play(40))
@@ -373,7 +377,7 @@ namespace MercyMode.Lab
 							DarkWorldSystem.Walk.Facing = way;
 							foreach (object o in Tap(Keys.Z))
 								yield return o;
-							for (int page = 0; page < 3 && DarkWorldSystem.Text != ""; page++)
+							for (int page = 0; page < 4 && DarkWorldSystem.Text != ""; page++)
 							{
 								Log($"  {t.Kind}: {DarkWorldSystem.Text.Replace("\n", " / ")}{(DarkTalk.Asking ? " [asks]" : "")}");
 								foreach (object o in Tap(Keys.X))

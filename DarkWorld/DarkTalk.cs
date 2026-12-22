@@ -13,7 +13,7 @@ namespace MercyMode.DarkWorld
 	public static class DarkTalk
 	{
 		private static string yes, no;
-		private static Action onYes, onNo;
+		private static Action onYes, onNo, next;
 		/// <summary>The text on screen ends in a choice.</summary>
 		public static bool Asking => yes != null;
 		public static bool OnYes { get; private set; }
@@ -30,10 +30,27 @@ namespace MercyMode.DarkWorld
 		public static void Forget()
 		{
 			yes = no = null;
-			onYes = onNo = null;
+			onYes = onNo = next = null;
 			OnYes = true;
 		}
 
+		/// <summary>Text, and what comes once it's been read.</summary>
+		private static void Say(string text, Action then)
+		{
+			DarkWorldSystem.Show(text);
+			next = then;
+		}
+
+		/// <summary>Z on text without a choice.</summary>
+		public static void Read()
+		{
+			Action then = next;
+			Forget();
+			DarkWorldSystem.Text = "";
+			then?.Invoke();
+		}
+
+		/// <summary>The box holds three lines, and the answers are the third: the question can be two at most.</summary>
 		private static void Ask(string text, string first, Action then, string second, Action otherwise = null)
 		{
 			DarkWorldSystem.Show(text);
@@ -70,6 +87,9 @@ namespace MercyMode.DarkWorld
 			One(no, 370f, !OnYes);
 		}
 
+		public static string ChestKey(DarkMap map, RectangleF box) => $"{map.Name}@{(int)box.X},{(int)box.Y}";
+		public static bool IsOpen(string chest) => Main.LocalPlayer.GetModPlayer<DarkChests>().Opened.Contains(chest);
+
 		public static void Look(DarkMap map, DarkThing thing)
 		{
 			looked.TryGetValue(thing, out int before);
@@ -80,13 +100,13 @@ namespace MercyMode.DarkWorld
 					Star(thing);
 					break;
 				case ThingKind.Chest:
-					Chest($"{map.Name}@{(int)thing.Box.X},{(int)thing.Box.Y}");
+					Chest(ChestKey(map, thing.Box));
 					break;
 				case ThingKind.Shop:
 					Shop();
 					break;
 				case ThingKind.Sign:
-					Ask(thing.Text, "Read it", () => DarkWorldSystem.Show(thing.More), "Leave it");
+					Say(thing.Text, () => Ask("* (There's small print.)", "Read it", () => DarkWorldSystem.Show(thing.More), "Leave it"));
 					break;
 				default:
 					DarkWorldSystem.Show(before > 0 && thing.More != "" ? thing.More : thing.Text);
@@ -100,13 +120,13 @@ namespace MercyMode.DarkWorld
 			DarkFountain.Sound("heal", SoundID.Item4, p.Center);
 			p.statLife = p.statLifeMax2;
 			p.statMana = p.statManaMax2;
-			Ask(thing.Text + "\n* HP and mana restored.", "Save", () =>
+			Say(thing.Text + "\n* HP and mana restored.", () => Ask("* (Save your character?)", "Save", () =>
 			{
 				if (!Main.dedServ)
 					Player.SavePlayer(Main.ActivePlayerFileData);
 				DarkFountain.Sound("item", SoundID.MenuOpen, p.Center);
 				DarkWorldSystem.Show("* (Your character was saved.)");
-			}, "Not now");
+			}, "Not now"));
 		}
 
 		private static void Chest(string key)
@@ -124,7 +144,8 @@ namespace MercyMode.DarkWorld
 			Give(potion, 5);
 			Give(ItemID.GoldCoin, coins);
 			DarkFountain.Sound("item", SoundID.Grab, p.Center);
-			DarkWorldSystem.Show($"* (You opened the chest.)\n* (You got a {Lang.GetItemNameValue(ItemID.BandofRegeneration)}, 5 {Lang.GetItemNameValue(potion)}s and {coins} gold.)");
+			Say($"* (You opened the chest.)\n* (You got a {Lang.GetItemNameValue(ItemID.BandofRegeneration)}.)",
+				() => DarkWorldSystem.Show($"* (There were 5 {Lang.GetItemNameValue(potion)}s and {coins} gold under it.)"));
 		}
 
 		/// <summary>What the vending machine has, and its price in copper.</summary>
@@ -134,7 +155,7 @@ namespace MercyMode.DarkWorld
 		{
 			(int item, int price) = Goods;
 			string name = Lang.GetItemNameValue(item);
-			Ask($"* (A vending machine. It hums.)\n* ({name}, {price / 100} silver.)", "Buy", () =>
+			Say("* (A vending machine. It hums.)", () => Ask($"* ({name}, {price / 100} silver.)", "Buy", () =>
 			{
 				Player p = Main.LocalPlayer;
 				if (!p.BuyItem(price))
@@ -145,7 +166,7 @@ namespace MercyMode.DarkWorld
 				Give(item, 1);
 				DarkFountain.Sound("item", SoundID.Grab, p.Center);
 				DarkWorldSystem.Show($"* (Clunk.)\n* (You got a {name}.)");
-			}, "Don't");
+			}, "Don't"));
 		}
 
 		// (Whatever doesn't fit lands at the character's feet in Terraria)
