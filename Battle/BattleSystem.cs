@@ -240,6 +240,7 @@ namespace MercyMode.Battle
 			// The enemy, plus nearby ones (a squad, during an event) for regular fights; the first is the target
 			SetUpEnemies(root, given);
 			ResetNet();
+			SetUpPartners();
 			time = 0;
 			summonLungeTime = -1000;
 			battleOver = false;
@@ -414,6 +415,7 @@ namespace MercyMode.Battle
 			encounter = null;
 			boss = null;
 			enemies.Clear();
+			ClearPartners();
 			SetTarget(null);
 
 			// A -test kit only lasts the battle
@@ -552,6 +554,7 @@ namespace MercyMode.Battle
 				encounter = null;
 				boss = null;
 				enemies.Clear();
+				ClearPartners();
 				SetTarget(null);
 				Bullets.Clear();
 			}
@@ -725,6 +728,7 @@ namespace MercyMode.Battle
 			// Every tick (60 fps), stepped in half Deltarune frames
 			UpdateHudFrame();
 			UpdateHeroFrame();
+			UpdatePartners();
 			UpdateArena();
 			if (textShown < text.Length)
 			{
@@ -977,6 +981,7 @@ namespace MercyMode.Battle
 		{
 			if (potionSickTurns > 0 && phase != Phase.Intro)
 				potionSickTurns--;
+			PartnersNewTurn();
 			defending = false;
 			enemyTurnGranted = false;
 			faceAction = FaceNone;
@@ -1459,6 +1464,9 @@ namespace MercyMode.Battle
 				StartOutro();
 				return;
 			}
+			// The town NPCs in the party act right after the player
+			if (PartnersAct())
+				return;
 			// Multiplayer: this player's action is over; the bullet box starts for everyone at once, from the server
 			if (Net.BattleNet.InParty && !enemyTurnGranted)
 			{
@@ -1495,6 +1503,7 @@ namespace MercyMode.Battle
 			enemyAttackEnergy = 0f;
 			enemyAttackDirection = Vector2.Zero;
 			RetargetIfNeeded();
+			PickPartnerTarget();
 			// Multiplayer: the same attack on every screen (shared seed; turn counters from the server's round)
 			if (Net.BattleNet.InParty)
 				foreach (BattleEnemy en in enemies)
@@ -1826,6 +1835,9 @@ namespace MercyMode.Battle
 			float share = b.MinLifeShare > 0f ? b.MinLifeShare : RegularMinLifeShare;
 			if (by == null || !by.IsBoss && duelWith < 0)
 				damage = Math.Max(damage, (int)Math.Ceiling(Player.statLifeMax2 * share + Player.statDefense / 2f));
+			// The enemies were going for a town NPC in the party: they take it instead
+			if (PartnerTakesHit(by, ref damage))
+				return;
 			Player.immune = false;
 			Player.immuneTime = 0;
 			HurtingPlayer = true;
@@ -2043,6 +2055,7 @@ namespace MercyMode.Battle
 				WithShift(sb, HeroShift, m, s =>
 				{
 					DrawAllies(sb, s);
+					DrawPartners();
 					// Summons behind the player
 					DrawMinions(sb, s);
 					DrawHero(sb, s);
@@ -2447,6 +2460,7 @@ namespace MercyMode.Battle
 			// The purple separator goes under the party box so the raised nameplate covers it.
 			DrDraw.Rect(left, top - 2, width, 2, PanelLine);
 			DrawAllyBoxes(top);
+			DrawPartnerBoxes(top);
 			DrawPartyBox();
 
 			float textY = top + 48; // 376 when the panel is fully up
@@ -2576,7 +2590,7 @@ namespace MercyMode.Battle
 			// and the divider is the nameplate's bottom edge, so it covers the button row as the box drops.
 			const float edge = 2f;
 			// In a party every box keeps a faint frame in its player's colour, ours too
-			Color frame = KrisCyan * Math.Max(selectionAlpha, Net.BattleNet.InParty ? 0.55f : 0f);
+			Color frame = KrisCyan * Math.Max(selectionAlpha, Net.BattleNet.InParty || partners.Count > 0 ? 0.55f : 0f);
 			DrDraw.Rect(r.X, r.Y, r.Width, 34f, Color.Black);
 			DrDraw.Rect(r.X, r.Y - edge, r.Width, edge, frame);
 			DrDraw.Rect(r.X, r.Y - edge, edge, 34f + edge, frame);

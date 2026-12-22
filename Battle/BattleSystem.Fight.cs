@@ -151,10 +151,10 @@ namespace MercyMode.Battle
 		public static float HitScale(Encounter e)
 		{
 			if (e == null || !e.IsBoss || e.Npc == null)
-				return DamageScale;
+				return DamageScale / PartyToughness;
 			float config = ModContent.GetInstance<MercyConfig>()?.FightDamageMultiplier ?? 1f;
 			float boss = Math.Max(1f, e.LifeMax / (BossTargetTurns * StageFor(e).turnDamage * BossPartySize()));
-			return config * boss;
+			return config * boss / PartyToughness;
 		}
 
 		/// <summary>The weapon chosen in this battle's FIGHT menu (inventory slot and type), or -1 for the held one.</summary>

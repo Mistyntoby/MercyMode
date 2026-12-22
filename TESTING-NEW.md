@@ -86,3 +86,23 @@ Tick a box when what you see matches; if it doesn't, note the number and grab a 
   *Expect:* 1/2 then 2/2, duel starts, turns alternate, no stuck 1/2.
 
 The 1.0.1 change (bad multiplayer packets are dropped instead of crashing) can't be triggered from normal play.
+
+## 8. Town NPCs in your party (singleplayer)
+
+Needs a Nurse, Arms Dealer or Dryad in the world. To get one in a test world: `/mmbattle spawnnpc nurse`
+(or `arms dealer`, `dryad`).
+
+- [ ] **8.1 Joining.** Talk to the Nurse.
+  *Expect:* **Join Party** just above her chat window. Click it: a yellow chat line, and it says **Leave Party** now.
+  With two in, a third shows **Party Full**. `/party` lists them.
+- [ ] **8.2 They show up.** With two in the party, `/mmbattle group 2 zombie`.
+  *Expect:* they run in from the left, stand behind you facing right, and each has a box with head, name and HP.
+- [ ] **8.3 They act.** `/mmbattle hp 100`, then FIGHT.
+  *Expect:* after your hit, one text box: the Nurse heals you, the Arms Dealer shoots with a bullet and a damage number.
+  ACT instead: the Dryad raises MERCY and the Arms Dealer holds fire.
+- [ ] **8.4 Targets.** Get hit on purpose for a few turns.
+  *Expect:* a red heart over whoever is the target, and the damage comes off them.
+- [ ] **8.5 DOWN.** Keep getting hit while a partner has the heart.
+  *Expect:* DOWN, they go dark, HP below zero in red. They heal a bit each turn and are back up on the fourth turn.
+- [ ] **8.6 Difficulty.** Fight the same enemy alone and with two partners.
+  *Expect:* not faster with them. If it feels easier or too slow, say which.

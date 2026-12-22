@@ -562,3 +562,18 @@ Resolution 640x480. All sizes below in those pixels.
 - Deltarune mostly draws the knife inside Kris's sprites. The one that stands alone is chapter 5's `spr_stolen_knife` (55 x 21,
   white with a black outline). `DarkKnife.UseRealSprite` turns it 45 degrees at 0.7 when the assets load and puts it in
   `TextureAssets.Item`, so every place that draws the item gets it. No chapter 5, or assets off: the redrawn `DarkKnife.png`.
+
+## Town NPCs in the party (2026-12-22)
+
+- Singleplayer only. `Battle/TownParty.cs`: who's in the party (saved on the character, two at most), the Join Party button over
+  the NPC chat window, `/party`. `Battle/BattleSystem.Partners.cs`: everything in the battle. Config `TownNpcParty`.
+- They act by themselves in `StartEnemyTurn`, after the player's action and before the box. The Nurse heals the worst off (15%,
+  below 70%, every other turn). The Arms Dealer shoots only on a FIGHT turn: a hit halves a boss's MERCY, so he can't be
+  allowed to wreck a spare run. The Dryad only pacifies when the player didn't FIGHT.
+- Each enemy turn picks one target (heart over them): the player 65% with one partner up, 50% with two. A hit on the SOUL costs
+  the target the HP the player would have lost. DOWN at 0: minus half HP, 1/8 back a turn, so up again on the fourth turn.
+  The player dying still loses the battle, and the NPC in the world is never touched.
+- Balance: every partner divides FIGHT damage and MERCY gains by a further 25% (`PartyToughness`), DOWN or not, and regular
+  enemies hit 25% harder per partner. Lab `party-balance`: a Blue Slime takes 2 ACT turns to spare alone or with the Dryad, 3
+  with anyone else; no party out-damages a solo player.
+- Lab: party, party-down, party-dealer-kill, party-boss, party-balance. Drawing (sprites, facing, boxes, the button) isn't covered.

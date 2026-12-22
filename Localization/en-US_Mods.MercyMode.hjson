@@ -52,6 +52,11 @@ Configs: {
 			Tooltip: Lucky for 2 minutes for sparing (5 for a boss), and bonus coins for winning without getting hit (more if you grazed a lot). On top of the normal loot.
 		}
 
+		TownNpcParty: {
+			Label: Town NPCs in your party (singleplayer)
+			Tooltip: Talk to the Nurse, Arms Dealer or Dryad and click Join Party, up to two. They act on their own after you. Enemies get tougher for each one you bring.
+		}
+
 		FightDamageMultiplier: {
 			Label: FIGHT damage multiplier
 			Tooltip: FIGHT deals weapon damage x (timing points / 20), like Deltarune's AT x points / 20. Raise this for shorter fights.
