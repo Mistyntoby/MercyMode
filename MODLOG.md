@@ -453,12 +453,12 @@ Resolution 640x480. All sizes below in those pixels.
 - 1.0.0 (before publishing): MercyMode.RestoreBlankKeybinds (KeybindRestore system, on load and world enter) gives any of our keybinds with no key at all its default back (J for Join Battle). tModLoader applies a default only the first time; a saved empty binding won after that.
 - 1.0.1: malformed multiplayer packets are dropped instead of crashing (MercyMode.HandlePacket).
 - Unreleased: bosses can be spared again (MERCY was locked at 0 for bosses). Boss ACTs give 0.5x their listed MERCY, falling off 1/(uses+1) per repeat (~14 ACT turns to 100%); a FIGHT turn that hits a boss halves its MERCY (`Encounter.HurtByFight`, once per turn); SPARE below 100% still refuses. Lab `boss-spare` updated.
-- Unreleased: no battle can start (touch, hit or Start Battle key) while the Dark Fountain or Dark World is up (`BattleSystem.CanStart`); the Dark World takes the battle's controller buttons (`PadInput`); the Dark Fountain key is in the keybind backup.
+- Unreleased: no battle can start (touch, hit or Start Battle key) while the Dark Fountain or Dark World is up (`BattleSystem.CanStart`); the Dark World takes the battle's controller buttons (`PadInput`).
 
 ## Dark Fountain and Dark World (2026-12-06, lab only, not seen in game yet)
 
-- Single-player. Hold the Knife (3 iron/lead bars at an anvil, or `/darkworld kit`), jump, press the Dark Fountain key
-  (K). Needs a closed-in room (`RoomScanner`): flood fill from the player over open tiles, capped at 2400 tiles.
+- Single-player. Hold the Knife (3 iron/lead bars at an anvil, or `/darkworld kit`), jump, right click (`DarkKnife.AltFunctionUse`;
+  it was a keybind, K, which came out unbound for the owner). Needs a closed-in room (`RoomScanner`): flood fill from the player over open tiles, capped at 2400 tiles.
   Solid tiles, doors and housing walls stop it; open doors count as walls and get shut on the stab. Platforms are open
   first (a shelf doesn't split the room) and only count as walls if that's what closes the room (a platform floor).
 - The opening follows chapter 2's ending (`obj_kris_fountain`, `obj_fountainball`, `obj_ch2_scene32`; numbers read from
@@ -488,7 +488,9 @@ Resolution 640x480. All sizes below in those pixels.
   save risk. Map from text (`DarkMap`, 20 px tiles, screen shows 240 map px tall). Walk 2 px/tick, run (X) 3 then 4,
   8 directions, diagonals full speed on both axes, collision box 14x8 at the feet. Z talks to things; Z at the
   fountain leaves. Terraria music off while inside. The world keeps running; the player is immune and ignored.
-- Lab: `dark-room` (closed, shelf, hole, platform floor, closed/open door, cap), `dark-fountain` (whole sequence,
+- `/darkworld build` (`RoomBuilder`) puts a stone room around the player without breaking anything; `/darkworld unbuild` takes
+  out only what it placed (forgotten on leaving the world).
+- Lab: `dark-build`, `dark-room` (closed, shelf, hole, platform floor, closed/open door, cap), `dark-fountain` (whole sequence,
   fill order, every tile dark, walking speed, diagonal, wall stop, fountain exit).
 
 ## Text boxes, from obj_writer (2026-12-21)
@@ -510,3 +512,21 @@ Resolution 640x480. All sizes below in those pixels.
   inside the game, so the window can stay behind everything. Start it with `SDL_WINDOW_NO_ACTIVATION_WHEN_SHOWN=1`.
 - Mod updates and missing dependencies stop the launch on a dialog. `-steamworkshopfolder <empty folder>` and deleting
   `LastLaunchedMods.txt` in the lab's save folder skip them.
+
+## Community feedback batch (Dec 2026, after 1.0.1)
+
+- Battle trigger (Starbow's request). `MercyConfig.BattleTrigger` (`Battle/BattleTrigger.cs`, enum `BattleTriggerMode`): Automatic (default, unchanged behaviour), HotkeyForEnemies (bosses still start on contact or hit; regular enemies only by key), HotkeyOnly. The touch and hit paths in `BattleFreeze.cs` check `BattleTrigger.AutoStarts`. Boulders always start (separate path). Default stays Automatic so an update doesn't change how the mod plays for existing players.
+- Start Battle key (`StartBattle`, V): `BattleTrigger.FindTarget` picks the eligible NPC whose hitbox is nearest `Main.MouseWorld`, within 30 tiles of the player (to its hitbox edge) and in line of sight (`Collision.CanHitLine`); worm segments count, the battle is with the root. Reason "hotkey": no first strike, ignores the post-battle grace like the test command. While held, yellow corner brackets and a bobbing arrow mark the target (interface layer, Game scale; not verified on screen). No target: a grey "No enemy nearby" popup (CombatText, at most twice a second).
+- Toggle Battles With Regular Enemies key (`ToggleEnemyBattles`, no default; registered with Keys.None and kept out of keyDefaults so RestoreBlankKeybinds doesn't bind it): flips `BattlesWithEnemies` and saves with `ModConfig.SaveChanges()` (public in tML 2026.7; ClientSide config, safe in multiplayer).
+- Companion projectiles (JoJoStands): `ShotOrigin.StartsBattles` (GlobalProjectile, OnSpawn). Only shots from an item use, or from the player in the middle of a swing (JoJoStands' Viral Bow), or split off one of those, start battles. Minions, sentries, their shots and accessory shots don't. Checked in the lab with JoJoStands loaded.
+- Rewards (`Battle/BattleSystem.Rewards.cs`, config `BattleRewards`, on). A spared regular enemy already drops its normal loot (`MercyGlobalNPC.Spare` -> checkDead -> NPCLoot) and bosses drop theirs, so the bonuses are small: any SPARE in the battle gives Lucky (BuffID.Lucky, 2 min, 5 for a boss); a battle won with no SOUL hits gives coins worth 50% of the enemies' `npc.value` (at least 10 copper), plus 2% per bullet grazed (up to +50%). Only enemies the battle beat or spared count (`rewardBeaten`: kills in ResolveHit / SummonStrike, spares, a party member's kill or spare in multiplayer, or one that died to something else); a battle whose enemy despawned gives nothing. Test-command battles, -test kits, duels and boulders give nothing. Shown as a CombatText popup and logged.
+- Calamity. Two sets of fixes were built separately and combined; the `calamity` lab scenario runs with Calamity itself loaded (`-ExtraMods`). From reading its source (v2.2.2):
+  - Many of its bosses (Devourer of Gods, Supreme Calamitas, Providence, Exo Mechs, Draedon...) answer CheckDead by setting life 1 + dontTakeDamage and play their death in AI. Frozen in a battle that never happened: the battle couldn't end. `BattleSystem.RefusedToDie`: a modded NPC that took a hit at least its HP and is left with nothing hittable counts as beaten (no death animation on the battle screen); the battle ends and its AI finishes the death in the world (loot then). Lab: modded-death, with the lab-only `Lab/LabDyingBoss.cs` (loads only when the lab is enabled), and the scenario fails without the fix.
+  - Ceaseless Void is invulnerable while its Dark Energy lives (they aren't part of the battle): `EncounterRegistry.Eligible` refuses a modded boss (no custom encounter) whose root and segments are all invulnerable, until it can be hurt.
+  - Modded bosses are sized against the player's own best weapon, max HP and defense (`BattleSystem.StageFor`). World progress (`TestLoadoutPlayer.ProgressStage`) picks the `-test` kit, and the stage when the player has no weapon.
+  - Providence, the Devourer of Gods and Supreme Calamitas stay ordinary fights (`ModdedNeverBattle`). `RefusedToDie` may make them playable as battles; not tried yet.
+  - Worm bosses use realLife like vanilla, so ResolveRoot handles them. Calamity's damage reduction lives in its hit-modifier hooks, which StrikeNPC(HitInfo) skips.
+  - Still untested in game: multi-boss fights (Exo Mechs are three bosses: one battle each), post-Moon Lord damage tuning, Boss Rush.
+- Pacifist Route: not looked at (no access to the mod here). Low priority until someone reports a clash.
+- Lab scenarios: hotkey, modded-death.
+- First in-game test (owner, Dec 2026): the reward popup ("LUCKY  NO HIT +37c"), the Lucky buff and the coins show; no bonus after a hit. V did nothing at first, not even the miss popup: the Start Battle binding was never filed in the lab's controls profile (tModLoader logged MercyMode/StartBattle as missing on load). Fixed by reading the key in PostUpdateInput and ProcessTriggers and falling back to V when the binding is blank (`BattleTrigger.KeysOf`); V works after that. `/mmbattle hotkey` prints the binding, the mode and the target. RestoreBlankKeybinds now looks bindings up instead of catching KeyNotFoundException (each caught one was logged as a "Silently Caught Exception" warning). Still to check in game: Hotkey For Enemies, summons, the toggle key, Calamity.

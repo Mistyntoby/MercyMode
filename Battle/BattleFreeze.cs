@@ -111,7 +111,8 @@ namespace MercyMode.Battle
 			if (Net.BattleNet.IsFrozen(npc))
 				return false;
 			// Terraria asks this for every hostile NPC every tick, before checking that the hitboxes touch
-			if (npc.Hitbox.Intersects(target.Hitbox) && BattleHotkey.StartsOnContact(npc) && BattleSystem.CanStart(npc, target))
+			// (Unless only the Start Battle key starts this one: then it's an ordinary hit)
+			if (npc.Hitbox.Intersects(target.Hitbox) && BattleTrigger.AutoStarts(npc) && BattleSystem.CanStart(npc, target))
 			{
 				BattleSystem.TryStart(npc, target, "touch");
 				return false;
@@ -126,7 +127,7 @@ namespace MercyMode.Battle
 
 		public override void OnHitByItem(NPC npc, Player player, Item item, NPC.HitInfo hit, int damageDone)
 		{
-			if (BattleHotkey.StartsOnContact(npc))
+			if (BattleTrigger.AutoStarts(npc))
 				BattleSystem.TryStart(npc, player, "hit by " + item.Name);
 		}
 
@@ -135,7 +136,7 @@ namespace MercyMode.Battle
 			// Only a weapon's own shots start battles: not town NPCs' (the Guide's arrows belong to the local player in
 			// singleplayer), not summons (they roam, and dragged their owner into fights far away), not other mods'
 			// stand-ins for summons (JoJoStands' stands) or accessory projectiles. See ShotOrigin.
-			if (BattleHotkey.StartsOnContact(npc) && ShotOrigin.StartsBattles(projectile))
+			if (BattleTrigger.AutoStarts(npc) && ShotOrigin.StartsBattles(projectile))
 				BattleSystem.TryStart(npc, Main.player[projectile.owner], "hit by " + projectile.Name);
 		}
 

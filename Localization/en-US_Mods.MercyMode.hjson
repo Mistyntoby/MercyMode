@@ -8,7 +8,7 @@ Keybinds: {
 	BattleRight.DisplayName: Battle: Right
 	BattleBuffs.DisplayName: Battle: Show / Hide Buffs
 	StartBattle.DisplayName: Start Battle (enemy nearest the cursor)
-	DarkFountain.DisplayName: Dark Fountain (jump, then press with the knife)
+	ToggleEnemyBattles.DisplayName: Toggle Battles With Regular Enemies
 }
 
 Items: {
@@ -17,7 +17,7 @@ Items: {
 		Tooltip:
 			'''
 			A plain knife. It feels heavier than it should.
-			In a closed-in room: jump, then press the Dark Fountain key (K) to stab the floor
+			In a closed-in room: jump, then right click to stab the floor
 			'''
 	}
 }
@@ -41,19 +41,15 @@ Configs: {
 			Tooltip:
 				'''
 				Automatic: touching or hitting an enemy starts a battle.
-				Hotkey for enemies: bosses still start on contact, regular enemies only with the Start Battle key (F by default, Settings > Controls).
-				Hotkey only: only the Start Battle key starts battles, bosses included. Rolling boulders always start one.
-				The key picks the enemy closest to your cursor, within 30 tiles and in sight.
+				Hotkey For Enemies: bosses still start on contact; regular enemies only with the Start Battle key.
+				Hotkey Only: only the Start Battle key starts battles.
+				The Start Battle key (V by default) picks the enemy nearest your cursor, within 30 tiles and in sight. Boulders always start a battle.
 				'''
 		}
 
 		BattleRewards: {
-			Label: Battle bonuses
-			Tooltip:
-				'''
-				Winning a battle without getting hit pays half the enemies' coin value again; each bullet you graze adds 2.5% (up to 20).
-				Sparing every enemy gives you Lucky for 2 minutes (5 for a boss). Normal loot drops either way.
-				'''
+			Label: Battle rewards
+			Tooltip: Lucky for 2 minutes for sparing (5 for a boss), and bonus coins for winning without getting hit (more if you grazed a lot). On top of the normal loot.
 		}
 
 		FightDamageMultiplier: {
@@ -259,3 +255,5 @@ Configs: {
 		}
 	}
 }
+
+NPCs.LabDyingBoss.DisplayName: Lab Dying Boss

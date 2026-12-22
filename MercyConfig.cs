@@ -31,17 +31,6 @@ namespace MercyMode
 		White,
 	}
 
-	/// <summary>What starts a battle: touching or hitting an enemy, or the Start Battle key.</summary>
-	public enum BattleTriggerMode
-	{
-		/// <summary>Touching or hitting anything eligible starts a battle (the original behaviour).</summary>
-		Automatic,
-		/// <summary>Bosses still start on touch or hit; regular enemies only with the Start Battle key.</summary>
-		HotkeyForEnemies,
-		/// <summary>Only the Start Battle key starts battles, bosses included. Rolling boulders still do.</summary>
-		HotkeyOnly,
-	}
-
 	public class MercyConfig : ModConfig
 	{
 		public override ConfigScope Mode => ConfigScope.ClientSide;
@@ -72,11 +61,14 @@ namespace MercyMode
 		[DefaultValue(true)]
 		public bool BattlesWithEnemies;
 
-		/// <summary>Touch/hit starts battles, or only the Start Battle key does (for enemies, or for everything).</summary>
-		[DefaultValue(BattleTriggerMode.Automatic)]
-		public BattleTriggerMode BattleTrigger;
+		/// <summary>
+		/// What starts a battle by itself: touching or hitting anything (Automatic), only bosses (regular enemies need the
+		/// Start Battle key), or nothing but the key. Boulders always roll into a battle.
+		/// </summary>
+		[DefaultValue(Battle.BattleTriggerMode.Automatic)]
+		public Battle.BattleTriggerMode BattleTrigger;
 
-		/// <summary>Bonus coins for no-hit and grazing, and Lucky for sparing every enemy (BattleSystem.Rewards.cs).</summary>
+		/// <summary>Small bonuses at the end of a battle: luck for a SPARE, coins for a no-hit win and for grazing.</summary>
 		[DefaultValue(true)]
 		public bool BattleRewards;
 

@@ -7,71 +7,100 @@ using Terraria.ModLoader;
 namespace MercyMode.Battle
 {
 	/// <summary>
-	/// Small bonuses for playing a battle well, on top of the normal loot (a spared enemy already drops what a killed one
-	/// would). Kept modest so battles don't beat ordinary farming:
-	/// - no hit taken: half the enemies' coin value again;
-	/// - grazing: 2.5% of their coin value per bullet grazed, up to 20 bullets (+50%);
-	/// - sparing every enemy: Lucky (better loot luck) for 2 minutes, 5 after sparing a boss.
-	/// Only for a battle won on your own screen: not a loss, a duel, a boulder, a -test run or a battle watched from
-	/// the side.
+	/// Small bonuses for how a battle went, on top of the normal loot (a spared enemy already drops what a kill would):
+	/// SPARE gives a short Lucky buff, a battle won without taking a hit gives extra coins, and grazing adds a little to
+	/// those coins. Kept well under what the enemies drop, so battles don't beat ordinary farming.
 	/// </summary>
 	public partial class BattleSystem
 	{
-		private int hitsTaken, grazeCount;
+		/// <summary>The no-hit bonus, as a share of what the battle's enemies are worth in coins.</summary>
+		public const float NoHitShare = 0.5f;
+		/// <summary>Per bullet grazed, a share of the enemies' worth (only with the no-hit bonus), up to <see cref="GrazeShareMax"/>.</summary>
+		public const float GrazeShare = 0.02f;
+		public const float GrazeShareMax = 0.5f;
+		/// <summary>The least a no-hit bonus pays (enemies worth nothing still give something): 10 copper.</summary>
+		public const int NoHitMinimum = 10;
+		/// <summary>The SPARE bonus: Terraria's Lucky buff (better loot luck), for two minutes (five for a boss).</summary>
+		public const int SpareLuckTicks = 2 * 60 * 60, SpareBossLuckTicks = 5 * 60 * 60;
 
-		/// <summary>The last battle's rewards, as told in chat (the lab reads it).</summary>
-		internal string LastReward { get; private set; }
+		private int rewardHits, rewardGrazes, rewardSpares;
+		private bool rewardSparedBoss;
+		/// <summary>Enemies this battle actually beat or spared (one that despawned or vanished doesn't count).</summary>
+		private readonly System.Collections.Generic.HashSet<BattleEnemy> rewardBeaten = new();
+		private long rewardWorth;
+		private bool rewardsOn;
 
-		public const float NoHitShare = 0.5f, GrazeShare = 0.025f;
-		public const int GrazeCap = 20;
-		public const int LuckyTicks = 2 * 60 * 60, LuckyBossTicks = 5 * 60 * 60;
+		/// <summary>The last battle's bonus, for the lab ("" when there was none).</summary>
+		internal string LabLastReward = "";
 
-		private void ResetRewards()
+		/// <summary>A new battle: counts start over. Test battles (the command, -test kits), duels and boulders give nothing.</summary>
+		private void ResetRewards(string reason)
 		{
-			hitsTaken = 0;
-			grazeCount = 0;
-			LastReward = null;
+			rewardHits = rewardGrazes = rewardSpares = 0;
+			rewardSparedBoss = false;
+			rewardBeaten.Clear();
+			rewardWorth = enemies.Sum(e => (long)Math.Max(0f, e.E.Npc?.value ?? 0f));
+			rewardsOn = reason != "command" && !testRun && duelWith < 0 && encounter is not global::MercyMode.Battle.Encounters.BoulderEncounter;
 		}
 
-		/// <summary>The bonus coins, in copper, for enemies worth this much.</summary>
-		public static long BonusCoins(float value, bool noHit, int grazes)
+		private void NoteRewardHit() => rewardHits++;
+
+		private void NoteRewardGraze() => rewardGrazes++;
+
+		private void NoteRewardSpare(BattleEnemy who)
 		{
-			float share = (noHit ? NoHitShare : 0f) + GrazeShare * Math.Clamp(grazes, 0, GrazeCap);
-			return (long)Math.Round(Math.Max(0f, value) * share);
+			rewardSpares++;
+			rewardSparedBoss |= who.E.IsBoss;
+			rewardBeaten.Add(who);
 		}
 
-		private void GiveRewards(bool lost)
+		private void NoteRewardBeaten(BattleEnemy who) => rewardBeaten.Add(who);
+
+		/// <summary>The battle is over (not lost): pays out if every enemy was beaten or spared.</summary>
+		private void GiveRewards()
 		{
-			if (lost || !battleOver || Player.dead || duelWith >= 0 || boulderEnc != null || testRun || spectating || enemies.Count == 0)
+			LabLastReward = "";
+			if (!rewardsOn || Player.dead || ModContent.GetInstance<MercyConfig>()?.BattleRewards == false)
 				return;
-			if (ModContent.GetInstance<MercyConfig>()?.BattleRewards == false)
+			if (enemies.Count == 0 || enemies.Any(e => !rewardBeaten.Contains(e)))
 				return;
-			float value = enemies.Sum(e => e.E.Npc?.value ?? 0f);
-			bool noHit = hitsTaken == 0;
-			long coins = BonusCoins(value, noHit, grazeCount);
-			bool allSpared = enemies.All(e => e.Override is SpareAnimation);
-			var parts = new System.Collections.Generic.List<string>();
-			if (coins > 0)
+			var said = new System.Collections.Generic.List<string>();
+			if (rewardSpares > 0)
 			{
-				var source = Player.GetSource_Misc("MercyMode:BattleReward");
-				int[] split = Utils.CoinsSplit(coins);
-				for (int i = 0; i < split.Length; i++)
-					if (split[i] > 0)
-						Player.QuickSpawnItem(source, ItemID.CopperCoin + i, split[i]);
-				string why = noHit && grazeCount > 0 ? $"no hits, {Math.Min(grazeCount, GrazeCap)} grazes"
-					: noHit ? "no hits" : $"{Math.Min(grazeCount, GrazeCap)} grazes";
-				parts.Add($"+{Main.ValueToCoins(coins)} ({why})");
+				Player.AddBuff(BuffID.Lucky, rewardSparedBoss ? SpareBossLuckTicks : SpareLuckTicks);
+				said.Add("LUCKY");
 			}
-			if (allSpared)
+			if (rewardHits == 0)
 			{
-				bool boss = enemies.Any(e => e.E.IsBoss);
-				Player.AddBuff(BuffID.Lucky, boss ? LuckyBossTicks : LuckyTicks);
-				parts.Add("Lucky, for showing mercy");
+				float share = NoHitShare + Math.Min(GrazeShareMax, rewardGrazes * GrazeShare);
+				long coins = Math.Max(NoHitMinimum, (long)(rewardWorth * share));
+				GiveCoins(coins);
+				said.Add("NO HIT +" + CoinText(coins));
 			}
-			if (parts.Count == 0)
+			if (said.Count == 0)
 				return;
-			LastReward = "* Battle bonus: " + string.Join(", ", parts);
-			Main.NewText(LastReward, MercyMode.MercyYellow);
+			LabLastReward = string.Join(", ", said);
+			if (!Main.dedServ)
+				CombatText.NewText(Player.Hitbox, MercyMode.MercyYellow, string.Join("  ", said), dramatic: rewardHits == 0);
+			Mod.Logger.Info($"Battle rewards: {LabLastReward} (grazes {rewardGrazes}, worth {rewardWorth})");
+		}
+
+		private void GiveCoins(long copper)
+		{
+			int[] split = Utils.CoinsSplit(copper);
+			int[] types = { ItemID.CopperCoin, ItemID.SilverCoin, ItemID.GoldCoin, ItemID.PlatinumCoin };
+			var source = Player.GetSource_FromThis("MercyMode:BattleReward");
+			for (int i = 0; i < 4; i++)
+				if (split[i] > 0)
+					Player.QuickSpawnItem(source, types[i], split[i]);
+		}
+
+		/// <summary>"1g 20s 5c".</summary>
+		private static string CoinText(long copper)
+		{
+			int[] s = Utils.CoinsSplit(copper);
+			string text = (s[3] > 0 ? s[3] + "p " : "") + (s[2] > 0 ? s[2] + "g " : "") + (s[1] > 0 ? s[1] + "s " : "") + (s[0] > 0 ? s[0] + "c" : "");
+			return text.Trim();
 		}
 	}
 }

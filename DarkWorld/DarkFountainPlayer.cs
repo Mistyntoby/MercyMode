@@ -1,39 +1,14 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
-using Terraria.GameInput;
 using Terraria.ModLoader;
 
 namespace MercyMode.DarkWorld
 {
-	/// <summary>The Dark Fountain key, and what the sequence does to the local player (moved, locked, safe).</summary>
+	/// <summary>What the Dark Fountain sequence does to the local player (moved, locked, safe).</summary>
 	public class DarkFountainPlayer : ModPlayer
 	{
-		public static ModKeybind FountainKey;
-
-		public override void Load()
-		{
-			// Its own keybind (Settings > Controls), registered here so the battle keys stay untouched
-			FountainKey = KeybindLoader.RegisterKeybind(Mod, "DarkFountain", "K");
-		}
-
-		public override void Unload() => FountainKey = null;
-
 		private bool Mine => Player.whoAmI == Main.myPlayer;
-
-		public override void ProcessTriggers(TriggersSet triggersSet)
-		{
-			if (!Mine || FountainKey == null || !FountainKey.JustPressed || DarkFountain.Active)
-				return;
-			if (Main.drawingPlayerChat || Main.editSign || Main.editChest || Main.ingameOptionsWindow || Main.playerInventory)
-				return;
-			// Only says something when the knife's in hand, so K stays quiet otherwise
-			if (Player.HeldItem.type != ModContent.ItemType<DarkKnife>())
-				return;
-			string why = DarkFountain.TryBegin(Player);
-			if (!string.IsNullOrEmpty(why))
-				DarkFountain.Say(why);
-		}
 
 		public override void SetControls()
 		{
@@ -102,8 +77,10 @@ namespace MercyMode.DarkWorld
 
 		public override void OnEnterWorld()
 		{
-			if (Mine)
-				DarkFountain.Reset();
+			if (!Mine)
+				return;
+			DarkFountain.Reset();
+			RoomBuilder.Forget();
 		}
 	}
 }

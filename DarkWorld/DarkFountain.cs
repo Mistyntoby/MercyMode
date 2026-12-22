@@ -83,7 +83,7 @@ namespace MercyMode.DarkWorld
 		// ================================================================== starting
 
 		/// <summary>
-		/// The knife key. Needs the knife in hand, the player in the air (they jumped) and a closed-in room. Returns why
+		/// The knife's right click. Needs the knife in hand, the player in the air (they jumped) and a closed-in room. Returns why
 		/// not, or null when it started.
 		/// </summary>
 		public static string TryBegin(Player p, bool needKnife = true, bool needJump = true)
@@ -99,7 +99,7 @@ namespace MercyMode.DarkWorld
 			if (needKnife && p.HeldItem.type != ModContent.ItemType<DarkKnife>())
 				return "You need to be holding the knife.";
 			if (needJump && (p.velocity.Y == 0f || OnGround(p)))
-				return "Jump first, then press it in the air.";
+				return "Jump first, then right click in the air.";
 			Room room = RoomScanner.Scan(RoomScanner.StartFor(p));
 			if (!room.Enclosed)
 			{

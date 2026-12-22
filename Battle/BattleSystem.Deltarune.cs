@@ -76,6 +76,7 @@ namespace MercyMode.Battle
 			BattleEnemy who = targetEnemy;
 			string name = encounter.Name;
 			who.Out = true;
+			NoteRewardSpare(who);
 			// The spell: sparkles off the caster with the cast sound, then the target nods off and fades away
 			DeltaruneAssets.Play("spellcast", Terraria.ID.SoundID.Item4);
 			Sparks.Burst(this, HeroFeetNow + new Vector2(0f, -40f), 12, new Color(160, 200, 255), 2.4f);

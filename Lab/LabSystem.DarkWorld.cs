@@ -56,6 +56,45 @@ namespace MercyMode.Lab
 
 		private static Point InRoom => new(RoomLeft + 3, RoomTop + RoomH - 2);
 
+		/// <summary>/darkworld build: closed, breaks nothing, and unbuild leaves the place as it was.</summary>
+		private IEnumerable DarkBuild()
+		{
+			DarkFountain.Reset();
+			TearDownRoom();
+			Vector2 oldPos = P.position;
+			int l = RoomLeft, t = RoomTop, mid = l + RoomW / 2, floor = t + RoomH;
+			try
+			{
+				P.velocity = Vector2.Zero;
+				P.Bottom = new Vector2(mid * 16f + 8f, floor * 16f);
+				// Something solid and a piece of furniture where the biggest room's walls would go
+				SetTile(mid, floor, TileID.GoldBrick);
+				SetTile(mid + 10, floor - 1, TileID.Chairs);
+				string why = RoomBuilder.Build(P);
+				Room r = RoomScanner.Scan(RoomScanner.StartFor(P));
+				Log($"    built: {why ?? "ok"}, enclosed {r.Enclosed}, {r.Count} tiles, {r.Bounds}");
+				Check(why == null && r.Enclosed, $"the built room isn't closed ({why} {r.Reason})");
+				Check(r.Bounds.Width == 16, $"should have picked the smaller room beside the chair (width {r.Bounds.Width})");
+				Check(Main.tile[mid, floor].TileType == TileID.GoldBrick, "the build replaced a block that was already there");
+				Check(Main.tile[mid + 10, floor - 1].TileType == TileID.Chairs, "the build broke the chair");
+				Check(RoomBuilder.Build(P) != null, "built a second room inside the first");
+				int gone = RoomBuilder.Unbuild();
+				int left = 0;
+				for (int x = l - 12; x < l + RoomW + 12; x++)
+					for (int y = t - 12; y < t + RoomH + 12; y++)
+						if (Main.tile[x, y].HasTile)
+							left++;
+				Log($"    unbuilt {gone} tiles, {left} left");
+				Check(left == 2, $"unbuild should leave only the brick and the chair ({left} tiles left)");
+			}
+			finally
+			{
+				TearDownRoom();
+				P.position = oldPos;
+			}
+			yield return null;
+		}
+
 		private IEnumerable DarkRoom()
 		{
 			DarkFountain.Reset();
@@ -130,6 +169,30 @@ namespace MercyMode.Lab
 			yield return null;
 		}
 
+		/// <summary>
+		/// One fresh mouse click with whatever's in hand: Terraria's own right-click check, then whether the item may be
+		/// used (all of Player.ItemCheck needs textures the lab doesn't have).
+		/// </summary>
+		private static void Click(bool right)
+		{
+			bool wasRelease = Main.mouseRightRelease;
+			P.altFunctionUse = 0;
+			P.controlUseItem = !right;
+			P.controlUseTile = right;
+			P.releaseUseItem = true;
+			Main.mouseRightRelease = true;
+			P.ItemCheck_ManageRightClickFeatures();
+			if (right)
+			{
+				Check(P.altFunctionUse == 1, $"Terraria didn't take the right click as the knife's other use ({P.altFunctionUse})");
+				P.altFunctionUse = 2;
+			}
+			Terraria.ModLoader.CombinedHooks.CanUseItem(P, P.HeldItem);
+			P.controlUseItem = P.controlUseTile = false;
+			P.altFunctionUse = 0;
+			Main.mouseRightRelease = wasRelease;
+		}
+
 		private IEnumerable DarkFountainRun()
 		{
 			DarkFountain.Reset();
@@ -139,8 +202,20 @@ namespace MercyMode.Lab
 			// In the air in the room's left half
 			P.position = new Vector2((l + 5) * 16f, (t + 1) * 16f);
 			P.velocity = Vector2.Zero;
-			string why = DarkFountain.TryBegin(P, needKnife: false, needJump: false);
-			Check(why == null, "the fountain didn't start: " + why);
+			// Opened with a right click
+			Item held = P.inventory[P.selectedItem];
+			P.inventory[P.selectedItem] = new Item(Terraria.ModLoader.ModContent.ItemType<DarkKnife>());
+			// Standing on the floor (or a plain left click) never opens a fountain
+			Click(right: true);
+			Check(DarkFountain.Phase == FountainPhase.None, "right click started the fountain without a jump");
+			P.velocity = new Vector2(0f, -3f);
+			Click(right: false);
+			Check(DarkFountain.Phase == FountainPhase.None, "an ordinary stab in the air started the fountain");
+			DarkFountain.LastSaid = "";
+			Click(right: true);
+			P.inventory[P.selectedItem] = held;
+			P.velocity = Vector2.Zero;
+			Check(DarkFountain.Phase != FountainPhase.None, $"right click with the knife in the air didn't start the fountain (said \"{DarkFountain.LastSaid}\")");
 			Check(DarkFountain.Phase == FountainPhase.Hover, "should hang in the air first");
 			float hoverY = P.position.Y;
 			yield return Wait(20);

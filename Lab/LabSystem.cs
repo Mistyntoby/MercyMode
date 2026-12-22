@@ -212,17 +212,18 @@ namespace MercyMode.Lab
 				("frames", Frames),
 				("eye-rips", EyeRips),
 				("first-strike", FirstStrike),
-				("hotkey-start", HotkeyStart),
 				("shot-origin", ShotOriginTest),
-				("rewards", Rewards),
 				("calamity", CalamityBosses),
 				("jojo", JoJoStands),
+				("hotkey", HotkeyStart),
+				("modded-death", ModdedDeath),
 				("everyone-talks", EveryoneTalks),
 				("twins-summoned", TwinsSummoned),
 				("twins-change", TwinsChange),
 				("lose-despawns", LoseDespawns),
 				("balance", Balance),
 				("test-kits", TestKits),
+				("dark-build", DarkBuild),
 				("dark-room", DarkRoom),
 				("dark-fountain", DarkFountainRun),
 			};
@@ -436,7 +437,7 @@ namespace MercyMode.Lab
 		private static List<Encounter> Living() => B.LabEnemies.Where(e => !e.Out && e.E.Alive).Select(e => e.E).ToList();
 
 		/// <summary>FIGHT the n-th enemy with the first weapon, after dropping it to 1 HP so any hit kills.</summary>
-		private IEnumerable FightAndKill(int index)
+		private IEnumerable FightAndKill(int index, bool checkKilled = true)
 		{
 			Encounter target = Living()[index];
 			foreach (NPC m in target.Members())
@@ -457,7 +458,39 @@ namespace MercyMode.Lab
 				down.Remove(Keys.Z);
 				yield return null;
 			}
-			Check(!target.Alive, $"{target.Name} survived the hit with 1 HP");
+			if (checkKilled)
+				Check(!target.Alive, $"{target.Name} survived the hit with 1 HP");
+		}
+
+		/// <summary>
+		/// A modded boss that refuses to die on the lethal hit (and plays its death in its AI): the battle ends anyway and
+		/// it dies in the world afterwards. Also the stage a modded boss is sized against.
+		/// </summary>
+		private IEnumerable ModdedDeath()
+		{
+			yield return Until(() => !BattleSystem.Active, "no battle", 60 * 10);
+			ClearEnemies();
+			int type = ModContent.NPCType<LabDyingBoss>();
+			var (turnDamage, hp, defense) = BattleSystem.BossStage(type);
+			Log($"  modded boss stage: {Lang.GetNPCNameValue(TestLoadoutPlayer.ProgressStage() ?? 0)} ({hp:0} HP, {defense:0} defense, {turnDamage:0} a turn)");
+			// Invulnerable (behind its helpers, say): no battle until it can be hurt
+			NPC shielded = SpawnNear(type, 200, -40);
+			shielded.dontTakeDamage = true;
+			Check(!EncounterRegistry.Eligible(shielded), "an invulnerable modded boss could start a battle");
+			shielded.dontTakeDamage = false;
+			Check(EncounterRegistry.Eligible(shielded), "the modded boss can't start a battle once it can be hurt");
+			shielded.active = false;
+			yield return StartWith(type);
+			Check(B.LabTarget is GenericBoss, $"the lab boss is {B.LabTarget?.GetType().Name}");
+			NPC boss = B.LabTarget.Npc;
+			yield return Menu();
+			yield return FightAndKill(0, checkKilled: false);
+			var dying = boss.ModNPC as LabDyingBoss;
+			Log($"  after the lethal hit: dying {dying?.Dying}, life {boss.life}, invulnerable {boss.dontTakeDamage}");
+			Check(dying?.Dying == true, "the lab boss didn't refuse to die (the test isn't testing anything)");
+			yield return Until(() => !BattleSystem.Active, "the battle ending after the refused death", 60 * 20);
+			yield return Until(() => !boss.active, "the boss finishing its death in the world", 60 * 5);
+			Log("  the battle ended and the boss died in the world");
 		}
 
 		private IEnumerable Spare(int index)
@@ -2045,55 +2078,11 @@ namespace MercyMode.Lab
 			Check(ShotOrigin.StartsBattles(child), "a projectile spawned by a bow's arrow doesn't start battles");
 			Check(!ShotOrigin.StartsBattles(stray), "an arrow that no weapon fired starts battles");
 			Check(!ShotOrigin.StartsBattles(minion), "a minion starts battles");
+			shot.sentry = true;
+			Check(!ShotOrigin.StartsBattles(shot), "a sentry starts battles");
 			foreach (Projectile p in new[] { shot, child, stray, minion })
 				p.Kill();
 			yield return Wait(2);
-		}
-
-		/// <summary>
-		/// Battle Trigger: in the hotkey modes touching a regular enemy does nothing, the Start Battle key's pick starts the
-		/// battle, and bosses still start on contact under HotkeyForEnemies.
-		/// </summary>
-		private IEnumerable HotkeyStart()
-		{
-			MercyConfig config = ModContent.GetInstance<MercyConfig>();
-			BattleTriggerMode was = config.BattleTrigger;
-			try
-			{
-				config.BattleTrigger = BattleTriggerMode.HotkeyForEnemies;
-				yield return Wait(60 * 6);
-				int idx = NPC.NewNPC(P.GetSource_FromThis(), (int)P.Center.X + 64, (int)P.Center.Y, NPCID.Zombie);
-				NPC z = Main.npc[idx];
-				z.Center = P.Center;
-				int cooldown = -1;
-				bool hurts = ModContent.GetInstance<BattleFreezeNPC>().CanHitPlayer(z, P, ref cooldown);
-				Check(!BattleHotkey.StartsOnContact(z), "a zombie starts on contact in HotkeyForEnemies");
-				yield return Wait(30);
-				Check(!BattleSystem.Active, "touching a zombie started a battle in HotkeyForEnemies");
-				Check(hurts, "the zombie's touch didn't hurt like a normal Terraria hit");
-				Check(BattleHotkey.StartsOnContact(new NPC { type = NPCID.EyeofCthulhu, boss = true, whoAmI = Main.maxNPCs, realLife = -1 }),
-					"a boss doesn't start on contact in HotkeyForEnemies");
-
-				NPC picked = BattleHotkey.Pick(P, z.Center);
-				Check(picked == z, $"the key picked {picked?.FullName ?? "nothing"} instead of the zombie");
-				BattleSystem.TryStart(picked, P, "hotkey");
-				yield return Until(() => BattleSystem.Active, "the hotkey battle starting", 60 * 5);
-				Log($"  hotkey started a battle with {B.LabTarget?.Name}");
-				yield return Menu();
-				foreach (NPC m in B.LabTarget.Members().ToList())
-					m.active = false;
-				yield return WaitForEnd();
-
-				config.BattleTrigger = BattleTriggerMode.HotkeyOnly;
-				Check(!BattleHotkey.StartsOnContact(new NPC { type = NPCID.EyeofCthulhu, boss = true, whoAmI = Main.maxNPCs, realLife = -1 }),
-					"a boss starts on contact in HotkeyOnly");
-				// Nothing in reach: no pick
-				Check(BattleHotkey.Pick(P, P.Center) == null, "the key picked something with no enemy around");
-			}
-			finally
-			{
-				config.BattleTrigger = was;
-			}
 		}
 
 		/// <summary>Hitting an enemy to start the battle lands a FIGHT hit before the panel comes up.</summary>
@@ -2337,6 +2326,128 @@ namespace MercyMode.Lab
 		}
 
 		/// <summary>A rolling boulder that hits you starts a battle with it; break it and it's gone.</summary>
+		/// <summary>Removes every enemy in the world (leftovers from earlier scenarios would join the next squad).</summary>
+		private static void ClearEnemies()
+		{
+			foreach (NPC n in Main.ActiveNPCs)
+				if (!n.townNPC && !n.friendly)
+					n.active = false;
+		}
+
+		private static NPC SpawnNear(int type, float dx, float dy)
+		{
+			int idx = NPC.NewNPC(P.GetSource_FromThis(), (int)(P.Center.X + dx), (int)(P.Center.Y + dy), type);
+			return Main.npc[idx];
+		}
+
+		/// <summary>
+		/// Battle trigger modes: in hotkey mode touching or hitting an enemy is an ordinary hit and the Start Battle key
+		/// starts the battle; bosses still start on contact in HotkeyForEnemies. Then the rewards for a no-hit spare.
+		/// </summary>
+		private IEnumerable HotkeyStart()
+		{
+			var cfg = ModContent.GetInstance<MercyConfig>();
+			BattleTriggerMode savedMode = cfg.BattleTrigger;
+			try
+			{
+				yield return Until(() => !BattleSystem.Active, "no battle", 60 * 10);
+				yield return Wait(200);
+				ClearEnemies();
+				cfg.BattleTrigger = BattleTriggerMode.HotkeyOnly;
+				NPC z = SpawnNear(NPCID.Zombie, 120, -10);
+				z.lifeMax = z.life = 500;
+				var freeze = z.GetGlobalNPC<BattleFreezeNPC>();
+				Check(BattleSystem.CanStart(z, P), "the zombie couldn't start a battle at all");
+				Vector2 spot = z.Center;
+				z.Center = P.Center;
+				int cooldown = -1;
+				bool hurts = freeze.CanHitPlayer(z, P, ref cooldown);
+				freeze.OnHitByItem(z, P, P.HeldItem ?? new Item(), default, 1);
+				yield return Wait(30);
+				Log($"  hotkey only: touch hurts {hurts}, battle {BattleSystem.Active}");
+				Check(hurts, "touching the zombie didn't hurt like an ordinary hit");
+				Check(!BattleSystem.Active, "touching or hitting the zombie started a battle in hotkey mode");
+
+				z.Center = spot;
+				z.velocity = Vector2.Zero;
+				NPC target = BattleTrigger.FindTarget(P, z.Center + new Vector2(20f, 0f));
+				Log($"  aimed at the zombie: found {target?.FullName ?? "nothing"}");
+				Check(target == z, "the Start Battle key didn't find the zombie");
+				Check(BattleTrigger.FindTarget(P, P.Center + new Vector2(3000f, 0f)) == z, "the nearest-to-cursor pick ignored the zombie");
+				// Out of reach: nothing
+				NPC far = SpawnNear(NPCID.Zombie, BattleTrigger.Range + 400f, -10);
+				Check(BattleTrigger.FindTarget(P, far.Center) != far, "picked a zombie out of reach");
+				far.active = false;
+				Check(BattleTrigger.StartFromHotkey(P, z.Center), "the Start Battle key didn't start a battle");
+				yield return Until(() => BattleSystem.Active, "the battle starting", 60 * 5);
+				Check(B.LabTarget?.Npc == z, $"the battle is against {B.LabTarget?.Name}");
+				Check(!B.LabFirstStrike, "a hotkey battle opened with a first strike");
+
+				// No hits, then SPARE: Lucky and the no-hit coins
+				yield return Menu();
+				foreach (Encounter e in Living())
+					e.Mercy = 100f;
+				int coinsBefore = CoinsAround();
+				P.ClearBuff(BuffID.Lucky);
+				yield return Spare(0);
+				yield return WaitForEnd();
+				yield return Wait(5);
+				Log($"  rewards: \"{B.LabLastReward}\", lucky {P.HasBuff(BuffID.Lucky)}, coin items {coinsBefore} -> {CoinsAround()}");
+				Check(P.HasBuff(BuffID.Lucky), "no Lucky buff after the spare");
+				Check(B.LabLastReward.Contains("NO HIT"), "no no-hit bonus");
+
+				// A FIGHT kill counts too (no luck without a spare)
+				yield return Wait(200);
+				ClearEnemies();
+				NPC z3 = SpawnNear(NPCID.Zombie, 120, -10);
+				Check(BattleTrigger.StartFromHotkey(P, z3.Center), "the Start Battle key didn't start the second battle");
+				yield return Until(() => BattleSystem.Active, "the second battle starting", 60 * 5);
+				yield return Menu();
+				yield return FightAndKill(0);
+				yield return WaitForEnd();
+				Log($"  kill rewards: \"{B.LabLastReward}\"");
+				Check(B.LabLastReward.StartsWith("NO HIT"), "a no-hit FIGHT win gave no bonus (or a spare's luck)");
+
+				// Bosses still start on contact in HotkeyForEnemies; regular enemies don't
+				cfg.BattleTrigger = BattleTriggerMode.HotkeyForEnemies;
+				yield return Wait(200);
+				ClearEnemies();
+				NPC z2 = SpawnNear(NPCID.Zombie, 120, -10);
+				z2.Center = P.Center;
+				hurts = z2.GetGlobalNPC<BattleFreezeNPC>().CanHitPlayer(z2, P, ref cooldown);
+				yield return Wait(30);
+				Check(hurts && !BattleSystem.Active, "a regular enemy's touch started a battle in HotkeyForEnemies");
+				z2.active = false;
+				NPC eye = SpawnNear(NPCID.EyeofCthulhu, 160, -40);
+				eye.Center = P.Center;
+				eye.GetGlobalNPC<BattleFreezeNPC>().CanHitPlayer(eye, P, ref cooldown);
+				yield return Until(() => BattleSystem.Active, "the boss battle starting on contact", 60 * 5);
+				Log($"  hotkey for enemies: zombie touch ignored, Eye touch started {B.LabTarget?.Name}");
+				yield return Menu();
+				foreach (NPC m in B.LabTarget.Members().ToList())
+					m.active = false;
+				yield return WaitForEnd();
+				Check(B.LabLastReward == "", "rewards for a battle that wasn't won");
+			}
+			finally
+			{
+				cfg.BattleTrigger = savedMode;
+			}
+		}
+
+		/// <summary>Coin items lying around the player (bonus coins pop out there when the inventory can't take them).</summary>
+		private static int CoinsAround()
+		{
+			int n = 0;
+			foreach (Item it in Main.item)
+				if (it.active && it.IsACoin)
+					n += it.stack;
+			foreach (Item it in P.inventory)
+				if (it != null && !it.IsAir && it.IsACoin)
+					n += it.stack;
+			return n;
+		}
+
 		private IEnumerable BoulderBattle()
 		{
 			yield return Until(() => !BattleSystem.Active, "no battle", 60 * 10);
@@ -2555,24 +2666,6 @@ namespace MercyMode.Lab
 				if (!n.noGravity)
 					n.velocity.Y += 0.3f;
 			}
-		}
-
-		/// <summary>Battle bonuses: sparing on the first turn (no hits) pays the no-hit coins and gives Lucky; a loss pays nothing.</summary>
-		private IEnumerable Rewards()
-		{
-			Check(BattleSystem.BonusCoins(1000f, true, 0) == 500, "no-hit isn't half the value");
-			Check(BattleSystem.BonusCoins(1000f, false, 4) == 100, "4 grazes aren't 10%");
-			Check(BattleSystem.BonusCoins(1000f, true, 99) == 1000, "grazes aren't capped at 20");
-			P.ClearBuff(BuffID.Lucky);
-			yield return StartWith(NPCID.Zombie);
-			yield return Menu();
-			B.LabTarget.Mercy = 100f;
-			yield return Spare(0);
-			yield return WaitForEnd();
-			Log($"  reward: {B.LastReward}");
-			Check(B.LastReward != null && B.LastReward.Contains("no hits"), "no no-hit bonus for a hitless spare");
-			Check(P.HasBuff(BuffID.Lucky), "no Lucky after sparing everything");
-			P.ClearBuff(BuffID.Lucky);
 		}
 
 		private IEnumerable SingleEnemy()

@@ -4,7 +4,9 @@ Heads up for 1.0.0: so far I've only properly playtested the pre-Hardmode bosses
 
 Turn-based battles: touch or hit a boss or an enemy and it turns into a Deltarune-style battle.
 Custom battles for the Eye of Cthulhu, King Slime, Eater of Worlds, Brain of Cthulhu, Queen Bee, Skeletron, Deerclops, Wall of Flesh, Queen Slime, the Twins, the Destroyer, Skeletron Prime, Plantera, Golem, Duke Fishron, the Empress of Light, the Lunatic Cultist and the Moon Lord; every other boss (modded too) gets a generic one. Bosses with parts (Skeletron's hands, the Twins, Prime's arms, Golem, the Moon Lord) let you pick which part to hit.
-Regular enemies fight in squads of up to three, and event armies (goblins, pirates, the moons, Martians...) come as squads of their army. Enemy battles can be turned off in the config. A hit that would kill an ordinary enemy outright just kills it, no battle screen.
+Regular enemies fight in squads of up to three, and event armies (goblins, pirates, the moons, Martians...) come as squads of their army. Enemy battles can be turned off in the config, or flipped on and off with a key (unbound by default, set it in Controls).
+Rather pick your fights? Set "What starts a battle" in the config to Hotkey For Enemies (bosses still start on contact) or Hotkey Only, then press Start Battle (V) to fight the enemy nearest your cursor. Summons and other mods' companions (like JoJoStands' stands) no longer drag you into battles.
+Small rewards: sparing makes you Lucky for a bit, and winning without getting hit pays some bonus coins (more if you grazed a lot). Can be turned off in the config. A hit that would kill an ordinary enemy outright just kills it, no battle screen.
 Some enemies talk instead of using speech bubbles (Tim, the Clown, the Pirate Captain...) and ask you questions; your answer changes how the fight goes. You can even fight falling boulders.
 
 - FIGHT: pick a weapon from your inventory, then press Z as the bolt crosses the line. Magic weapons use mana, guns and bows use ammo.
