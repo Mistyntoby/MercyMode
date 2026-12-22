@@ -9,6 +9,7 @@ namespace MercyMode.DarkWorld
 	public class DarkFountainPlayer : ModPlayer
 	{
 		private bool Mine => Player.whoAmI == Main.myPlayer;
+		private bool hunched;
 
 		public override void SetControls()
 		{
@@ -24,7 +25,16 @@ namespace MercyMode.DarkWorld
 
 		public override void PostUpdate()
 		{
-			if (!Mine || !DarkFountain.Active)
+			if (!Mine)
+				return;
+			if (DarkFountain.Straining(out Vector2 head, out Vector2 body) || hunched)
+			{
+				// (Zero again on the first tick after it)
+				hunched = head != Vector2.Zero;
+				Player.headPosition = head;
+				Player.bodyPosition = body;
+			}
+			if (!DarkFountain.Active)
 				return;
 			Player.direction = DarkFountain.Facing;
 			if (DarkFountain.HoldingKnife)
@@ -48,7 +58,15 @@ namespace MercyMode.DarkWorld
 				DarkFall.Recolour(ref drawInfo);
 				return;
 			}
-			if (!Mine || !DarkFountain.Ghost(out Color tint))
+			if (!Mine)
+				return;
+			// No afterimages (some armor leaves them): in the flash each would be another solid white player
+			if (DarkFountain.Active && drawInfo.shadow != 0f)
+			{
+				drawInfo.DrawDataCache.Clear();
+				return;
+			}
+			if (!DarkFountain.Ghost(out Color tint))
 				return;
 			for (int i = 0; i < drawInfo.DrawDataCache.Count; i++)
 			{

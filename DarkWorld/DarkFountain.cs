@@ -483,6 +483,8 @@ namespace MercyMode.DarkWorld
 				else
 				{
 					DrawKnife();
+					if (BeamCoversPlayer)
+						DrawBeam(float.MaxValue);
 					DrawStreaks();
 				}
 			}

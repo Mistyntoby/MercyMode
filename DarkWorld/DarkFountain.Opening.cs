@@ -94,6 +94,27 @@ namespace MercyMode.DarkWorld
 			return true;
 		}
 
+		/// <summary>
+		/// The line, the beam as it forms and the beam as it snaps shut go over the player, like Kris: they disappear into it.
+		/// In between they show through it, so it's behind them.
+		/// </summary>
+		private static bool BeamCoversPlayer => Phase == FountainPhase.Stab || Phase == FountainPhase.Beam && (BeamFrame < 6f || BeamFrame > ReleaseAt);
+
+		/// <summary>
+		/// Hunched over the knife and shaking until the beam lets go (Kris's last two frames of the stab swap every 2 frames).
+		/// Where the head and the body are moved to, in world pixels.
+		/// </summary>
+		public static bool Straining(out Vector2 head, out Vector2 body)
+		{
+			head = body = Vector2.Zero;
+			if (Phase != FountainPhase.Stab && (Phase != FountainPhase.Beam || BeamFrame > ReleaseAt))
+				return false;
+			bool shake = Phase == FountainPhase.Beam && Age / 4 % 2 == 1;
+			body = new Vector2(0f, 4f);
+			head = new Vector2(2f * Facing, shake ? 8f : 6f);
+			return true;
+		}
+
 		// ================================================================== moving
 
 		private static void UpdateEffects(Player p)
@@ -526,11 +547,11 @@ namespace MercyMode.DarkWorld
 					Fill(-far, a.Y, a.X, b.Y);
 					Fill(b.X, a.Y, far, b.Y);
 					sb.End();
-					// The beam goes up through the ceiling and out of sight (from over the player's head, who's in front of it)
+					// The beam goes up through the ceiling and out of sight (from over the player's head while they're in front of it)
 					if (Phase == FountainPhase.Beam)
 					{
 						Begin(SamplerState.PointClamp, zoom);
-						DrawBeam(S(Main.LocalPlayer.Top).Y - 12f);
+						DrawBeam(BeamCoversPlayer ? float.MaxValue : S(Main.LocalPlayer.Top).Y - 12f);
 						sb.End();
 					}
 				}
@@ -786,6 +807,8 @@ namespace MercyMode.DarkWorld
 				return;
 			Player p = Main.LocalPlayer;
 			Vector2 hand = p.GetFrontHandPosition(Player.CompositeArmStretchAmount.Full, ArmRotation);
+			if (Straining(out _, out Vector2 body))
+				hand += body;
 			Texture2D tex = Terraria.GameContent.TextureAssets.Item[ModContent.ItemType<DarkKnife>()].Value;
 			Color color = Lighting.GetColor(hand.ToTileCoordinates());
 			if (Ghost(out Color tint))
