@@ -452,3 +452,135 @@ Resolution 640x480. All sizes below in those pixels.
 - 1.0.0: first published version. description.txt notes that only the pre-Hardmode bosses have been properly playtested (not every weapon), and lists one-hit kills skipping the battle, talking enemies and votes, boulder battles, campfire healing, outside hits blocked during battles, and PvP duels.
 - 1.0.0 (before publishing): MercyMode.RestoreBlankKeybinds (KeybindRestore system, on load and world enter) gives any of our keybinds with no key at all its default back (J for Join Battle). tModLoader applies a default only the first time; a saved empty binding won after that.
 - 1.0.1: malformed multiplayer packets are dropped instead of crashing (MercyMode.HandlePacket).
+- Unreleased: bosses can be spared again (MERCY was locked at 0 for bosses). Boss ACTs give 0.5x their listed MERCY, falling off 1/(uses+1) per repeat (~14 ACT turns to 100%); a FIGHT turn that hits a boss halves its MERCY (`Encounter.HurtByFight`, once per turn); SPARE below 100% still refuses. Lab `boss-spare` updated.
+- Unreleased: no battle can start (touch, hit or Start Battle key) while the Dark Fountain or Dark World is up (`BattleSystem.CanStart`); the Dark World takes the battle's controller buttons (`PadInput`).
+
+## Dark Fountain and Dark World (2026-12-06, lab only, not seen in game yet)
+
+- Single-player. Hold the Knife (3 iron/lead bars at an anvil, or `/darkworld kit`), jump, right click (`DarkKnife.AltFunctionUse`;
+  it was a keybind, K, which came out unbound for the owner). Needs a closed-in room (`RoomScanner`): flood fill from the player over open tiles, capped at 2400 tiles.
+  Solid tiles, doors and housing walls stop it; open doors count as walls and get shut on the stab. Platforms are open
+  first (a shelf doesn't split the room) and only count as walls if that's what closes the room (a platform floor).
+- The opening follows chapter 2's ending (`obj_kris_fountain`, `obj_fountainball`, `obj_ch2_scene32`; numbers read from
+  the decompile, re-implemented; 1 frame = 2 ticks, 1 of its pixels = 1.25 world px). Look in `DarkFountain.Opening.cs`.
+  Hang 60 (glint, then 21 twinkles sweeping past, each with `snd_fountain_target`), plunge, stab 14 (crack, white line),
+  beam 380 (white ellipse; black inside from frame 90 to 150; lets go at 180: width halves, height triples), then black
+  balls with white edges rise to the ceiling (90-300, with `snd_deep_noise`), flood 100-330 by room size, full 50,
+  fade 16, Dark World; back: fade in 30, drain 70. The player hops back 180 ticks after the balls start.
+- The black-and-white world: Deltarune swaps in a drawn sprite of the room. Ours is made from the screen once as the flash
+  starts (`TakeSnapshot`): black where a pixel is darker than 87% of the average around it.
+- Outside the room goes black as the knife comes up (`OutsideDark`): a mask with a pixel per tile, clear over the room and
+  its walls, black right past them, so only the room shows (as in the game). The flood is drawn a second time over the player
+  and dust (`OverPlayer`), so they sink into it; the walls go last (`AllDark`). All of it right after `Main.DrawDust` (`PostDrawTiles`
+  comes before the players).
+- The player goes stark black/white in it: `TransformDrawData` swaps every texture for `WhiteMask.Stark`.
+- The flood is a cheapest-path fill from the ceiling over the crack (up 0.1, sideways 0.3, down 2): it gathers along the
+  ceiling, then comes down, for any room shape. Painted on a half-size canvas in `Main.OnPreDraw` (white balls a bit
+  bigger, black balls on top = one outline around the cloud), then only the room's tiles are copied to the screen.
+- The fall (`DarkFall`): chapter 2's `obj_dw_transition`, no text or Susie. Squares (80 frames), turn 35, drift 23, the line
+  that brings the colours back 130, smear 14, spinning drop (off the bottom, in from the top), land 55 with the Dark World
+  fading in under them. The long one once per world visit, then the game's `quick_mode` numbers. No Terraria sprite
+  faces away or curls up: the player spins, squashes and stretches instead.
+- Deltarune assets (from the player's install): `spr_kris_fountain_ball`, `spr_kris_make_fountain_flash` (twinkles, floor
+  streaks), `spr_kris_make_fountain_crack_alone`, `spr_kris_shine`, sounds `snd_fountain_target`, `snd_fountain_make`,
+  `snd_deep_noise`. Without them: drawn versions and Terraria sounds. The knife art is original.
+- Dark World = a full-screen overlay (like the battle screen), not a subworld: no dependency, no loading screen, no
+  save risk. Map from text (`DarkMap`, 20 px tiles, screen shows 240 map px tall). Walk 2 px/tick, run (X) 3 then 4,
+  8 directions, diagonals full speed on both axes, collision box 14x8 at the feet. Z talks to things; Z at the
+  fountain leaves. Terraria's music and ambience fade out from the stab over 2 s, world sounds stop once they're gone, and all of it comes
+  back on the way out (`DarkQuiet`; the player's volume settings aren't touched). The world keeps running; the player is immune and ignored.
+- `/darkworld build` (`RoomBuilder`) puts a stone room around the player without breaking anything; `/darkworld unbuild` takes
+  out only what it placed (forgotten on leaving the world).
+- Lab: `dark-build`, `dark-room` (closed, shelf, hole, platform floor, closed/open door, cap), `dark-fountain` (whole sequence,
+  fill order, every tile dark, walking speed, diagonal, wall stop, fountain exit).
+
+## Text boxes, from obj_writer (2026-12-21)
+
+- The writer spaces letters evenly, whatever the letter: 16 px in the big font, line 28 in battle, 36 in the Dark World
+  (`scr_texttype` 4 and 6). It never uses the font's own widths; menus (`draw_text`) do. `DrDraw.Write` / `DrDraw.Text`.
+- Each letter has a shadow at +1,+1, dark grey (64) at the top to navy (128) at the bottom (`special = 1`).
+- 33 letters a line, counting the two-space indent under a "*"; 26 beside a face, with the words 116 px further in.
+- Our longer lines: `BattleSystem.WrapText` tries 36 letters (its own typer 78), then 14 px letters, then a 4th line.
+- One letter a frame; the voice skips spaces and `^!.?,:/\|*`. X finishes the line, Z moves on only once it's all there.
+- Dark World box: `scr_dbox` 24,312 to 616,478 (or y 2 when the player is past 250), words at 58,340 (58,30), sprites
+  `spr_textbox_*` doubled, corner jewel a frame per 10. The plain white border is the light world's box.
+- What a talker says gets "* " in front (`StartTalk`), as every spoken line in the game does; write the lines without it.
+- Speech bubbles: `fnt_dotumche`, 9 a letter, 20 a line, black, no shadow; balloon and tail as `obj_battleblcon_Draw_0`.
+
+## Recording the demo without taking over the screen (2026-12-21)
+
+- `MERCYMODE_DEMO=all` (or `talk`, `darkworld`) + `MERCYMODE_DEMO_RECORD=1`: `DemoRecorder` writes the finished frames from
+  inside the game, so the window can stay behind everything. Start it with `SDL_WINDOW_NO_ACTIVATION_WHEN_SHOWN=1`.
+- Mod updates and missing dependencies stop the launch on a dialog. `-steamworkshopfolder <empty folder>` and deleting
+  `LastLaunchedMods.txt` in the lab's save folder skip them.
+
+## The character was black in the Dark World in the dark (2026-12-22)
+
+- `DrawHero` only overrode `Lighting.GetColor(int, int)`, but Terraria lights skin, hair, clothes and armor with
+  `GetColorClamped`. So the character had the light of the tile they stand on in Terraria: fine at noon outside, black in an unlit
+  room. Every `GetColor` that takes a tile is now white while the Dark World draws the player.
+
+## Community feedback batch (Dec 2026, after 1.0.1)
+
+- Battle trigger (Starbow's request). `MercyConfig.BattleTrigger` (`Battle/BattleTrigger.cs`, enum `BattleTriggerMode`): Automatic (default, unchanged behaviour), HotkeyForEnemies (bosses still start on contact or hit; regular enemies only by key), HotkeyOnly. The touch and hit paths in `BattleFreeze.cs` check `BattleTrigger.AutoStarts`. Boulders always start (separate path). Default stays Automatic so an update doesn't change how the mod plays for existing players.
+- Start Battle key (`StartBattle`, V): `BattleTrigger.FindTarget` picks the eligible NPC whose hitbox is nearest `Main.MouseWorld`, within 30 tiles of the player (to its hitbox edge) and in line of sight (`Collision.CanHitLine`); worm segments count, the battle is with the root. Reason "hotkey": no first strike, ignores the post-battle grace like the test command. While held, yellow corner brackets and a bobbing arrow mark the target (interface layer, Game scale; not verified on screen). No target: a grey "No enemy nearby" popup (CombatText, at most twice a second).
+- Toggle Battles With Regular Enemies key (`ToggleEnemyBattles`, no default; registered with Keys.None and kept out of keyDefaults so RestoreBlankKeybinds doesn't bind it): flips `BattlesWithEnemies` and saves with `ModConfig.SaveChanges()` (public in tML 2026.7; ClientSide config, safe in multiplayer).
+- Companion projectiles (JoJoStands): `ShotOrigin.StartsBattles` (GlobalProjectile, OnSpawn). Only shots from an item use, or from the player in the middle of a swing (JoJoStands' Viral Bow), or split off one of those, start battles. Minions, sentries, their shots and accessory shots don't. Checked in the lab with JoJoStands loaded.
+- Rewards (`Battle/BattleSystem.Rewards.cs`, config `BattleRewards`, on). A spared regular enemy already drops its normal loot (`MercyGlobalNPC.Spare` -> checkDead -> NPCLoot) and bosses drop theirs, so the bonuses are small: any SPARE in the battle gives Lucky (BuffID.Lucky, 2 min, 5 for a boss); a battle won with no SOUL hits gives coins worth 50% of the enemies' `npc.value` (at least 10 copper), plus 2% per bullet grazed (up to +50%). Only enemies the battle beat or spared count (`rewardBeaten`: kills in ResolveHit / SummonStrike, spares, a party member's kill or spare in multiplayer, or one that died to something else); a battle whose enemy despawned gives nothing. Test-command battles, -test kits, duels and boulders give nothing. Shown as a CombatText popup and logged.
+- Calamity. Two sets of fixes were built separately and combined; the `calamity` lab scenario runs with Calamity itself loaded (`-ExtraMods`). From reading its source (v2.2.2):
+  - Many of its bosses (Devourer of Gods, Supreme Calamitas, Providence, Exo Mechs, Draedon...) answer CheckDead by setting life 1 + dontTakeDamage and play their death in AI. Frozen in a battle that never happened: the battle couldn't end. `BattleSystem.RefusedToDie`: a modded NPC that took a hit at least its HP and is left with nothing hittable counts as beaten (no death animation on the battle screen); the battle ends and its AI finishes the death in the world (loot then). Lab: modded-death, with the lab-only `Lab/LabDyingBoss.cs` (loads only when the lab is enabled), and the scenario fails without the fix.
+  - Slime God, Cryogen, Ravager and Ceaseless Void are invulnerable at first (shields, helpers). They still start battles and FIGHT still kills them (lab `calamity`). A gate that made them wait was tried and taken out: none of the four could start.
+  - Modded bosses are sized against the player's own best weapon, max HP and defense (`BattleSystem.StageFor`). World progress (`TestLoadoutPlayer.ProgressStage`) picks the `-test` kit, and the stage when the player has no weapon.
+  - Providence, the Devourer of Gods and Supreme Calamitas stay ordinary fights (`ModdedNeverBattle`). `RefusedToDie` may make them playable as battles; not tried yet.
+  - Worm bosses use realLife like vanilla, so ResolveRoot handles them. Calamity's damage reduction lives in its hit-modifier hooks, which StrikeNPC(HitInfo) skips.
+  - Still untested in game: multi-boss fights (Exo Mechs are three bosses: one battle each), post-Moon Lord damage tuning, Boss Rush.
+- Pacifist Route: not looked at (no access to the mod here). Low priority until someone reports a clash.
+- Lab scenarios: hotkey, modded-death.
+- First in-game test (owner, Dec 2026): the reward popup ("LUCKY  NO HIT +37c"), the Lucky buff and the coins show; no bonus after a hit. V did nothing at first, not even the miss popup: the Start Battle binding was never filed in the lab's controls profile (tModLoader logged MercyMode/StartBattle as missing on load). Fixed by reading the key in PostUpdateInput and ProcessTriggers and falling back to V when the binding is blank (`BattleTrigger.KeysOf`); V works after that. `/mmbattle hotkey` prints the binding, the mode and the target. RestoreBlankKeybinds now looks bindings up instead of catching KeyNotFoundException (each caught one was logged as a "Silently Caught Exception" warning). Still to check in game: Hotkey For Enemies, summons, the toggle key, Calamity.
+
+## The beam on the player (2026-12-22)
+
+- Armor afterimages (Solar Flare and others) are full extra draws of the player with `drawInfo.shadow != 0`. In the flash each
+  one came out as another solid white player, so `DarkFountainPlayer.TransformDrawData` drops them for the whole sequence.
+- `obj_kris_fountain_Draw_0` draws the ellipse over Kris, then Kris again faintly from frame 6. So the beam covers the player
+  while it forms and while it snaps shut (`BeamCoversPlayer`), and is behind them in between.
+- `Straining`: hunched and shaking until the beam lets go (image_index 17 to 19 looping, a swap every 2 frames).
+  `headPosition.Y` and `bodyPosition.Y` are zeroed in `PlayerDrawSet.BoringSetup`, so they only work from `ModifyDrawInfo`.
+- Building and recording without the lab or the real Mods folder: `dotnet build "-p:ExtraBuildModFlags=-tmlsavedirectory <dir>"`
+  puts the .tmod in `<dir>\Mods`; copy Players, Worlds, ModConfigs and config.json from the lab there and launch with the same flag.
+
+## Dark World walking, after obj_mainchara (2026-12-22)
+
+- `DarkWorld/DarkWalk.cs`: one `Step` per Deltarune frame (every 2 ticks), in its Dark World pixels (2 to a map pixel). Drawing
+  goes halfway in between. The old speeds were twice too fast: they missed that the Dark World is drawn at double size.
+- Walk 4 a frame; run 6, 8 past 10 frames, 9 past 60, back to the start on touching any wall. Left beats right, up beats down.
+- Collision box 19 x 13 at the feet (`spr_krisd_dark` 0..18, 25..37). Blocked: sidestep up to one step if that clears it, never
+  against a held key, then as far as there's room.
+- Z reaches by facing (4 ways, the game's rectangles). The Terraria character still only draws left and right.
+- Walk cycle: 40 units at 1.5 a frame, 3 running; steps (`snd_step1`, `snd_step2`) on pictures 1 and 3.
+- The star is 20 x 19, like the save point. The test map went from 34 x 17 to 24 x 13 tiles to suit the speed. The exit fountain
+  is still a 16 px stand-in; the game's fills most of a screen.
+- The character was drawn at 0.9, which came out 43 px tall with a helmet (Kris is 38) and 41 wide with wings and a shield (19).
+  Now `DarkWorldSystem.HeroScale` 0.75: 36 tall. The collision box is still Kris's.
+
+## The Knife's look (2026-12-22)
+
+- Deltarune mostly draws the knife inside Kris's sprites. The one that stands alone is chapter 5's `spr_stolen_knife` (55 x 21,
+  white with a black outline). `DarkKnife.UseRealSprite` turns it 45 degrees at 0.7 when the assets load and puts it in
+  `TextureAssets.Item`, so every place that draws the item gets it. No chapter 5, or assets off: the redrawn `DarkKnife.png`.
+
+## The stutter when walking (2026-12-22)
+
+- The camera was on whole screen pixels but the feet weren't (a map pixel is 4.5 screen pixels at 1080p), and Terraria cuts the
+  character's position down to whole ones. So while the camera followed, the character jumped a pixel back and forth, up to every
+  tick. Now both go through `OnPixels`, and `DrawHero` aims for the middle of a pixel.
+- The legs: 14 of Terraria's pictures over Kris's 40 unit cycle, moved on every other tick, so some showed half as long and
+  running skipped one a cycle. `drawCycle` goes halfway in between, like the feet.
+
+## The fall at 60, from the top (2026-12-22)
+
+- `DarkFall` still steps 30 times a second like the game, so it lasts as long, but everything it draws goes halfway in between
+  (`was`, `Between`). Squash shapes and the spin run on the frames with their halves (`Time`). Owner's changes from the game: they
+  fall in from the top of the screen (Kris jumps up from a doorway), and the shake on landing is 3, not 8.
+- `MERCYMODE_DEMO=fall` plays only the way in, both versions. `MERCYMODE_DEMO_RECORD=60` records every tick, to look at smoothness:
+  at 30 pictures a second something that moves every other tick looks perfect.

@@ -1,0 +1,430 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
+using MercyMode.Battle;
+using Phase = MercyMode.Battle.BattleSystem.Phase;
+using MercyMode.DarkWorld;
+using Terraria;
+using Terraria.ID;
+using Terraria.ModLoader;
+
+namespace MercyMode.Lab
+{
+	/// <summary>
+	/// Plays a scripted demo in the windowed lab for screen recordings, when the game is started with MERCYMODE_DEMO set
+	/// (MERCYMODE_DEMO=darkworld, or fall for the way in, talk for the battle's text boxes, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
+	/// start to end, then walks around the Dark World and back out. Each step is written to demo-log.txt in the save
+	/// folder with the time, so a recording can be cut into clips.
+	/// </summary>
+	public class DemoSystem : ModSystem
+	{
+		private static readonly string Wanted = Environment.GetEnvironmentVariable("MERCYMODE_DEMO");
+		public static bool Enabled => !Main.dedServ && !string.IsNullOrWhiteSpace(Wanted);
+
+		private IEnumerator script;
+		private int ticks, clock;
+		private bool finished;
+		private static string logPath;
+		private static DateTime started;
+
+		private static Player P => Main.LocalPlayer;
+
+		public override void OnWorldLoad()
+		{
+			if (!Enabled)
+				return;
+			script = null;
+			ticks = 0;
+		}
+
+		public override void PostUpdateEverything()
+		{
+			if (!Enabled || Main.gameMenu || P == null || !P.active)
+				return;
+			ticks++;
+			// Nothing gets in the way of the camera: no enemies (a touch would start a battle), always noon
+			foreach (NPC n in Main.npc)
+				if (n.active && !n.townNPC && !n.friendly && n != guest)
+					n.active = false;
+			Main.dayTime = true;
+			Main.time = 27000;
+			Main.raining = false;
+			Main.cloudAlpha = 0f;
+			if (script == null)
+			{
+				if (Battle.BattleSystem.Active)
+					return;
+				// Waits for the recorder: it creates demo-go in the save folder once ffmpeg is running
+				if (ticks < 180 || !File.Exists(Path.Combine(Main.SavePath, "demo-go")))
+					return;
+				logPath = Path.Combine(Main.SavePath, "demo-log.txt");
+				started = DateTime.Now;
+				File.WriteAllText(logPath, "");
+				script = Wanted.Trim().ToLowerInvariant() switch
+				{
+					"talk" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon)),
+					"all" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon), DarkWorldDemo()),
+					"fall" => FallDemo(),
+					_ => DarkWorldDemo(),
+				};
+			}
+			if (DemoRecorder.Wanted && !finished)
+				DemoRecorder.Tick = clock++;
+			// (The battle has already updated this tick, so it has seen these)
+			BattleSystem.OldScriptKeys.Clear();
+			BattleSystem.OldScriptKeys.UnionWith(BattleSystem.ScriptKeys);
+			if (!script.MoveNext())
+			{
+				Log("DONE");
+				finished = true;
+				DemoRecorder.Close();
+				script = Empty();
+			}
+		}
+
+		private static IEnumerator Empty()
+		{
+			while (true)
+				yield return null;
+		}
+
+		private static void Log(string what)
+		{
+			File.AppendAllText(logPath, $"{(DateTime.Now - started).TotalSeconds:0.0} {what}{Environment.NewLine}");
+		}
+
+		private static IEnumerable Wait(int t)
+		{
+			for (int i = 0; i < t; i++)
+				yield return null;
+		}
+
+
+		private static IEnumerator InTurn(params IEnumerator[] parts)
+		{
+			foreach (IEnumerator part in parts)
+				while (part.MoveNext())
+					yield return null;
+		}
+
+		// ------------------------------------------------------------------ the text box demo
+
+		/// <summary>Who the talk demo fights (every other enemy is cleared away).</summary>
+		private static NPC guest;
+
+		private static IEnumerable Press(Keys k)
+		{
+			BattleSystem.ScriptKeys.Add(k);
+			yield return null;
+			yield return null;
+			BattleSystem.ScriptKeys.Remove(k);
+			yield return null;
+		}
+
+		/// <summary>One enemy's battle text and what it says on its turn: Tim's portrait lines and question, or a speech bubble. Nothing is skipped, so the typing shows.</summary>
+		private IEnumerator TalkDemo(int type)
+		{
+			Log("talk " + NPCID.Search.GetName(type));
+			guest = Main.npc[NPC.NewNPC(P.GetSource_FromThis(), (int)P.Center.X + 200, (int)P.Center.Y - 40, type)];
+			BattleSystem.QueueStart(guest, 20);
+			for (int i = 0; i < 300 && !BattleSystem.Active; i++)
+				yield return null;
+			BattleSystem b = BattleSystem.Instance;
+			Phase was = Phase.None;
+			int since = 0, turns = 0;
+			for (int i = 0; i < 60 * 40 && BattleSystem.Active; i++)
+			{
+				if (b.LabPhase != was)
+				{
+					was = b.LabPhase;
+					since = 0;
+					Log("  " + was);
+					if (was == Phase.EnemyTurn && ++turns >= 1)
+						break;
+				}
+				since++;
+				if (was == Phase.Menu && since > 130)
+				{
+					// Tim's second conversation has the question
+					b.LabTarget.Turn = 1;
+					foreach (object o in Press(b.LabMenuChoice == 4 ? Keys.Z : Keys.Right))
+						yield return o;
+				}
+				else if (was is Phase.Talk or Phase.Choice or Phase.Message && since % 150 == 149)
+					foreach (object o in Press(Keys.Z))
+						yield return o;
+				yield return null;
+			}
+			BattleSystem.ScriptKeys.Clear();
+			guest.active = false;
+			guest = null;
+			for (int i = 0; i < 600 && BattleSystem.Active; i++)
+				yield return null;
+			foreach (object o in Wait(60))
+				yield return o;
+		}
+
+		// ------------------------------------------------------------------ the Dark World demo
+
+		private const int W = 26, H = 10;
+
+		private IEnumerator DarkWorldDemo()
+		{
+			Player p = P;
+			foreach (NPC n in Main.npc)
+				if (n.active && !n.townNPC)
+					n.active = false;
+			Point feet = p.Bottom.ToTileCoordinates();
+			// Gravestones nearby make a graveyard (grey fog over everything): clear them for the camera
+			for (int x = feet.X - 120; x < feet.X + 120; x++)
+				for (int y = feet.Y - 60; y < feet.Y + 40; y++)
+					if (WorldGen.InWorld(x, y) && Main.tile[x, y].HasTile && Main.tile[x, y].TileType == TileID.Tombstones)
+						WorldGen.KillTile(x, y, noItem: true);
+			// The room: up in the sky above the player, so nothing else is around it
+			int left = feet.X - W / 2, top = feet.Y - 40;
+
+			// (the fog takes a few seconds to clear)
+			GiveKnife(p);
+			foreach (object o in Wait(240))
+				yield return o;
+
+			// 1. Outside: the key refuses
+			Log("refuse-outside");
+			p.velocity.Y = -8f;
+			for (int i = 0; i < 12; i++)
+				yield return null;
+			string why = DarkFountain.TryBegin(p);
+			DarkFountain.Say(why);
+			foreach (object o in Wait(200))
+				yield return o;
+
+			// 2. Build the room and step inside
+			BuildRoom(left, top);
+			p.position = new Vector2((left + 6) * 16f, (top + H) * 16f - p.height);
+			p.velocity = Vector2.Zero;
+			p.fallStart = (int)(p.position.Y / 16f);
+			p.direction = 1;
+			foreach (object o in Wait(90))
+				yield return o;
+			Log("room-check");
+			Room room = RoomScanner.Scan(RoomScanner.StartFor(p));
+			DarkFountain.ShowRoom(room);
+			Main.NewText($"* Closed room: {room.Count} tiles" + (room.OpenDoors.Count > 0 ? ", the open door will shut" : ""), MercyMode.MercyYellow);
+			foreach (object o in Wait(240))
+				yield return o;
+
+			// 3. Jump, and press the key at the top
+			Log("jump-stab");
+			p.direction = 1;
+			p.velocity.Y = -9f;
+			int guard = 0;
+			while (p.velocity.Y < -0.5f && guard++ < 60)
+				yield return null;
+			why = DarkFountain.TryBegin(p);
+			if (why != null)
+			{
+				Log("FAILED to start: " + why);
+				DarkFountain.Say(why);
+				yield break;
+			}
+			Log("hover (sound: fountainspark)");
+			while (DarkFountain.Phase is FountainPhase.Hover or FountainPhase.Plunge)
+				yield return null;
+			Log("stab (sound: fountainmake)");
+			while (DarkFountain.Phase == FountainPhase.Stab)
+				yield return null;
+			Log("beam");
+			while (DarkFountain.Phase == FountainPhase.Beam)
+				yield return null;
+			Log("bubbles (sound: fountainnoise)");
+			while (DarkFountain.Phase == FountainPhase.Bubbles)
+				yield return null;
+			Log("flood");
+			while (DarkFountain.Phase is FountainPhase.Flood or FountainPhase.Full or FountainPhase.FadeOut)
+				yield return null;
+
+			// 4. The Dark World: read the text, walk, talk to the star, leave through the fountain
+			Log("fall");
+			while (DarkFall.Active)
+				yield return null;
+			Log("dark-world");
+			var keys = DarkWorldSystem.ScriptKeys;
+			foreach (object o in Wait(110))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			foreach (object o in Hold(30, Keys.Right))
+				yield return o;
+			foreach (object o in Hold(30, Keys.Left))
+				yield return o;
+			foreach (object o in Hold(25, Keys.Down, Keys.Left))
+				yield return o;
+			foreach (object o in Hold(25, Keys.Up, Keys.Right))
+				yield return o;
+			Log("walk-to-star");
+			// Below the star (from about 210, 198)
+			foreach (object o in Steer(new Vector2(190f, 114f), run: false))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			Log("star-text");
+			foreach (object o in Wait(170))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			Log("run");
+			foreach (object o in Steer(new Vector2(340f, 158f), run: true))
+				yield return o;
+			foreach (object o in Steer(new Vector2(210f, 70f), run: true))
+				yield return o;
+			foreach (object o in Steer(new Vector2(210f, 54f), run: false))
+				yield return o;
+			foreach (object o in Wait(30))
+				yield return o;
+			Log("fountain-exit");
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			keys.Clear();
+			while (DarkFountain.Active)
+				yield return null;
+			Log("back");
+			foreach (object o in Wait(120))
+				yield return o;
+			// The quick fall, the second time
+			Log("fall-quick");
+			DarkFountain.EnterDirectly(p);
+			while (DarkFall.Active)
+				yield return null;
+			foreach (object o in Wait(60))
+				yield return o;
+		}
+
+		/// <summary>Only the way in, the long one and the quick one.</summary>
+		private static IEnumerator FallDemo()
+		{
+			for (int i = 0; i < 2; i++)
+			{
+				Log("fall");
+				DarkFountain.EnterDirectly(P);
+				while (DarkFall.Active)
+					yield return null;
+				foreach (object o in Wait(20))
+					yield return o;
+				DarkFountain.Reset();
+			}
+			Log("back");
+			foreach (object o in Wait(10))
+				yield return o;
+		}
+
+		private static IEnumerable Tap(Keys k)
+		{
+			DarkWorldSystem.ScriptKeys.Add(k);
+			yield return null;
+			yield return null;
+			DarkWorldSystem.ScriptKeys.Remove(k);
+			yield return null;
+		}
+
+		private static IEnumerable Hold(int t, params Keys[] k)
+		{
+			DarkWorldSystem.ScriptKeys.UnionWith(k);
+			for (int i = 0; i < t; i++)
+				yield return null;
+			DarkWorldSystem.ScriptKeys.Clear();
+		}
+
+		/// <summary>Holds arrows toward a spot (axis by axis like a player would) until there, or stuck.</summary>
+		private static IEnumerable Steer(Vector2 to, bool run)
+		{
+			var keys = DarkWorldSystem.ScriptKeys;
+			for (int i = 0; i < 600 && DarkWorldSystem.Active; i++)
+			{
+				Vector2 d = to - DarkWorldSystem.Pos;
+				// (A step is up to 4.5 px when running)
+				float near = run ? 5f : 2f;
+				keys.Clear();
+				if (run)
+					keys.Add(Keys.X);
+				if (d.X > near)
+					keys.Add(Keys.Right);
+				else if (d.X < -near)
+					keys.Add(Keys.Left);
+				if (d.Y > near)
+					keys.Add(Keys.Down);
+				else if (d.Y < -near)
+					keys.Add(Keys.Up);
+				if (keys.Count <= (run ? 1 : 0))
+					break;
+				yield return null;
+			}
+			keys.Clear();
+			DarkWorldSystem.Pos = to;
+			yield return null;
+		}
+
+		private static void GiveKnife(Player p)
+		{
+			p.inventory[0].SetDefaults(ModContent.ItemType<DarkKnife>());
+			p.selectedItem = 0;
+		}
+
+		private static void Set(int x, int y, ushort type)
+		{
+			Tile t = Main.tile[x, y];
+			t.ClearTile();
+			t.HasTile = true;
+			t.TileType = type;
+		}
+
+		/// <summary>A brick room with wooden walls, torches, a platform shelf and an open door on the left.</summary>
+		private static void BuildRoom(int l, int t)
+		{
+			for (int x = l - 10; x < l + W + 10; x++)
+				for (int y = t - 8; y < t + H + 8; y++)
+				{
+					Tile tile = Main.tile[x, y];
+					tile.ClearEverything();
+				}
+			for (int x = l - 1; x <= l + W; x++)
+			{
+				Set(x, t - 1, TileID.GrayBrick);
+				Set(x, t + H, TileID.GrayBrick);
+				Set(x, t + H + 1, TileID.GrayBrick);
+			}
+			for (int y = t - 1; y <= t + H + 1; y++)
+			{
+				Set(l - 1, y, TileID.GrayBrick);
+				Set(l + W, y, TileID.GrayBrick);
+			}
+			for (int x = l; x < l + W; x++)
+				for (int y = t; y < t + H; y++)
+				{
+					Tile tile = Main.tile[x, y];
+					tile.WallType = WallID.Wood;
+				}
+			// Shelf
+			for (int x = l + 15; x < l + 21; x++)
+				Set(x, t + 5, TileID.Platforms);
+			// Door in the left wall, opened inward
+			for (int i = 0; i < 3; i++)
+			{
+				Set(l - 1, t + H - 3 + i, TileID.ClosedDoor);
+				Tile door = Main.tile[l - 1, t + H - 3 + i];
+				door.TileFrameX = 0;
+				door.TileFrameY = (short)(18 * i);
+			}
+			WorldGen.RangeFrame(l - 2, t - 2, l + W + 2, t + H + 3);
+			for (int x = l - 2; x <= l + W + 2; x++)
+				for (int y = t - 2; y <= t + H + 3; y++)
+					WorldGen.SquareWallFrame(x, y);
+			WorldGen.OpenDoor(l - 1, t + H - 2, 1);
+			WorldGen.PlaceTile(l + 3, t + 2, TileID.Torches, mute: true);
+			WorldGen.PlaceTile(l + W - 4, t + 2, TileID.Torches, mute: true);
+			WorldGen.PlaceTile(l + 12, t + 1, TileID.Torches, mute: true);
+		}
+	}
+}

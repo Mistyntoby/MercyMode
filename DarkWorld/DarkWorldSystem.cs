@@ -1,0 +1,471 @@
+using System;
+using System.Collections.Generic;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+using MercyMode.Battle;
+using Terraria;
+using Terraria.GameInput;
+using Terraria.ID;
+using Terraria.ModLoader;
+using Terraria.UI;
+
+namespace MercyMode.DarkWorld
+{
+	/// <summary>
+	/// The Dark World: a top-down area drawn over the whole screen, where the player walks around as their own Terraria
+	/// character with Deltarune's movement (<see cref="DarkWalk"/>).
+	///
+	/// Why an overlay and not a real second world (a subworld): a subworld means a hard dependency on another mod, a
+	/// loading screen and a save/load of the world each way, and the player becomes a side-view Terraria player in it
+	/// (gravity, tiles, everything Terraria). The overlay is the same trick the battle screen uses: the world keeps
+	/// running underneath with the player locked and safe, and this draws its own map, camera and character. It can
+	/// load any map (<see cref="DarkMap"/>), costs nothing when unused, and can't corrupt a save.
+	/// </summary>
+	public class DarkWorldSystem : ModSystem
+	{
+		public static bool Active { get; private set; }
+		public static DarkMap Map { get; private set; }
+		/// <summary>The player's feet, in map pixels (Deltarune-sized pixels: a tile is 20).</summary>
+		public static Vector2 Pos;
+		public static int Facing = 1;
+		/// <summary>Speeds, collisions, facing and the walk cycle.</summary>
+		public static DarkWalk Walk { get; private set; } = new(1);
+		/// <summary>Where the feet are drawn: Deltarune moves 30 times a second, so every other tick is halfway there.</summary>
+		private static Vector2 drawPos;
+		/// <summary>The walk cycle to draw: halfway on the ticks in between, like the feet.</summary>
+		private static float drawCycle;
+		public static string Text = "";
+		private static int textAge, textShown;
+		private static int age;
+
+		/// <summary>Whether DrawPlayer is running for the Dark World (lit fully, not by the tile the player stands on).</summary>
+		public static bool DrawingPlayer;
+		private static float playerScreenY;
+
+		public override void Load()
+		{
+			if (Main.dedServ)
+				return;
+			// All of them: skin, clothes and armor are lit through GetColorClamped, some accessories and other mods' layers through the rest
+			On_Lighting.GetColor_int_int += (orig, x, y) => DrawingPlayer ? Color.White : orig(x, y);
+			On_Lighting.GetColor_int_int_Color += (orig, x, y, color) => DrawingPlayer ? color : orig(x, y, color);
+			On_Lighting.GetColor_Point += (orig, tile) => DrawingPlayer ? Color.White : orig(tile);
+			On_Lighting.GetColor_Point_Color += (orig, tile, color) => DrawingPlayer ? color : orig(tile, color);
+			On_Lighting.GetColorClamped += (orig, x, y, color) => DrawingPlayer ? color : orig(x, y, color);
+		}
+
+		public static void Enter(Player p)
+		{
+			Map = DarkMap.Test();
+			Pos = Map.Start;
+			Facing = p.direction;
+			Walk = new DarkWalk(Facing);
+			drawPos = Pos;
+			age = 0;
+			Active = true;
+			Text = "";
+			// The text comes once they've landed
+			(Matrix _, Vector2 feet) = View();
+			DarkFall.Begin(feet);
+		}
+
+		public static void Leave()
+		{
+			Active = false;
+			Text = "";
+			DarkFall.Stop();
+		}
+
+		/// <summary>Out through the fountain (or /darkworld exit).</summary>
+		public static void Exit()
+		{
+			if (!Active)
+				return;
+			Leave();
+			DarkFountain.ReturnFromDarkWorld();
+		}
+
+		public static void Show(string text)
+		{
+			Text = DrDraw.WrapColumns(text, DrDraw.WriterColumns);
+			textAge = 0;
+			textShown = 0;
+		}
+
+		public override void OnWorldUnload()
+		{
+			Leave();
+			DarkFall.ForgetSeen();
+		}
+
+		// ================================================================== input
+
+		private static bool InputBlocked => Main.drawingPlayerChat || Main.editSign || Main.editChest || Main.gameMenu || Main.ingameOptionsWindow || !Main.hasFocus;
+
+		/// <summary>Keys held by a script (the video demo, Lab/DemoSystem.cs), on top of the real keyboard.</summary>
+		public static readonly HashSet<Keys> ScriptKeys = new();
+		private static readonly HashSet<Keys> oldScriptKeys = new();
+
+		private static bool Held(Keys k)
+		{
+			if (ScriptKeys.Contains(k))
+				return true;
+			if (InputBlocked)
+				return false;
+			foreach (Keys b in MercyMode.BoundKeys(k))
+				if (Main.keyState.IsKeyDown(b))
+					return true;
+			if (Main.dedServ)
+				return false;
+			// The controller, with the battle's buttons (A, B, D-pad, left stick)
+			if (Battle.PadInput.Held(k))
+				return true;
+			// Terraria's own movement keys work too (WASD by default)
+			var t = PlayerInput.Triggers.Current;
+			return k switch
+			{
+				Keys.Left => t.Left,
+				Keys.Right => t.Right,
+				Keys.Up => t.Up,
+				Keys.Down => t.Down,
+				_ => false,
+			};
+		}
+
+		private static bool Pressed(Keys k)
+		{
+			if (ScriptKeys.Contains(k) && !oldScriptKeys.Contains(k))
+				return true;
+			if (InputBlocked)
+				return false;
+			foreach (Keys b in MercyMode.BoundKeys(k))
+				if (Main.keyState.IsKeyDown(b) && !Main.oldKeyState.IsKeyDown(b))
+					return true;
+			return Battle.PadInput.Pressed(k);
+		}
+
+		// ================================================================== update
+
+		public override void PostUpdateEverything()
+		{
+			try
+			{
+				UpdateWorld();
+			}
+			finally
+			{
+				oldScriptKeys.Clear();
+				oldScriptKeys.UnionWith(ScriptKeys);
+			}
+		}
+
+		private static void UpdateWorld()
+		{
+			if (!Active)
+				return;
+			age++;
+			if (DarkFall.Active)
+			{
+				DarkFall.Update(Main.screenWidth / Zoom / 2f);
+				if (!DarkFall.Active)
+					Show("* (You fell into a strange, dark place.)");
+				return;
+			}
+			textAge++;
+			if (Text != "")
+			{
+				// Deltarune's writer: a letter a frame (30 a second) with its voice, X finishes the line, Z closes it once
+				// it's all there
+				bool done = textShown >= Text.Length;
+				if (!done && Held(Keys.X))
+					textShown = Text.Length;
+				else if (!done && textAge % 2 == 0)
+				{
+					if (DrDraw.WriterSounds(Text[textShown]))
+						DarkFountain.Sound("text", SoundID.MenuTick, Main.LocalPlayer.Center);
+					textShown++;
+				}
+				else if (done && Pressed(Keys.Z))
+					Text = "";
+				if (age % 2 == 0)
+					Walk.Stand();
+				return;
+			}
+
+			if (age % 2 == 0)
+				StepWalk();
+			else
+			{
+				drawPos = Pos;
+				drawCycle = Walk.Cycle;
+			}
+
+			if (Pressed(Keys.Z))
+				Interact();
+		}
+
+		private static void StepWalk()
+		{
+			bool left = Held(Keys.Left), right = Held(Keys.Right);
+			bool run = Held(Keys.X) || !Main.dedServ && PlayerInput.Triggers.Current.SmartSelect;
+			Vector2 old = Pos;
+			float oldCycle = Walk.Cycle;
+			var at = new Point((int)Math.Round(Pos.X * 2f), (int)Math.Round(Pos.Y * 2f));
+			at = Walk.Step(at, left, right, Held(Keys.Up), Held(Keys.Down), run, (x, y) => Map.Blocked(Box(new Vector2(x / 2f, y / 2f))));
+			Pos = at.ToVector2() / 2f;
+			drawPos = (old + Pos) / 2f;
+			// (Only while it runs on: stopping sets it back)
+			float cycle = Walk.Cycle < oldCycle ? Walk.Cycle + 1f : Walk.Cycle;
+			drawCycle = Walk.Moving && cycle - oldCycle < 0.1f ? (oldCycle + cycle) / 2f % 1f : Walk.Cycle;
+			if (left || right)
+				Facing = left ? -1 : 1;
+			if (Walk.Footstep != 0)
+				DarkFountain.Sound(Walk.Footstep == 1 ? "step1" : "step2", SoundID.Run with { Volume = 0.4f }, Main.LocalPlayer.Center);
+		}
+
+		public static RectangleF Box(Vector2 feet) => new(feet.X - DarkWalk.BoxW / 2f, feet.Y - DarkWalk.BoxH, DarkWalk.BoxW, DarkWalk.BoxH);
+
+		/// <summary>Z: the nearest thing in reach, in front of the player.</summary>
+		private static void Interact()
+		{
+			switch (Map.Nearest(Walk.Reach(Pos), Pos))
+			{
+				case 'F':
+					DarkFountain.Sound("fountainmake", SoundID.Item8, Main.LocalPlayer.Center);
+					Exit();
+					break;
+				case 'S':
+					DarkFountain.Sound("heal", SoundID.Item4, Main.LocalPlayer.Center);
+					Show("* (The darkness hums quietly.)\n* (You feel like this is only a test.)");
+					break;
+				case 'B':
+					Show("* (A crate. It's locked tight.)");
+					break;
+			}
+		}
+
+		// ================================================================== drawing
+
+		public override void ModifyInterfaceLayers(List<GameInterfaceLayer> layers)
+		{
+			if (!Active)
+				return;
+			// Hide the normal HUD and the world (like a battle); keep the pause menu, cursor and chat
+			foreach (var l in layers)
+			{
+				if (l.Name.Contains("Logic") || l.Name.Contains("Ingame Options") || l.Name.Contains("Cursor") || l.Name.Contains("Player Chat"))
+					continue;
+				l.Active = false;
+			}
+			int index = layers.FindIndex(l => l.Name.Contains("Ingame Options"));
+			if (index < 0)
+				index = layers.FindIndex(l => l.Name.Contains("Player Chat"));
+			if (index < 0)
+				index = layers.Count;
+			layers.Insert(index, new LegacyGameInterfaceLayer("MercyMode: Dark World", () =>
+			{
+				Draw(Main.spriteBatch);
+				return true;
+			}, InterfaceScaleType.None));
+		}
+
+		/// <summary>Screen pixels per map pixel: the screen shows 240 map pixels top to bottom, like Deltarune's 320x240.</summary>
+		private static float Zoom => Math.Max(1, Main.screenHeight) / 240f;
+
+		/// <summary>The camera (map pixels to screen), and where the player's feet are in it, in the fall's coordinates.</summary>
+		private static (Matrix m, Vector2 feet) View()
+		{
+			float z = Zoom;
+			Matrix m = Camera(out _, out _);
+			Vector2 at = Vector2.Transform(OnPixels(drawPos), m) / z;
+			return (m, new Vector2(at.X - Main.screenWidth / z / 2f, at.Y));
+		}
+
+		/// <summary>
+		/// Where the feet are drawn, on the screen's own pixels. The camera is on them too, and Terraria cuts the character's
+		/// position down to them: with the feet in between, the character shook a pixel against the camera as they walked.
+		/// </summary>
+		private static Vector2 OnPixels(Vector2 at)
+		{
+			float z = Zoom;
+			return new Vector2((float)Math.Round(at.X * z) / z, (float)Math.Round(at.Y * z) / z);
+		}
+
+		private static Matrix Camera(out Vector2 cam, out Vector2 view)
+		{
+			float z = Zoom;
+			// Camera: centred on the middle of the player (Kris is 38 tall), kept inside the map
+			view = new(Main.screenWidth / z, Main.screenHeight / z);
+			cam = OnPixels(drawPos) - new Vector2(0f, 19f) - view / 2f;
+			Vector2 size = new(Map.Width * DarkMap.Tile, Map.Height * DarkMap.Tile);
+			cam.X = size.X <= view.X ? (size.X - view.X) / 2f : MathHelper.Clamp(cam.X, 0f, size.X - view.X);
+			cam.Y = size.Y <= view.Y ? (size.Y - view.Y) / 2f : MathHelper.Clamp(cam.Y, 0f, size.Y - view.Y);
+			cam = OnPixels(cam);
+			return Matrix.CreateTranslation(-cam.X, -cam.Y, 0f) * Matrix.CreateScale(z, z, 1f);
+		}
+
+		private static void Draw(SpriteBatch sb)
+		{
+			float z = Zoom;
+			Matrix m = Camera(out Vector2 cam, out Vector2 view);
+
+			SpriteBatch oldSb = DrDraw.Sb;
+			Matrix oldT = DrDraw.Transform;
+			DrDraw.Sb = sb;
+			sb.End();
+			try
+			{
+				// Background: plain black (the Dark World void)
+				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);
+				DrDraw.Transform = Matrix.Identity;
+				DrDraw.Rect(0, 0, Main.screenWidth, Main.screenHeight, Color.Black);
+				sb.End();
+
+				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, m);
+				DrDraw.Transform = m;
+				Map.Draw(cam, view, age);
+				if (!DarkFall.Active)
+					DrawPlayer(sb, m, z);
+				Map.DrawOver(cam, view, drawPos, age);
+				sb.End();
+
+				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);
+				DrDraw.Transform = Matrix.Identity;
+				DrawText(sb, z);
+				if (DarkFall.Active)
+				{
+					sb.End();
+					Matrix f = Matrix.CreateScale(z, z, 1f) * Matrix.CreateTranslation(Main.screenWidth / 2f, 0f, 0f);
+					sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone, null, f);
+					DrDraw.Transform = f;
+					DarkFall.Draw(sb, f, z, view.X / 2f);
+				}
+			}
+			finally
+			{
+				DrDraw.Sb = oldSb;
+				DrDraw.Transform = oldT;
+				sb.End();
+				sb.Begin(SpriteSortMode.Deferred, null, null, null, null, null, Matrix.Identity);
+			}
+		}
+
+		/// <summary>
+		/// The player's own Terraria character, at map scale: about Kris's height. Terraria only has side views, so
+		/// walking up or down keeps the last left/right facing (Deltarune's sprites face 4 ways; this is the compromise).
+		/// </summary>
+		private static void DrawPlayer(SpriteBatch sb, Matrix m, float z)
+		{
+			// A soft shadow under the feet
+			Vector2 feet = OnPixels(drawPos);
+			DrDraw.Rect(feet.X - 7f, feet.Y - 1.5f, 14f, 3f, Color.Black * 0.5f);
+			// Terraria's walk cycle is frames 6-19, spread over Kris's
+			playerScreenY = Vector2.Transform(feet, m).Y;
+			DrawHero(sb, m, z, feet, Facing, Walk.Walking ? 6 + (int)(drawCycle * 14f) % 14 : 0, 0f, 0f, Vector2.One, null);
+		}
+
+		/// <summary>
+		/// Map pixels to one of Terraria's world pixels on the character. Helmet to boots is about 47 of them, so 36 map pixels:
+		/// a touch under Kris's 38, because armor, wings and a shield make Terraria characters up to twice as wide.
+		/// </summary>
+		public const float HeroScale = 0.75f;
+
+		private static readonly RasterizerState scissor = new() { CullMode = CullMode.None, ScissorTestEnable = true };
+
+		/// <summary>
+		/// The player's character with their feet at a point of <paramref name="m"/>'s space, in one of Terraria's body frames,
+		/// spun around their middle, faded (0 is solid), squashed at the feet, or only between two heights (for the fall).
+		/// The batch is begun with <paramref name="m"/> before and after.
+		/// </summary>
+		public static void DrawHero(SpriteBatch sb, Matrix m, float z, Vector2 feet, int dir, int frame, float spin, float fade, Vector2 squash, (float top, float bottom)? clip)
+		{
+			Player p = Main.LocalPlayer;
+			Rectangle oldBody = p.bodyFrame, oldLeg = p.legFrame;
+			int oldDir = p.direction, oldAnim = p.itemAnimation;
+			Player.CompositeArmData oldFront = p.compositeFrontArm, oldBack = p.compositeBackArm;
+			float oldGfx = p.gfxOffY;
+			Rectangle oldScissor = sb.GraphicsDevice.ScissorRectangle;
+			try
+			{
+				p.direction = dir;
+				p.itemAnimation = 0;
+				p.compositeFrontArm = default;
+				p.compositeBackArm = default;
+				p.gfxOffY = 0f;
+				int frameH = p.bodyFrame.Height > 0 ? p.bodyFrame.Height : 56;
+				p.bodyFrame.Y = frame * frameH;
+				p.legFrame.Y = frame * frameH;
+
+				float scale = HeroScale * z;
+				Vector2 feetScreen = Vector2.Transform(feet, m);
+				Matrix shape = squash == Vector2.One ? Matrix.Identity
+					: Matrix.CreateTranslation(-feetScreen.X, -feetScreen.Y, 0f) * Matrix.CreateScale(squash.X, squash.Y, 1f) * Matrix.CreateTranslation(feetScreen.X, feetScreen.Y, 0f);
+				sb.End();
+				if (clip is (float top, float bottom))
+				{
+					int y0 = Math.Clamp((int)Math.Round(Vector2.Transform(new Vector2(0f, top), m).Y), 0, Main.screenHeight);
+					int y1 = Math.Clamp((int)Math.Round(Vector2.Transform(new Vector2(0f, bottom), m).Y), y0, Main.screenHeight);
+					sb.GraphicsDevice.ScissorRectangle = new Rectangle(0, y0, Main.screenWidth, y1 - y0);
+				}
+				sb.Begin(SpriteSortMode.Immediate, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, clip != null ? scissor : RasterizerState.CullNone, null, shape);
+				DrawingPlayer = true;
+				// The middle of a pixel: far out in the world a float is only good to 1/128, and Terraria cuts it down to whole pixels
+				Vector2 onPixel = new((float)Math.Floor(feetScreen.X + 0.5f) + 0.5f, (float)Math.Floor(feetScreen.Y + 0.5f) + 0.5f);
+				Vector2 position = Main.screenPosition + onPixel - new Vector2(p.width / 2f, p.height);
+				Main.PlayerRenderer.DrawPlayer(Main.Camera, p, position, spin, new Vector2(p.width, p.height) / 2f, fade, scale);
+			}
+			finally
+			{
+				DrawingPlayer = false;
+				p.bodyFrame = oldBody;
+				p.legFrame = oldLeg;
+				p.direction = oldDir;
+				p.itemAnimation = oldAnim;
+				p.compositeFrontArm = oldFront;
+				p.compositeBackArm = oldBack;
+				p.gfxOffY = oldGfx;
+				sb.End();
+				if (clip != null)
+					sb.GraphicsDevice.ScissorRectangle = oldScissor;
+				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, m);
+			}
+		}
+
+		/// <summary>
+		/// Deltarune's Dark World text box (scr_dbox and obj_dialoguer, in its 640x480 screen): along the bottom, or the top
+		/// when the player is past 250 of 480 down the screen.
+		/// </summary>
+		private static void DrawText(SpriteBatch sb, float z)
+		{
+			if (Text == "")
+				return;
+			float scale = z / 2f;
+			Matrix m = Matrix.CreateScale(scale, scale, 1f) * Matrix.CreateTranslation((float)Math.Round((Main.screenWidth - 640f * scale) / 2f), 0f, 0f);
+			sb.End();
+			sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, m);
+			DrDraw.Transform = m;
+			bool top = playerScreenY / scale > 250f;
+			float y = top ? 2f : 312f;
+			// The corner jewels turn a frame every 10 of Deltarune's
+			DrDraw.DarkBox(24f, y, 616f, y + 166f, textAge / 20);
+			DrDraw.Write(Text, textShown, 58f, y + 28f, Color.White, DrDraw.WriterH, DrDraw.DarkWriterV);
+			sb.End();
+			sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);
+			DrDraw.Transform = Matrix.Identity;
+		}
+	}
+
+	/// <summary>A float rectangle (XNA's Rectangle is whole pixels).</summary>
+	public readonly struct RectangleF
+	{
+		public readonly float X, Y, W, H;
+		public RectangleF(float x, float y, float w, float h)
+		{
+			X = x;
+			Y = y;
+			W = w;
+			H = h;
+		}
+	}
+}

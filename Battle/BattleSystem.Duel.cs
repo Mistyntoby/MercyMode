@@ -1702,7 +1702,7 @@ namespace MercyMode.Battle
 			float top = PaletteTop;
 			if (buildDone)
 			{
-				DrDraw.Text("* Your attack is set.\n* Watch them dodge it!", 30, top, Color.White);
+				DrDraw.Write("* Your attack is set.\n* Watch them dodge it!", int.MaxValue, 30, top, Color.White);
 				return;
 			}
 			// The hint goes at the top of the screen (the nameplate sits just above the panel)

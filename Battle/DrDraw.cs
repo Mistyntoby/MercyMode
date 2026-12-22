@@ -197,7 +197,7 @@ namespace MercyMode.Battle
 			{
 				// No fonts on a dedicated server (the headless lab): a fixed width per character
 				if (Main.dedServ)
-					return text.Length * (font == BigFont ? 16f : 8f);
+					return text.Length * (font == BigFont ? 16f : font == BubbleFont ? 9f : 8f);
 				return FontAssets.MouseText.Value.MeasureString(text).X * FallbackScale(font);
 			}
 			float w = 0;
@@ -251,6 +251,142 @@ namespace MercyMode.Battle
 					Sb.Draw(f.Texture, new Vector2(cx + g.Offset * scale, cy), new Rectangle(g.X, g.Y, g.Width, g.Height), color, 0f, Vector2.Zero, scale, SpriteEffects.None, 0f);
 				cx += g.Shift * scale;
 			}
+		}
+
+		/// <summary>The enemies' speech bubble font.</summary>
+		public const string BubbleFont = "fnt_dotumche";
+
+		// Deltarune's text writer (obj_writer): every letter takes the same width, whatever the letter (scr_texttype)
+		/// <summary>Writer spacing for the big font: a letter's width, and a line's height in battle and in the Dark World.</summary>
+		public const float WriterH = 16f, BattleWriterV = 28f, DarkWriterV = 36f;
+		/// <summary>Letters to a line in a text box (obj_writer's charline).</summary>
+		public const int WriterColumns = 33;
+
+		/// <summary>
+		/// Text the way Deltarune's writer types it: evenly spaced letters, each with the one-pixel grey-to-navy shadow
+		/// under it. Only the first <paramref name="shown"/> characters are drawn.
+		/// </summary>
+		public static void Write(string text, int shown, float x, float y, Color color, float hspace = WriterH, float vspace = BattleWriterV)
+		{
+			shown = Math.Min(shown, text.Length);
+			DrFont f = DeltaruneAssets.Font(BigFont);
+			if (f == null)
+			{
+				// Terraria's font isn't made for even spacing: its own, on the writer's lines
+				string[] lines = text.Substring(0, Math.Max(0, shown)).Split('\n');
+				for (int i = 0; i < lines.Length; i++)
+					Text(lines[i], x, y + i * vspace, color);
+				return;
+			}
+			Texture2D shadow = ShadowOf(f);
+			float cx = x, cy = y;
+			for (int i = 0; i < shown; i++)
+			{
+				if (text[i] == '\n')
+				{
+					cx = x;
+					cy += vspace;
+					continue;
+				}
+				if ((f.Glyphs.TryGetValue(text[i], out var g) || f.Glyphs.TryGetValue('?', out g)) && g.Width > 0 && g.Height > 0)
+				{
+					var src = new Rectangle(g.X, g.Y, g.Width, g.Height);
+					Sb.Draw(shadow, new Vector2(cx + g.Offset + 1f, cy + 1f), src, Color.White, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
+					Sb.Draw(f.Texture, new Vector2(cx + g.Offset, cy), src, color, 0f, Vector2.Zero, 1f, SpriteEffects.None, 0f);
+				}
+				cx += hspace;
+			}
+		}
+
+		/// <summary>The font recoloured for the writer's shadow: dark grey at the top of each letter to navy at the bottom.</summary>
+		private static Texture2D ShadowOf(DrFont f)
+		{
+			if (f.Shadow != null && !f.Shadow.IsDisposed)
+				return f.Shadow;
+			int w = f.Texture.Width, h = f.Texture.Height;
+			var from = new Color[w * h];
+			var to = new Color[w * h];
+			f.Texture.GetData(from);
+			foreach (var g in f.Glyphs.Values)
+				for (int gy = 0; gy < g.Height && g.Y + gy < h; gy++)
+				{
+					Color c = Color.Lerp(new Color(64, 64, 64), new Color(0, 0, 128), gy / (float)Math.Max(1, g.Height - 1));
+					for (int gx = 0; gx < g.Width && g.X + gx < w; gx++)
+					{
+						int at = (g.Y + gy) * w + g.X + gx;
+						to[at] = c * (from[at].A / 255f);
+					}
+				}
+			f.Shadow = new Texture2D(Main.graphics.GraphicsDevice, w, h);
+			f.Shadow.SetData(to);
+			return f.Shadow;
+		}
+
+		/// <summary>Whether the writer's voice sounds on this letter (scr_textsound skips spaces and punctuation).</summary>
+		public static bool WriterSounds(char c) => " \n^!.?,:/\\|*".IndexOf(c) < 0;
+
+		/// <summary>
+		/// Breaks text into lines of at most <paramref name="columns"/> letters, like the writer: once a "*" has been
+		/// written, every line that doesn't start with its own is indented under the words.
+		/// </summary>
+		public static string WrapColumns(string text, int columns)
+		{
+			var result = new StringBuilder();
+			bool aster = false;
+			foreach (string paragraph in text.Split('\n'))
+			{
+				if (result.Length > 0)
+					result.Append('\n');
+				bool own = paragraph.StartsWith("*");
+				string line = aster && !own ? "  " : "";
+				aster |= own;
+				bool empty = true;
+				foreach (string word in paragraph.Split(' '))
+				{
+					if (empty)
+						line += word;
+					else if (line.Length + 1 + word.Length <= columns)
+						line += " " + word;
+					else
+					{
+						result.Append(line).Append('\n');
+						line = (aster ? "  " : "") + word;
+					}
+					empty = false;
+				}
+				result.Append(line);
+			}
+			return result.ToString();
+		}
+
+		/// <summary>
+		/// The Dark World's text box frame (scr_darkbox) around x0,y0 to x1,y1, with the jewels in its corners turning. A
+		/// plain white border when the sprites aren't there.
+		/// </summary>
+		public static void DarkBox(float x0, float y0, float x1, float y1, int jewel)
+		{
+			DrSprite top = DeltaruneAssets.Sprite("spr_textbox_top"), left = DeltaruneAssets.Sprite("spr_textbox_left"),
+				corner = DeltaruneAssets.Sprite("spr_textbox_topleft");
+			if (top == null || left == null || corner == null)
+			{
+				Rect(x0 + 8, y0 + 8, x1 - x0 - 16, y1 - y0 - 16, Color.Black);
+				Outline(x0 + 8, y0 + 8, x1 - x0 - 16, y1 - y0 - 16, Color.White, 6f);
+				return;
+			}
+			Rect(x0 + 14, y0 + 14, x1 - x0 - 27, y1 - y0 - 27, Color.Black);
+			float w = Math.Max(0f, x1 - x0 - 63), h = Math.Max(0f, y1 - y0 - 63);
+			void Part(Texture2D t, float x, float y, Vector2 scale, SpriteEffects flip) =>
+				Sb.Draw(t, new Vector2(x, y), null, Color.White, 0f, Vector2.Zero, scale, flip, 0f);
+			Texture2D t0 = top.Frame(0), l0 = left.Frame(0), c0 = corner.Frame(jewel);
+			float right = x1 + 1 - 32, bottom = y1 + 1 - 32;
+			Part(t0, x0 + 32, y0, new Vector2(w / t0.Width, 2f), SpriteEffects.None);
+			Part(t0, x0 + 32, bottom, new Vector2(w / t0.Width, 2f), SpriteEffects.FlipVertically);
+			Part(l0, x0, y0 + 32, new Vector2(2f, h / l0.Height), SpriteEffects.None);
+			Part(l0, right, y0 + 32, new Vector2(2f, h / l0.Height), SpriteEffects.FlipHorizontally);
+			Part(c0, x0, y0, new Vector2(2f), SpriteEffects.None);
+			Part(c0, right, y0, new Vector2(2f), SpriteEffects.FlipHorizontally);
+			Part(c0, x0, bottom, new Vector2(2f), SpriteEffects.FlipVertically);
+			Part(c0, right, bottom, new Vector2(2f), SpriteEffects.FlipHorizontally | SpriteEffects.FlipVertically);
 		}
 
 		/// <summary>Breaks text into lines no wider than maxWidth, keeping existing line breaks.</summary>

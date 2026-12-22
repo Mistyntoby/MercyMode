@@ -143,6 +143,9 @@ namespace MercyMode.Battle
 		{
 			if (Active || !(MercyMode.IsSingleplayer || Net.BattleNet.Online) || player.whoAmI != Main.myPlayer || player.dead)
 				return false;
+			// The Dark Fountain and the Dark World: the world keeps running behind them, but no battle opens on top
+			if (DarkWorld.DarkFountain.Active || DarkWorld.DarkWorldSystem.Active)
+				return false;
 			var config = ModContent.GetInstance<MercyConfig>();
 			if (config != null && !config.TurnBasedBattles)
 				return false;
@@ -156,7 +159,8 @@ namespace MercyMode.Battle
 
 		public static void TryStart(NPC npc, Player player, string reason = "", bool queued = false)
 		{
-			bool command = reason == "command" || queued;
+			// A deliberate start (the test command, the Start Battle key) doesn't wait out the grace after the last battle
+			bool command = reason is "command" or "hotkey" || queued;
 			if (!CanStart(npc, player, command))
 				return;
 			if (IsFirstStrikeReason(reason))
@@ -323,6 +327,7 @@ namespace MercyMode.Battle
 			testRun = Player.GetModPlayer<TestLoadoutPlayer>().Testing;
 			testTurns = 0;
 			testClock.Restart();
+			ResetRewards(reason);
 			firstStrikeAskedAt = 0;
 			SetText(OpeningText());
 			introHold = encounter.IntroHold;
@@ -369,6 +374,8 @@ namespace MercyMode.Battle
 		private void End(bool killPlayer = false)
 		{
 			Mod.Logger.Info($"Battle ended (enemy alive: {encounter?.Alive}, player dead: {Player.dead}, killed by the battle: {killPlayer})");
+			if (!killPlayer)
+				GiveRewards();
 			ReportTestRun(killPlayer);
 			EndBoulder(killPlayer);
 			cutscene = null;
@@ -579,8 +586,7 @@ namespace MercyMode.Battle
 			if (executing)
 				Net.BattleNet.SendPartyText(s);
 			rawText = s ?? "";
-			textWrap = TextWrapWidth;
-			text = DrDraw.Wrap(rawText, textWrap);
+			WrapText();
 			textShown = 0;
 			textSoundedThrough = 0;
 		}
@@ -669,6 +675,9 @@ namespace MercyMode.Battle
 				if (!en.Out && !en.E.Alive && duelWith < 0 && (Net.BattleNet.Online || !(en == targetEnemy && phase is Phase.FightBar or Phase.FightResult)))
 				{
 					en.Out = true;
+					// Killed (by a party member, or a debuff) rather than gone: that still counts as beaten
+					if (Net.BattleNet.Online || en.E.Npc != null && en.E.Npc.life <= 0)
+						NoteRewardBeaten(en);
 					// Multiplayer: another party member finished it off
 					if (Net.BattleNet.Online && en.Override == null)
 						WithEnemy(en, PlayEnemyDeath);
@@ -833,7 +842,7 @@ namespace MercyMode.Battle
 
 			for (int i = textSoundedThrough; i < visibleCharacters; i++)
 			{
-				if (!char.IsLetterOrDigit(text[i]))
+				if (!DrDraw.WriterSounds(text[i]))
 					continue;
 				Sfx("text");
 				break;
@@ -846,8 +855,13 @@ namespace MercyMode.Battle
 		private static bool InputBlocked => Main.drawingPlayerChat || Main.editSign || Main.editChest || Main.gameMenu || Main.ingameOptionsWindow || !Main.hasFocus;
 		// The battle's keys are written as Deltarune's (Z, X, arrows) and mapped to whatever the player bound in
 		// Settings > Controls (MercyMode.BattleKeys)
+		/// <summary>Keys held by a script (the video demo, Lab/DemoSystem.cs), and those held the tick before.</summary>
+		internal static readonly HashSet<Keys> ScriptKeys = new(), OldScriptKeys = new();
+
 		private static bool Pressed(Keys k)
 		{
+			if (ScriptKeys.Contains(k) && !OldScriptKeys.Contains(k))
+				return true;
 			if (InputBlocked)
 				return false;
 			foreach (Keys b in MercyMode.BoundKeys(k))
@@ -858,11 +872,14 @@ namespace MercyMode.Battle
 				foreach (int mb in MercyMode.BoundMouse(k))
 					if (MercyMode.MouseDown(mb) && !MercyMode.MouseDown(mb, old: true))
 						return true;
-			return false;
+			// The controller (A, B, D-pad, left stick unless rebound on the Gamepad side of Controls)
+			return PadInput.Pressed(k);
 		}
 
 		private static bool Held(Keys k)
 		{
+			if (ScriptKeys.Contains(k))
+				return true;
 			if (InputBlocked)
 				return false;
 			foreach (Keys b in MercyMode.BoundKeys(k))
@@ -871,7 +888,7 @@ namespace MercyMode.Battle
 			foreach (int mb in MercyMode.BoundMouse(k))
 				if (MercyMode.MouseDown(mb))
 					return true;
-			return false;
+			return PadInput.Held(k);
 		}
 		private static bool Confirm => Pressed(Keys.Z);
 		private static bool Cancel => Pressed(Keys.X);
@@ -1346,8 +1363,8 @@ namespace MercyMode.Battle
 			}
 			faceAction = FaceSpare;
 			string spared = $"* {Player.name} spared {encounter.Name}!";
-			// Bosses fight to the end
-			if (encounter.IsBoss)
+			// Bosses only give up at 100% MERCY; below that they refuse (no "name wasn't YELLOW" hint)
+			if (encounter.IsBoss && encounter.Mercy < 100f)
 			{
 				SetHeroPose(HeroPose.Act);
 				ShowMessages(new[] { $"* {Player.name} tried to spare {encounter.Name}...\n* But it won't back down." }, StartEnemyTurn);
@@ -1357,6 +1374,7 @@ namespace MercyMode.Battle
 			{
 				BattleEnemy who = targetEnemy;
 				who.Out = true;
+				NoteRewardSpare(who);
 				PlayEnemySpared();
 				// Multiplayer: the server spares it for real (the loot drops there) and tells the party
 				if (Net.BattleNet.Online)
@@ -1795,6 +1813,7 @@ namespace MercyMode.Battle
 			// Downed: out of the box
 			if (downed)
 				return;
+			NoteRewardHit();
 			Encounter by = b.Owner ?? encounter;
 			// Bosses: sized against a typical player for their stage (contact damage left early hits at 1-5 after
 			// defense, and King Slime's 40 was a third of a starting health bar)
@@ -1843,6 +1862,7 @@ namespace MercyMode.Battle
 			if (!b.Grazed)
 			{
 				b.Grazed = true;
+				NoteRewardGraze();
 				// One TP per bullet grazed (Deltarune's graze points filled the bar far too fast here)
 				tension = GrazeTP / TensionToTP;
 				if (turnTimer >= GrazeTurnCutMinTicks && duelWith < 0 && !(attack?.Scripted ?? false))
@@ -2446,7 +2466,7 @@ namespace MercyMode.Battle
 				case Phase.Waiting:
 				case Phase.DuelWait:
 				case Phase.MercyWait:
-					DrDraw.Text(text.Substring(0, Math.Min(text.Length, (int)textShown)), 30, textY, Color.White);
+					DrDraw.Write(text, (int)textShown, 30, textY, Color.White, textH, textV);
 					break;
 				case Phase.Build:
 					DrawBuildPalette();
@@ -2665,12 +2685,6 @@ namespace MercyMode.Battle
 				DrDraw.Rect(420, rowY + 5, (float)Math.Ceiling(hp * 81), 16, row.Locked ? new Color(110, 110, 110) : new Color(0, 255, 0));
 				DrDraw.Text(row.Locked ? "GUARDED" : $"{(int)Math.Ceiling(hp * 100)}%", 424, rowY + 5, Color.White, DrDraw.SmallFont);
 				float mercy = MathHelper.Clamp(e.Mercy / 100f, 0f, 1f);
-				// A boss can't be spared: no MERCY bar for it
-				if (e.IsBoss)
-				{
-					DrDraw.Text("---", 524, rowY + 5, new Color(128, 128, 128), DrDraw.SmallFont);
-					continue;
-				}
 				DrDraw.Rect(520, rowY + 5, 81, 16, new Color(255, 80, 32));
 				DrDraw.Rect(520, rowY + 5, (float)Math.Ceiling(mercy * 81), 16, new Color(255, 255, 0));
 				DrDraw.Text($"{(int)e.Mercy}%", 524, rowY + 5, new Color(128, 0, 0), DrDraw.SmallFont);
@@ -2750,7 +2764,8 @@ namespace MercyMode.Battle
 			Color blue = (Net.BattleNet.InParty ? KrisCyan : new Color(0, 0, 255)) * alpha;
 			// spr_pressfront is Kris's head + "Z" (75x38): keep the Z, put the player's own head where Kris's was
 			// Always the Z: some chapters' spr_pressfront says PRESS instead (chapter 5 has none, so it came from an older one)
-			DrDraw.Text("Z", x + 50, y + 4, KrisCyan * alpha);
+			// On a controller it shows the pad's confirm button instead
+			DrDraw.Text(PadInput.Glyph(Keys.Z, "Z"), x + 50, y + 4, KrisCyan * alpha);
 			DrawPlayerHead(new Vector2(x + 19, y + 20), alpha);
 			DrDraw.Outline(x + 78, y, FightBoxWidth + 3, 37, blue);
 			DrDraw.Outline(x + 79, y + 1, FightBoxWidth + 1, 35, blue);

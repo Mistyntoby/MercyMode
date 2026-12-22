@@ -87,6 +87,32 @@ namespace MercyMode.Battle
 		}
 
 		/// <summary>
+		/// The stage a boss battle is sized against. Vanilla bosses: the typical kit for that boss
+		/// (<see cref="BossStage"/>). Other mods' bosses (Calamity's go from Desert Scourge to the Primordial Wyrm) have no
+		/// kit, so they're sized against the player as they are: their best weapon, max HP and defense. A modded boss
+		/// fight then takes about <see cref="BossTargetTurns"/> turns and a bullet about a fifth of the health bar,
+		/// whatever the gear; better armour doesn't make those fights easier.
+		/// </summary>
+		public static (float turnDamage, float hp, float defense) StageFor(Encounter e)
+		{
+			int type = e?.Npc?.type ?? 0;
+			Player p = Main.LocalPlayer;
+			if (type < NPCID.Count || p == null || !p.active)
+				return BossStage(type);
+			float best = 0f;
+			for (int i = 0; i < 50; i++)
+			{
+				Item item = p.inventory[i];
+				if (item == null || item.IsAir || item.damage <= 0 || item.accessory || item.ammo != AmmoID.None)
+					continue;
+				int bolts = Math.Clamp((int)Math.Round(BoltTierTicks / Math.Max(1, item.useAnimation)), 1, MaxBolts);
+				best = Math.Max(best, p.GetWeaponDamage(item) * bolts);
+			}
+			var kit = BossStage(type);
+			return (best > 0f ? best : kit.turnDamage, Math.Max(100f, p.statLifeMax2), Math.Max(0, p.statDefense));
+		}
+
+		/// <summary>
 		/// Share of a typical player's max HP one ordinary boss bullet takes (five hits down a typical health bar). 25%
 		/// lost every -test run with the typical kit around turn 7, so it's back to 20%.
 		/// </summary>
@@ -103,7 +129,7 @@ namespace MercyMode.Battle
 		/// </summary>
 		public static int BossBulletDamage(Encounter e, float mult, int playerDefense)
 		{
-			var (_, hp, defense) = BossStage(e.Npc?.type ?? 0);
+			var (_, hp, defense) = StageFor(e);
 			float mode = (float)Math.Sqrt(Math.Max(1f, Main.GameModeInfo.EnemyDamageMultiplier));
 			float defenseTaken = Main.masterMode ? 1f : Main.expertMode ? 0.75f : 0.5f;
 			float k = defense + 10f;
@@ -127,7 +153,7 @@ namespace MercyMode.Battle
 			if (e == null || !e.IsBoss || e.Npc == null)
 				return DamageScale;
 			float config = ModContent.GetInstance<MercyConfig>()?.FightDamageMultiplier ?? 1f;
-			float boss = Math.Max(1f, e.LifeMax / (BossTargetTurns * BossStage(e.Npc.type).turnDamage * BossPartySize()));
+			float boss = Math.Max(1f, e.LifeMax / (BossTargetTurns * StageFor(e).turnDamage * BossPartySize()));
 			return config * boss;
 		}
 
@@ -867,8 +893,8 @@ namespace MercyMode.Battle
 
 		private void ResolveHit(PendingHit hit)
 		{
-			// An earlier bolt may already have won the fight
-			if (!encounter.Alive)
+			// An earlier bolt may already have won the fight (or left it playing its own death)
+			if (!encounter.Alive || targetEnemy?.Out == true)
 				return;
 
 			float timing = hit.Points / 150f;
@@ -892,12 +918,16 @@ namespace MercyMode.Battle
 			if (IsDuelProxy(target))
 				strike.Damage = Math.Max(1, (int)(strike.Damage * DuelFightScale));
 			// (The stand-in is never struck: its number is the hit itself, and it makes no sound in the world)
+			int lifeBefore = LifeOf(target);
 			int dealt = IsDuelProxy(target) ? strike.Damage : IsStandIn(target) ? StandInHit(target, strike.Damage) : target.StrikeNPC(strike);
 			// A duel: the stand-in for the other player isn't on the server; the hit goes to them instead
 			if (IsDuelProxy(target))
 				DuelSendHit(dealt, hit.Crit);
 			else if (!IsStandIn(target) && Main.netMode != NetmodeID.SinglePlayer)
 				NetMessage.SendStrikeNPC(target, in strike);
+			// Hitting a boss costs the MERCY built up with ACTs
+			if (dealt > 0 && !IsDuelProxy(target))
+				encounter.HurtByFight();
 
 			Sfx("damage");
 			if (!hit.Ranged)
@@ -942,10 +972,14 @@ namespace MercyMode.Battle
 				BreakPart(target, core, spot);
 
 			// A killing blow: the enemy breaks apart right away (obj_deathanim), from how it looked a moment ago
-			if (!encounter.Alive && enemyOverride == null)
+			// (One that plays its own death instead goes back to the world to do it: see RefusedToDie)
+			bool refused = RefusedToDie(target, lifeBefore, dealt);
+			if ((!encounter.Alive || refused) && enemyOverride == null)
 			{
-				PlayEnemyDeath();
+				if (!refused)
+					PlayEnemyDeath();
 				targetEnemy.Out = true;
+				NoteRewardBeaten(targetEnemy);
 				OnEnemyDefeated(targetEnemy);
 				// The rest of a multi-hit attack carries on into the next enemy
 				RetargetIfNeeded();
@@ -1639,14 +1673,35 @@ namespace MercyMode.Battle
 				Sfx("attack");
 		}
 
+		/// <summary>The HP a hit on <paramref name="n"/> comes off: the whole worm's (its head's) for a segment.</summary>
+		private static int LifeOf(NPC n) =>
+			n.realLife >= 0 && n.realLife < Main.maxNPCs && Main.npc[n.realLife].active ? Main.npc[n.realLife].life : n.life;
+
+		/// <summary>
+		/// A modded enemy that plays its own death took a lethal hit and lived. Calamity's bosses (the Devourer of Gods,
+		/// Supreme Calamitas, Providence, the Exo Mechs...) answer CheckDead by going invulnerable at 1 HP and leave the
+		/// death scene to their AI, which never runs while the battle holds them: the battle could never end. The hit
+		/// counts as the win instead, and the world gets it back to finish dying (its loot drops then, as usual).
+		/// </summary>
+		private bool RefusedToDie(NPC target, int lifeBefore, int dealt)
+		{
+			if (target == null || IsDuelProxy(target) || IsStandIn(target) || lifeBefore <= 0 || dealt < lifeBefore)
+				return false;
+			if (target.ModNPC == null && EncounterRegistry.ResolveRoot(target).ModNPC == null)
+				return false;
+			// Still "alive", but nothing of it can be hurt any more
+			return encounter.Alive && encounter.Members().All(m => !m.active || m.life <= 0 || m.dontTakeDamage || m.immortal);
+		}
+
 		private void SummonStrike()
 		{
 			if (!encounter.Alive || ChosenSummon() is not Projectile chosen)
 				return;
 			int n = 0;
+			bool summonRefused = false;
 			foreach (Projectile m in new[] { chosen })
 			{
-				if (!encounter.Alive)
+				if (!encounter.Alive || targetEnemy?.Out == true)
 					break;
 				NPC target = encounter.TargetableParts && Encounter.CanHit(encounter.ChosenPart) ? encounter.ChosenPart : encounter.StrikeTarget();
 				Vector2 spot = PartSpot(target);
@@ -1661,11 +1716,14 @@ namespace MercyMode.Battle
 				};
 				if (IsDuelProxy(target))
 					strike.Damage = Math.Max(1, (int)(strike.Damage * DuelFightScale));
+				int lifeBefore = LifeOf(target);
 				int dealt = IsDuelProxy(target) ? strike.Damage : IsStandIn(target) ? StandInHit(target, strike.Damage) : target.StrikeNPC(strike);
 				if (IsDuelProxy(target))
 					DuelSendHit(dealt, false);
 				else if (!IsStandIn(target) && Main.netMode != NetmodeID.SinglePlayer)
 					NetMessage.SendStrikeNPC(target, in strike);
+				if (dealt > 0 && !IsDuelProxy(target))
+					encounter.HurtByFight();
 				hitStack.TryGetValue(targetEnemy, out int stack);
 				hitStack[targetEnemy] = stack + 1;
 				EnemyNumber(dealt, HeroDamageColor, -1, yOffset: -18f * stack, at: spot);
@@ -1674,15 +1732,19 @@ namespace MercyMode.Battle
 				if (encounter.TargetableParts && (!target.active || target.life <= 0))
 					BreakPart(target, encounter.CorePart, spot);
 				n++;
+				if (RefusedToDie(target, lifeBefore, dealt))
+					summonRefused = true;
 			}
 			if (n == 0)
 				return;
 			Sfx("damage");
 			enemyShake = 18;
-			if (!encounter.Alive && enemyOverride == null)
+			if ((!encounter.Alive || summonRefused) && enemyOverride == null)
 			{
-				PlayEnemyDeath();
+				if (!summonRefused)
+					PlayEnemyDeath();
 				targetEnemy.Out = true;
+				NoteRewardBeaten(targetEnemy);
 				OnEnemyDefeated(targetEnemy);
 				RetargetIfNeeded();
 			}

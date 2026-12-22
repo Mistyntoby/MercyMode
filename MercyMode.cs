@@ -17,6 +17,12 @@ namespace MercyMode
 		public static ModKeybind JoinBattleKey;
 		/// <summary>Shows or hides the buff list in the battle's panel.</summary>
 		public static ModKeybind BuffsKey;
+
+		/// <summary>Starts a battle with the enemy nearest the cursor (see <see cref="Battle.BattleTrigger"/>).</summary>
+		public static ModKeybind StartBattleKey;
+
+		/// <summary>Flips "Battles with regular enemies" on or off. No key by default.</summary>
+		public static ModKeybind ToggleEnemyBattlesKey;
 		/// <summary>Battle keys by the Deltarune key they stand for (Z confirm, X back/slow, arrows).</summary>
 		public static Dictionary<Keys, ModKeybind> BattleKeys;
 
@@ -103,18 +109,15 @@ namespace MercyMode
 			bool changed = false;
 			foreach (var (bind, key) in keyDefaults)
 			{
-				try
+				// Not in the profile yet: tModLoader will use the default itself. (Looked up rather than asked for: asking
+				// throws, and tModLoader logs every such exception as a "Silently Caught Exception" warning)
+				var status = Terraria.GameInput.PlayerInput.CurrentProfile?.InputModes[Terraria.GameInput.InputMode.Keyboard]?.KeyStatus;
+				if (status == null || !status.TryGetValue(KeybindBackup.KeyOf(bind), out List<string> keys) || keys == null)
+					continue;
+				if (keys.Count == 0)
 				{
-					List<string> keys = bind.GetAssignedKeys(Terraria.GameInput.InputMode.Keyboard);
-					if (keys != null && keys.Count == 0)
-					{
-						keys.Add(key);
-						changed = true;
-					}
-				}
-				catch (KeyNotFoundException)
-				{
-					// Not in the profile yet: tModLoader will use the default itself
+					keys.Add(key);
+					changed = true;
 				}
 			}
 			if (changed)
@@ -135,6 +138,9 @@ namespace MercyMode
 			keyDefaults.Clear();
 			JoinBattleKey = Key("JoinBattle", "J");
 			BuffsKey = Key("BattleBuffs", "B");
+			StartBattleKey = Key("StartBattle", "V");
+			// Unbound by default, and left unbound (not in keyDefaults): RestoreBlankKeybinds would otherwise bind it
+			ToggleEnemyBattlesKey = KeybindLoader.RegisterKeybind(this, "ToggleEnemyBattles", Keys.None);
 			// The battle screen's keys, rebindable in Settings > Controls
 			BattleKeys = new Dictionary<Keys, ModKeybind>
 			{
@@ -151,6 +157,8 @@ namespace MercyMode
 		{
 			JoinBattleKey = null;
 			BuffsKey = null;
+			StartBattleKey = null;
+			ToggleEnemyBattlesKey = null;
 			BattleKeys = null;
 			keyDefaults.Clear();
 		}

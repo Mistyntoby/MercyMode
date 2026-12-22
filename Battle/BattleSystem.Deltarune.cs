@@ -76,6 +76,7 @@ namespace MercyMode.Battle
 			BattleEnemy who = targetEnemy;
 			string name = encounter.Name;
 			who.Out = true;
+			NoteRewardSpare(who);
 			// The spell: sparkles off the caster with the cast sound, then the target nods off and fades away
 			DeltaruneAssets.Play("spellcast", Terraria.ID.SoundID.Item4);
 			Sparks.Burst(this, HeroFeetNow + new Vector2(0f, -40f), 12, new Color(160, 200, 255), 2.4f);
@@ -148,9 +149,6 @@ namespace MercyMode.Battle
 
 		internal static string BubblePlain(string text) => text == null ? "" : ParseBubble(text).plain;
 
-		/// <summary>Lines up to this long ("Blorp!", "Braaains...") get the small bubble.</summary>
-		private const int ShortBubbleChars = 24;
-
 		/// <summary>
 		/// Where a letter sits off its place right now for its effect (in battle pixels). Driven by the real clock and not
 		/// snapped to pixels, so it moves smoothly at whatever rate the screen draws.
@@ -214,13 +212,11 @@ namespace MercyMode.Battle
 				float alpha = 1f;
 				int chars = Math.Min(BubblePlain(en.Bubble).Length, age / 2 + 1);
 
-				// Wrapped to the bubble's width (Deltarune's bubbles: the dialogue font at full size, black on white)
-				// Deltarune's bubbles: big text, roomy, up to about half the screen wide for long lines
-				// Short lines get Deltarune's small bubble (small text, snug); longer ones the big one
-				bool small = BubblePlain(en.Bubble).Length <= ShortBubbleChars;
-				string font = small ? DrDraw.SmallFont : DrDraw.BigFont;
-				float scale = small ? 1f : 0.8f, pad = small ? 8f : 10f, tail = small ? 10f : 12f;
-				float lineH = DrDraw.LineHeight(font) * scale;
+				// Deltarune's bubbles (obj_battleblcon): their own font, 9 to a letter and 20 to a line, black on white
+				const float hspace = 9f, vspace = 20f;
+				bool even = Main.dedServ || DeltaruneAssets.Font(DrDraw.BubbleFont) != null;
+				string font = even ? DrDraw.BubbleFont : DrDraw.SmallFont;
+				float Wide(string l) => even ? l.Length * hspace : DrDraw.Measure(l, font);
 				float half = 24f;
 				WithEnemy(en, () =>
 				{
@@ -234,16 +230,16 @@ namespace MercyMode.Battle
 					}
 				});
 				// (The box isn't open yet while they talk, so a bubble can reach across the middle of the screen)
-				float room = at.X - half - 8f - tail - 8f;
+				float room = at.X - half - 12f - 15f - 14f;
 				// Narrow enough that a long line wraps instead of reaching across to the party
-				float maxW = MathHelper.Clamp(room - pad * 2f, 100f, 170f);
+				float maxW = MathHelper.Clamp(room, 90f, 180f);
 				(string plain, TextFx[] fx) = ParseBubble(en.Bubble);
 				var lines = new List<string>();
 				string line = "";
 				foreach (string word in plain.Split(' '))
 				{
 					string tryLine = line.Length == 0 ? word : line + " " + word;
-					if (DrDraw.Measure(tryLine, font) * scale > maxW && line.Length > 0)
+					if (Wide(tryLine) > maxW && line.Length > 0)
 					{
 						lines.Add(line);
 						line = word;
@@ -252,40 +248,41 @@ namespace MercyMode.Battle
 						line = tryLine;
 				}
 				lines.Add(line);
-				float w = Math.Min(maxW, lines.Max(l => DrDraw.Measure(l, font) * scale)) + pad * 2f;
-				float h = lines.Count * lineH + pad * 1.6f;
-				// Beside the enemy at its own height, its tail pointing at it (its left edge, from how big it's drawn)
-				// On whole pixels, so the corners stay sharp
-				w = (float)Math.Round(w);
-				h = (float)Math.Round(h);
-				float bx = (float)Math.Round(Math.Max(4f, at.X - half - 8f - tail - w)), by = (float)Math.Round(Math.Clamp(at.Y - h / 2f, 4f, ScreenHeight - PanelHeight - h - 4f));
-				// A square notch cut from each corner, like Deltarune's
-				float notch = small ? 2f : 3f;
-				DrDraw.Rect(bx + notch, by, w - notch * 2f, h, Color.White * alpha);
-				DrDraw.Rect(bx, by + notch, notch, h - notch * 2f, Color.White * alpha);
-				DrDraw.Rect(bx + w - notch, by + notch, notch, h - notch * 2f, Color.White * alpha);
-				// The tail: a white triangle from the bubble's right side toward the enemy
-				float cy = Math.Clamp(at.Y, by + 8f, by + h - 8f);
-				for (int i = 0; i < (int)tail; i++)
+				// obj_battleblcon_Draw: a balloon this big around the words, made of two overlapping boxes (so its corners are
+				// notched by 5), its tail's tip by the enemy. On whole pixels, so everything stays sharp
+				float w = (float)Math.Round(lines.Max(l => Wide(l))) + 10f, h = lines.Count * vspace + 5f;
+				float tx = (float)Math.Round(at.X - half - 12f);
+				float wx = tx - 15f - w;
+				if (wx < 14f)
 				{
-					float half2 = 6f * (1f - i / tail);
-					DrDraw.Rect(bx + w + i, cy - half2, 1, half2 * 2f, Color.White * alpha);
+					tx += 14f - wx;
+					wx = 14f;
 				}
+				float wy = (float)Math.Round(Math.Clamp(at.Y + 5f - h / 2f, 14f, ScreenHeight - PanelHeight - h - 4f));
+				float ty = (float)Math.Round(Math.Clamp(at.Y, wy + 4f, wy + h - 4f));
+				float tailTall = h < 40f ? 0.5f : 1f;
+				if (DeltaruneAssets.Sprite("spr_battleblcon_parts") == null || !DrDraw.Sprite("spr_battleblcon_parts", 4, tx, ty, Color.White * alpha, new Vector2(1f, tailTall)))
+					for (int i = 0; i < 20; i++)
+					{
+						float tall = 10f * tailTall * (1f - i / 20f);
+						DrDraw.Rect(tx - 16f + i, ty - tall, 1, tall * 2f, Color.White * alpha);
+					}
+				DrDraw.Rect(wx - 10f, wy - 5f, w + 11f, h + 1f, Color.White * alpha);
+				DrDraw.Rect(wx - 5f, wy - 10f, w + 1f, h + 11f, Color.White * alpha);
 				// The text, typed out so far, letter by letter with each letter's effect (shaking, waving...)
 				int index = 0;
-				float ty = by + pad * 0.6f;
+				float ly = wy;
 				foreach (string l in lines)
 				{
 					for (int k = 0; k < l.Length && index + k < chars; k++)
 					{
-						float lx = bx + pad + DrDraw.Measure(l.Substring(0, k), font) * scale;
 						Vector2 off = LetterOffset(index + k < fx.Length ? fx[index + k] : TextFx.None, index + k);
-						DrDraw.Text(l[k].ToString(), lx + off.X, ty + off.Y, Color.Black * alpha, font, scale);
+						DrDraw.Text(l[k].ToString(), wx + Wide(l.Substring(0, k)) + off.X, ly + off.Y, Color.Black * alpha, font);
 					}
 					index += l.Length + 1;
 					if (index > chars)
 						break;
-					ty += lineH;
+					ly += vspace;
 				}
 			}
 		}

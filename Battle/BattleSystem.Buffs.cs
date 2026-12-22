@@ -22,15 +22,43 @@ namespace MercyMode.Battle
 		private const float DrawerWidth = 176f, BuffRowH = 21f;
 
 		/// <summary>The text box's line, before wrapping, and the width it's wrapped to.</summary>
-		private string rawText = "";
-		private float textWrap = 570f;
+		private string rawText = "", wrappedText = "";
+		private float textWrap = DrDraw.WriterColumns * DrDraw.WriterH;
 
-		/// <summary>Lines stop short of the buff drawer while it's out (it sits over the right end of the text box).</summary>
-		private float TextWrapWidth => buffsWanted && BuffRows().Count > 0 ? ScreenWidth - DrawerWidth - 30f - 46f : 570f;
+		/// <summary>Lines stop short of the buff drawer while it's out (it sits over the right end of the text box), and a
+		/// talker's lines start right of its face, so they wrap that much sooner.</summary>
+		private float TextWrapWidth => talkSpeaker != null ? 26f * DrDraw.WriterH
+			: buffsWanted && BuffRows().Count > 0 ? ScreenWidth - DrawerWidth - 30f - 46f : DrDraw.WriterColumns * DrDraw.WriterH;
+
+		/// <summary>The text box's letter and line spacing: Deltarune's, tighter only when a line wouldn't fit the box.</summary>
+		private float textH = DrDraw.WriterH, textV = DrDraw.BattleWriterV;
+
+		/// <summary>
+		/// Wraps the line into the text box. Deltarune's spacing (16 a letter, 28 a line) holds three lines; our longer ones
+		/// (long names, the buff drawer out) first get the wider lines a few of its own boxes use, then tighter letters,
+		/// then a fourth line.
+		/// </summary>
+		private void WrapText()
+		{
+			textWrap = TextWrapWidth;
+			bool wide = textWrap == DrDraw.WriterColumns * DrDraw.WriterH;
+			int lines = 0;
+			foreach ((float h, float width, int most) in new[] { (16f, textWrap, 3), (16f, wide ? 576f : textWrap, 3), (14f, wide ? 576f : textWrap, 3), (14f, wide ? 576f : textWrap, 99) })
+			{
+				textH = h;
+				text = DrDraw.WrapColumns(rawText, (int)(width / h));
+				lines = text.Count(c => c == '\n') + 1;
+				if (lines <= most)
+					break;
+			}
+			wrappedText = text;
+			textV = lines <= 3 ? DrDraw.BattleWriterV : 74f / (lines - 1);
+		}
 
 		/// <summary>Menus that use the right side of the panel (the drawer slides away for them).</summary>
 		private bool PanelRightBusy => phase is Phase.WeaponSelect or Phase.ActSelect or Phase.ItemSelect or Phase.SummonSelect
-			or Phase.EnemySelect or Phase.PartySelect or Phase.FightBar or Phase.FightResult or Phase.Build or Phase.MercyPrompt;
+			or Phase.EnemySelect or Phase.PartySelect or Phase.FightBar or Phase.FightResult or Phase.Build or Phase.MercyPrompt
+			or Phase.Talk or Phase.Choice or Phase.ChoiceWait;
 
 		/// <summary>
 		/// Flagged as debuffs by Terraria only because they can't be cancelled; they're harmless (the Happy! of a nearby
@@ -188,11 +216,12 @@ namespace MercyMode.Battle
 			if (TextWrapWidth != textWrap)
 			{
 				// (Only if what's shown is still that line: the text box may have been cleared or set some other way)
-				bool same = rawText.Length > 0 && text == DrDraw.Wrap(rawText, textWrap);
-				textWrap = TextWrapWidth;
-				if (same)
+				bool same = rawText.Length > 0 && text == wrappedText;
+				if (!same)
+					textWrap = TextWrapWidth;
+				else
 				{
-					text = DrDraw.Wrap(rawText, textWrap);
+					WrapText();
 					textShown = Math.Min(textShown, text.Length);
 				}
 			}
@@ -253,7 +282,7 @@ namespace MercyMode.Battle
 			// The key that hides it (whatever it's bound to), as a hint
 			// (Never rebound: Terraria lists no keys for it yet, but B is what works)
 			string key = MercyMode.AssignedKeys(MercyMode.BuffsKey).FirstOrDefault() ?? "B";
-			string hint = $"HIDE: {key.ToUpperInvariant()}";
+			string hint = $"HIDE: {PadInput.BuffsGlyph(key.ToUpperInvariant())}";
 			DrDraw.Text(hint, x + DrawerWidth - 8 - DrDraw.Measure(hint, DrDraw.SmallFont) * 0.6f, top + 2, new Color(110, 110, 110) * alpha, DrDraw.SmallFont, 0.6f);
 
 			var layout = BuffLayout(rows);
@@ -364,7 +393,7 @@ namespace MercyMode.Battle
 				else if (k.StartsWith("Mouse") && int.TryParse(k.Substring(5), out int b) && MercyMode.MouseDown(b) && !MercyMode.MouseDown(b, old: true))
 					return true;
 			}
-			return false;
+			return PadInput.BuffsPressed();
 		}
 
 		private static string FormatBuffTime(int ticks)

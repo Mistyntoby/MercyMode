@@ -41,7 +41,10 @@ tools/lab/lab.sh test <scenario,...|all>      # Linux headless lab (Windows: .\t
 ```
 
 On Linux the lab needs `TML_DIR` (tModLoader install) and `LAB_DIR` (a throwaway save folder); `LAB_SPEED=24`
-speeds it up. A full `all` run takes about 40 minutes, so run the scenarios you touched. Scenarios live in
+speeds it up. A fresh cloud container has neither dotnet nor tModLoader. What worked (Dec 2026): install
+`packages-microsoft-prod.deb` from packages.microsoft.com, then `apt-get install dotnet-sdk-8.0`; unzip
+`https://github.com/tModLoader/tModLoader/releases/download/v2026.07.3.0/tModLoader.zip` into `~/tml/install`; and put a
+`tModLoader.targets` next to the repo (`/home/user/tModLoader.targets`) that imports `~/tml/install/tMLMod.targets`. A full `all` run takes about 40 minutes, so run the scenarios you touched. Scenarios live in
 `Lab/LabSystem.cs` (a list near the top), for example: `first-strike`, `talker`, `boulder`, `boss-spare`,
 `soul-blue`, `soul-gravity`, `side-fall`, `parts-wall`, `attacks-wall`, `attacks-queen`, `attacks-deerclops`,
 `attacks-skeletron`, `attacks-bosses`, `attacks-enemies`, `mp-server`.
@@ -87,8 +90,26 @@ The lab runs a dedicated server: it tests rules (phases, bullets, damage, parts)
 
 ## 5. Community feedback to work on (Workshop comments, Oct to Nov 2026)
 
+**Status (Dec 2026, two sessions' work combined):**
+- 5.1 done: `Battle/BattleTrigger.cs`. `MercyConfig.BattleTrigger` (Automatic default / HotkeyForEnemies / HotkeyOnly),
+  the Start Battle key (V, still answers to V if the binding comes out blank), a target marker while it's held, and an
+  unbound toggle key for battles with regular enemies.
+- 5.2 done: `Battle/ShotOrigin.cs`, only projectiles from an item use (or their children, or the player mid-swing)
+  start battles. Lab `jojo` (`-ExtraMods JoJoStands`) summons a stand through JoJoStands' own SpawnStand: the stand is a
+  minion already; its Fists punches are what used to start battles, and now don't.
+- 5.3 done: `BattleSystem.Rewards.cs` (coins for a no-hit win, more for grazing, Lucky for sparing), config `BattleRewards`.
+- 5.4 partial: lab scenario `calamity` (`lab.ps1 test calamity -ExtraMods CalamityModMusic,CalamityMod`). 24 Calamity
+  bosses battle and can be finished with the generic boss encounter; modded bosses are sized against the player's
+  own gear (`StageFor`). Providence, Devourer of Gods and Supreme Calamitas stay normal fights (`ModdedNeverBattle`).
+  Every Calamity boss uses the same generic attacks; real support means custom encounters.
+- 5.5 checked in the lab only: with Pacifist Route (`BossForgiveness`) loaded, squad, spare, boss-kill, first-strike,
+  hotkey and rewards scenarios pass. How its own boss pacifying plays with a battle in the world is untested.
+
 Roughly in priority order. Each has a suggested approach. Check it against the code and talk it through with the
 owner before building.
+
+Defaults picked without the owner: trigger mode Automatic, Start Battle on V, the toggle key unbound, rewards on. Seen
+working in game: the Start Battle key and the reward popup. Not yet: Hotkey For Enemies, summons, the toggle key, Calamity.
 
 ### 5.1 Start battles on purpose, not only on contact (Starbow, the biggest one)
 
