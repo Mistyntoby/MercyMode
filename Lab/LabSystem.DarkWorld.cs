@@ -258,6 +258,7 @@ namespace MercyMode.Lab
 			Check(DarkFountain.OverPlayer >= 1f, "the full room's darkness should cover the player");
 			yield return Until(() => DarkFountain.Phase == FountainPhase.FadeOut, "the walls going dark", 60 * 5);
 			Check(DarkFountain.AllDark >= 1f, "nothing should show by the time the Dark World opens");
+			DarkWorldSystem.NextPlace = new DarkPlace("test", new[] { TextMap.Test() });
 			yield return Until(() => DarkWorldSystem.Active, "the Dark World opening", 60 * 5);
 			// The fall, then the arrival text, then walk
 			Check(DarkFall.Active && DarkFall.Cover >= 1f, "should be falling, with the Dark World still hidden");
@@ -358,7 +359,7 @@ namespace MercyMode.Lab
 
 			// Out through the fountain: stand under it, Z
 			DarkWorldSystem.Pos = new Vector2(10 * DarkMap.Tile + 10f, 2 * DarkMap.Tile + 14f);
-			Check(DarkWorldSystem.Map.At(DarkWorldSystem.Pos + new Vector2(0f, -16f)) == 'F', "the test map's fountain moved");
+			Check(((TextMap)DarkWorldSystem.Map).At(DarkWorldSystem.Pos + new Vector2(0f, -16f)) == 'F', "the test map's fountain moved");
 			// (Z only reaches the way they face)
 			down.Add(Keys.Up);
 			yield return Wait(4);

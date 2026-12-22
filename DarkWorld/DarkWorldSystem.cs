@@ -26,6 +26,10 @@ namespace MercyMode.DarkWorld
 	{
 		public static bool Active { get; private set; }
 		public static DarkMap Map { get; private set; }
+		/// <summary>The Dark World they're in: its rooms.</summary>
+		public static DarkPlace Place { get; private set; }
+		/// <summary>Goes here instead the next time (the lab and the demo, which need to know where things are).</summary>
+		public static DarkPlace NextPlace;
 		/// <summary>The player's feet, in map pixels (Deltarune-sized pixels: a tile is 20).</summary>
 		public static Vector2 Pos;
 		public static int Facing = 1;
@@ -50,8 +54,12 @@ namespace MercyMode.DarkWorld
 
 		public static void Enter(Player p)
 		{
-			Map = DarkMap.Test();
+			Place = NextPlace ?? CyberWorld.Place ?? TextMap.Original();
+			NextPlace = null;
+			Map = Place.Rooms[Place.First];
 			Pos = Map.Start;
+			leaving = null;
+			doorAge = 0;
 			Facing = p.direction;
 			Walk = new DarkWalk(Facing);
 			drawPos = Pos;
@@ -90,6 +98,37 @@ namespace MercyMode.DarkWorld
 		{
 			Leave();
 			DarkFall.ForgetSeen();
+		}
+
+		// ================================================================== from room to room
+
+		/// <summary>Ticks for the screen to go black on the way out of a room, and to come back in the next.</summary>
+		public const int DoorTicks = 16;
+		private static DarkExit leaving;
+		private static int doorAge;
+
+		/// <summary>How black the screen is from walking between rooms.</summary>
+		private static float DoorDark => leaving != null ? Math.Min(1f, doorAge / (float)DoorTicks) : doorAge / (float)DoorTicks;
+
+		/// <summary>Between rooms: true while the player can't move.</summary>
+		private static bool UpdateDoor()
+		{
+			if (leaving == null)
+			{
+				// Coming back up doesn't hold them
+				doorAge = Math.Max(0, doorAge - 1);
+				return false;
+			}
+			if (++doorAge < DoorTicks)
+				return true;
+			if (Place.Rooms.TryGetValue(leaving.Room, out DarkMap next) && next.Arrivals.TryGetValue(leaving.Arrival, out Vector2 at))
+			{
+				Map = next;
+				Pos = drawPos = at;
+			}
+			leaving = null;
+			doorAge = DoorTicks;
+			return true;
 		}
 
 		// ================================================================== input
@@ -186,10 +225,20 @@ namespace MercyMode.DarkWorld
 				return;
 			}
 
+			if (UpdateDoor())
+				return;
 			if (age % 2 == 0)
 				StepWalk();
 			else
 				drawPos = Pos;
+			// Only by walking into it: standing where an exit is never sends them off
+			if (Walk.Moving && Map.ExitAt(Box(Pos)) is DarkExit exit && Place.Rooms.ContainsKey(exit.Room))
+			{
+				leaving = exit;
+				doorAge = 0;
+				Walk.Stand();
+				return;
+			}
 
 			if (Pressed(Keys.Z))
 				Interact();
@@ -215,18 +264,19 @@ namespace MercyMode.DarkWorld
 		/// <summary>Z: the nearest thing in reach, in front of the player.</summary>
 		private static void Interact()
 		{
-			switch (Map.Nearest(Walk.Reach(Pos), Pos))
+			DarkThing thing = Map.Nearest(Walk.Reach(Pos), Pos);
+			switch (thing?.Kind)
 			{
-				case 'F':
+				case ThingKind.Fountain:
 					DarkFountain.Sound("fountainmake", SoundID.Item8, Main.LocalPlayer.Center);
 					Exit();
 					break;
-				case 'S':
+				case ThingKind.Star:
 					DarkFountain.Sound("heal", SoundID.Item4, Main.LocalPlayer.Center);
-					Show("* (The darkness hums quietly.)\n* (You feel like this is only a test.)");
+					Show(thing.Text);
 					break;
-				case 'B':
-					Show("* (A crate. It's locked tight.)");
+				case ThingKind.Look:
+					Show(thing.Text);
 					break;
 			}
 		}
@@ -274,7 +324,7 @@ namespace MercyMode.DarkWorld
 			// Camera: centred on the middle of the player (Kris is 38 tall), kept inside the map
 			view = new(Main.screenWidth / z, Main.screenHeight / z);
 			cam = drawPos - new Vector2(0f, 19f) - view / 2f;
-			Vector2 size = new(Map.Width * DarkMap.Tile, Map.Height * DarkMap.Tile);
+			Vector2 size = new(Map.PixelW, Map.PixelH);
 			cam.X = size.X <= view.X ? (size.X - view.X) / 2f : MathHelper.Clamp(cam.X, 0f, size.X - view.X);
 			cam.Y = size.Y <= view.Y ? (size.Y - view.Y) / 2f : MathHelper.Clamp(cam.Y, 0f, size.Y - view.Y);
 			// To the screen's own pixels, so the player doesn't shake against the floor at half a map pixel a tick
@@ -309,6 +359,8 @@ namespace MercyMode.DarkWorld
 
 				sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Matrix.Identity);
 				DrDraw.Transform = Matrix.Identity;
+				if (DoorDark > 0f)
+					DrDraw.Rect(0, 0, Main.screenWidth, Main.screenHeight, Color.Black * DoorDark);
 				DrawText(sb, z);
 				if (DarkFall.Active)
 				{
@@ -436,5 +488,8 @@ namespace MercyMode.DarkWorld
 			W = w;
 			H = h;
 		}
+
+		public Vector2 Center => new(X + W / 2f, Y + H / 2f);
+		public bool Touches(RectangleF o) => X < o.X + o.W && o.X < X + W && Y < o.Y + o.H && o.Y < Y + H;
 	}
 }

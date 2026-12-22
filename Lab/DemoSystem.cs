@@ -222,6 +222,7 @@ namespace MercyMode.Lab
 			int guard = 0;
 			while (p.velocity.Y < -0.5f && guard++ < 60)
 				yield return null;
+			DarkWorldSystem.NextPlace = new DarkPlace("test", new[] { TextMap.Test() });
 			why = DarkFountain.TryBegin(p);
 			if (why != null)
 			{
