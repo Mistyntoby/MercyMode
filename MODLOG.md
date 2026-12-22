@@ -612,3 +612,18 @@ Resolution 640x480. All sizes below in those pixels.
 - `DarkThemes.PlaceFor` picks the map. No theme has its own yet, so for now a theme only changes the arrival text.
 - `/darkworld room` says what the room makes and why; `/darkworld enter cyber|tv|flower|card` skips the room.
 - Lab scenario: dark-theme.
+
+## Deltarune equipment (2026-12-22)
+
+- `Equipment/`: Pink Ribbon, TensionBow, Dealmaker, GreenApron. Accessories that only act in a battle, worn in two slots of
+  their own (`BattleGearSlot`, a tML `ModAccessorySlot`), like Deltarune's two armor slots. The slots take nothing else, the
+  pieces go nowhere else, both stay hidden until the player has a piece, and loadouts share them.
+- No reforging and no defense (in Deltarune they give some): two more slots of Warding would be a buff to all of Terraria.
+- Numbers (deltarune.wiki): ribbon 20% wider and taller graze area, Dealmaker +30% money, apron 16% of max HP on DEFEND.
+  TensionBow is +10% there; here +50%, because a graze gives only 1 TP and 0.1 more would never show. The ribbon's TP and
+  graze-time penalty from chapter 3 on was left out.
+- Dealmaker pays 30% of the enemies' `npc.value` plus 30% of the no-hit bonus, on the same terms as the other rewards (every
+  enemy beaten or spared; no test battles or duels), but also with `BattleRewards` off.
+- The graze outline grows with the ribbon. `/mmbattle gear` gives all four. Lab: `gear`. The lab's player never finishes
+  `Player.Update` (`UpdateBiomes` throws on a server), so accessories don't count there unless a scenario runs `UpdateEquips`.
+- Not seen on screen yet: the slots, the icons, the outline.

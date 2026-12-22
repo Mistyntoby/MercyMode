@@ -216,6 +216,7 @@ namespace MercyMode.Lab
 				("calamity", CalamityBosses),
 				("jojo", JoJoStands),
 				("hotkey", HotkeyStart),
+				("gear", GearTest),
 				("modded-death", ModdedDeath),
 				("everyone-talks", EveryoneTalks),
 				("twins-summoned", TwinsSummoned),

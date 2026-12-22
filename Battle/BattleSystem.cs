@@ -1428,6 +1428,7 @@ namespace MercyMode.Battle
 			var mp = Player.GetModPlayer<MercyPlayer>();
 			mp.TP = Math.Min(100f, mp.TP + DefendTension * TensionToTP);
 			Sfx("boost");
+			DefendHeal();
 			StartEnemyTurn();
 		}
 
@@ -1717,7 +1718,8 @@ namespace MercyMode.Battle
 			inv--;
 			Rectangle soulHit = new((int)soul.X + SoulHitInset, (int)soul.Y + SoulHitInset, SoulHitSize, SoulHitSize);
 			Vector2 c = SoulCenter;
-			Rectangle grazeBox = new((int)(c.X - GrazeSize / 2f), (int)(c.Y - GrazeSize / 2f), GrazeSize, GrazeSize);
+			float grazeSize = Player.GetModPlayer<Equipment.BattleGearPlayer>().GrazeSize;
+			Rectangle grazeBox = new((int)(c.X - grazeSize / 2f), (int)(c.Y - grazeSize / 2f), (int)grazeSize, (int)grazeSize);
 			var mp = Player.GetModPlayer<MercyPlayer>();
 
 			updatingBullets = true;
@@ -1889,7 +1891,7 @@ namespace MercyMode.Battle
 				b.Grazed = true;
 				NoteRewardGraze();
 				// One TP per bullet grazed (Deltarune's graze points filled the bar far too fast here)
-				tension = GrazeTP / TensionToTP;
+				tension = Player.GetModPlayer<Equipment.BattleGearPlayer>().GrazeTP / TensionToTP;
 				if (turnTimer >= GrazeTurnCutMinTicks && duelWith < 0 && !(attack?.Scripted ?? false))
 					turnTimer -= b.TimePoints * TicksPerFrame;
 				grazeTimer = GrazeFlashTicks;
@@ -2367,10 +2369,8 @@ namespace MercyMode.Battle
 			{
 				float a = grazeTimer / (float)TicksPerFrame / 6f;
 				Vector2 gc = SoulCenter;
-				if (!DrDraw.Sprite("spr_grazeappear", 0, gc.X, gc.Y, Color.White, 1f, 0f, a))
-					DrDraw.Outline(gc.X - GrazeSize / 2f, gc.Y - GrazeSize / 2f, GrazeSize, GrazeSize, Color.White * a, 2);
-				else
-					DrDraw.Sprite("spr_grazeappear", 3, gc.X, gc.Y, Color.White, 1f, 0f, a - 0.2f);
+				// Building in a duel: the SOUL shown is the other player's
+				DrawGrazeOutline(phase == Phase.Build && duelWith >= 0 ? Main.player[duelWith] : Player, gc, a);
 			}
 		}
 

@@ -60,28 +60,42 @@ namespace MercyMode.Battle
 		private void GiveRewards()
 		{
 			LabLastReward = "";
-			if (!rewardsOn || Player.dead || ModContent.GetInstance<MercyConfig>()?.BattleRewards == false)
+			// The Dealmaker pays even with the bonuses turned off in the config: wearing it is asking for it
+			bool bonuses = ModContent.GetInstance<MercyConfig>()?.BattleRewards != false;
+			bool dealmaker = Player.GetModPlayer<Equipment.BattleGearPlayer>().Dealmaker;
+			if (!rewardsOn || Player.dead || !bonuses && !dealmaker)
 				return;
 			if (enemies.Count == 0 || enemies.Any(e => !rewardBeaten.Contains(e)))
 				return;
 			var said = new System.Collections.Generic.List<string>();
-			if (rewardSpares > 0)
+			long noHitCoins = 0;
+			if (bonuses && rewardSpares > 0)
 			{
 				Player.AddBuff(BuffID.Lucky, rewardSparedBoss ? SpareBossLuckTicks : SpareLuckTicks);
 				said.Add("LUCKY");
 			}
-			if (rewardHits == 0)
+			if (bonuses && rewardHits == 0)
 			{
 				float share = NoHitShare + Math.Min(GrazeShareMax, rewardGrazes * GrazeShare);
-				long coins = Math.Max(NoHitMinimum, (long)(rewardWorth * share));
-				GiveCoins(coins);
-				said.Add("NO HIT +" + CoinText(coins));
+				noHitCoins = Math.Max(NoHitMinimum, (long)(rewardWorth * share));
+				GiveCoins(noHitCoins);
+				said.Add("NO HIT +" + CoinText(noHitCoins));
+			}
+			if (dealmaker)
+			{
+				// 30% of what the enemies drop and of the no-hit bonus
+				long extra = (long)((rewardWorth + noHitCoins) * Equipment.BattleGearPlayer.DealmakerShare);
+				if (extra > 0)
+				{
+					GiveCoins(extra);
+					said.Add("DEALMAKER +" + CoinText(extra));
+				}
 			}
 			if (said.Count == 0)
 				return;
 			LabLastReward = string.Join(", ", said);
 			if (!Main.dedServ)
-				CombatText.NewText(Player.Hitbox, MercyMode.MercyYellow, string.Join("  ", said), dramatic: rewardHits == 0);
+				CombatText.NewText(Player.Hitbox, MercyMode.MercyYellow, string.Join("  ", said), dramatic: noHitCoins > 0);
 			Mod.Logger.Info($"Battle rewards: {LabLastReward} (grazes {rewardGrazes}, worth {rewardWorth})");
 		}
 
