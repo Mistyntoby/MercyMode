@@ -270,6 +270,11 @@ namespace MercyMode.Lab
 				Log($"  {name}: a {BattleSystem.BossTargetTurns}-turn boss takes {none} (no grazing), {some} (8 TP a turn), {lots} (16 a turn), {full} (8, starting at 100 TP)");
 				Check(some < BattleSystem.BossTargetTurns, $"{name} isn't worth its TP");
 				Check(lots >= BattleSystem.BossTargetTurns * 0.7f, $"{name} makes FIGHT pointless ({lots} turns)");
+				// With the TensionBow, and with the Pink Ribbon too (a graze box 20% wider and taller: at most 1.44 times the bullets)
+				float bow = Equipment.BattleGearPlayer.BowGrazeTP, both = bow * Equipment.BattleGearPlayer.RibbonGrazeSize * Equipment.BattleGearPlayer.RibbonGrazeSize;
+				int someBow = Turns(cost, power, 8f * bow, 0f), lotsBow = Turns(cost, power, 16f * bow, 0f), someBoth = Turns(cost, power, 8f * both, 0f), lotsBoth = Turns(cost, power, 16f * both, 0f);
+				Log($"    TensionBow: {someBow} and {lotsBow}; with the Pink Ribbon too: {someBoth} and {lotsBoth}");
+				Check(some - someBoth <= 2 && lots - lotsBoth <= 2, $"equipment speeds {name} up by more than 2 turns");
 				Check(power < 1f + cost / defendTp, $"DEFENDing to cast {name} beats FIGHT");
 			}
 			yield return null;

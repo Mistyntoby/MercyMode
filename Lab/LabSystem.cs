@@ -233,6 +233,7 @@ namespace MercyMode.Lab
 				("party-dealer-kill", PartyDealerKill),
 				("party-boss", PartyBoss),
 				("party-balance", PartyBalance),
+				("combo", Combo),
 				("dark-build", DarkBuild),
 				("dark-room", DarkRoom),
 				("dark-theme", DarkTheme),

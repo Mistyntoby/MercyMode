@@ -627,3 +627,14 @@ Resolution 640x480. All sizes below in those pixels.
 - The graze outline grows with the ribbon. `/mmbattle gear` gives all four. Lab: `gear`. The lab's player never finishes
   `Player.Update` (`UpdateBiomes` throws on a server), so accessories don't count there unless a scenario runs `UpdateEquips`.
 - Not seen on screen yet: the slots, the icons, the outline.
+
+## Equipment, spells and the party together (2026-12-22)
+
+- Checked, nothing had to change in the numbers. Lab: `combo`, and the equipment lines in `spell-balance`.
+- TensionBow and TP spells: grazing hard (16 bullets a turn) with the timed Rude Buster, a 16-turn boss goes from 12 turns to 11
+  with the bow, and to 10 with the Pink Ribbon too (its area taken as 1.44 times the bullets, the most it could be). IceShock and
+  BIG SHOT gain at most 2 turns. `spell-balance` fails if equipment ever saves more than 2.
+- GreenApron and the Nurse: DEFEND heals first, so she only steps in if the player is still below 70%. DEFENDing every turn with
+  both heals about 23% of max HP a turn. It wins nothing by itself except through the Dryad (12 MERCY a turn, 1.5 on a boss).
+- Dealmaker: pays for enemies killed by BIG SHOT's splash and by the Arms Dealer. A hit a partner takes still loses the NO HIT
+  bonus, and the Dealmaker's cut of it.
