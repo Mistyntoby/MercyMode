@@ -115,7 +115,7 @@ namespace MercyMode.Battle.Encounters
 			() => new CursorHunt(Hard ? 62 : 78) { Pixels = Hard ? 10 : 8 }.Lasting(TurnTicks),
 			// Progress bars crossing, each with a piece missing
 			() => new Walls((p, v) => DarkShots.Pixel(p, v, Main.rand.NextBool() ? Pink : Mint, 9f), Hard ? 56 : 74)
-				{ Spacing = 13f, GapSize = 44f, Speed = Hard ? 2f : 1.6f }.Lasting(TurnTicks));
+				{ FirstGapAway = true, Spacing = 13f, GapSize = 44f, Speed = Hard ? 2f : 1.6f }.Lasting(TurnTicks));
 	}
 
 	public class CordellEnemy : DarkEnemy
