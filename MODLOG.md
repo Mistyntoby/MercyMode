@@ -531,3 +531,14 @@ Resolution 640x480. All sizes below in those pixels.
 - Pacifist Route: not looked at (no access to the mod here). Low priority until someone reports a clash.
 - Lab scenarios: hotkey, modded-death.
 - First in-game test (owner, Dec 2026): the reward popup ("LUCKY  NO HIT +37c"), the Lucky buff and the coins show; no bonus after a hit. V did nothing at first, not even the miss popup: the Start Battle binding was never filed in the lab's controls profile (tModLoader logged MercyMode/StartBattle as missing on load). Fixed by reading the key in PostUpdateInput and ProcessTriggers and falling back to V when the binding is blank (`BattleTrigger.KeysOf`); V works after that. `/mmbattle hotkey` prints the binding, the mode and the target. RestoreBlankKeybinds now looks bindings up instead of catching KeyNotFoundException (each caught one was logged as a "Silently Caught Exception" warning). Still to check in game: Hotkey For Enemies, summons, the toggle key, Calamity.
+
+## The beam on the player (2026-12-22)
+
+- Armor afterimages (Solar Flare and others) are full extra draws of the player with `drawInfo.shadow != 0`. In the flash each
+  one came out as another solid white player, so `DarkFountainPlayer.TransformDrawData` drops them for the whole sequence.
+- `obj_kris_fountain_Draw_0` draws the ellipse over Kris, then Kris again faintly from frame 6. So the beam covers the player
+  while it forms and while it snaps shut (`BeamCoversPlayer`), and is behind them in between.
+- `Straining`: hunched and shaking until the beam lets go (image_index 17 to 19 looping, a swap every 2 frames).
+  `headPosition.Y` and `bodyPosition.Y` are zeroed in `PlayerDrawSet.BoringSetup`, so they only work from `ModifyDrawInfo`.
+- Building and recording without the lab or the real Mods folder: `dotnet build "-p:ExtraBuildModFlags=-tmlsavedirectory <dir>"`
+  puts the .tmod in `<dir>\Mods`; copy Players, Worlds, ModConfigs and config.json from the lab there and launch with the same flag.

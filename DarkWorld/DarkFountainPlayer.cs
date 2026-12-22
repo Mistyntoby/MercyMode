@@ -9,7 +9,6 @@ namespace MercyMode.DarkWorld
 	public class DarkFountainPlayer : ModPlayer
 	{
 		private bool Mine => Player.whoAmI == Main.myPlayer;
-		private bool hunched;
 
 		public override void SetControls()
 		{
@@ -25,16 +24,7 @@ namespace MercyMode.DarkWorld
 
 		public override void PostUpdate()
 		{
-			if (!Mine)
-				return;
-			if (DarkFountain.Straining(out Vector2 head, out Vector2 body) || hunched)
-			{
-				// (Zero again on the first tick after it)
-				hunched = head != Vector2.Zero;
-				Player.headPosition = head;
-				Player.bodyPosition = body;
-			}
-			if (!DarkFountain.Active)
+			if (!Mine || !DarkFountain.Active)
 				return;
 			Player.direction = DarkFountain.Facing;
 			if (DarkFountain.HoldingKnife)
@@ -48,11 +38,31 @@ namespace MercyMode.DarkWorld
 		}
 
 		/// <summary>
+		/// The hunch over the knife. Here and not in an update: Terraria zeroes the heights every time it draws a player, just
+		/// before this. <see cref="TransformDrawData"/> puts them back.
+		/// </summary>
+		public override void ModifyDrawInfo(ref PlayerDrawSet drawInfo)
+		{
+			if (!Mine || DarkWorldSystem.DrawingPlayer || !DarkFountain.Straining(out Vector2 head, out Vector2 body))
+				return;
+			hunched = true;
+			Player.headPosition = head;
+			Player.bodyPosition = body;
+		}
+
+		private bool hunched;
+
+		/// <summary>
 		/// In the flash the player is stark white and black, like Kris: every piece Terraria is about to draw swapped for a
 		/// two-colour version of itself, faded as the beam needs.
 		/// </summary>
 		public override void TransformDrawData(ref PlayerDrawSet drawInfo)
 		{
+			if (hunched)
+			{
+				hunched = false;
+				Player.headPosition = Player.bodyPosition = Vector2.Zero;
+			}
 			if (Mine && DarkWorldSystem.DrawingPlayer)
 			{
 				DarkFall.Recolour(ref drawInfo);
