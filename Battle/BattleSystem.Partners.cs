@@ -64,6 +64,8 @@ namespace MercyMode.Battle
 		private readonly List<Partner> partners = new();
 		/// <summary>The partners have had their action this round.</summary>
 		private bool partnersActed;
+		/// <summary>The player cast a damage spell this turn (it counts as attacking, though it's in the ACT list).</summary>
+		private bool spellAttack;
 		/// <summary>Who the enemies are going for this turn (null: the player).</summary>
 		private Partner partnerTarget;
 
@@ -102,6 +104,7 @@ namespace MercyMode.Battle
 		private void PartnersNewTurn()
 		{
 			partnersActed = false;
+			spellAttack = false;
 			partnerTarget = null;
 			foreach (Partner p in partners)
 			{
@@ -143,7 +146,7 @@ namespace MercyMode.Battle
 			if (partnersActed || partners.Count == 0)
 				return false;
 			partnersActed = true;
-			bool fought = faceAction == FaceFight;
+			bool fought = faceAction == FaceFight || spellAttack;
 			var said = new List<string>();
 			foreach (Partner p in partners.Where(p => !p.Down))
 			{
@@ -220,40 +223,17 @@ namespace MercyMode.Battle
 
 		private int DealerHit(Partner dealer, BattleEnemy at)
 		{
-			NPC chosen = encounter.ChosenPart, core = encounter.TargetableParts ? encounter.CorePart : null;
+			NPC chosen = encounter.ChosenPart;
 			NPC target = encounter.TargetableParts && Encounter.CanHit(chosen) ? chosen : encounter.StrikeTarget();
 			Vector2 spot = PartSpot(target);
 			float best = Weapons().Max(w => w.ShotDamage * w.HitShare * w.Bolts);
 			// (HitScale already counts the party's toughness; his own shot doesn't)
 			float raw = best * DealerShare * HitScale(encounter) * PartyToughness * encounter.PartDamageScale(target);
-			var strike = new NPC.HitInfo
-			{
-				Damage = AfterDefense(Math.Max(1, (int)Math.Round(raw)), target),
-				HitDirection = 1,
-				DamageType = DamageClass.Ranged,
-			};
 			AddEffect(new ShotProjectile(ProjectileID.Bullet, PartnerFeet(dealer) + new Vector2(24f, -34f), spot, 6f));
 			AttackSfx.Vanilla(SoundID.Item11);
-			int lifeBefore = LifeOf(target);
-			int dealt = target.StrikeNPC(strike);
-			if (dealt > 0)
-				encounter.HurtByFight();
 			AddEffect(new ShotImpact(spot));
-			enemyShake = 18;
-			EnemyNumber(dealt, Color.Lerp(dealer.Color, Color.White, 0.5f), at: spot + new Vector2(40f, 0f));
-			CountPartHit(target, dealt);
-			if (encounter.TargetableParts && (!target.active || target.life <= 0 || !encounter.Members().Contains(target)))
-				BreakPart(target, core, spot);
-			bool refused = RefusedToDie(target, lifeBefore, dealt);
-			if ((!encounter.Alive || refused) && enemyOverride == null)
-			{
-				if (!refused)
-					PlayEnemyDeath();
-				at.Out = true;
-				NoteRewardBeaten(at);
-				OnEnemyDefeated(at);
-			}
-			return dealt;
+			return StrikeEnemy(at, target, AfterDefense(Math.Max(1, (int)Math.Round(raw)), target), DamageClass.Ranged,
+				Color.Lerp(dealer.Color, Color.White, 0.5f));
 		}
 
 		private string DryadPacify(Partner dryad)

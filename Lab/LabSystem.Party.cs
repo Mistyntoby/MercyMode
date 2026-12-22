@@ -111,6 +111,16 @@ namespace MercyMode.Lab
 				seen.Clear();
 				yield return ReadUntil(seen, Phase.EnemyIntro, Phase.EnemyTurn);
 				Check(!seen.Any(l => l.Contains("patched")), "the Nurse healed two turns in a row");
+
+				// A damage spell is in the ACT list but counts as attacking
+				yield return Menu();
+				P.GetModPlayer<MercyPlayer>().TP = 100f;
+				yield return ActOnce(B.LabTarget.Acts(B).Count);
+				yield return Until(() => B.LabPhase == Phase.Spell, "the spell", skipText: false);
+				seen.Clear();
+				yield return ReadUntil(seen, Phase.EnemyIntro, Phase.EnemyTurn);
+				Check(seen.Any(l => l.Contains("took a shot")), "the Arms Dealer didn't shoot after a damage spell");
+				P.GetModPlayer<MercyPlayer>().TP = 0f;
 				yield return Menu();
 				zombie.active = false;
 				yield return WaitForEnd();

@@ -267,7 +267,7 @@ namespace MercyMode.Battle
 			if (phase == Phase.Build && pieceOptions.Count > 0)
 				return pieceOptions[Math.Clamp(piecePick, 0, pieceOptions.Count - 1)].Item;
 			// The weapon of the FIGHT going on; otherwise the one picked (not last turn's)
-			if (phase is Phase.FightBar or Phase.FightResult && fightWeapon != null)
+			if (phase is Phase.FightBar or Phase.FightResult or Phase.Spell && fightWeapon != null)
 				return fightWeapon.Item;
 			return CurrentWeapon().Item;
 		}
@@ -526,7 +526,8 @@ namespace MercyMode.Battle
 		private const int BeamWindowTicks = 200;
 		/// <summary>Ticks between the held beam's hits, and the most hits one turn.</summary>
 		private const int BeamHitEvery = 16;
-		private int MaxBeamHits => Math.Clamp(fightWeapon.Bolts * 3, 6, 12);
+		private int MaxBeamHits => BeamHits(fightWeapon);
+		private static int BeamHits(WeaponOption w) => Math.Clamp(w.Bolts * 3, 6, 12);
 		/// <summary>Full charge after this long held (the Last Prism takes about 2 seconds in Terraria too).</summary>
 		private const float BeamChargeTicks = 110f;
 
@@ -670,7 +671,8 @@ namespace MercyMode.Battle
 		private int gunTimer, gunCooldown, gunShots, gunShotTime = -100;
 		private const int GunWindowTicks = 150;
 		/// <summary>Most shots one turn: twice the bolts the gun's speed would get, between 3 and 8.</summary>
-		private int MaxGunShots => Math.Clamp(fightWeapon.Bolts * 2, 3, 8);
+		private int MaxGunShots => GunShots(fightWeapon);
+		private static int GunShots(WeaponOption w) => Math.Clamp(w.Bolts * 2, 3, 8);
 
 		private void UpdateGunBar()
 		{
@@ -1061,7 +1063,12 @@ namespace MercyMode.Battle
 				fightFade += FightFadePerTick;
 			if (fightFade < 1f)
 				return;
+			AfterAttack();
+		}
 
+		/// <summary>Our attack is over: YOU WON if nobody is left, otherwise the enemy's turn.</summary>
+		private void AfterAttack()
+		{
 			if (!encounter.Alive)
 			{
 				if (LivingEnemies.Count == 0)
@@ -1697,8 +1704,6 @@ namespace MercyMode.Battle
 		{
 			if (!encounter.Alive || ChosenSummon() is not Projectile chosen)
 				return;
-			int n = 0;
-			bool summonRefused = false;
 			foreach (Projectile m in new[] { chosen })
 			{
 				if (!encounter.Alive || targetEnemy?.Out == true)
@@ -1708,46 +1713,56 @@ namespace MercyMode.Battle
 				// The hit lands on the enemy (the summon itself stays drawn beside the player)
 				Sparks.Burst(this, spot + Main.rand.NextVector2Circular(12f, 12f), 8, new Color(180, 140, 255), 2.6f);
 				AddEffect(new Shockwave(spot, new Color(180, 140, 255), 26f));
-				var strike = new NPC.HitInfo
-				{
-					Damage = AfterDefense(Math.Max(1, (int)Math.Round(SummonEntryDamage(new SummonEntry(m, null)) * HitScale(encounter))), target),
-					HitDirection = Player.direction,
-					DamageType = DamageClass.Summon,
-				};
-				if (IsDuelProxy(target))
-					strike.Damage = Math.Max(1, (int)(strike.Damage * DuelFightScale));
-				int lifeBefore = LifeOf(target);
-				int dealt = IsDuelProxy(target) ? strike.Damage : IsStandIn(target) ? StandInHit(target, strike.Damage) : target.StrikeNPC(strike);
-				if (IsDuelProxy(target))
-					DuelSendHit(dealt, false);
-				else if (!IsStandIn(target) && Main.netMode != NetmodeID.SinglePlayer)
-					NetMessage.SendStrikeNPC(target, in strike);
-				if (dealt > 0 && !IsDuelProxy(target))
-					encounter.HurtByFight();
-				hitStack.TryGetValue(targetEnemy, out int stack);
-				hitStack[targetEnemy] = stack + 1;
-				EnemyNumber(dealt, HeroDamageColor, -1, yOffset: -18f * stack, at: spot);
-				Net.BattleNet.SendPartyHit(target, dealt, false);
-				CountPartHit(target, dealt);
-				if (encounter.TargetableParts && (!target.active || target.life <= 0))
-					BreakPart(target, encounter.CorePart, spot);
-				n++;
-				if (RefusedToDie(target, lifeBefore, dealt))
-					summonRefused = true;
+				int damage = AfterDefense(Math.Max(1, (int)Math.Round(SummonEntryDamage(new SummonEntry(m, null)) * HitScale(encounter))), target);
+				StrikeEnemy(targetEnemy, target, damage, DamageClass.Summon, HeroDamageColor);
 			}
-			if (n == 0)
-				return;
+			RetargetIfNeeded();
+		}
+
+		/// <summary>
+		/// One hit on an enemy from anything but a FIGHT bolt (a summon, a spell): <paramref name="damage"/> is what lands,
+		/// defense already counted. Deals it for real, shows the number, and handles a broken part or the enemy going down.
+		/// <paramref name="en"/> must have the focus (be the target, or inside <see cref="WithEnemy"/>); the caller
+		/// retargets afterwards. Returns the damage done.
+		/// </summary>
+		private int StrikeEnemy(BattleEnemy en, NPC target, int damage, DamageClass type, Color color)
+		{
+			Vector2 spot = PartSpot(target);
+			var strike = new NPC.HitInfo
+			{
+				Damage = damage,
+				HitDirection = Player.direction,
+				DamageType = type,
+			};
+			if (IsDuelProxy(target))
+				strike.Damage = Math.Max(1, (int)(strike.Damage * DuelFightScale));
+			int lifeBefore = LifeOf(target);
+			int dealt = IsDuelProxy(target) ? strike.Damage : IsStandIn(target) ? StandInHit(target, strike.Damage) : target.StrikeNPC(strike);
+			if (IsDuelProxy(target))
+				DuelSendHit(dealt, false);
+			else if (!IsStandIn(target) && Main.netMode != NetmodeID.SinglePlayer)
+				NetMessage.SendStrikeNPC(target, in strike);
+			if (dealt > 0 && !IsDuelProxy(target))
+				encounter.HurtByFight();
+			hitStack.TryGetValue(en, out int stack);
+			hitStack[en] = stack + 1;
+			EnemyNumber(dealt, color, -1, yOffset: -18f * stack, at: spot);
+			Net.BattleNet.SendPartyHit(target, dealt, false);
+			CountPartHit(target, dealt);
+			if (encounter.TargetableParts && (!target.active || target.life <= 0))
+				BreakPart(target, encounter.CorePart, spot);
+			bool refused = RefusedToDie(target, lifeBefore, dealt);
 			Sfx("damage");
 			enemyShake = 18;
-			if ((!encounter.Alive || summonRefused) && enemyOverride == null)
+			if ((!encounter.Alive || refused) && enemyOverride == null)
 			{
-				if (!summonRefused)
+				if (!refused)
 					PlayEnemyDeath();
-				targetEnemy.Out = true;
-				NoteRewardBeaten(targetEnemy);
-				OnEnemyDefeated(targetEnemy);
-				RetargetIfNeeded();
+				en.Out = true;
+				NoteRewardBeaten(en);
+				OnEnemyDefeated(en);
 			}
+			return dealt;
 		}
 
 		/// <summary>Where the n-th kind of minion floats on the battle screen, beside the player.</summary>

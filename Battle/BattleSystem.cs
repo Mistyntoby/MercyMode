@@ -25,7 +25,7 @@ namespace MercyMode.Battle
 	/// </summary>
 	public partial class BattleSystem : ModSystem
 	{
-		public enum Phase { None, Intro, Menu, WeaponSelect, EnemySelect, ActSelect, ItemSelect, FightBar, FightResult, Message, EnemyIntro, EnemyTurn, EnemyOutro, Outro, Death, Waiting, PartySelect, SummonSelect, DuelWait, Build, MercyWait, MercyPrompt, EnemyTalk, Talk, Choice, ChoiceWait }
+		public enum Phase { None, Intro, Menu, WeaponSelect, EnemySelect, ActSelect, ItemSelect, FightBar, FightResult, Message, EnemyIntro, EnemyTurn, EnemyOutro, Outro, Death, Waiting, PartySelect, SummonSelect, DuelWait, Build, MercyWait, MercyPrompt, EnemyTalk, Talk, Choice, ChoiceWait, Spell }
 		private enum Choice { Fight, Act, Item, Spare, Defend }
 
 		public static BattleSystem Instance => ModContent.GetInstance<BattleSystem>();
@@ -675,7 +675,7 @@ namespace MercyMode.Battle
 			foreach (BattleEnemy en in enemies)
 			{
 				// (Our own killing blow marks it in ResolveHit; in a party someone else's lands any time, even mid-bar)
-				if (!en.Out && !en.E.Alive && duelWith < 0 && (Net.BattleNet.Online || !(en == targetEnemy && phase is Phase.FightBar or Phase.FightResult)))
+				if (!en.Out && !en.E.Alive && duelWith < 0 && (Net.BattleNet.Online || !(en == targetEnemy && phase is Phase.FightBar or Phase.FightResult or Phase.Spell)))
 				{
 					en.Out = true;
 					// Killed (by a party member, or a debuff) rather than gone: that still counts as beaten
@@ -686,7 +686,7 @@ namespace MercyMode.Battle
 						WithEnemy(en, PlayEnemyDeath);
 				}
 			}
-			if (LivingEnemies.Count == 0 && phase != Phase.Outro && phase != Phase.Message && phase != Phase.FightBar && phase != Phase.FightResult && phase != Phase.Death)
+			if (LivingEnemies.Count == 0 && phase != Phase.Outro && phase != Phase.Message && phase != Phase.FightBar && phase != Phase.FightResult && phase != Phase.Spell && phase != Phase.Death)
 			{
 				battleOver = true;
 				// Multiplayer: someone else won it; this player gets the same YOU WON! before the battle closes
@@ -735,7 +735,7 @@ namespace MercyMode.Battle
 				int visibleBefore = (int)textShown;
 				textShown = Math.Min(text.Length, textShown + TextCharsPerTick);
 				int visibleAfter = (int)textShown;
-				if (visibleAfter > visibleBefore && phase is Phase.Menu or Phase.Message)
+				if (visibleAfter > visibleBefore && phase is Phase.Menu or Phase.Message or Phase.Spell)
 					PlayTextSoundThrough(visibleAfter);
 			}
 			if (grazeTimer > 0)
@@ -760,6 +760,7 @@ namespace MercyMode.Battle
 				case Phase.SummonSelect: UpdateSummonSelect(); break;
 				case Phase.FightBar: UpdateFightBar(); break;
 				case Phase.FightResult: UpdateFightResult(); break;
+				case Phase.Spell: UpdateSpell(); break;
 				case Phase.Message: UpdateMessage(); break;
 				case Phase.EnemyIntro: UpdateEnemyIntro(); break;
 				case Phase.EnemyTurn: UpdateEnemyTurn(); break;
@@ -912,6 +913,12 @@ namespace MercyMode.Battle
 			"spare" => SoundID.Item4,
 			"boost" => SoundID.Item4,
 			"weaponpull" => SoundID.Item1,
+			"spellcast" => SoundID.Item4,
+			"rudebuster" => SoundID.Item71,
+			"rudebusterhit" => SoundID.Item14,
+			"iceshock" => SoundID.Item28,
+			"chargeshot" => SoundID.Item15,
+			"chargefire" => SoundID.Item92,
 			_ => SoundID.MenuTick,
 		});
 
@@ -1192,7 +1199,7 @@ namespace MercyMode.Battle
 
 		private void UpdateActSelect()
 		{
-			currentActs = encounter.Acts(this);
+			currentActs = ActList();
 			if (MoveInGrid(currentActs.Count))
 				Sfx("menumove");
 			ActOption act = currentActs[listIndex];
@@ -1208,7 +1215,7 @@ namespace MercyMode.Battle
 				return;
 
 			var mp = Player.GetModPlayer<MercyPlayer>();
-			if (act.TPCost > 0 && mp.TP < act.TPCost)
+			if (act.Locked || act.TPCost > 0 && mp.TP < act.TPCost)
 			{
 				Sfx("cantselect");
 				return;
@@ -1220,6 +1227,12 @@ namespace MercyMode.Battle
 				faceAction = FaceAct;
 				// TP may have gone since it was picked (multiplayer): the act still happens, as far as TP goes
 				mp.TP = Math.Max(0f, mp.TP - act.TPCost);
+				// A spell plays out on screen first, then it's the enemy's turn
+				if (act.Cast != null)
+				{
+					act.Cast();
+					return;
+				}
 				lastHeal = -1;
 				List<string> lines = act.Run(this);
 				SetHeroPose(HeroPose.Act);
@@ -2477,6 +2490,7 @@ namespace MercyMode.Battle
 				case Phase.Intro:
 				case Phase.Menu:
 				case Phase.Message:
+				case Phase.Spell:
 				case Phase.Waiting:
 				case Phase.DuelWait:
 				case Phase.MercyWait:
@@ -2502,7 +2516,7 @@ namespace MercyMode.Battle
 					DrawEnemyList(textY);
 					break;
 				case Phase.ActSelect:
-					DrawGrid(textY, currentActs.Select(a => (a.Name, a.TPCost > 0 && Player.GetModPlayer<MercyPlayer>().TP < a.TPCost)).ToList(),
+					DrawGrid(textY, currentActs.Select(a => (a.Name, a.Locked || a.TPCost > 0 && Player.GetModPlayer<MercyPlayer>().TP < a.TPCost)).ToList(),
 						currentActs.Select(a => a.Color).ToList());
 					DrawActInfo(textY);
 					break;
@@ -2712,10 +2726,19 @@ namespace MercyMode.Battle
 
 		private void DrawGrid(float y, List<(string name, bool greyed)> entries, List<Color?> colors = null)
 		{
-			for (int i = 0; i < entries.Count; i++)
+			// Three rows, like Deltarune; a fourth squeezes in (regular enemies' ACTs with a spell), and more than that scroll
+			const int mostRows = 4;
+			int rows = (entries.Count + 1) / 2;
+			float spacing = rows > 3 ? 24f : 30f;
+			int first = Math.Clamp(listIndex / 2 - mostRows + 1, 0, Math.Max(0, rows - mostRows));
+			if (first > 0)
+				DrDraw.Text("^", 30, y - 4, Color.White, DrDraw.SmallFont);
+			if (first + mostRows < rows)
+				DrDraw.Text("v", 30, y + 70, Color.White, DrDraw.SmallFont);
+			for (int i = first * 2; i < Math.Min(entries.Count, (first + mostRows) * 2); i++)
 			{
 				float x = i % 2 == 0 ? 80 : 300;
-				float ey = y + (i / 2) * 30;
+				float ey = y + (i / 2 - first) * spacing;
 				Color c = entries[i].greyed ? new Color(128, 128, 128) : colors != null && i < colors.Count && colors[i] is Color own ? own : Color.White;
 				DrDraw.Text(entries[i].name, x, ey, c);
 				// PACIFY that would work gets the TIRED mark beside it

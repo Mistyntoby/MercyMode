@@ -22,6 +22,7 @@ Battles pause the Terraria world and use FIGHT, ACT, ITEM, SPARE, and DEFEND tur
 * Generic encounters for other bosses, including modded bosses.
 * Regular enemies can fight in squads of up to three.
 * Event enemies can battle as groups from their invasion or event.
+* TP spells by weapon class, at the end of the ACT list: Rude Buster (melee), IceShock (magic), BIG SHOT (ranged), and a Team ACT with your summons.
 * Boss-specific ACTs, healing items, timed FIGHT attacks, DEFEND, and loot-preserving SPARE.
 * Different SOUL modes can appear during battles, including blue, green, purple, and yellow behavior.
 * Optional local Deltarune sprites, fonts, sound effects, SOUL assets, and battle music, with Terraria-built fallbacks when assets are unavailable.

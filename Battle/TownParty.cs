@@ -23,8 +23,8 @@ namespace MercyMode.Battle
 		private static readonly Dictionary<int, string> Jobs = new()
 		{
 			[NPCID.Nurse] = "heals whoever is hurt, every other turn",
-			[NPCID.ArmsDealer] = "shoots when you FIGHT",
-			[NPCID.Dryad] = "raises MERCY when you don't FIGHT",
+			[NPCID.ArmsDealer] = "shoots when you attack",
+			[NPCID.Dryad] = "raises MERCY when you don't attack",
 		};
 
 		public static bool CanJoin(int type) => Jobs.ContainsKey(type);
