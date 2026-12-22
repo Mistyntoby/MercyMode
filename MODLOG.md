@@ -576,3 +576,11 @@ Resolution 640x480. All sizes below in those pixels.
   tick. Now both go through `OnPixels`, and `DrawHero` aims for the middle of a pixel.
 - The legs: 14 of Terraria's pictures over Kris's 40 unit cycle, moved on every other tick, so some showed half as long and
   running skipped one a cycle. `drawCycle` goes halfway in between, like the feet.
+
+## The fall at 60, from the top (2026-12-22)
+
+- `DarkFall` still steps 30 times a second like the game, so it lasts as long, but everything it draws goes halfway in between
+  (`was`, `Between`). Squash shapes and the spin run on the frames with their halves (`Time`). Owner's changes from the game: they
+  fall in from the top of the screen (Kris jumps up from a doorway), and the shake on landing is 3, not 8.
+- `MERCYMODE_DEMO=fall` plays only the way in, both versions. `MERCYMODE_DEMO_RECORD=60` records every tick, to look at smoothness:
+  at 30 pictures a second something that moves every other tick looks perfect.

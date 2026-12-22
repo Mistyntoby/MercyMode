@@ -259,7 +259,8 @@ namespace MercyMode.DarkWorld
 					{
 						feet = landing;
 						speed = 0f;
-						shake = 8f;
+						// (The game's is 8, for its little sprites; on a Terraria character that's a blur)
+						shake = 3f;
 						streaking = false;
 						streaks.Clear();
 						Next(Part.Land);
