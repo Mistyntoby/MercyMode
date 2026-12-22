@@ -325,6 +325,9 @@ namespace MercyMode.DarkWorld
 			}
 		}
 
+		/// <summary>How dark the full room is: a little less once they've come back up without sealing it.</summary>
+		internal static float RoomDark => Phase == FountainPhase.Drain && !Sealed ? MathHelper.Lerp(1f, DarkRooms.LetOutDark, Ramp(Age, 0f, 40f)) : 1f;
+
 		public static bool RoomFull => Phase is FountainPhase.Full or FountainPhase.FadeOut or FountainPhase.Inside or FountainPhase.FadeIn;
 
 		/// <summary>The fountain was sealed, so the room drains. Otherwise it stays dark and they just come out into it.</summary>
@@ -463,6 +466,22 @@ namespace MercyMode.DarkWorld
 				orig(self);
 				DrawWorldLayer(behindPlayers: false);
 			};
+			// Behind the tiles on the room's edge, in front of the background walls
+			On_Main.DoDraw_WallsAndBlacks += (orig, self) =>
+			{
+				orig(self);
+				if (Phase == FountainPhase.Inside || !(Active && Room != null) && !DarkRooms.Any)
+					return;
+				if (!BatchBegun(Main.spriteBatch))
+				{
+					InWorld(DarkRooms.DrawRims);
+					return;
+				}
+				SpriteBatch oldSb = DrDraw.Sb;
+				DrDraw.Sb = Main.spriteBatch;
+				DarkRooms.DrawRims();
+				DrDraw.Sb = oldSb;
+			};
 			// Over everything in the world, the player, falling leaves and dust included (dust is the last of them drawn)
 			On_Main.DrawDust += (orig, self) =>
 			{
@@ -514,7 +533,7 @@ namespace MercyMode.DarkWorld
 					DarkRooms.DrawBehindPlayers();
 					DrawShownRoom();
 					DrawFlash(sb);
-					DrawDarkness(Phase == FountainPhase.Drain && !Sealed ? MathHelper.Lerp(1f, DarkRooms.LetOutDark, Ramp(Age, 0f, 40f)) : 1f);
+					DrawDarkness(RoomDark);
 					DrawCrack();
 					DrawBeam(float.MaxValue);
 					DrawTwinkles();

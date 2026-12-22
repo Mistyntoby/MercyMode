@@ -332,14 +332,27 @@ namespace MercyMode.Lab
 		private static IEnumerator SealDemo()
 		{
 			Player p = P;
-			Vector2 home = p.Bottom;
-			RoomBuilder.Build(p);
+			Point feet = p.Bottom.ToTileCoordinates();
+			int left = feet.X - W / 2, high = feet.Y - 40;
+			BuildRoom(left, high);
+			Vector2 home = new((left + 6) * 16f, (high + H) * 16f);
+			p.Bottom = home;
+			p.velocity = Vector2.Zero;
+			// A grassy bump in the floor, like a real cave's
+			foreach (Point g in new[] { new Point(9, 1), new Point(10, 1), new Point(11, 1), new Point(10, 2) })
+			{
+				WorldGen.PlaceTile(left + g.X, high + H - g.Y, TileID.Dirt, mute: true, forced: true);
+				Main.tile[left + g.X, high + H - g.Y].TileType = TileID.Grass;
+			}
+			WorldGen.RangeFrame(left + 7, high + H - 4, left + 14, high + H + 1);
 			Room room = RoomScanner.Scan(RoomScanner.StartFor(p));
 			if (!room.Enclosed)
 			{
 				Log("FAILED: " + room.Reason);
 				yield break;
 			}
+			foreach (object o in Wait(20))
+				yield return o;
 			DarkRooms.Keep(room, home);
 			// A door in the right wall, and a clear path to it
 			int x = room.Bounds.Right, floor = room.Bounds.Bottom;
@@ -354,6 +367,17 @@ namespace MercyMode.Lab
 					if (Main.tile[x + i, y].HasTile)
 						WorldGen.KillTile(x + i, y, noItem: true);
 			}
+			// Half blocks and slopes in the floor, walls and roof
+			int l = room.Bounds.Left, top = room.Bounds.Top;
+			foreach (int hx in new[] { x - 3, x - 4 })
+			{
+				Tile half = Main.tile[hx, floor];
+				half.IsHalfBlock = true;
+			}
+			Tile a = Main.tile[x - 7, floor], b = Main.tile[x - 6, top - 1], c = Main.tile[x, floor - 5], d = Main.tile[l, floor];
+			a.Slope = d.Slope = SlopeType.SlopeDownLeft;
+			b.Slope = SlopeType.SlopeUpRight;
+			c.IsHalfBlock = true;
 			p.Bottom = new Vector2((x + 9) * 16f, floor * 16f);
 			p.velocity = Vector2.Zero;
 			p.direction = -1;

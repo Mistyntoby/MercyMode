@@ -22,6 +22,30 @@ namespace MercyMode.DarkWorld
 
 		public bool Contains(int x, int y) => Set.Contains(new Point(x, y));
 		public int Count => Tiles.Count;
+
+		private Dictionary<Point, List<Point>> rim;
+		/// <summary>The tiles around the room, corners included, and which ways the room is from each.</summary>
+		public Dictionary<Point, List<Point>> Rim
+		{
+			get
+			{
+				if (rim != null)
+					return rim;
+				rim = new();
+				foreach (Point t in Tiles)
+					for (int dx = -1; dx <= 1; dx++)
+						for (int dy = -1; dy <= 1; dy++)
+						{
+							var n = new Point(t.X + dx, t.Y + dy);
+							if (Set.Contains(n))
+								continue;
+							if (!rim.TryGetValue(n, out List<Point> ways))
+								rim[n] = ways = new();
+							ways.Add(new Point(-dx, -dy));
+						}
+				return rim;
+			}
+		}
 	}
 
 	/// <summary>

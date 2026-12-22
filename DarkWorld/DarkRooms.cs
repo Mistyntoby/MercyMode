@@ -288,6 +288,82 @@ namespace MercyMode.DarkWorld
 				}
 		}
 
+		// ================================================================== behind the walls
+
+		/// <summary>
+		/// The darkness behind the tiles on the room's edge, drawn between the background walls and the tiles. A door, a half
+		/// block or a slope doesn't fill its tile, and even a full block's edge is see-through in places.
+		/// </summary>
+		internal static void DrawRims()
+		{
+			if (DarkFountain.Active && DarkFountain.Room != null)
+				DrawRim(DarkFountain.Room, t => DarkFountain.Fill(t) * DarkFountain.RoomDark);
+			foreach (DarkRoom r in all)
+				if (!Busy(r))
+				{
+					float dark = r == letOut ? LetOutDark : 1f;
+					DrawRim(r.Room, _ => dark);
+				}
+		}
+
+		private static void DrawRim(Room room, Func<Point, float> fill)
+		{
+			Rectangle b = room.Bounds;
+			if (!OnScreen(new Rectangle(b.X * 16, b.Y * 16, b.Width * 16, b.Height * 16)))
+				return;
+			foreach (var (t, ways) in room.Rim)
+			{
+				float dark = 0f;
+				foreach (Point w in ways)
+					dark = Math.Max(dark, fill(new Point(t.X + w.X, t.Y + w.Y)));
+				if (dark <= 0f)
+					continue;
+				Rectangle part = RimPart(t, ways, room.PlatformsAsWalls);
+				if (part.Width > 0)
+					DrDraw.Rect(t.X * 16f + part.X - Main.screenPosition.X, t.Y * 16f + part.Y - Main.screenPosition.Y, part.Width, part.Height, Color.Black * dark);
+			}
+		}
+
+		/// <summary>
+		/// How much of a tile on the edge has dark behind it, in its pixels: all of it when its open part is toward the room,
+		/// otherwise the half (or quarter, at a corner) on the room's side, so none shows on the outside of a wall. Nothing
+		/// for a hole: that leaks.
+		/// </summary>
+		internal static Rectangle RimPart(Point t, List<Point> ways, bool platformsAsWalls)
+		{
+			if (!WorldGen.InWorld(t.X, t.Y, 2) || !RoomScanner.IsWall(t.X, t.Y, platformsAsWalls))
+				return Rectangle.Empty;
+			Tile tile = Main.tile[t.X, t.Y];
+			bool beside = false, open = false;
+			foreach (Point w in ways)
+			{
+				if (w.X != 0 && w.Y != 0)
+					continue;
+				beside = true;
+				open |= tile.IsHalfBlock ? w.Y <= 0 : tile.Slope switch
+				{
+					SlopeType.SlopeDownLeft => w.X > 0 || w.Y < 0,
+					SlopeType.SlopeDownRight => w.X < 0 || w.Y < 0,
+					SlopeType.SlopeUpLeft => w.X > 0 || w.Y > 0,
+					SlopeType.SlopeUpRight => w.X < 0 || w.Y > 0,
+					_ => false,
+				};
+			}
+			// Doors, gates and platforms are see-through nearly all over
+			bool thin = !Main.tileSolid[tile.TileType] || !Main.tileBlockLight[tile.TileType] || Main.tileFrameImportant[tile.TileType];
+			if (beside && (open || thin))
+				return new Rectangle(0, 0, 16, 16);
+			int left = 16, top = 16, right = 0, bottom = 0;
+			foreach (Point w in ways)
+			{
+				left = Math.Min(left, w.X > 0 ? 8 : 0);
+				right = Math.Max(right, w.X < 0 ? 8 : 16);
+				top = Math.Min(top, w.Y > 0 ? 8 : 0);
+				bottom = Math.Max(bottom, w.Y < 0 ? 8 : 16);
+			}
+			return new Rectangle(left, top, right - left, bottom - top);
+		}
+
 		/// <summary>The closet's glow (spr_darkdoor's third picture is one flat colour).</summary>
 		private static readonly Color Glow = new(41, 41, 52);
 		private const int ReachMax = 16;

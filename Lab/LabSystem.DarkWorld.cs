@@ -143,6 +143,26 @@ namespace MercyMode.Lab
 			yield return Wait(60);
 			Check(!DarkRooms.LeaksOf(dark).Any(), "a filled hole should stop leaking");
 
+			// Behind the edge: all of a half block or a slope that's open to the room, only the near side of the rest
+			int px = l + 9;
+			Rectangle Part(int x, int y) => DarkRooms.RimPart(new Point(x, y), dark.Room.Rim[new Point(x, y)], false);
+			var whole = new Rectangle(0, 0, 16, 16);
+			Check(Part(px, floor) == new Rectangle(0, 0, 16, 8), $"a full floor block should be dark behind its top half ({Part(px, floor)})");
+			Check(Part(l - 1, t + 2) == new Rectangle(8, 0, 8, 16), $"a full left wall should be dark behind its right half ({Part(l - 1, t + 2)})");
+			Check(Part(l - 1, t - 1) == new Rectangle(8, 8, 8, 8), $"a corner should be dark in the near quarter ({Part(l - 1, t - 1)})");
+			Tile floorTile = Main.tile[px, floor], roof = Main.tile[px, t - 1];
+			floorTile.IsHalfBlock = true;
+			Check(Part(px, floor) == whole, "a half block in the floor should be dark behind all of it");
+			floorTile.IsHalfBlock = false;
+			floorTile.Slope = SlopeType.SlopeDownLeft;
+			Check(Part(px, floor) == whole, "a slope in the floor should be dark behind all of it");
+			floorTile.Slope = SlopeType.Solid;
+			roof.Slope = SlopeType.SlopeDownLeft;
+			Check(Part(px, t - 1) == new Rectangle(0, 8, 16, 8), $"a roof sloped on the outside shouldn't be dark out there ({Part(px, t - 1)})");
+			roof.Slope = SlopeType.SlopeUpLeft;
+			Check(Part(px, t - 1) == whole, "a roof sloped on the inside should be dark behind all of it");
+			roof.Slope = SlopeType.Solid;
+
 			// Down again, and someone else gets to the fountain while they're still in the first room
 			P.Bottom = outside;
 			yield return Wait(10);
