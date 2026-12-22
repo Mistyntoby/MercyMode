@@ -514,6 +514,12 @@ Resolution 640x480. All sizes below in those pixels.
 - Mod updates and missing dependencies stop the launch on a dialog. `-steamworkshopfolder <empty folder>` and deleting
   `LastLaunchedMods.txt` in the lab's save folder skip them.
 
+## The character was black in the Dark World in the dark (2026-12-22)
+
+- `DrawHero` only overrode `Lighting.GetColor(int, int)`, but Terraria lights skin, hair, clothes and armor with
+  `GetColorClamped`. So the character had the light of the tile they stand on in Terraria: fine at noon outside, black in an unlit
+  room. Every `GetColor` that takes a tile is now white while the Dark World draws the player.
+
 ## Community feedback batch (Dec 2026, after 1.0.1)
 
 - Battle trigger (Starbow's request). `MercyConfig.BattleTrigger` (`Battle/BattleTrigger.cs`, enum `BattleTriggerMode`): Automatic (default, unchanged behaviour), HotkeyForEnemies (bosses still start on contact or hit; regular enemies only by key), HotkeyOnly. The touch and hit paths in `BattleFreeze.cs` check `BattleTrigger.AutoStarts`. Boulders always start (separate path). Default stays Automatic so an update doesn't change how the mod plays for existing players.
@@ -706,4 +712,12 @@ Resolution 640x480. All sizes below in those pixels.
   click; walking 12 tiles off, getting hurt or a battle closes it.
 - Deltarune assets: `spr_savepoint` (doubled, a frame every 10 ticks as `image_speed` 0.2), `snd_power`, `snd_save`. Fallback art
   is original.
+
+## The fall at 60, from the top (2026-12-22)
+
+- `DarkFall` still steps 30 times a second like the game, so it lasts as long, but everything it draws goes halfway in between
+  (`was`, `Between`). Squash shapes and the spin run on the frames with their halves (`Time`). Owner's changes from the game: they
+  fall in from the top of the screen (Kris jumps up from a doorway), and the shake on landing is 3, not 8.
+- `MERCYMODE_DEMO=fall` plays only the way in, both versions. `MERCYMODE_DEMO_RECORD=60` records every tick, to look at smoothness:
+  at 30 pictures a second something that moves every other tick looks perfect.
 
