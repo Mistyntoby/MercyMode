@@ -570,3 +570,27 @@ Resolution 640x480. All sizes below in those pixels.
   tick. Now both go through `OnPixels`, and `DrawHero` aims for the middle of a pixel.
 - The legs: 14 of Terraria's pictures over Kris's 40 unit cycle, moved on every other tick, so some showed half as long and
   running skipped one a cycle. `drawCycle` goes halfway in between, like the feet.
+
+## Cyber World: rooms from the player's own Deltarune (2026-12-22)
+
+- `Deltarune/DataWin.Rooms.cs` reads ROOM, BGND and OBJT. Layout checked against UndertaleModLib on a real chapter 2 file
+  (GameMaker 2023.6): layers have the 2022 effect fields, placed objects are 48 bytes, tiles are plain numbers. Nothing of a
+  room is in this repo beyond names, positions and door boxes.
+- A Dark World is a `DarkPlace`: rooms (`DarkMap`) by name. `RoomMap` is a room from the game, `FountainMap` the Dark Fountain
+  (numbers from `obj_darkfountain`; the game's room has no walls, so all of its floor can be walked on), `TextMap` a map made of letters.
+  `CyberWorld.Place` is null without chapter 2, or if anything in it doesn't read or fit together (`DarkPlace.Problems`): then
+  it's `TextMap.Original()`. `/drassets` says which and why.
+- Room pixels are two to a map pixel. Depth: bigger is further back; someone standing is at 100000 - 10 x (their feet's y).
+- Walls are the objects under `obj_solidblock` and `obj_interactablesolid`. The dark outside isn't solid in the game; here every
+  corner of the feet has to be over a tile.
+- The sky is part pictures, part code: `CyberSky` paints the green grid behind the city and the haze in front of it, each city
+  layer is drawn a second time in grey 8 px lower (`Backdrop.Shadow`; without it the city is far too bright), and the maze and the
+  Tasque room fade to black further down. The small lights glow, twinkle and are wired together (`ObjectLook.Twinkle`, `Wired`).
+- Objects are only drawn if `CyberWorld.Looks` lists them, with the sprite, size and speed their scripts give them.
+- Teacups (`DarkRide`): Z beside one. The game's are moved by collecting bullets; ours go at a fixed speed, both ways, and
+  come back empty for someone at the other end (`DarkRide.Idle`: a slide leaves the cup at the top). Slides
+  (`RoomPlan.Slides`) carry down 12 a frame and can't be walked up.
+- Left out: the bullet hazards, enemies, cutscenes and shops. The Tasque room's east door goes to the mansion's last room.
+- Music (`DarkMusic`): from the game's `mus` folder, decoded when a room first wants it, at the battle music's volume.
+- Lab: `dark-walk` (original map), `dark-reader` (a made-up data.win), `dark-cyber` (the real rooms; skipped without Deltarune).
+  `Lab/DarkRoute.cs` finds and walks the way to the fountain. `MERCYMODE_DEMO=cyber` plays it in the window.
