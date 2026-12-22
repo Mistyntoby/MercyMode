@@ -225,6 +225,7 @@ namespace MercyMode.Lab
 				("test-kits", TestKits),
 				("dark-build", DarkBuild),
 				("dark-room", DarkRoom),
+				("dark-theme", DarkTheme),
 				("dark-fountain", DarkFountainRun),
 				("dark-walk", DarkWalkThrough),
 				("dark-reader", DarkReader),

@@ -55,6 +55,8 @@ namespace MercyMode.DarkWorld
 		/// <summary>Ticks spent in the current phase.</summary>
 		public static int Age { get; private set; }
 		public static Room Room { get; private set; }
+		/// <summary>Which Dark World the room makes, read as the knife lands.</summary>
+		public static DarkThemeKind Theme { get; private set; }
 		/// <summary>The floor tile the knife went into, and the point on its surface.</summary>
 		public static Point StabTile { get; private set; }
 		public static Vector2 StabWorld { get; private set; }
@@ -133,13 +135,14 @@ namespace MercyMode.DarkWorld
 		}
 
 		/// <summary>Straight into the Dark World, no room needed (/darkworld enter).</summary>
-		public static string EnterDirectly(Player p)
+		public static string EnterDirectly(Player p, DarkThemeKind theme = DarkThemeKind.None)
 		{
 			if (!MercyMode.IsSingleplayer)
 				return "The Dark World only works in single-player for now.";
 			if (Active || BattleSystem.Active)
 				return "Something else is going on.";
 			Room = null;
+			Theme = theme;
 			fillAt.Clear();
 			SetPhase(FountainPhase.Inside);
 			DarkWorldSystem.Enter(p);
@@ -208,6 +211,7 @@ namespace MercyMode.DarkWorld
 				return;
 			}
 			Room = again;
+			Theme = DarkThemes.Read(Room).Kind;
 			StabWorld = p.Bottom;
 			StabTile = (p.Bottom + new Vector2(0f, 8f)).ToTileCoordinates();
 			ComputeFill();
@@ -319,6 +323,7 @@ namespace MercyMode.DarkWorld
 			Phase = FountainPhase.None;
 			Age = 0;
 			Room = null;
+			Theme = DarkThemeKind.None;
 			fillAt.Clear();
 			ClearEffects();
 			DarkWorldSystem.Leave();

@@ -593,3 +593,17 @@ Resolution 640x480. All sizes below in those pixels.
 - Music (`DarkMusic`): from the game's `mus` folder, decoded when a room first wants it, at the battle music's volume.
 - Lab: `dark-walk` (original map), `dark-reader` (a made-up data.win), `dark-cyber` (the real rooms; skipped without Deltarune).
   `Lab/DarkRoute.cs` finds and walks the way to the fountain. `MERCYMODE_DEMO=cyber` plays it in the window.
+
+## The room picks the Dark World (2026-12-22)
+
+- `DarkWorld/DarkTheme.cs`. `DarkThemes.Read(room)` gives points per theme for the furniture in the room (and in its walls);
+  6 are needed, the most wins, ties go Cyber, TV, Flower, Card. `DarkFountain.Theme` is set as the knife lands.
+- Terraria has no computer, TV or board game. Stand-ins: machines and Martian furniture (Cyber), a sofa plus a fireplace, music
+  box, disco ball or lava/plasma lamp (TV), flowers (Flower), a table with a chair at both ends or Goblins Playing Poker (Card).
+- Wires alone never make Cyber World (3 points at most): a lever's wire to a lamp crosses half a base.
+- Furniture is read by the item it drops (`TileLoader.GetItemDropFromTypeAndStyle`), so lists are item IDs. Modded tables and
+  chairs count through `AdjTiles`; other modded furniture doesn't.
+- `DarkThemes.PlaceFor` picks the map. Only Cyber World has one, so every theme goes there for now (without chapter 2, to the
+  original map) and the others only change the arrival text.
+- `/darkworld room` says what the room makes and why; `/darkworld enter cyber|tv|flower|card` skips the room.
+- Lab scenario: dark-theme.

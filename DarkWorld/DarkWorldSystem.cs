@@ -58,7 +58,7 @@ namespace MercyMode.DarkWorld
 
 		public static void Enter(Player p)
 		{
-			Place = NextPlace ?? CyberWorld.Place ?? TextMap.Original();
+			Place = NextPlace ?? DarkThemes.PlaceFor(DarkFountain.Theme);
 			NextPlace = null;
 			Map = Place.Rooms[Place.First];
 			Pos = Map.Start;
@@ -217,7 +217,7 @@ namespace MercyMode.DarkWorld
 			{
 				DarkFall.Update(Main.screenWidth / Zoom / 2f);
 				if (!DarkFall.Active)
-					Show("* (You fell into a strange, dark place.)");
+					Show(DarkThemes.Arrival(DarkFountain.Theme));
 				return;
 			}
 			textAge++;
