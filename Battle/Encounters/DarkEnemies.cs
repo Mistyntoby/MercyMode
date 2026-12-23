@@ -39,7 +39,7 @@ namespace MercyMode.Battle.Encounters
 		}
 
 		/// <summary>The ACT that works this turn.</summary>
-		internal string Answer => Now.Act;
+		internal virtual string Answer => Now.Act;
 
 		// (Everything goes through Troubles)
 		protected override (string, string, string)[] ActList => Array.Empty<(string, string, string)>();

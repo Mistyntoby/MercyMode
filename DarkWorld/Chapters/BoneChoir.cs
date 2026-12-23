@@ -50,7 +50,7 @@ namespace MercyMode.DarkWorld.Chapters
 
 		// (Original, all three: tools/art/bone_choir_music.py)
 		private static readonly DarkTrack rehearsal = new("MercyMode/DarkWorld/Tunes/BoneChoir.ogg"), performance = new("MercyMode/DarkWorld/Tunes/BoneChoirStage.ogg", 0.85f),
-			lastPage = new("MercyMode/DarkWorld/Tunes/BoneChoirRest.ogg");
+			lastPage = new("MercyMode/DarkWorld/Tunes/BoneChoirRest.ogg"), party = new("MercyMode/DarkWorld/Tunes/BoneChoirWake.ogg");
 
 		/// <summary>A Dungeon is blue, green or pink, and its furniture says which.</summary>
 		private static TileSkin Skin(DarkRecipe r)
@@ -75,7 +75,7 @@ namespace MercyMode.DarkWorld.Chapters
 			foreach (ChapterMap m in rooms.OfType<ChapterMap>())
 				House(m, hue);
 			foreach (DarkMap m in rooms)
-				m.Music = m.Name is "stage" or "crypt" ? performance : m.Name is "lastdoor" or "fountain" ? lastPage : rehearsal;
+				m.Music = m.Name is "stage" or "crypt" ? performance : m.Name is "lastdoor" or "fountain" or "curtain" ? lastPage : m.Name is "wake" ? party : rehearsal;
 			return new DarkPlace(rooms[0].Name, rooms);
 		}
 
@@ -165,7 +165,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			string what = m.Name switch
 			{
-				"corridor" or "organ" or "library" or "chapel" or "crypt" or "hall1" or "hall2" or "tuning" or "verse2" or "threes" => "Far1",
+				"corridor" or "organ" or "library" or "chapel" or "crypt" or "hall1" or "hall2" or "tuning" or "verse2" or "vigil" => "Far1",
 				"gallery" or "bar" or "dressing" or "side" or "backstage" or "workshop" or "flowers" or "cupboard" or "verse3" => "Far2",
 				_ => "Far0",
 			};
@@ -685,6 +685,7 @@ namespace MercyMode.DarkWorld.Chapters
 		public static readonly FoeKind Upright = new() { Key = "Upright", Name = "UPRIGHT", Tough = 1.6f, Sprite = Art + "Upright", Fight = () => new UprightEnemy() };
 		public static readonly FoeKind Mezza = new() { Key = "Mezza", Name = "MEZZA MORTA", Tough = 1.5f, Strong = 1.1f, Gait = Gait.Float, Sprite = Art + "Mezza", Fight = () => new MezzaEnemy() };
 		public static readonly FoeKind Paige = new() { Key = "Paige", Name = "PAIGE", Tough = 1.8f, Strong = 1.1f, Sprite = Art + "Paige", Fight = () => new PaigeEnemy() };
+		public static readonly FoeKind Presto = new() { Key = "Presto", Name = "PRESTO", Tough = 3.2f, Strong = 1.1f, Boss = true, Sprite = Art + "Presto", Fight = () => new PrestoEnemy() };
 		public static readonly FoeKind Mori = new() { Key = "Mori", Name = "MAESTRO MORI", Tough = 4f, Strong = 1.2f, Gait = Gait.Float, Boss = true, Sprite = Art + "Mori", Fight = () => new MoriEnemy() };
 	}
 
@@ -896,9 +897,9 @@ namespace MercyMode.DarkWorld.Chapters
 			// Where the public goes, in the Dungeon's own colour
 			"foyer" or "bar" or "stalls" or "corridor" or "gallery" or "library" => (0f, Ground.Carpet),
 			// Behind the curtain: boards, and plum
-			"verse1" or "verse2" or "verse3" or "wings" or "stage" or "backstage" or "cupboard" or "workshop" or "tuning" or "dressing" or "side" or "flowers" => (72f, Ground.Boards),
+			"verse1" or "verse2" or "verse3" or "wings" or "stage" or "curtain" or "backstage" or "cupboard" or "workshop" or "tuning" or "dressing" or "side" or "flowers" => (72f, Ground.Boards),
 			// Under it all, cold
-			"organ" or "chapel" or "hall1" or "hall2" or "threes" or "gathering" or "crypt" => (-58f, Ground.Tiles),
+			"organ" or "chapel" or "hall1" or "hall2" or "vigil" or "gathering" or "crypt" => (-58f, Ground.Tiles),
 			_ => (0f, Ground.Weave),
 		};
 

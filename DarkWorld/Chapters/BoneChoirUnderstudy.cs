@@ -2,12 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
+using Terraria;
+using Way = MercyMode.DarkWorld.DarkWalk.Way;
 
 namespace MercyMode.DarkWorld.Chapters
 {
 	/// <summary>
 	/// The Understudy: they land on the stage in the middle of the song and get the tenor's part. Three of the choir have quit;
-	/// they're fetched back out of their rooms, one door each, and then the whole choir finds out what the blank page is.
+	/// they're fetched back out of their rooms, one door each. Then the last page turns out blank, he won't conduct a thing like
+	/// that, and somebody has to.
 	/// </summary>
 	public sealed partial class BoneChoir
 	{
@@ -16,14 +19,14 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static List<DarkMap> Understudy(DarkRecipe r, Hue hue) => new()
 		{
-			OnStage(r, hue), Backstage(r, hue), Side(r, hue, "backstage", "lost", "props", "spare"), Cupboard(r, hue), FlowerRoom(r, hue), Tuning(r, hue), Workshop(r, hue), LastDoor(r, hue, "stage"), Fountain(hue),
+			OnStage(r, hue), Backstage(r, hue), Side(r, hue, "backstage", "lost", "props", "spare"), Cupboard(r, hue), FlowerRoom(r, hue), Tuning(r, hue), Workshop(r, hue), CurtainCall(r, hue),
 		};
 
 		private static ChapterMap OnStage(DarkRecipe r, Hue hue)
 		{
 			var m = new ChapterMap("stage", hue.Room, Plan(20, 14, (2, 6, 17, 10, '.'), (0, 8, 2, 9, '.'), (0, 8, 0, 9, '1'), (15, 4, 16, 4, '2'), (15, 5, 16, 5, '.'), (15, 6, 16, 6, 'G'),
-				(10, 10, 10, 10, 'P'), (12, 8, 12, 8, 'A'), (5, 10, 5, 10, 'C'), (3, 7, 3, 7, 'H'), (15, 9, 15, 9, 'J'), (6, 7, 6, 7, 'V')));
-			m.Way('1', "backstage").Way('2', "lastdoor");
+				(7, 10, 7, 10, 'P'), (12, 8, 12, 8, 'A'), (9, 10, 9, 10, 'C'), (4, 8, 4, 8, 'H'), (14, 8, 14, 8, 'J'), (9, 6, 9, 6, 'V'), (17, 10, 17, 10, 'W')));
+			m.Way('1', "backstage").Way('2', "curtain");
 			m.Arrivals["2"] = new Vector2(320f, 158f);
 			m.Arrivals["1"] += new Vector2(20f, 0f);
 			m.Gate(MoriDone, "* (The way out.)\n* (He's got the key on his baton.)");
@@ -35,14 +38,21 @@ namespace MercyMode.DarkWorld.Chapters
 			int Beats(int from, int to) => dice.Between(from, to + 1) * 20;
 			var lectern = new Point(9, 7);
 			m.Stand(hue.Big("Lectern0", 22, 8), 190f, 157f, true, "", "");
+			// He'd be sorry to lose it: it's all he has. She says what else there is to it, and then it's up to them
+			DarkScene Whose() => new()
+			{
+				Ask = "* MAESTRO MORI: May I have it back? The stick?", Yes = "Give it", No = "Keep it",
+				IfYes = new DarkScene("* MAESTRO MORI: Thank you. I'll put the rest in. Every night. I'll count it myself.", "* MAESTRO MORI: Four beats of nothing. How hard can it be. ...Don't tell me.") { Sets = "spared:Mori" },
+				IfNo = new DarkScene("* MAESTRO MORI: Then we'll do this properly. From the top. LAST ONE STANDING CONDUCTS.") { Sets = "kept", Fights = true },
+			};
 			var mori = new DarkCast
 			{
-				Key = "Mori", Kind = Mori, When = Gone("Mori"),
+				Key = "Mori", Kind = Mori, When = Gone("Mori") + "&!quit",
 				Scenes = new[]
 				{
-					new DarkScene { When = "solved:finalpage&met:Mori", Ask = "* MAESTRO MORI: Would somebody please start again?", Yes = "Keep quiet", No = "Hum a bit", IfYes = new DarkScene { Fights = true },
-						IfNo = new DarkScene("* MAESTRO MORI: Thank you. Oh, thank you. ...No. It isn't the same.") },
-					new DarkScene("* MAESTRO MORI: They're back? All three? Then turn the pages, tenor. To the end this time.") { When = Everyone },
+					new DarkScene("* MAESTRO MORI: They're back? All three? Then the last page. Miss Paige! Hand it up!", "* PAIGE: It's... here. It came out like this.", "* MAESTRO MORI: There's nothing on it.",
+						"* MAESTRO MORI: Then there IS no end. I won't wave a stick at NOTHING.") { When = Everyone, Then = new DarkScene { Moves = new[] { DarkMove.Walk("Mori", 'W', 2f), DarkMove.Turn("Mori", 1), DarkMove.Wait(20) },
+						Then = new DarkScene("* (He's put the baton down on the lectern.)", "* PAIGE: Somebody has to. They've all come back for it.") { Sets = "quit" } } },
 					new DarkScene("* MAESTRO MORI: Three empty chairs! I can hear them being empty!") { When = "solved:firstpage" },
 					new DarkScene("* MAESTRO MORI: The lectern, tenor. Turn when the line runs out. Not before. NEVER after.") { When = "hired" },
 					new DarkScene("* MAESTRO MORI: Sopranos! Altos! And TENORS! ...Tenors?", "* MAESTRO MORI: You. You have a throat. Stand there.")
@@ -54,6 +64,12 @@ namespace MercyMode.DarkWorld.Chapters
 				},
 			};
 			m.Put('A', mori);
+			var sulking = new DarkCast
+			{
+				Key = "Mori", Kind = Mori, When = Gone("Mori") + "&quit", Facing = 1,
+				Scenes = new[] { new DarkScene { When = "solved:conducting", Then = Whose() }, new DarkScene("* MAESTRO MORI: Don't look at me. I'm not here. I'm in the audience.") },
+			};
+			m.Put('W', sulking);
 			m.With(new PageTurn("firstpage", lectern, hue, new[] { Beats(9, 11) }, new[] { Beats(6, 8) })
 			{
 				Done = new DarkScene("* MAESTRO MORI: Nobody told me you were good. Don't let it happen again.", "* MAESTRO MORI: Now if we only had a tenor. And a mezzo. And a PIANO.",
@@ -64,25 +80,31 @@ namespace MercyMode.DarkWorld.Chapters
 					new DarkScene("* MAESTRO MORI: Early is wrong. Late is also wrong. From the top."),
 				},
 			});
-			m.With(new PageTurn("finalpage", lectern, hue, new[] { Beats(8, 10) }, new[] { Beats(4, 6), Beats(8, 10) }, Array.Empty<int>())
+			m.With(new Conducting("conducting", lectern, new Point(9, 8), new Conducting.Voice[]
 			{
-				When = "solved:firstpage&" + Everyone, Needs = "spared:Tibias&spared:Mezza&spared:Upright",
-				Done = new DarkScene("* (You turn it. Nobody sings.)", "* PAIGE: Unless that IS the line. Oh. Oh, that's the line.", "* MAESTRO MORI: Who was that? Who STOPPED?",
-					"* MAESTRO MORI: I'd be very grateful if somebody would start again.") { Sets = "met:Mori&spared:Paige", Fights = true },
-				DoneBy = mori,
+				new(Way.Left, new Vector2(90f, 142f), new Color(255, 170, 96), "Tibias", "TibiasBack"), new(Way.Up, new Vector2(190f, 104f), new Color(206, 150, 255), "Mezza", "MezzaBack"),
+				new(Way.Right, new Vector2(290f, 142f), new Color(120, 226, 176), "Upright", "UprightBack"), new(Way.Down, new Vector2(190f, 192f), new Color(140, 190, 255), null, "PaigePrompter"),
+			}, r.Dice("choir/cues"), hue)
+			{
+				When = "quit", Needs = "quit&spared:Tibias&spared:Mezza&spared:Upright", DoneBy = sulking,
+				Done = new DarkScene("* (Nobody sings. Nobody coughs.)\n* (You put your hand down.)", "* MAESTRO MORI: ...Is that it? They stop? And nobody LEAVES?", "* PAIGE: You could hang on to that stick, you know. You let us breathe.",
+					"* PAIGE: The pay goes with it. It's in the violin case, four hundred years of it. He never picked it up.") { Then = Whose() },
 				Wrong = new[]
 				{
-					new DarkScene("* PAIGE: There's nothing on the last one. So there's nothing to wait for. Is there?") { When = "missed:finalpage>=2" },
-					new DarkScene("* MAESTRO MORI: Again! We were nearly at the... Again."),
+					new DarkScene("* PAIGE: The blank one's easy. Put your hand down, and leave it down.") { When = "missed:conducting>=4" },
+					new DarkScene("* PAIGE: An empty chair can't sing. If it goes there, let it go.") { When = "missed:conducting=2&beat:Tibias|missed:conducting=2&beat:Mezza|missed:conducting=2&beat:Upright" },
+					new DarkScene("* PAIGE: Point at them just as it gets there. Then hand down again."),
 				},
 			});
 			m.With(new BoneGate("backgate", hue, new[] { new Point(1, 8), new Point(1, 9) }, "solved:firstpage"));
 			m.Put('C', new DarkCast
 			{
-				Key = "PaigePrompter", Kind = Paige, Facing = 1, When = "!spared:Paige",
+				Key = "PaigePrompter", Kind = Paige, Facing = 1,
 				Scenes = new[]
 				{
-					new DarkScene("* PAIGE: Two, three, and then there's a page with nothing on it. It's a misprint.", "* PAIGE: Just get past it as fast as you can. I always did.") { When = Everyone },
+					new DarkScene("* PAIGE: I can't believe you did that. I can't believe I did.") { When = "solved:conducting" },
+					new DarkScene("* PAIGE: Get behind the lectern. Point at us when it's our turn. I'm the one down here.") { When = "quit" },
+					new DarkScene("* PAIGE: He's asked for the last page. I'll have to give it to him. It's blank.") { When = Everyone },
 					new DarkScene("* PAIGE: The doors are backstage, on the left. One of them's a cupboard. Don't tell him.") { When = "solved:firstpage&toldthree" },
 					new DarkScene("* PAIGE: I'm the prompter. I tell people what comes next. It's always the same thing.", "* PAIGE: Three of them have quit. Bring them back and we might get to the end.",
 						"* PAIGE: I've got the last page. It came out blank. The printer's having a laugh.") { When = "solved:firstpage", Sets = "toldthree" },
@@ -229,6 +251,51 @@ namespace MercyMode.DarkWorld.Chapters
 			});
 			// (The lab plays it as if he'd asked)
 			m.Gadgets.OfType<PageTurn>().First().Needs = "tuned";
+			return m;
+		}
+
+		/// <summary>The other side of the curtain. They take a bow each, and the fountain's where the audience would be.</summary>
+		private static ChapterMap CurtainCall(DarkRecipe r, Hue hue)
+		{
+			var m = new ChapterMap("curtain", hue.Dark, Plan(24, 15, (7, 3, 16, 4, '.'), (3, 5, 20, 10, '.'), (10, 4, 13, 4, 'f'), (11, 4, 12, 4, 'F'), (11, 11, 12, 14, 'r'), (11, 14, 12, 14, '2'), (10, 10, 13, 10, 'Q'),
+				(5, 6, 5, 6, 't'), (8, 7, 8, 7, 'u'), (15, 7, 15, 7, 'v'), (18, 6, 18, 6, 'w'), (4, 9, 4, 9, 'a'), (6, 10, 6, 10, 'e'), (17, 10, 17, 10, 'd'), (19, 9, 19, 9, 'g'), (20, 7, 20, 7, 'c'), (3, 7, 3, 7, 'm')));
+			m.Way('2', "stage").Chests("choirpay");
+			// Who keeps the stick has the pay
+			DarkThing pay = m.Things.Last(t => t.Kind == ThingKind.Chest);
+			pay.When = "kept";
+			m.Things.Add(new DarkThing(ThingKind.Look, pay.Box, "* (The conductor's pay. Four hundred years of it.)\n* (It's got his name on.)") { Gone = "kept" });
+			m.Hang(hue.Big("Swag"), 240f, 62f).Hang(hue.Big("Roses"), 150f, 184f);
+			DarkCast Bow(string who, FoeKind kind, char from, int facing, params DarkScene[] says) => new() { Key = who + "Bow", Kind = kind, When = who == "Paige" ? null : "spared:" + who, Facing = facing, Scenes = says };
+			m.Put('a', Bow("Tibias", Tibias, 'a', 1, new DarkScene("* TIBIAS: Did you hear me at the end? I didn't sing! It was my BEST BIT!")));
+			m.Put('e', Bow("Mezza", Mezza, 'e', 1, new DarkScene("* MEZZA MORTA: Real flowers. Somebody threw real ones. I counted, I only sent eleven.")));
+			m.Put('d', Bow("Upright", Upright, 'd', -1, new DarkScene("* UPRIGHT: They stamped for the rest. I've played ten thousand notes for that lot.", "* UPRIGHT: They clapped for the one I didn't.")));
+			m.Put('g', Bow("Paige", Paige, 'g', -1, new DarkScene("* PAIGE: You've still got it? Good. He'd only have lost it again.") { When = "kept" }, new DarkScene("* PAIGE: He asked me how to spell REST. He's writing it in.")));
+			m.Put('m', new DarkCast
+			{
+				Key = "MoriBow", Kind = Mori, When = "spared:Mori", Facing = 1, Scenes = new[]
+				{
+					new DarkScene("* MAESTRO MORI: I'm in the front row. I've never seen the front.", "* MAESTRO MORI: They're quite good, aren't they? Who trained them?") { When = "kept" },
+					new DarkScene("* MAESTRO MORI: They bowed at me. I had my back to them for four hundred years.", "* MAESTRO MORI: Go on. The door's open. It'll be a matinee tomorrow. With a rest."),
+				},
+			});
+			m.Step('Q', null, new DarkScene("* (The curtain goes up again, with you on the wrong side of it.)")
+			{
+				When = "!bowed", Sets = "bowed", Then = new DarkScene
+				{
+					Moves = new[]
+					{
+						DarkMove.Walk("TibiasBow", 't', 2.2f), DarkMove.Wait(16), DarkMove.Walk("MezzaBow", 'u', 2.2f), DarkMove.Wait(16), DarkMove.Walk("UprightBow", 'v', 2.2f), DarkMove.Wait(16),
+						DarkMove.Walk("PaigeBow", 'w', 2.2f), DarkMove.Wait(24), DarkMove.Turn("TibiasBow", 1), DarkMove.Turn("MezzaBow", 1), DarkMove.Turn("UprightBow", -1), DarkMove.Turn("PaigeBow", -1), DarkMove.Wait(20),
+					},
+					Then = new DarkScene("* (They're not bowing to the seats.)\n* (They're bowing to you.)"),
+				},
+			});
+			// A gap for whoever isn't coming
+			foreach ((char mark, string who) in new[] { ('t', "Tibias"), ('u', "Mezza"), ('v', "Upright") })
+			{
+				Vector2 gap = m.Mark(mark);
+				m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(gap.X - 9f, gap.Y - 14f, 18f, 14f)) { When = "beat:" + who, Scenes = new[] { new DarkScene("* (They've left a gap here, about as wide as one of them.)") } });
+			}
 			return m;
 		}
 	}

@@ -204,10 +204,38 @@ def rest():
     return m
 
 
+def wake():
+    """The same notes with somebody else's hat on: D major, three in a bar with no rest, a piano with a felt missing and a box of bones."""
+    m = Mix(168, 24); chords = [('D2', 'F#4 A4 D5'), ('A2', 'E4 G4 C#5'), ('D2', 'F#4 A4 D5'), ('G2', 'G4 B4 D5'), ('D2', 'F#4 A4 D5'), ('B2', 'F#4 B4 D5'), ('E2', 'E4 G#4 D5'), ('A2', 'E4 G4 C#5')]
+    # (Bars of three: thirty-two of them are twenty-four of the mixer's)
+    tunes = [['D5 F#5 A5', 'B5 A5 G5', 'F#5 . D5', 'B5 . G5', 'A5 F#5 D5', 'F#5 . B4', 'E5 D5 E5', 'C#5 . .'], ['D5 F#5 A5', 'D6 C#6 A5', 'B5 . F#5', 'G5 A5 B5', 'A5 . F#5', 'D5 E5 F#5', 'G#5 . E5', 'A5 . .'],
+             ['. A5 A5', '. G5 E5', '. F#5 F#5', '. D5 B4', '. A5 D6', '. C#6 B5', 'G#5 A5 B5', 'A5 G5 E5'], ['D5 F#5 A5', 'B5 A5 G5', 'F#5 . D5', 'B5 . G5', 'A5 F#5 D5', 'B5 . G#5', 'A5 G5 C#5', 'D5 . .']]
+    for v, tune in enumerate(tunes):
+        for i, ((bass, parts), line) in enumerate(zip(chords, tune)):
+            at = (v * 8 + i) * 3; chord = parts.split()
+            if i == 7 and v == 3: bass, chord = 'D2', ['F#4', 'A4', 'D5']
+            m.add(pluck(hz(bass), .7), at, .5, -.1); m.add(thud(), at, .22)
+            for b in (1, 2):
+                for k, x in enumerate(chord): m.add(pluck(hz(x), .18), at + b + .02 * k, .13, .3 - k * .2)
+                m.add(clack((1., 1.3)[b - 1]), at + b, .1, .5)
+            for b, x in enumerate(line.split()):
+                if x == '.': continue
+                late = (.06, -.03, .09, 0)[(i + b) % 4]                    # (Nobody's counting)
+                m.add(pluck(hz(x), .5), at + b + late, .3, -.2); m.add(pluck(hz(x) * 1.006, .5), at + b + late, .16, -.2)
+                if v in (1, 3): m.add(pulse(hz(x), m.beat * .9), at + b, .09, .3)
+                if v == 2: m.add(bone(hz(UP(x, 1)), 1), at + b + .5, .16, .35)
+            if v in (2, 3) and i % 2 == 0:
+                for k, x in enumerate(chord): m.add(choir(hz(x), m.beat * 4.6, 'oo'), at, .12, (-.6, 0, .6)[k], .5)
+    return m
+
+
 if __name__ == '__main__':
     out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'DarkWorld', 'Tunes')
     os.makedirs(out, exist_ok=True)
-    for name, make, room, peak in (('BoneChoir', rooms, 1.1, .8), ('BoneChoirStage', stage, 2.6, .8), ('BoneChoirRest', rest, 2.2, .6)):
+    for name, make, room, peak in (('BoneChoir', rooms, 1.1, .8), ('BoneChoirStage', stage, 2.6, .8), ('BoneChoirRest', rest, 2.2, .6), ('BoneChoirWake', wake, 1., .75)):
+        # (All of them, or the ones that are named)
+        if len(sys.argv) > 1 and name not in sys.argv[1:]:
+            continue
         m = make()
         x = m.save(os.path.join(out, name + '.ogg'), room, peak)
         print(f'{name}: {m.n / SR:.2f} s, rms {20 * np.log10(np.sqrt((x ** 2).mean())):.1f} dB')
