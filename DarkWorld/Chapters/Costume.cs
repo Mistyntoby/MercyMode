@@ -16,10 +16,14 @@ namespace MercyMode.DarkWorld
 	public sealed class Costume
 	{
 		private readonly int item, npc;
+		/// <summary>Left as the thing it is.</summary>
+		private bool plain;
 		private Texture2D sheet;
 
 		private Costume(int item, int npc) => (this.item, this.npc) = (item, npc);
 		public static Costume OfItem(int type) => new(type, 0);
+		/// <summary>Not a Darkner, only an object out of the room, drawn the same way.</summary>
+		public static Costume OfThing(int type) => new(type, 0) { plain = true };
 		public static Costume OfNpc(int type) => new(0, type);
 
 		private static readonly Color Ink = new(18, 10, 30);
@@ -45,7 +49,7 @@ namespace MercyMode.DarkWorld
 			}
 			var px = new Color[frame.Width * frame.Height];
 			from.GetData(0, frame, px, 0, px.Length);
-			Color[] art = Dress(px, frame.Width, frame.Height, npc == 0, out int w, out int h);
+			Color[] art = Dress(px, frame.Width, frame.Height, npc == 0 && !plain, out int w, out int h);
 			var tex = new Texture2D(Main.graphics.GraphicsDevice, w, h);
 			tex.SetData(art);
 			return tex;

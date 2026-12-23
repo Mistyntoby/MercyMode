@@ -1,0 +1,330 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using MercyMode.Battle;
+using ReLogic.Content;
+using Terraria;
+using Terraria.ModLoader;
+
+namespace MercyMode.DarkWorld.Chapters
+{
+	/// <summary>
+	/// A chapter's room, a letter to a tile:
+	/// '#' wall (its bottom two rows over a floor are its face), '.' floor, 'r' carpet, 'P' where they land,
+	/// 'o' pillar, 'B' crate, 'b' and 'p' furniture, 't' light, 'c' chest, 'i' sign, 'S' star,
+	/// 'F' and 'f' the fountain's foot, 'G' a gate, '1' to '9' ways out (on the room's edge; they come in at the same number).
+	/// Any other capital is a mark: floor, for <see cref="Put"/> to stand someone or something on.
+	/// </summary>
+	public sealed class ChapterMap : DarkMap
+	{
+		public readonly string[] Rows;
+		public readonly int Width, Height;
+		public readonly TileSkin Skin;
+		public readonly List<DarkCast> Cast = new();
+		private readonly List<(Costume what, Vector2 feet, RectangleF box)> props = new();
+		private readonly List<(float x, float bottom, float width)> fountains = new();
+		private string gate;
+
+		public ChapterMap(string name, TileSkin skin, params string[] rows)
+		{
+			Name = name;
+			Skin = skin;
+			Rows = rows;
+			Height = rows.Length;
+			Width = rows.Max(r => r.Length);
+			PixelW = Width * Tile;
+			PixelH = Height * Tile;
+			foreach (Point p in All('P'))
+				Start = Foot(p);
+			for (int y = 0; y < Height; y++)
+				for (int x = 0; x < Width; x++)
+				{
+					int from = x;
+					for (; At(x, y) is 'F' or 'f'; x++)
+						Things.Add(new DarkThing(ThingKind.Fountain, Square(new Point(x, y))));
+					if (x > from)
+						fountains.Add(((from + x) * Tile / 2f, (y + 1) * Tile, Math.Max(16f, (x - from) * Tile - 8f)));
+				}
+		}
+
+		// ---------------------------------------------------------------- what's in it
+
+		public char At(int x, int y) => y < 0 || y >= Height || x < 0 || x >= Rows[y].Length ? '#' : Rows[y][x];
+		private static RectangleF Square(Point p) => new(p.X * Tile, p.Y * Tile, Tile, Tile);
+		private static Vector2 Foot(Point p) => new(p.X * Tile + Tile / 2f, p.Y * Tile + Tile - 2f);
+
+		/// <summary>Every tile with this letter.</summary>
+		public List<Point> All(char c)
+		{
+			var found = new List<Point>();
+			for (int y = 0; y < Height; y++)
+				for (int x = 0; x < Rows[y].Length; x++)
+					if (Rows[y][x] == c)
+						found.Add(new Point(x, y));
+			return found;
+		}
+
+		/// <summary>The feet of whoever stands on a mark.</summary>
+		public Vector2 Mark(char c)
+		{
+			var at = All(c);
+			if (at.Count == 0)
+				throw new ArgumentException($"{Name} has no '{c}'");
+			return Foot(at[0]);
+		}
+
+		/// <summary>The way out with this number goes to a room, and lands at the same number in it.</summary>
+		public ChapterMap Way(char number, string room)
+		{
+			var at = All(number);
+			if (at.Count == 0)
+				throw new ArgumentException($"{Name} has no way {number}");
+			Vector2 middle = Vector2.Zero;
+			foreach (Point p in at)
+			{
+				Exits.Add(new DarkExit(Square(p), room, number.ToString()));
+				middle += new Vector2(p.X + 0.5f, p.Y + 0.5f) * Tile / at.Count;
+			}
+			Vector2 inward = at[0].X == 0 ? Vector2.UnitX : at[0].X == Width - 1 ? -Vector2.UnitX : at[0].Y == 0 ? Vector2.UnitY : -Vector2.UnitY;
+			Arrivals[number.ToString()] = middle + inward * Tile * 1.5f + new Vector2(0f, DarkWalk.BoxH / 2f);
+			return this;
+		}
+
+		/// <summary>The 'G' tiles let them through once this holds; until then Z says why not.</summary>
+		public ChapterMap Gate(string when, string locked)
+		{
+			gate = when;
+			foreach (Point p in All('G'))
+				Things.Add(new DarkThing(ThingKind.Look, Square(p), locked) { Gone = when });
+			return this;
+		}
+
+		/// <summary>Everything with a letter says something when it's looked at.</summary>
+		public ChapterMap Say(char c, string text, string more = "")
+		{
+			foreach (Point p in All(c))
+				Things.Add(new DarkThing(c == 'S' ? ThingKind.Star : c == 'i' && more != "" ? ThingKind.Sign : ThingKind.Look, Square(p), text, more));
+			return this;
+		}
+
+		/// <summary>The 'c' tiles are chests. The key says which ones a character has emptied, for good.</summary>
+		public ChapterMap Chests(string key)
+		{
+			int n = 0;
+			foreach (Point p in All('c'))
+				Things.Add(new DarkThing(ThingKind.Chest, Square(p), $"{key}/{++n}"));
+			return this;
+		}
+
+		/// <summary>Someone from the story, on a mark.</summary>
+		public ChapterMap Put(char mark, DarkCast who)
+		{
+			who.Feet = Mark(mark);
+			Cast.Add(who);
+			// (A little bigger than them: they're solid, and Z has to reach)
+			Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(who.Box.X - 1f, who.Box.Y - 6f, who.Box.W + 2f, who.Box.H + 7f)) { Scenes = who.Scenes, Who = who, When = who.When });
+			return this;
+		}
+
+		/// <summary>Something out of the real room, standing on a mark, big. Nothing if the recipe hasn't got one.</summary>
+		public ChapterMap Put(char mark, RoomObject what, params DarkScene[] scenes)
+		{
+			if (what == null || what.Id == 0)
+				return this;
+			Vector2 feet = Mark(mark);
+			var box = new RectangleF(feet.X - 13f, feet.Y - 12f, 26f, 13f);
+			props.Add((Costume.OfThing(what.Id), feet, box));
+			if (scenes.Length > 0)
+				Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(box.X, box.Y - 6f, box.W, box.H + 7f)) { Scenes = scenes });
+			return this;
+		}
+
+		// ---------------------------------------------------------------- walls
+
+		public bool GateOpen => gate == null || DarkStory.AllOpen || DarkStory.Is(gate);
+
+		private bool Solid(char c) => c is '#' or 'o' or 'B' or 'b' or 'p' or 't' or 'c' or 'i' or 'S' or 'F' or 'f' || c == 'G' && !GateOpen;
+
+		public override bool Blocked(RectangleF r)
+		{
+			int x0 = (int)Math.Floor(r.X / Tile), x1 = (int)Math.Floor((r.X + r.W - 0.001f) / Tile);
+			int y0 = (int)Math.Floor(r.Y / Tile), y1 = (int)Math.Floor((r.Y + r.H - 0.001f) / Tile);
+			for (int y = y0; y <= y1; y++)
+				for (int x = x0; x <= x1; x++)
+					if (Solid(At(x, y)))
+						return true;
+			foreach (var p in props)
+				if (p.box.Touches(r))
+					return true;
+			// (Someone in the way counts as a gate: they'll move)
+			foreach (DarkCast c in Cast)
+				if (!DarkStory.AllOpen && c.Here && c.Box.Touches(r))
+					return true;
+			return false;
+		}
+
+		// ---------------------------------------------------------------- drawing
+
+		public override void Draw(Vector2 cam, Vector2 view, int age)
+		{
+			Skin.Draw(this, cam, view, age);
+			foreach ((float x, float bottom, float w) in fountains)
+				TextMap.DrawFountain(x, bottom, w, age);
+			foreach (DarkCast c in Cast)
+				if (c.Here && !DarkFoes.InBattle(c))
+					Actors.Add((c.Feet.Y, () => DrawSheet(c.Kind.Sheet, c.Feet, age / 18 % 2, c.Facing > 0)));
+			foreach (var p in props)
+				Actors.Add((p.feet.Y, () => DrawSheet(p.what.Sheet, p.feet, 0, false)));
+			DrawActors(float.MinValue, DarkWorldSystem.Feet.Y);
+		}
+
+		private static void DrawSheet(Texture2D t, Vector2 feet, int frame, bool flip)
+		{
+			var from = new Rectangle(0, frame * (t.Height / 4), t.Width, t.Height / 4);
+			DrDraw.Rect(feet.X - from.Width * 0.16f, feet.Y - 1.5f, from.Width * 0.32f, 3f, Color.Black * 0.5f);
+			DrDraw.Sb.Draw(t, DarkWorldSystem.OnPixels(feet), from, Color.White, 0f, new Vector2(from.Width / 2f, from.Height), DarkFoe.Scale, flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
+		}
+
+		private void DrawActors(float from, float to)
+		{
+			foreach ((float y, Action draw) in Actors.OrderBy(a => a.y))
+				if (y > from && y <= to)
+					draw();
+		}
+
+		public override void DrawOver(Vector2 cam, Vector2 view, Vector2 player, int age)
+		{
+			DrawActors(player.Y, float.MaxValue);
+			Skin.DrawOver(this, player);
+		}
+	}
+
+	/// <summary>
+	/// A chapter's tiles: one picture, laid out the way tools/art/house_tiles.py says. What isn't in the picture can't be
+	/// different from chapter to chapter, so rooms can be drawn before their art is done, with another chapter's.
+	/// </summary>
+	public sealed class TileSkin
+	{
+		private const int Cell = DarkMap.Tile, Texel = 2;
+		private readonly string path;
+		private Asset<Texture2D> sheet;
+
+		public TileSkin(string path) => this.path = path;
+
+		private void Put(int cx, int cy, float x, float y, int px = 0, int py = 0, int w = Cell, int h = Cell)
+		{
+			sheet ??= ModContent.Request<Texture2D>(path, AssetRequestMode.ImmediateLoad);
+			DrDraw.Sb.Draw(sheet.Value, new Vector2(x + px, y + py), new Rectangle((cx * Cell + px) * Texel, (cy * Cell + py) * Texel, w * Texel, h * Texel),
+				Color.White, 0f, Vector2.Zero, 1f / Texel, SpriteEffects.None, 0f);
+		}
+
+		public void Draw(ChapterMap m, Vector2 cam, Vector2 view, int age)
+		{
+			int x0 = (int)(cam.X / Cell) - 1, x1 = (int)((cam.X + view.X) / Cell) + 1, y0 = (int)(cam.Y / Cell) - 1, y1 = (int)((cam.Y + view.Y) / Cell) + 2;
+			for (int y = y0; y <= y1; y++)
+				for (int x = x0; x <= x1; x++)
+				{
+					if (m.At(x, y) == '#')
+						Wall(m, x, y);
+					else
+						Floor(m, x, y);
+				}
+			// On top of the floor of the row above, which a pillar reaches into
+			for (int y = y0; y <= y1; y++)
+				for (int x = x0; x <= x1; x++)
+				{
+					float px = x * Cell, py = y * Cell;
+					switch (m.At(x, y))
+					{
+						case 'B': Put(0, 4, px, py); break;
+						case 'b': Put(4, 4, px, py); break;
+						case 'p': Put(3, 4, px, py); break;
+						case 'i': Put(7, 4, px, py); break;
+						case 't': Put(age / 10 % 4, 5, px, py); break;
+						case 'c': Put(m.Things.Any(t => t.Kind == ThingKind.Chest && (int)(t.Box.X / Cell) == x && (int)(t.Box.Y / Cell) == y && DarkTalk.IsOpen(t.Text)) ? 6 : 5, 4, px, py); break;
+						case 'S': TextMap.DrawStar(px + Cell / 2f, py + Cell / 2f, age); break;
+						case 'G' when !m.GateOpen: Put(m.At(x - 1, y) == 'G' && (x - Run(m, x, y)) % 2 == 1 ? 7 : 6, 5, px, py); break;
+						case 'o': Pillar(px, py); break;
+					}
+				}
+		}
+
+		/// <summary>The first tile of a gate, so its doors come in pairs.</summary>
+		private static int Run(ChapterMap m, int x, int y)
+		{
+			while (m.At(x - 1, y) == 'G')
+				x--;
+			return x;
+		}
+
+		private void Pillar(float px, float py)
+		{
+			Put(2, 4, px, py - Cell);
+			Put(1, 4, px, py);
+		}
+
+		private void Floor(ChapterMap m, int x, int y)
+		{
+			float px = x * Cell, py = y * Cell;
+			int n = x * 7 + y * 13 + x * y * 3;
+			if (Rug(m, x, y))
+			{
+				int i = !Rug(m, x - 1, y) ? 5 : !Rug(m, x + 1, y) ? 7 : 6, j = !Rug(m, x, y - 1) ? 1 : !Rug(m, x, y + 1) ? 3 : 2;
+				Put(i, j, px, py);
+			}
+			else if (m.At(x, y - 1) == '#')
+				Put(6 + n % 2, 0, px, py);
+			else
+				Put(n % 11 == 5 ? 3 + n % 3 : n % 3, 0, px, py);
+		}
+
+		/// <summary>Carpet, and whoever's standing in the middle of it.</summary>
+		private static bool Rug(ChapterMap m, int x, int y) => m.At(x, y) == 'r'
+			|| m.At(x, y) is not ('#' or '.') && m.At(x - 1, y) == 'r' && m.At(x + 1, y) == 'r';
+
+		private void Wall(ChapterMap m, int x, int y)
+		{
+			bool Solid(int a, int b) => m.At(a, b) == '#';
+			bool Face(int a, int b) => Solid(a, b) && (!Solid(a, b + 1) || !Solid(a, b + 2));
+			bool Room(int a, int b) => !Solid(a, b) || Face(a, b);
+			float px = x * Cell, py = y * Cell;
+			int n = x * 7 + y * 13 + x * y * 3;
+			if (!Solid(x, y + 1))
+			{
+				Put(Mod(x, 7) == 3 ? 4 : 0, 2, px, py);
+				return;
+			}
+			if (!Solid(x, y + 2))
+			{
+				Put(Mod(x, 7) == 3 ? 4 : Mod(n, 5) == 2 ? 3 : 0, 1, px, py);
+				return;
+			}
+			Put(4, 3, px, py);
+			// A line where the room ends, and its corners
+			if (Face(x, y + 1))
+				Put(0, 3, px, py, 0, 18, 20, 2);
+			if (!Solid(x, y - 1))
+				Put(3, 3, px, py, 0, 0, 20, 2);
+			if (Room(x - 1, y))
+				Put(1, 3, px, py, 0, 0, 2, 20);
+			if (Room(x + 1, y))
+				Put(2, 3, px, py, 18, 0, 2, 20);
+			foreach ((int dx, int dy) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
+				if (Room(x + dx, y + dy) && !Room(x + dx, y) && !Room(x, y + dy))
+					Put(dx < 0 ? 1 : 2, 3, px, py, dx < 0 ? 0 : 18, dy < 0 ? 0 : 18, 2, 2);
+		}
+
+		private static int Mod(int a, int b) => (a % b + b) % b;
+
+		public void DrawOver(ChapterMap m, Vector2 player)
+		{
+			int tx = (int)(player.X / Cell), ty = (int)(player.Y / Cell);
+			for (int y = ty; y <= ty + 2; y++)
+				for (int x = tx - 1; x <= tx + 1; x++)
+					if (m.At(x, y) == 'o' && player.Y < y * Cell + 2)
+						Pillar(x * Cell, y * Cell);
+		}
+	}
+}

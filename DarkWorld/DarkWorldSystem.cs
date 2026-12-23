@@ -4,6 +4,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using MercyMode.Battle;
+using MercyMode.DarkWorld.Chapters;
 using Terraria;
 using Terraria.GameInput;
 using Terraria.ID;
@@ -63,7 +64,7 @@ namespace MercyMode.DarkWorld
 
 		public static void Enter(Player p)
 		{
-			Place = NextPlace ?? DarkThemes.PlaceFor(DarkFountain.Theme);
+			Place = NextPlace ?? DarkChapters.Now?.Build(DarkChapters.Recipe) ?? DarkThemes.PlaceFor(DarkFountain.Theme);
 			NextPlace = null;
 			DarkFoes.Reset();
 			DarkTalk.Reset();
@@ -254,7 +255,7 @@ namespace MercyMode.DarkWorld
 			{
 				DarkFall.Update(Main.screenWidth / Zoom / 2f);
 				if (!DarkFall.Active)
-					Show(DarkThemes.Arrival(DarkFountain.Theme));
+					Show(DarkChapters.Now?.Arrival(DarkChapters.Recipe) ?? DarkThemes.Arrival(DarkFountain.Theme));
 				return;
 			}
 			textAge++;

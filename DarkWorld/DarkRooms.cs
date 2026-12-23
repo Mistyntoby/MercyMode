@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using MercyMode.Battle;
+using MercyMode.DarkWorld.Chapters;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -18,6 +19,11 @@ namespace MercyMode.DarkWorld
 		public Vector2 Stab;
 		/// <summary>Which Dark World its fountain made. Moving the furniture afterwards doesn't change it.</summary>
 		public DarkThemeKind Theme;
+		/// <summary>The chapter it opened ("" for none), and what it was made from: going back in finds the same rooms.</summary>
+		public string Chapter = "";
+		public DarkRecipe Recipe;
+		/// <summary>How far its story has got. <see cref="DarkStory"/> writes into this very set while they're down there.</summary>
+		public HashSet<string> Flags = new();
 
 		/// <summary>One tile's worth of the room's edge: a tile inside, and which way is out.</summary>
 		internal readonly List<(Point t, Point dir)> Edge = new();
@@ -73,13 +79,13 @@ namespace MercyMode.DarkWorld
 		}
 
 		/// <summary>This room is dark from now on.</summary>
-		public static void Keep(Room room, Vector2 stab, DarkThemeKind theme = DarkThemeKind.None)
+		public static void Keep(Room room, Vector2 stab, DarkThemeKind theme = DarkThemeKind.None, DarkChapter chapter = null, DarkRecipe recipe = null, HashSet<string> flags = null)
 		{
 			if (room == null || Of(room) != null)
 				return;
 			// (The walls have changed since: this one takes the old one's place)
 			all.RemoveAll(r => r.Room.Set.Overlaps(room.Set));
-			all.Add(new DarkRoom(room, stab, theme));
+			all.Add(new DarkRoom(room, stab, theme) { Chapter = chapter?.FullName ?? "", Recipe = recipe, Flags = flags ?? new() });
 		}
 
 		private static DarkRoom Of(Room room) => all.Find(r => r.Room == room);
@@ -121,7 +127,14 @@ namespace MercyMode.DarkWorld
 						n++;
 					runs.AddRange(new[] { t.X, t.Y, n });
 				}
-				list.Add(new TagCompound { ["x"] = r.Stab.X, ["y"] = r.Stab.Y, ["theme"] = r.Theme.ToString(), ["platforms"] = r.Room.PlatformsAsWalls, ["runs"] = runs.ToArray() });
+				var saved = new TagCompound { ["x"] = r.Stab.X, ["y"] = r.Stab.Y, ["theme"] = r.Theme.ToString(), ["platforms"] = r.Room.PlatformsAsWalls, ["runs"] = runs.ToArray() };
+				if (r.Chapter != "" && r.Recipe != null)
+				{
+					saved["chapter"] = r.Chapter;
+					saved["recipe"] = r.Recipe.Save();
+					saved["flags"] = new List<string>(r.Flags);
+				}
+				list.Add(saved);
 			}
 			if (list.Count > 0)
 				tag["darkRooms"] = list;
@@ -152,7 +165,12 @@ namespace MercyMode.DarkWorld
 				room.Bounds = new Rectangle(left, top, right - left, bottom - top);
 				// (None for a room saved without a theme)
 				Enum.TryParse(t.GetString("theme"), out DarkThemeKind theme);
-				all.Add(new DarkRoom(room, new Vector2(t.GetFloat("x"), t.GetFloat("y")), theme));
+				all.Add(new DarkRoom(room, new Vector2(t.GetFloat("x"), t.GetFloat("y")), theme)
+				{
+					Chapter = t.GetString("chapter"),
+					Recipe = t.ContainsKey("recipe") ? DarkRecipe.Load(t.GetCompound("recipe")) : null,
+					Flags = new HashSet<string>(t.GetList<string>("flags")),
+				});
 			}
 		}
 

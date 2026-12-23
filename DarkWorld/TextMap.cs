@@ -263,7 +263,7 @@ namespace MercyMode.DarkWorld
 		}
 
 		/// <summary>A floating yellow star that bobs and glows (an original stand-in for a save point, and its size: 20 x 19).</summary>
-		private static void DrawStar(float cx, float cy, int age)
+		internal static void DrawStar(float cx, float cy, int age)
 		{
 			float bob = (float)Math.Sin(age / 20f) * 1.5f;
 			DrDraw.Additive(() => DrDraw.Glow(new Vector2(cx, cy + bob), 20f, new Color(255, 230, 90) * 0.5f));
@@ -276,7 +276,7 @@ namespace MercyMode.DarkWorld
 		}
 
 		/// <summary>The way out: a great pillar of darkness going up past the top of the room, light running up its edges.</summary>
-		private static void DrawFountain(float cx, float bottom, float width, int age)
+		internal static void DrawFountain(float cx, float bottom, float width, int age)
 		{
 			float w = width + (float)Math.Sin(age / 24f) * 2f, top = bottom - 320f;
 			DrDraw.Additive(() => DrDraw.Glow(new Vector2(cx, bottom - 20f), width, new Color(70, 110, 220) * 0.35f));

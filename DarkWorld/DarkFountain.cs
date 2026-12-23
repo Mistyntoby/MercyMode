@@ -4,6 +4,7 @@ using System.Reflection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using MercyMode.Battle;
+using MercyMode.DarkWorld.Chapters;
 using MercyMode.Deltarune;
 using Terraria;
 using Terraria.Audio;
@@ -149,6 +150,7 @@ namespace MercyMode.DarkWorld
 			p.RemoveAllGrapplingHooks();
 			Room = dark.Room;
 			Theme = dark.Theme;
+			DarkChapters.Go(DarkChapters.Named(dark.Chapter), dark.Recipe, dark.Flags);
 			Facing = p.direction;
 			StabWorld = dark.Stab;
 			StabTile = (dark.Stab + new Vector2(0f, 8f)).ToTileCoordinates();
@@ -161,7 +163,7 @@ namespace MercyMode.DarkWorld
 		}
 
 		/// <summary>Straight into the Dark World, no room needed (/darkworld enter).</summary>
-		public static string EnterDirectly(Player p, DarkThemeKind theme = DarkThemeKind.None)
+		public static string EnterDirectly(Player p, DarkThemeKind theme = DarkThemeKind.None, DarkChapter chapter = null, DarkRecipe recipe = null)
 		{
 			if (!MercyMode.IsSingleplayer)
 				return "The Dark World only works in single-player for now.";
@@ -169,6 +171,7 @@ namespace MercyMode.DarkWorld
 				return "Something else is going on.";
 			Room = null;
 			Theme = theme;
+			DarkChapters.Go(chapter, recipe, new HashSet<string>());
 			fillAt.Clear();
 			SetPhase(FountainPhase.Inside);
 			DarkWorldSystem.Enter(p);
@@ -237,7 +240,8 @@ namespace MercyMode.DarkWorld
 				return;
 			}
 			Room = again;
-			Theme = DarkThemes.Read(Room).Kind;
+			DarkChapters.Begin(DarkRecipe.Read(Room, p, p.Bottom.ToTileCoordinates()));
+			Theme = DarkChapters.Recipe.Theme;
 			StabWorld = p.Bottom;
 			StabTile = (p.Bottom + new Vector2(0f, 8f)).ToTileCoordinates();
 			ComputeFill();
@@ -359,6 +363,7 @@ namespace MercyMode.DarkWorld
 			Age = 0;
 			Room = null;
 			Theme = DarkThemeKind.None;
+			DarkChapters.Forget();
 			fillAt.Clear();
 			ClearEffects();
 			DarkWorldSystem.Leave();
@@ -417,7 +422,7 @@ namespace MercyMode.DarkWorld
 					if (Age >= floodTicks + TileFade)
 					{
 						SetPhase(FountainPhase.Full);
-						DarkRooms.Keep(Room, StabWorld, Theme);
+						DarkRooms.Keep(Room, StabWorld, Theme, DarkChapters.Now, DarkChapters.Recipe, DarkStory.Flags);
 					}
 					break;
 				case FountainPhase.Full:

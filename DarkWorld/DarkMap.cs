@@ -15,6 +15,8 @@ namespace MercyMode.DarkWorld
 		public DarkCast Who;
 		/// <summary>It's only there while this holds (<see cref="DarkStory.Is"/>).</summary>
 		public string When;
+		/// <summary>And it's gone once this does.</summary>
+		public string Gone;
 	}
 
 	/// <summary>A way into another room: touching the box leads to the room's arrival spot of the same key.</summary>
@@ -71,7 +73,7 @@ namespace MercyMode.DarkWorld
 
 		/// <summary>The thing inside a rectangle that's closest to a point, or null.</summary>
 		public DarkThing Nearest(RectangleF r, Vector2 to) =>
-			Things.Where(t => t.Box.Touches(r) && DarkStory.Is(t.When)).OrderBy(t => Vector2.DistanceSquared(t.Box.Center, to)).FirstOrDefault();
+			Things.Where(t => t.Box.Touches(r) && DarkStory.Is(t.When) && (t.Gone == null || !DarkStory.Is(t.Gone))).OrderBy(t => Vector2.DistanceSquared(t.Box.Center, to)).FirstOrDefault();
 
 		/// <summary>Everywhere the player can walk to from the ways in, a point every so many map pixels (the middles of squares that size).</summary>
 		public List<Vector2> Floor(float step)
