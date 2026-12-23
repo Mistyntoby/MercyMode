@@ -35,6 +35,8 @@ namespace MercyMode.Lab
 
 		private static IEnumerable Snap(string name)
 		{
+			if (!DemoRecorder.Wanted)
+				yield break;
 			DemoRecorder.Snap = name;
 			while (DemoRecorder.Snap != null)
 				yield return null;
@@ -67,7 +69,12 @@ namespace MercyMode.Lab
 		{
 			var path = LabSystem.PathTo((ChapterMap)DarkWorldSystem.Map, DarkWorldSystem.Pos, to);
 			if (path == null)
+			{
+				// (Half a tile at a time was too coarse to get between things)
+				foreach (object o in DarkRoute.WalkTo(to))
+					yield return o;
 				yield break;
+			}
 			foreach (Vector2 p in path)
 				for (int go = 0; go < 200; go++)
 				{
@@ -84,18 +91,31 @@ namespace MercyMode.Lab
 
 		private static Keys Key(DarkWalk.Way w) => w switch { DarkWalk.Way.Left => Keys.Left, DarkWalk.Way.Right => Keys.Right, DarkWalk.Way.Up => Keys.Up, _ => Keys.Down };
 
+		/// <summary>Next to somebody, so they can both be seen, or else in front of them.</summary>
+		private static (Vector2, DarkWalk.Way)? Next(DarkThing thing)
+		{
+			if (thing.Who == null)
+				return null;
+			var m = (ChapterMap)DarkWorldSystem.Map;
+			RectangleF box = thing.Box;
+			float x = (float)Math.Round(box.Center.X), y = (float)Math.Round(box.Y + box.H - 3f);
+			foreach ((Vector2 at, DarkWalk.Way way) in new[]
+			{
+				(new Vector2(box.X - 13f, y), DarkWalk.Way.Right), (new Vector2(box.X + box.W + 13f, y), DarkWalk.Way.Left), (new Vector2(x, box.Y + box.H + 16f), DarkWalk.Way.Up),
+			})
+				if (!m.Blocked(DarkWorldSystem.Box(at)) && LabSystem.PathTo(m, DarkWorldSystem.Pos, at) != null)
+					return (at, way);
+			return null;
+		}
+
 		/// <summary>Walks up to something, looks at it and reads it.</summary>
 		private static IEnumerable Talk(Func<DarkThing, bool> which, bool yes = true)
 		{
 			DarkThing thing = DarkWorldSystem.Map.Things.FirstOrDefault(which);
-			if (thing == null || DarkRoute.Beside(DarkWorldSystem.Map, thing) is not (Vector2 at, DarkWalk.Way way))
+			if (thing == null || (Next(thing) ?? DarkRoute.Beside(DarkWorldSystem.Map, thing)) is not (Vector2 at, DarkWalk.Way way))
 				yield break;
 			foreach (object o in WalkTo(at))
 				yield return o;
-			Held.Add(Key(way));
-			yield return null;
-			yield return null;
-			Held.Clear();
 			foreach (object o in Wait(6))
 				yield return o;
 			DarkWorldSystem.Walk.Facing = way;
@@ -168,9 +188,14 @@ namespace MercyMode.Lab
 				yield return o;
 		}
 
-		public static IEnumerable Play(Action<string> log)
+		/// <summary>Got to the fountain and heard whoever's there.</summary>
+		public static bool Arrived { get; private set; }
+
+		public static IEnumerable Play(Action<string> log) => Play(log, int.TryParse(Environment.GetEnvironmentVariable("MERCYMODE_DEMO_SEED"), out int s) ? s : 1);
+
+		public static IEnumerable Play(Action<string> log, int seed)
 		{
-			int seed = int.TryParse(Environment.GetEnvironmentVariable("MERCYMODE_DEMO_SEED"), out int s) ? s : 1;
+			Arrived = false;
 			DarkRecipe recipe = DarkRecipe.Sample(seed);
 			DarkChapter chapter = DarkChapters.All.First(c => c is TheHoard);
 			log($"{chapter.Title} {seed}: {string.Join(", ", recipe.Objects.Select(o => o.Item))}; {string.Join(", ", recipe.Loot)}; {recipe.Biome}, size {recipe.Size}");
@@ -189,7 +214,7 @@ namespace MercyMode.Lab
 			{
 				var map = (ChapterMap)DarkWorldSystem.Map;
 				string still = $"hoard-{seed}-{n}-{map.Name}";
-				log(still);
+				log($"{still}, memory {GC.GetTotalMemory(true) >> 20} MB used by the code, {Environment.WorkingSet >> 20} MB in all");
 				DarkFoes.Off = map.Foes.Count == 0;
 				if (!DarkFoes.Off)
 					DarkFoes.ComeIn(map);
@@ -262,10 +287,21 @@ namespace MercyMode.Lab
 						yield return o;
 					foreach (object o in Snap(still + "-after"))
 						yield return o;
+					Arrived = true;
+					break;
+				}
+				if (!map.GateOpen)
+				{
+					log($"stuck in {map.Name}: the way on is still shut");
 					break;
 				}
 				foreach (object o in Onward(still))
 					yield return o;
+				if (DarkWorldSystem.Map == map)
+				{
+					log($"stuck in {map.Name} at {DarkWorldSystem.Pos}");
+					break;
+				}
 			}
 			DarkFoes.Off = false;
 			DarkFountain.Reset();
