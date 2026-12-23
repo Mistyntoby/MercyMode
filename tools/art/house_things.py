@@ -240,7 +240,7 @@ def chest():
     p.ell(27, 30, 6, 6, K); p.rect(29, 34, 2, 4, K); dots(p, G, (29, 32), (30, 32))
     # on top: a helmet with a dent
     shape(p, [(17, 15), (16, 9), (19, 4), (25, 2), (31, 4), (34, 9), (33, 15), (28, 14), (27, 10), (23, 10), (22, 14)], L); p.poly([(28, 5), (32, 9), (32, 14), (29, 13), (29, 9)], M); p.line([(20, 7), (23, 4)], W); p.poly([(23, 10), (27, 10), (27, 15), (23, 15)], K)
-    p.line([(25, 2), (24, 0), (29, 0), (34, 3), (37, 2)], R); p.line([(27, 1), (32, 3), (36, 4)], RD)
+    p.line([(30, 5), (34, 6), (36, 9)], R); p.line([(33, 8), (36, 11)], RD)
     # and at its foot, what fell out
     p.art(47, 50, ['..ll...', '.lwwm..', '.mmmml.', 'lwwlmwm', 'mmmmmmm'], {'l': L, 'w': W, 'm': GD})
     return p
@@ -271,6 +271,87 @@ def bench():
     for x, y in ((34, 20), (36, 21)):
         p.art(x - 1, y - 1, ['.l.', 'l.l', '.ll'], {'l': W})
     dots(p, D, (65, 24), (66, 23), (67, 22))
+    return p
+
+
+def dresser():
+    """Drawers, one of them open, and a mirror that doesn't show anybody."""
+    p = Pix(54, 88)
+    shape(p, [(9, 44), (9, 14), (13, 7), (20, 3), (32, 2), (40, 6), (44, 13), (44, 44)], M)
+    shape(p, [(13, 42), (13, 16), (16, 10), (22, 7), (31, 6), (37, 9), (40, 15), (40, 42)], X, foot=O)
+    p.poly([(14, 34), (32, 8), (37, 11), (14, 42)], D); p.line([(35, 41), (39, 34)], D); p.line([(18, 38), (28, 23)], M); p.line([(17, 13), (15, 18)], LINE)
+    p.line([(10, 42), (10, 15), (14, 8)], L); shape(p, [(23, 3), (24, 0), (29, 0), (30, 3), (27, 5)], L)
+    shape(p, [(3, 42), (50, 42), (53, 46), (53, 50), (1, 50), (1, 46)], L); p.rect(2, 48, 51, 2, M)
+    shape(p, [(4, 50), (50, 50), (50, 84), (4, 84)], M); p.rect(5, 51, 45, 2, D); p.rect(46, 52, 3, 31, D)
+    slab(p, 7, 54, 37, 9, L, line=D, foot=X); p.rect(8, 60, 35, 2, M); p.ell(16, 57, 4, 4, X); p.ell(32, 57, 4, 4, X); dots(p, G, (17, 58), (33, 58))
+    # the open one, and a stocking that nearly made it
+    p.rect(8, 65, 35, 5, K); slab(p, 5, 67, 41, 8, L, line=O, foot=K); p.rect(6, 72, 39, 2, M); p.ell(16, 69, 4, 4, X); p.ell(32, 69, 4, 4, X); dots(p, G, (17, 70), (33, 70))
+    shape(p, [(23, 64), (28, 64), (29, 75), (27, 79), (21, 80), (20, 77), (24, 75)], R); runs(p, W, (24, 67, 4), (25, 71, 4)); p.line([(28, 66), (28, 75)], RD)
+    slab(p, 8, 77, 36, 6, M, line=D, foot=X); p.dot(17, 80, G); p.dot(33, 80, G)
+    p.rect(5, 85, 7, 3, D); p.rect(43, 85, 7, 3, D); runs(p, K, (5, 87, 7), (43, 87, 7))
+    # a brush, a bottle, a glove left holding nothing
+    p.art(5, 34, ['..rr.', '..rr.', '.dddd', 'lrrrm', 'lrrrm', 'lrrrm', '.mmm.'], {'r': R, 'd': D, 'l': L, 'm': RD}); shape(p, [(36, 44), (38, 39), (41, 41), (43, 37), (45, 42), (48, 40), (48, 46), (38, 47)], W); p.line([(41, 43), (40, 46)], L); p.line([(44, 43), (44, 46)], L)
+    return p
+
+
+def stove():
+    """A cooking pot nobody has taken off since the evening stopped."""
+    p = Pix(58, 92)
+    # the pipe goes up, round a corner that wasn't needed
+    p.rect(36, 0, 9, 40, O); p.rect(37, 0, 4, 40, M); p.rect(41, 0, 3, 40, D); slab(p, 34, 12, 13, 5, L); slab(p, 34, 30, 13, 4, L); p.line([(38, 0), (38, 11)], L)
+    # pot
+    shape(p, [(7, 30), (27, 30), (28, 41), (24, 46), (10, 46), (6, 41)], D); p.poly([(8, 31), (12, 31), (11, 42), (13, 45), (9, 43)], M); shape(p, [(4, 27), (30, 27), (30, 31), (4, 31)], M); runs(p, L, (6, 28, 14)); shape(p, [(9, 26), (13, 22), (22, 22), (26, 26)], M); p.poly([(11, 25), (14, 23), (19, 23), (14, 26)], L); shape(p, [(15, 21), (15, 19), (19, 19), (19, 21)], RD)
+    p.line(curve([(24, 21), (27, 16), (23, 11), (27, 5)]), FAINT); p.line(curve([(12, 19), (9, 14), (13, 9)]), FAINT); p.rect(1, 33, 5, 3, D); p.rect(29, 33, 4, 3, D)
+    shape(p, [(2, 45), (55, 45), (57, 49), (57, 53), (0, 53), (0, 49)], L); p.rect(1, 51, 56, 2, M); runs(p, M, (30, 47, 10), (44, 48, 7))
+    shape(p, [(4, 53), (53, 53), (53, 82), (50, 86), (7, 86), (4, 82)], M); p.rect(47, 54, 5, 29, D); p.rect(5, 54, 47, 2, D)
+    # the door: a grin with a low fire in it
+    shape(p, [(9, 62), (13, 58), (32, 58), (36, 62), (36, 76), (32, 80), (13, 80), (9, 76)], D, line=X, foot=X)
+    shape(p, [(13, 65), (17, 62), (28, 62), (32, 65), (32, 73), (13, 73)], K, line=L, foot=M)
+    p.poly([(14, 73), (16, 68), (18, 71), (21, 66), (24, 71), (27, 68), (31, 73)], GD); p.poly([(18, 73), (21, 69), (24, 73)], G); p.rect(14, 73, 18, 1, K)
+    for x in (18, 23, 28):
+        p.rect(x, 62, 1, 11, X)
+    p.rect(35, 67, 6, 2, L); p.dot(41, 68, W)
+    p.ell(41, 60, 5, 5, X); p.ell(41, 71, 5, 5, X); dots(p, L, (42, 61), (42, 72), (43, 74))
+    for x in (7, 43):
+        shape(p, [(x, 86), (x + 7, 86), (x + 6, 91), (x + 1, 91)], D)
+    p.rect(15, 88, 27, 3, K)
+    # tongs, on a hook
+    p.line([(50, 57), (50, 74)], L); p.line([(52, 57), (53, 74)], L); p.dot(51, 56, W); p.dot(51, 76, L)
+    # (the pipe goes on up into the dark)
+    q = Pix(58, 122); q.rect(36, 0, 9, 32, O); q.rect(37, 0, 4, 32, M); q.rect(41, 0, 3, 32, D); q.rect(38, 0, 1, 32, L); q.im.paste(p.im, (0, 30), p.im)
+    return q
+
+
+def boxes():
+    """Everything that never got unpacked. A lamp on top, in case."""
+    p = Pix(56, 80)
+    # the big one, taped, and the one it's crushing
+    shape(p, [(4, 50), (36, 48), (37, 76), (5, 78)], M); p.poly([(28, 49), (36, 48), (36, 76), (28, 77)], D); p.rect(17, 49, 5, 28, L); runs(p, D, (6, 64, 9), (7, 70, 6)); p.line([(4, 57), (28, 55)], D)
+    p.art(8, 60, ['x.x.xxx', 'xxx..x.', 'x.x..x.'], {'x': X}); shape(p, [(4, 50), (0, 45), (12, 43), (16, 49)], L); shape(p, [(36, 48), (43, 45), (30, 42), (24, 48)], M)
+    # what's looking out of it: a fishing rod, a rolled-up rug, a bear
+    p.line([(29, 47), (41, 6)], L); p.line(curve([(41, 6), (47, 14), (46, 26)]), FAINT); p.rect(45, 26, 3, 3, R)
+    shape(p, [(4, 46), (1, 20), (8, 18), (12, 45)], RD); p.line([(4, 22), (7, 44)], R); p.ell(1, 17, 8, 5, R); p.ell(3, 18, 4, 3, X)
+    p.art(12, 33, ['.ll....ll.', 'lwwllllwwl', 'lwllllllwl', '.lllllllm.', '.lkllllkm.', '.llwwwwlm.', '..lwkkwm..', '..mwwwwm..', '.mllllllm.', 'mllmmmmllm', 'mll....llm'], {'l': M, 'w': L, 'k': K, 'm': D})
+    # the small ones beside it
+    shape(p, [(33, 58), (54, 57), (55, 78), (34, 79)], L); p.poly([(48, 58), (54, 57), (55, 77), (49, 78)], M); p.rect(41, 58, 3, 20, RD); runs(p, RD, (34, 67, 14)); runs(p, X, (49, 66, 6)); p.line([(42, 58), (37, 53), (40, 52), (43, 57)], R); p.line([(43, 58), (48, 52), (50, 54), (44, 58)], R)
+    p.art(20, 68, ['.ddddd', 'dlllld'], {'d': X, 'l': M})
+    return p
+
+
+def statue():
+    """Armour with nobody in it, standing as straight as it can."""
+    p = Pix(42, 100)
+    shape(p, [(5, 90), (37, 90), (39, 94), (39, 99), (3, 99), (3, 94)], M); p.poly([(6, 91), (36, 91), (38, 94), (4, 94)], L); runs(p, D, (6, 97, 9), (23, 97, 11))
+    for x in (12, 22):
+        shape(p, [(x, 60), (x + 8, 60), (x + 7, 74), (x + 8, 88), (x - 2, 90), (x - 1, 85), (x + 1, 74)], M); p.rect(x + 5, 62, 2, 25, D); p.ell(x + 1, 71, 6, 5, L); p.line([(x, 80), (x + 1, 86)], L)
+    # the halberd, leaning on him more than he's holding it
+    p.line([(36, 90), (33, 8)], O, 3); p.line([(36, 90), (33, 8)], D); shape(p, [(32, 8), (32, 1), (35, 5), (35, 22), (32, 22)], L); shape(p, [(35, 9), (41, 6), (41, 19), (35, 16)], M); p.line([(40, 8), (40, 17)], W)
+    shape(p, [(9, 36), (14, 32), (28, 32), (33, 36), (31, 50), (28, 60), (30, 67), (21, 64), (12, 67), (13, 60), (10, 49)], M); p.poly([(12, 36), (16, 33), (20, 34), (19, 52), (14, 50)], L); p.poly([(27, 34), (32, 37), (30, 50), (27, 59), (25, 52)], D); p.line([(13, 55), (29, 55)], X); p.line([(13, 60), (28, 60)], D); p.rect(20, 53, 3, 4, G)
+    shape(p, [(5, 38), (8, 33), (13, 34), (13, 41), (8, 43)], L); shape(p, [(5, 43), (9, 43), (10, 54), (13, 59), (10, 62), (6, 58)], M); p.line([(6, 44), (7, 56)], L)
+    shape(p, [(28, 34), (34, 34), (37, 39), (35, 43), (29, 41)], M); shape(p, [(32, 43), (36, 43), (37, 52), (32, 54)], D); shape(p, [(31, 51), (38, 50), (38, 56), (32, 57)], L)
+    shape(p, [(12, 30), (12, 18), (15, 13), (21, 11), (27, 13), (30, 18), (30, 30), (25, 33), (17, 33)], M); p.poly([(13, 28), (13, 19), (16, 14), (20, 13), (18, 20), (17, 31)], L); p.rect(13, 21, 16, 3, K); dots(p, W, (17, 22), (24, 22)); p.line([(21, 24), (21, 32)], X); dots(p, X, (24, 27), (26, 27), (24, 29), (26, 29), (18, 27), (18, 29))
+    # a moth lives in the plume
+    shape(p, [(20, 11), (18, 5), (23, 1), (31, 2), (36, 8), (37, 17), (33, 13), (28, 9), (24, 11)], RD); p.poly([(21, 9), (20, 5), (24, 2), (30, 4), (26, 6)], R); p.art(4, 11, ['l.l', 'lwl', '.m.'], {'l': L, 'w': W, 'm': M})
     return p
 
 
@@ -441,7 +522,7 @@ def boards(w, h, seed):
     return p
 
 
-THINGS = dict(Bed=bed, Clock=clock, Bookcase=bookcase, Table=table, Chest=chest, Bench=bench, Pot=pot)
+THINGS = dict(Bed=bed, Clock=clock, Bookcase=bookcase, Table=table, Chest=chest, Bench=bench, Pot=pot, Dresser=dresser, Stove=stove, Boxes=boxes, Statue=statue)
 FLAT = dict(Rug=rug, Window=window, Shelf=shelf, Picture=picture, Lantern=lantern, BoardsLeft=lambda: boards(64, 96, 4), BoardsRight=lambda: boards(64, 96, 9))
 for i in range(3):
     FLAT[f'Star{i}'] = lambda i=i: star(7 + i % 2, 11 + i)

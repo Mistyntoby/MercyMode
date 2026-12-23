@@ -27,6 +27,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private readonly List<(float x, float bottom, float width)> fountains = new();
 		private readonly List<(RoomPiece art, Vector2 feet)> behind = new();
 		private readonly List<(RoomPiece art, Vector2 feet, bool lines, RectangleF box)> pieces = new();
+		private readonly List<(RoomPiece art, Vector2 feet)> under = new();
 		private readonly List<(RoomPiece art, Vector2 feet, float floor)> sketches = new();
 		private string gate;
 		private char[,] live;
@@ -203,6 +204,13 @@ namespace MercyMode.DarkWorld.Chapters
 			return this;
 		}
 
+		/// <summary>What there is behind the room, out in the black: the floor lies over it.</summary>
+		public ChapterMap Behind(RoomPiece art, float x, float bottom)
+		{
+			under.Add((art, new Vector2(x, bottom)));
+			return this;
+		}
+
 		/// <summary>A big thing that isn't there: only its lines, on the black, down to where the floor starts.</summary>
 		public ChapterMap Sketch(RoomPiece art, float x, float bottom, float floor, string text)
 		{
@@ -256,6 +264,8 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override void Draw(Vector2 cam, Vector2 view, int age)
 		{
+			foreach ((RoomPiece art, Vector2 feet) in under)
+				art.Draw(feet, false);
 			Skin.Draw(this, cam, view, age);
 			foreach ((RoomPiece art, Vector2 feet) in behind)
 				art.Draw(feet, false);
