@@ -268,7 +268,7 @@ namespace MercyMode.Lab
 					r.Map = map;
 					kinds.AddRange(c.Build(r).Rooms.Values.OfType<ChapterMap>().SelectMany(m => m.Cast).Select(who => who.Kind).Where(k => k.Fight != null));
 				}
-			var named = kinds.DistinctBy(k => k.Name + k.Boss).ToList();
+			var named = kinds.DistinctBy(k => k.Key).ToList();
 			var rules = new Dictionary<string, List<string>>();
 			yield return IntoField();
 			DarkFoes.Only(DarkWorldSystem.Map, null);

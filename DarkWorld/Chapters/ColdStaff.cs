@@ -34,7 +34,9 @@ namespace MercyMode.DarkWorld.Chapters
 				Look(m, 208f, 106f, 30f, Label(what));
 			}
 			Look(m, 158f, 106f, 20f, dice.Pick(new[] { "* (Mittens on strings. The strings are three feet long.)", "* (Somebody's lunch. It's a smaller lunch, frozen.)", "* (A photo of a beach, turned to the wall.)" }));
-			m.Step('e', null, new DarkScene("* (One of the lockers is breathing.)", "* FLINKA: Occupied! It's occupied! I'm fine!") { When = "!breath&!beat:Flinka", Sets = "breath" });
+			m.Step('e', null, new DarkScene("* (One of the lockers is breathing.)", "* FLINKA: Occupied! It's occupied! I'm fine!") { When = "!heat&!breath&!beat:Flinka", Sets = "breath" },
+				// It's a small locker, and she's a large warm animal
+				new DarkScene("* (The locker is steaming.)", "* FLINKA: It's warm! It's never warm! It's like being hugged by a whole building!", "* FLINKA: I'm coming out, mind out, I can't, I've got my arms out!") { When = "heat&!steam&!beat:Flinka&!spared:Flinka", Sets = "steam&touches+1", Fights = true });
 			Person(m, 'E', new DarkCast
 			{
 				Key = "Flinka", Kind = Flinka, When = "!beat:Flinka",
@@ -42,11 +44,11 @@ namespace MercyMode.DarkWorld.Chapters
 				{
 					new DarkScene("* FLINKA: I squeezed him because he looked cold, and he's a snowman!", "* FLINKA: He's meant to look cold!", "* FLINKA: So now I point. Pointing's all anybody does here.") { When = "spared:Flinka&!squeezed", Sets = "squeezed" },
 					Fluffy()[0],
-					new DarkScene("* FLINKA: It's warm, it's never warm, it's like being hugged by a whole building!") { When = "heat" },
+					new DarkScene("* FLINKA: Don't come any closer, I'm boiling, I'm going to hug something!") { When = "heat", Fights = true, Sets = "touches+1" },
 					new DarkScene("* FLINKA: It's cosy, it touches you on four sides, it doesn't mind, it's a locker.")
 					{
 						Ask = "* (Shut the door again?)", Yes = "Leave it", No = "Gently",
-						IfYes = new DarkScene("* FLINKA: You're looking at me. You're warm. You're looking at me WARMLY!") { Fights = true, Sets = "touches+1" },
+						IfYes = new DarkScene("* FLINKA: Leave it, yes, no, a bit, a crack. Is it cold out there? It's not cold in here."),
 						IfNo = new DarkScene("* FLINKA: Oh, that's, yes. That's the good stuff."),
 					},
 				},
@@ -104,13 +106,12 @@ namespace MercyMode.DarkWorld.Chapters
 					new DarkScene("* DRIFTON: I sat next to someone. It was the end seat. But still...") { When = "spared:Drifton" },
 					new DarkScene("* DRIFTON: Is it me? It's me, isn't it. I used to reach the table...") { When = "heat&heats>=3" },
 					new DarkScene("* DRIFTON: Has it gone warm? Don't look under my chair...") { When = "heat" },
-					new DarkScene("* DRIFTON: Could you pass the salt. No, don't pass it... slide it.")
-					{
-						Ask = "* (The chair next to him is free. They're all free.)", Yes = "Sit there", No = "Slide it", IfYes = seat,
-						IfNo = new DarkScene("* (It stops halfway. So does the conversation.)"),
-					},
+					new DarkScene("* DRIFTON: Could you pass the salt. No, don't pass it... slide it.", "* (It stops halfway. So does the conversation.)", "* (The chair next to him is free. They're all free.)"),
 				},
 			});
+			m.Hang(Big("Stool"), 231f, 170f);
+			// Nobody asks. There's a chair, and there's sitting on it
+			m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(216f, 156f, 30f, 14f)) { When = "!beat:Drifton&!spared:Drifton", Scenes = new[] { new DarkScene("* (You sit down.)") { Then = seat } } });
 			return m;
 		}
 
@@ -240,7 +241,7 @@ namespace MercyMode.DarkWorld.Chapters
 			var handle = new DarkScene("* MISS KEEPSAKE: No handle, no heating. Nobody gets warm, and nobody gets smaller.", "* MISS KEEPSAKE: You're holding on to it, dear. Let go.") { Fights = true };
 			var her = new DarkCast
 			{
-				Key = "Keepsake", Kind = Keepsake, When = "!beat:Keepsake&!spared:Keepsake",
+				Key = "Keepsake", Kind = KeepsakeStaff, When = "!beat:Keepsake&!spared:Keepsake",
 				Scenes = new[]
 				{
 					new DarkScene("* MISS KEEPSAKE: Go on, dear. It's open.", "* (There's more of her on the floor than there was.)") { When = "heat" },
@@ -253,6 +254,8 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Step('k', her,
 				new DarkScene("* MISS KEEPSAKE: Mind the wet, dear.", "* MISS KEEPSAKE: I'd get up, only I'm not sure which bit to start with.", "* MISS KEEPSAKE: The door's open. It doesn't freeze shut when it's nice out.") { When = "heat&!met:Keepsake&!beat:Keepsake&!spared:Keepsake", Sets = "met:Keepsake" },
 				new DarkScene("* MISS KEEPSAKE: Somebody's had the heating on. I've lost a corner.", "* MISS KEEPSAKE: And then somebody turned it off again. Was that you?", "* MISS KEEPSAKE: I'll have the handle off that dial now.") { When = "!heat&!met:Keepsake&!beat:Keepsake&!spared:Keepsake", Sets = "met:Keepsake&told", Then = handle });
+			// With the heating on there's less of her above the floor
+			m.With(new Prop("sunk", Big("Sunk"), new Vector2(15.5f * T, 8f * T + 15f), "heat&!beat:Keepsake&!spared:Keepsake"));
 			m.With(new HeatPuzzle("kitchen", null, new Point(7, 6))
 			{
 				Shallow = true, TurnedBy = her,

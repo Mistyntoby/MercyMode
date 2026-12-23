@@ -95,7 +95,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Person(ChapterMap m, char mark, DarkCast who)
 		{
 			m.Put(mark, who);
-			float half = who.Kind == Keepsake ? 44f : 27f;
+			float half = who.Kind.Boss ? 44f : 27f;
 			Vector2 at = who.Feet;
 			bool Off(float x, float y) => m.At((int)Math.Floor(x / T), (int)Math.Floor(y / T)) == '#';
 			for (int i = 0; i < 40 && Off(at.X - half, at.Y); i++)
@@ -419,7 +419,7 @@ namespace MercyMode.DarkWorld.Chapters
 				Scenes = new[]
 				{
 					new DarkScene("* HALFDAN: You're as bad as the wall. Come back when you're a stove.") { When = "met:Halfdan&cold" },
-					new DarkScene { When = "met:Halfdan", Ask = "* (He's stuck fast. You're not exactly cold.)", Yes = "Stand close", No = "Not yet", IfYes = close },
+					new DarkScene("* (He's stuck fast. You're not exactly cold.)") { When = "met:Halfdan", Then = close },
 					new DarkScene("* HALFDAN: CHAAAAAAAAAAAAAA-", "* HALFDAN: ...sorry. Froze in the middle of a word. Nine hundred years ago.", "* HALFDAN: Did we win?")
 					{
 						Sets = "met:Halfdan", Ask = "* (He's also in the middle of a door.)", Yes = "You won", No = "No idea",
@@ -522,14 +522,14 @@ namespace MercyMode.DarkWorld.Chapters
 			float at = l * T;
 			var plan = new Plan(l + 16, 11).Fill(1, 7, l, 2).Fill(l, 6, 11, 4).Fill(l + 11, 7, 4, 2).Fill(0, 7, 1, 2, way).Fill(l + 15, 7, 1, 2, '9').Fill(l + 12, 7, 1, 2, 'G').Fill(l + 2, 6, 1, 4, 'k').Set(l + 5, 8, 'A');
 			if (awake)
-				plan.Set(l + 1, 9, 'L');
+				plan.Set(l + 3, 9, 'L');
 			var m = new ChapterMap("machine", Skin(dark, ColdSkin.Wall.Works, back: ColdSkin.Back.Plates), plan.Rows);
 			m.Way(way, from).Way('9', "fountain");
 			m.Gate(BossDone, "* (Frozen shut. The hum gets louder when you touch it.)");
 			m.Hang(Big("Works"), at + 170f, 130f);
 			if (!dark)
 				Light(m, at + 160f, 138f, 60f, 22f);
-			Look(m, at + 160f, 124f, 40f, dark ? "* (Off. She does it by hand on days like this.)" : "* (Fresh ice. One block a minute. Clunk.)");
+			Look(m, at + 160f, 124f, 40f, dark ? "* (Off. A bicycle's wired up to the lights. The seat's still warm. Well. Not cold.)" : "* (Fresh ice. One block a minute. Clunk.)");
 			// All the ones that weren't him: a few, then a crowd
 			var ones = new Queue<string>(Deck.Row(dice, new[] { "Square0", "Square1", "Square2", "Square3" }, 40));
 			float x = 56f + dice.Next(12);
@@ -541,7 +541,9 @@ namespace MercyMode.DarkWorld.Chapters
 					m.Hang(Big(dice.Pick(Enumerable.Range(0, 4).Select(n => "Square" + n).Where(n => n != one).ToArray())), x + 17f, 143f);
 				x += Math.Max(30f, 58f - i * 8f) + dice.Next(6);
 			}
-			m.Stand(Big("Square0", 26, 10), at + 22f, 188f, true, "* (She's tried freezing the bucket. They all came out bucket-shaped.)", "").Stand(Big("Square3", 26, 10), at + 200f, 187f, true, "* (She's tried freezing the bucket. They all came out bucket-shaped.)", "").Stand(Big("Square2", 26, 10), at + 170f, 189f, true, "* (The label says: NEARLY.)", "");
+			if (!awake)
+				m.Stand(Big("Square0", 26, 10), at + 22f, 188f, true, "* (She's tried freezing the bucket. They all came out bucket-shaped.)", "");
+			m.Stand(Big("Square3", 26, 10), at + 200f, 187f, true, "* (She's tried freezing the bucket. They all came out bucket-shaped.)", "").Stand(Big("Square2", 26, 10), at + 170f, 189f, true, "* (The label says: NEARLY.)", "");
 			var fight = new DarkScene("* MISS KEEPSAKE: And now you walk in, dear.", "* MISS KEEPSAKE: At ninety-eight degrees. Breathing.", "* MISS KEEPSAKE: Hold still. I'll bring you down to something sensible.") { Fights = true };
 			DarkScene Card(string when, params string[] says) => new(says) { When = when, Then = fight };
 			// The card comes last, and it's a different one for how they got here
@@ -567,7 +569,7 @@ namespace MercyMode.DarkWorld.Chapters
 						Then = new DarkScene("* MISS KEEPSAKE: You, there. How warm are you?", "* MISS KEEPSAKE: Then get away from him. Further. Further than that.", "* LUMPKIN: Are we racing? I'm racing!") { Fights = true },
 					},
 				};
-			var her = new DarkCast { Key = "Keepsake", Kind = Keepsake, When = "!beat:Keepsake&!spared:Keepsake", Scenes = story };
+			var her = new DarkCast { Key = "Keepsake", Kind = awake ? KeepsakePond : Keepsake, When = "!beat:Keepsake&!spared:Keepsake", Scenes = story };
 			Person(m, 'A', her);
 			if (awake)
 				Person(m, 'L', new DarkCast { Key = "LumpkinHere", Kind = Lumpkin, When = "!beat:Keepsake&!spared:Keepsake", Facing = 1, Scenes = new[] { new DarkScene("* LUMPKIN: That's her! She taught me to race! She's the slow one!") } });

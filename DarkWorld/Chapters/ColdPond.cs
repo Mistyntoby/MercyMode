@@ -50,10 +50,10 @@ namespace MercyMode.DarkWorld.Chapters
 					new DarkScene("* DRIFTON: I stood next to you and I only lost an eyebrow.", "* DRIFTON: I never liked that eyebrow...") { When = "spared:Drifton" },
 					new DarkScene("* DRIFTON: Don't look straight at me. You've got warm eyes...", "* DRIFTON: I meet the sledges. Somebody ought to. My brother used to race them.", "* DRIFTON: He'd win, too. So out of breath you could see right through him...")
 					{
-						Ask = "* (He keeps moving the umbrella between you.)", Yes = "Go round", No = "Hold still",
-						IfYes = new DarkScene("* DRIFTON: Stop orbiting me. Please. I'll throw something.", "* DRIFTON: I'll throw part of me...") { Fights = true, Sets = "touches+1" },
-						IfNo = new DarkScene("* DRIFTON: There. Now we're both... yes.", "* DRIFTON: This is as close as I get."),
+						When = "!met:Drifton", Sets = "met:Drifton",
 					},
+					// He's got an umbrella, and it's between them. Once more, and it's at them
+					new DarkScene("* (You go round the umbrella. So does the umbrella.)", "* DRIFTON: Stop orbiting me. Please. I'll throw something.", "* DRIFTON: I'll throw part of me...") { Fights = true, Sets = "touches+1" },
 				},
 			});
 			return m;
@@ -141,14 +141,14 @@ namespace MercyMode.DarkWorld.Chapters
 					new DarkScene("* TAGSBY: Ninety-eight point SIX? You're not a visitor, you're a STOVE!", "* TAGSBY: This is your card. It says TOUCHES. It says {touches}.")
 					{
 						Ask = "* (Will you be touching anyone today?)", Yes = "Maybe", No = "No",
-						IfYes = new DarkScene("* TAGSBY: MAYBE? There's no box for maybe!") { Fights = true, Sets = "touches+1" },
+						IfYes = new DarkScene("* TAGSBY: There's no box for maybe. I'll put you down as a NO.") { Sets = "promised" },
 						IfNo = new DarkScene("* TAGSBY: Lovely. Mind the ice. It minds YOU.") { Sets = "promised" },
 					},
 				},
 			};
 			On(m, tagsby);
 			var pond = Pond.Make("near", m, dice, ice, new Point(18, 7), 5, 2, 4, him, tagsby);
-			pond.Bumped = new[] { new DarkScene("* TAGSBY: That was one. That was a TOUCH. I'm giving you a card.") { When = "!carded&!beat:Tagsby", Sets = "carded&touches+1" } };
+			pond.Bumped = new[] { new DarkScene("* TAGSBY: That was one. That was a TOUCH. I'm giving you a card.") { When = "!carded&!beat:Tagsby", Sets = "carded&touches+1" }, new DarkScene("* TAGSBY: That was TWO. Two's a HABIT!") { When = "carded&!beat:Tagsby&!spared:Tagsby", Fights = true, Sets = "touches+1" } };
 			pond.Tracks = dark;
 			m.With(pond);
 			m.Hang(Big("Shack"), 88f, 107f).Hang(Big("Boat"), 230f, 88f);

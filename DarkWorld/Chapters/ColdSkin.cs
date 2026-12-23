@@ -120,9 +120,9 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override void DrawOver(ChapterMap m, Vector2 player)
 		{
-			// The power's out: a shade over all of it, no more. They can see every room
+			// The power's out: a shade over all of it, no more. Indoors somebody's on a bicycle, and it comes and goes with the pedals
 			if (dark)
-				DrDraw.Rect(0f, 0f, m.PixelW, m.PixelH, beyond * 0.3f);
+				DrDraw.Rect(0f, 0f, m.PixelW, m.PixelH, beyond * (Behind == Back.Hills ? 0.3f : 0.34f - 0.26f * Math.Abs((float)Math.Sin(Main.GameUpdateCount * 0.04f))));
 		}
 
 		// ---------------------------------------------------------------- the picture

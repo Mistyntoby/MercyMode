@@ -664,6 +664,22 @@ def heap(n):
     return p
 
 
+def stool():
+    """The chair next to somebody. It's had nobody on it for a while, and it shows."""
+    p = Draw(18, 26, 1); p.slab(3, 0, 12, 10, R); p.box(5, 2, 8, 1, '#f08aa0'); p.box(4, 9, 2, 5, D); p.box(12, 9, 2, 5, D); p.slab(1, 13, 16, 5, R); p.fill([(2, 13), (5, 10), (13, 11), (16, 13)], W); p.box(2, 14, 14, 1, L)
+    for x in (2, 13):
+        p.slab(x, 18, 3, 8, D)
+    return p
+
+
+def sunk():
+    """What she's standing in, when it's her."""
+    p = Draw(74, 15, 1); p.shape([(1, 8), (6, 3), (18, 4), (30, 2), (48, 4), (62, 2), (72, 7), (70, 12), (54, 14), (34, 13), (14, 14), (4, 12)], '#4a78b8', line='#35599a')
+    for x, y, w in ((8, 6, 10), (24, 5, 14), (46, 6, 12), (14, 10, 16), (40, 10, 18)):
+        p.box(x, y, w, 1, '#8fc3e6')
+    p.slab(20, 6, 5, 4, I); p.slab(58, 7, 4, 3, I); return p
+
+
 def slopesign():
     """An arrow, and the same arrow, and the same arrow."""
     p = Draw(30, 34, 1); p.slab(13, 20, 4, 14, WO); p.slab(1, 2, 28, 19, L); p.box(2, 19, 26, 1, M)
@@ -892,7 +908,7 @@ def poster():
 
 
 ALL = dict(Booth=booth, Nine=bignine, Bags=bags, Jar=jar, FishRail=fishrail, Caution=caution, Portrait=portrait, Sign2=sign2, Sleigh=sleigh, Shack=shack, Boat=boat, Cottage=cottage, Judges=judges,
-    OldPhoto=oldphoto, Ship=ship, Hatch=hatch, Teapot=teapot, Moon=moon, DialOff=lambda: dial(False), DialOn=lambda: dial(True), Sledge=sledge, Slopesign=slopesign, Tyre=tyre, Washing=washing, Poster=poster, Lift2=lifted, Pipes=pipes, Stove=stove, LightRed=lambda: light(False), LightGreen=lambda: light(True),
+    OldPhoto=oldphoto, Ship=ship, Hatch=hatch, Teapot=teapot, Moon=moon, DialOff=lambda: dial(False), DialOn=lambda: dial(True), Sledge=sledge, Slopesign=slopesign, Stool=stool, Sunk=sunk, Tyre=tyre, Washing=washing, Poster=poster, Lift2=lifted, Pipes=pipes, Stove=stove, LightRed=lambda: light(False), LightGreen=lambda: light(True),
     Thermometer=thermometer, Door=door, Turnstile=turnstile, Sign=sign, Lamp=lamp, Heart=heart, Lift=lift, WarmBack=warmback, Curtain=curtain, Crane=crane, Drift=drift, Crate=crate, Ring=ring, CurtainLow=lambda: curtain(False),
     IceWall=icewall, Crack=crack, ChestShut=lambda: chest(True), ChestOpen=lambda: chest(False), MarkOff=lambda: mark(False), MarkOn=lambda: mark(True), Heights=heights, HatStand=hatstand,
     Dresser=dresser, Armchair=armchair, Bucket=bucket, Works=works, PhotoBoard=photoboard, Table=table, Lockers=lockers, Boiler=boiler, Dryer=dryer,
@@ -903,7 +919,7 @@ for name, f, n in (('Rack', rack, 5), ('Bay', bay, 3), ('Block', block, 4), ('Sq
 
 
 # what isn't a thing with a light and a dark side
-FLAT = ('Poster', 'Sign', 'Drift', 'Ring', 'Far', 'Puff', 'Heart', 'Crack', 'Save', 'Mark', 'Bit', 'Block', 'Pine', 'Curtain', 'IceWall')
+FLAT = ('Sunk', 'Poster', 'Sign', 'Drift', 'Ring', 'Far', 'Puff', 'Heart', 'Crack', 'Save', 'Mark', 'Bit', 'Block', 'Pine', 'Curtain', 'IceWall')
 
 
 def shaded(im):
