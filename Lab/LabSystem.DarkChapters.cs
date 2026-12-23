@@ -253,6 +253,87 @@ namespace MercyMode.Lab
 			Check(wrong.Count == 0, $"{wrong.Count} attacks to look at");
 		}
 
+		/// <summary>
+		/// Everyone the chapters have by name, spared their own way (<see cref="SpareRule"/>): with what works each turn, and
+		/// DEFEND when nothing does yet. Then the king again by somebody who can't keep still, who gets nowhere.
+		/// </summary>
+		private IEnumerable DarkChapterSpares()
+		{
+			wrong.Clear();
+			var kinds = new List<FoeKind>();
+			foreach (DarkChapter c in DarkChapters.All)
+				foreach (string map in c.Maps)
+				{
+					DarkRecipe r = DarkRecipe.Sample(1);
+					r.Map = map;
+					kinds.AddRange(c.Build(r).Rooms.Values.OfType<ChapterMap>().SelectMany(m => m.Cast).Select(who => who.Kind).Where(k => k.Fight != null));
+				}
+			var named = kinds.DistinctBy(k => k.Name + k.Boss).ToList();
+			var rules = new Dictionary<string, List<string>>();
+			yield return IntoField();
+			DarkFoes.Only(DarkWorldSystem.Map, null);
+			foreach ((FoeKind kind, bool restless) in named.Select(k => (k, false)).Concat(named.Where(k => ((DarkEnemy)k.Fight()).Rule is DarkWorld.Chapters.GazeRule).Select(k => (k, true))))
+			{
+				Heal();
+				P.GetModPlayer<MercyPlayer>().TP = 0f;
+				Check(DarkFoes.Challenge(new DarkCast { Key = "Lab", Kind = kind, Feet = DarkWorldSystem.Pos }), $"no battle with {kind}");
+				var e = (DarkEnemy)B.Encounters.First();
+				int turns = 0;
+				for (; turns < (restless ? 2 : 20); turns++)
+				{
+					yield return Menu();
+					Check(BattleSystem.Active && e.Alive, $"{kind}: the battle was over before it was spared");
+					if (e.Mercy >= 100f)
+						break;
+					string line = B.LabRawText, did = e.Answer;
+					if (did != null)
+					{
+						ActOption act = e.Acts(B).First(a => a.Name == did);
+						P.GetModPlayer<MercyPlayer>().TP -= act.TPCost;
+						Note(P.GetModPlayer<MercyPlayer>().TP >= 0f, $"{kind}: {did} can't be paid for");
+						act.Run(B);
+					}
+					yield return Choose(4);
+					yield return Until(() => B.LabPhase is BattleSystem.Phase.EnemyTurn, "the enemy's turn");
+					Rectangle box = B.Box;
+					while (B.LabPhase == BattleSystem.Phase.EnemyTurn)
+					{
+						if (restless)
+							down.Add(Microsoft.Xna.Framework.Input.Keys.Left);
+						else
+							B.Bullets.Clear();
+						box = B.Box;
+						Heal();
+						yield return null;
+					}
+					down.Clear();
+					if (!restless)
+						Log($"    {kind.Name}: \"{line.Replace((char)10, '/')}\" {did ?? "DEFEND"}, box {box.Width}: {e.Mercy} MERCY");
+				}
+				if (restless)
+					Note(e.Mercy == 0f, $"{kind}: {e.Mercy} MERCY for somebody who kept moving");
+				else
+				{
+					Note(e.Mercy >= 100f, $"{kind}: only {e.Mercy} MERCY after {turns} turns");
+					Note(turns >= 3, $"{kind}: spared in {turns} turns");
+					string rule = e.Rule.GetType().Name;
+					rules.TryAdd(rule, new());
+					rules[rule].Add(kind.Name);
+				}
+				foreach (NPC n in B.Encounters.SelectMany(x => x.Members()).ToList())
+					n.active = false;
+				yield return WaitForEnd();
+				yield return Wait(3);
+			}
+			foreach (var (rule, who) in rules)
+				Log($"    {rule}: {string.Join(", ", who)}");
+			DarkFountain.Reset();
+			DarkFoes.Off = true;
+			foreach (string w0 in wrong)
+				Log("    WRONG: " + w0);
+			Check(wrong.Count == 0, $"{wrong.Count} people who can't be spared their way");
+		}
+
 		private static void Fits(string where, string text, int columns, int lines)
 		{
 			string plain = Regex.Replace(Regex.Replace(text ?? "", @"\[/?\w+\]", ""), @"\{\w+\}", "99");
