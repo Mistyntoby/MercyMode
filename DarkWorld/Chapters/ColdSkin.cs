@@ -17,6 +17,9 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Whose floor it is. Every one of them has its own colour.</summary>
 		public enum Wall { Panels, Paper, Works, Night, Staff }
 
+		/// <summary>What's behind the room: a wall if it's indoors, hills if it isn't.</summary>
+		public enum Back { None, Sheet, Stacks, Tiles, Boards, Bricks, Paper, Plates, Hills }
+
 		private const int T = DarkMap.Tile, Hole = 62, Breaths = 5;
 		/// <summary>Map pixels to a drawn one: the player's size.</summary>
 		public const float Grain = 1.5f;
@@ -35,6 +38,8 @@ namespace MercyMode.DarkWorld.Chapters
 
 		/// <summary>Laid in slabs as wide as this, in map pixels. 0: nobody laid it.</summary>
 		public int Slabs { get; init; }
+
+		public Back Behind { get; init; }
 
 		private static Texture2D night;
 		private Texture2D[] drawn;
@@ -206,7 +211,182 @@ namespace MercyMode.DarkWorld.Chapters
 					for (int i = 1; i <= deep + 4 && y + i < h && !on[(y + i) * w + x]; i++)
 						px[(y + i) * w + x] = i == 1 ? snowShade : i <= deep ? near : under;
 				}
+			if (Behind != Back.None)
+				PaintBack(m, on, px, w, h);
 			return px;
+		}
+
+		/// <summary>
+		/// What stands behind the floor, in every column from the floor's back edge up. Dimmer than the floor and anything on it.
+		/// A wall is as high as itself all along, however the floor steps; hills go up and down with it.
+		/// </summary>
+		private void PaintBack(ChapterMap m, bool[] on, Color[] px, int w, int h)
+		{
+			int none = int.MaxValue;
+			var top = new int[w];
+			for (int x = 0; x < w; x++)
+			{
+				top[x] = none;
+				for (int y = 0; y < h && top[x] == none; y++)
+					if (on[y * w + x])
+						top[x] = y;
+			}
+			// Where most of the back edge is. A way out at the back goes on up through it
+			int main = top.Where(y => y != none && y > 20).GroupBy(y => y / 4).OrderByDescending(g => g.Count()).First().Min(), seed = m.Name.Sum(c => c);
+			void Dot(int x, int y, Color c)
+			{
+				if (x >= 0 && x < w && y >= 0 && y < h && !on[y * w + x])
+					px[y * w + x] = c;
+			}
+			if (Behind == Back.Hills)
+			{
+				var at = new float[w];
+				for (int x = 0; x < w; x++)
+				{
+					// (Past the end of the floor they run out)
+					int near = Enumerable.Range(0, w).OrderBy(i => Math.Abs(i - x)).First(i => top[i] != none);
+					at[x] = top[near] <= 20 ? main : top[near];
+				}
+				for (int layer = 0; layer < 2; layer++)
+					for (int x = 0; x < w; x++)
+					{
+						int off = 0;
+						while (off < 60 && (x - off < 0 || top[x - off] == none) && (x + off >= w || top[x + off] == none))
+							off++;
+						float mean = Enumerable.Range(-20, 41).Average(i => at[Math.Clamp(x + i, 0, w - 1)]), s = seed * 1.7f + layer * 40f;
+						float high = layer == 0 ? 30f + 9f * (float)Math.Sin(x * 0.045f + s) + 4f * (float)Math.Sin(x * 0.11f + s * 2f) : 12f + 6f * (float)Math.Sin(x * 0.07f + s) + 2f * (float)Math.Sin(x * 0.19f + s);
+						high -= off * (layer == 0 ? 1.3f : 0.7f);
+						if (high <= 0f || off >= 34)
+							continue;
+						int from = (int)(mean - high), to = off == 0 ? top[x] : (int)(at[x] + 7f - off * 0.3f - Luck(x, 7) * 5f);
+						if (off == 0 && top[x] <= 20)
+							to = main;
+						for (int y = from; y < to; y++)
+							Dot(x, y, y == from ? (layer == 0 ? Hex(0x3a5583) : Hex(0x7fa3c4)) : layer == 0 ? Hex(0x1f3054) : (y - from > 5 && (x + y * 11) % 53 < 7 && y % 5 == 0) ? Hex(0x41628a) : Hex(0x2f4a72));
+						// A fir here and there on the ridge
+						int cell = x / 19;
+						if (layer == 0 && Luck(cell + seed, 11) > 0.45f)
+						{
+							int mid = cell * 19 + 9, tall = 13 + (int)(Luck(cell + seed, 12) * 12f), away = Math.Abs(x - mid);
+							for (int up = 0; up < tall; up++)
+								if (away <= (tall - up) % 7 * 0.45f + (tall - up) * 0.2f)
+									Dot(x, from + 2 - up, x < mid && (tall - up) % 7 >= 4 ? Hex(0x3a5583) : Hex(0x182643));
+						}
+					}
+				return;
+			}
+			int tallness = Behind switch { Back.Sheet => 38, Back.Stacks => 52, Back.Plates => 50, Back.Paper => 54, _ => 55 }, roof = Math.Max(3, main - tallness);
+			for (int x = 0; x < w; x++)
+			{
+				if (top[x] == none)
+					continue;
+				bool through = top[x] <= 20, door = !through && top[x] < main - 9 && Behind != Back.Stacks && Doorway(m, x);
+				int foot = through ? main : top[x];
+				for (int y = roof; y < foot; y++)
+				{
+					Color? c = door && y > main - 48 ? Hex(0x0b0a18) : WallAt(x, y - roof, main - roof, seed);
+					// (A strip along the bottom, and the shadow it stands in)
+					if (Behind != Back.Stacks && !door && foot - y <= 4 && foot >= main - 2)
+						c = foot - y == 4 ? rim : near;
+					if (c is Color to)
+						Dot(x, y, to);
+				}
+				// Under something that sticks out over the back edge there's more of it
+				for (int y = foot; y < main + 14; y++)
+					if (!through && px[y * w + x].A == 0 && !on[y * w + x] && Enumerable.Range(y, 20).Any(i => i < h && on[i * w + x]) && WallAt(x, y - roof, main - roof, seed) is Color more)
+						Dot(x, y, more);
+				// Frost along the top, and it hangs over
+				if (Behind == Back.Stacks)
+					continue;
+				int thick = 2 + (int)Math.Round(1.2 * Math.Sin(x * 0.13 + seed) + 0.9 * Math.Sin(x * 0.37));
+				if (Luck(x / 3, seed) > 0.86f)
+					thick += 2 + (int)(Luck(x / 3, seed + 1) * 4f) - Math.Abs(x % 3 - 1) * 2;
+				for (int i = -1; i < Math.Max(1, thick); i++)
+					Dot(x, roof + i, i < 1 ? snow : snowShade);
+			}
+		}
+
+		/// <summary>Is the bit of floor that sticks out at the back here a way out? It's dark in there, not more wall.</summary>
+		private static bool Doorway(ChapterMap m, int x)
+		{
+			for (int y = 0; y < m.Height; y++)
+				if (m.At((int)((x + 0.5f) * Grain / T), y) is char c && c != '#')
+					return char.IsDigit(c);
+			return false;
+		}
+
+		/// <summary>A wall, a drawn pixel at a time, from its top left. Null: one can see through it.</summary>
+		private Color? WallAt(int x, int y, int tall, int seed)
+		{
+			switch (Behind)
+			{
+				case Back.Sheet:
+					// Corrugated, bolted on in lengths
+					if (y is 9 or 10 || y == tall - 12)
+						return x % 16 == 7 && y != 10 ? Hex(0x7f95c8) : Hex(0x243055);
+					return (x % 6) switch { 0 => Hex(0x4a5c90), 1 or 2 => Hex(0x3a4a7a), 3 => Hex(0x32406c), _ => Hex(0x2a365e) };
+				case Back.Stacks:
+				{
+					// The next aisle's shelves, a long way up, and what's on them
+					int bay = x / 38, ix = x % 38, shelf = y / 13, iy = y % 13;
+					if (ix < 3)
+						return ix == 0 ? Hex(0x3f5080) : Hex(0x2e3c66);
+					if (iy >= 11)
+						return iy == 11 ? Hex(0x3a4a78) : Hex(0x27345a);
+					float luck = Luck(bay * 5 + (ix - 3) / 9 + seed, shelf + 3);
+					int thing = (ix - 3) % 9, high = 4 + (int)(luck * 6f);
+					if (luck < 0.25f || thing == 8 || 11 - iy > high)
+						return Hex(0x111833);
+					return 11 - iy == high ? Hex(0x33426e) : thing == 3 && luck > 0.6f ? Hex(0x5a3a60) : Hex(0x222d50);
+				}
+				case Back.Tiles:
+				{
+					int dado = tall * 2 / 5;
+					if (y == dado || y == dado + 1)
+						return y == dado ? Hex(0x8a78bc) : Hex(0x342b5c);
+					if (y < dado)
+						return (y + x / 40) % 11 == 6 && Luck(x / 5, y) > 0.75f ? Hex(0x4c4182) : Hex(0x54488c);
+					int row = (y - dado - 2) / 8, ty = (y - dado - 2) % 8, tx = x % 9;
+					if (ty == 7 || tx == 8)
+						return Hex(0x362d60);
+					return Luck(x / 9 + seed, row) > 0.9f ? Hex(0x5d4d90) : ty == 0 ? Hex(0x57498a) : Hex(0x483d78);
+				}
+				case Back.Boards:
+				{
+					int board = x / 10, bx = x % 10;
+					if (y == 14 || y == 15)
+						return y == 14 ? Hex(0x77659f) : Hex(0x3a2f5e);
+					if (bx == 9)
+						return Hex(0x382d5a);
+					bool knot = Luck(board + seed, 21) > 0.6f && Math.Abs(bx - 4) + Math.Abs(y - 20 - (int)(Luck(board, 5) * 20f)) < 2;
+					return knot ? Hex(0x3f3364) : bx == 0 ? Hex(0x63528c) : Luck(board + seed, 3) > 0.5f ? Hex(0x54467e) : Hex(0x4d4076);
+				}
+				case Back.Bricks:
+				{
+					int row = y / 6, bx = (x + row % 2 * 6) % 12;
+					if (y % 6 == 5 || bx == 11)
+						return Hex(0x37284f);
+					return Luck((x + row % 2 * 6) / 12 + seed, row) switch { > 0.85f => Hex(0x6d4a72), < 0.2f => Hex(0x4b3560), _ => y % 6 == 0 ? Hex(0x634668) : Hex(0x573d64) };
+				}
+				case Back.Paper:
+				{
+					// Hers: stripes, and a small flower down every other one
+					int sx = x % 18, dado = tall - 15;
+					if (y >= dado)
+						return y == dado ? Hex(0xa87a92) : sx % 9 == 0 ? Hex(0x4d2d49) : Hex(0x5d3955);
+					bool light = sx < 9;
+					if (light && Math.Abs(sx - 4) + Math.Abs(y % 13 - 6) < 2)
+						return Hex(0xa87a92);
+					return light ? Hex(0x744a66) : Hex(0x67405c);
+				}
+				default:
+				{
+					int cx = x % 27, cy = y % 17;
+					if (cx == 26 || cy == 16)
+						return Hex(0x1d2645);
+					return (cx is 2 or 23) && (cy is 2 or 13) ? Hex(0x5c6da0) : cy == 0 || cx == 0 ? Hex(0x3a4872) : Hex(0x303c64);
+				}
+			}
 		}
 
 		/// <summary>With the light that lies on it.</summary>

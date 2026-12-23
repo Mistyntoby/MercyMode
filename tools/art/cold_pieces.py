@@ -364,11 +364,15 @@ def fan(n):
 
 
 def heights():
-    """The frame of a door that isn't there any more. They used to measure him against it."""
-    p = Draw(24, 46, 1); p.slab(1, 1, 22, 5, WO); p.slab(2, 4, 5, 42, WO); p.slab(17, 4, 5, 42, WO); p.box(3, 5, 1, 39, '#c9a08f'); p.box(2, 2, 20, 1, '#c9a08f')
-    for i, y in enumerate((12, 16, 19, 23, 26)):
-        p.box(4, y, 3, 1, X); p.box(8, y, 1 + i % 2, 1, L)
-    p.box(4, 39, 3, 1, R); p.box(8, 39, 3, 1, R); return p
+    """Her door, a hand's width open, and it's dark in there. Down the side: how tall he was, and when."""
+    p = Draw(36, 52, 1); p.slab(1, 1, 34, 6, WO); p.box(2, 2, 32, 1, WL); p.slab(1, 5, 7, 47, WO); p.box(2, 7, 1, 44, WL); p.slab(29, 5, 6, 47, WO)
+    p.box(8, 7, 21, 45, '#0b0a18'); p.shape([(14, 7), (28, 7), (28, 51), (14, 48)], '#b07a96'); p.box(14, 8, 1, 40, '#d8a6b8')
+    for y, h in ((12, 13), (30, 14)):
+        p.slab(17, y, 9, h, '#8c5a7c')
+    p.box(15, 28, 2, 2, G)
+    for i, y in enumerate((13, 17, 20, 24, 27)):
+        p.box(3, y, 4, 1, X); p.box(9, y, 2 + i % 2, 1, L)
+    p.box(3, 44, 4, 1, R); p.box(9, 44, 3, 1, R); return p
 
 
 def hatstand():
@@ -652,20 +656,9 @@ def sleigh():
     p.shape([(6, 30), (4, 22), (10, 20), (16, 32), (70, 32), (74, 22), (80, 21), (79, 40), (72, 47), (14, 47), (8, 42)], R); p.path([(10, 21), (17, 33), (70, 33)], '#f08aa0'); p.box(14, 43, 58, 3, RD); p.box(20, 38, 46, 1, G); return p
 
 
-def coaster(n):
-    """What people come down the hill on: a sledge, a tyre, a tea tray, half a door, and one that didn't stop."""
-    if n == 0:
-        p = Draw(30, 36, 1); p.shape([(5, 34), (3, 8), (8, 2), (20, 2), (25, 8), (23, 34)], WO); p.path([(4, 9), (9, 3), (20, 3)], WL)
-        for x in (10, 14, 18):
-            p.box(x, 6, 1, 26, WD)
-        p.box(5, 12, 19, 2, R); p.box(6, 27, 17, 2, R); return p
-    if n == 1:
-        p = Draw(32, 32, 1); at = [(16 + 14 * math.cos(a * .26), 16 + 14 * math.sin(a * .26)) for a in range(24)]; p.shape(at, D); p.path(at[12:19], M); p.shape([(16 + 6 * math.cos(a * .52), 16 + 6 * math.sin(a * .52)) for a in range(12)], K); p.box(3, 15, 6, 3, R); p.box(23, 15, 6, 3, R); p.box(14, 2, 4, 6, W); return p
-    if n == 2:
-        p = Draw(40, 20, 1); p.shape([(1, 10), (6, 3), (33, 3), (38, 10), (33, 17), (6, 17)], G); p.shape([(6, 10), (9, 6), (30, 6), (33, 10), (30, 14), (9, 14)], '#fff0d8', line=GD); p.slab(16, 5, 8, 8, W); p.box(18, 7, 4, 2, R); return p
-    if n == 3:
-        p = Draw(24, 42, 1); p.shape([(3, 40), (6, 2), (19, 1), (21, 41)], B); p.path([(4, 38), (7, 3), (18, 2)], BL); p.slab(9, 8, 8, 11, BD); p.slab(9, 24, 8, 11, BD); p.box(17, 21, 2, 3, G); return p
-    p = Draw(48, 26, 1); p.shape([(2, 25), (5, 15), (14, 8), (30, 7), (41, 14), (46, 25)], W); p.fill([(24, 24), (30, 8), (40, 14), (45, 24)], L); p.path([(12, 10), (6, 0)], WO); p.path([(20, 8), (18, 0)], WO); p.path([(13, 10), (7, 0)], WL); p.box(6, 4, 14, 2, R); p.box(31, 2, 4, 8, D); p.box(29, 1, 8, 2, R); return p
+def tyre():
+    """What people come down the hill on. One at a time."""
+    p = Draw(32, 32, 1); at = [(16 + 14 * math.cos(a * .26), 16 + 14 * math.sin(a * .26)) for a in range(24)]; p.shape(at, D); p.path(at[12:19], M); p.shape([(16 + 6 * math.cos(a * .52), 16 + 6 * math.sin(a * .52)) for a in range(12)], K); p.box(3, 15, 6, 3, R); p.box(23, 15, 6, 3, R); p.box(14, 2, 4, 6, W); return p
 
 
 def light(on):
@@ -736,11 +729,10 @@ def tent(n):
         for a in (((3, 20), (42, 20)), ((8, 11), (37, 11)), ((15, 20), (15, 11)), ((32, 20), (32, 11)), ((22, 11), (22, 3)), ((9, 31), (9, 20)), ((37, 31), (37, 20))):
             p.path(list(a), M)
         p.shape([(13, 33), (13, 22), (18, 16), (26, 16), (31, 22), (31, 33)], W); p.shape([(17, 33), (17, 24), (20, 20), (25, 20), (28, 24), (28, 33)], G); p.box(18, 29, 9, 4, '#fff0d8'); return p
-    p = Draw(42, 62, 1)
-    for a in ((12, 0), (18, 0), (27, 1)):
-        p.path([(20, 14), a], WO)
-    p.slab(31, 14, 5, 26, D); p.box(30, 12, 7, 3, M)
-    p.shape([(3, 60), (18, 11), (22, 11), (38, 60)], R); p.fill([(22, 12), (37, 59), (27, 59), (21, 24)], RD); p.path([(12, 32), (29, 32)], W); p.path([(12, 33), (29, 33)], W); p.path([(7, 48), (33, 48)], G); p.shape([(14, 60), (20, 38), (25, 60)], K); return p
+    # a round one for camping, with a window and a pipe
+    p = Draw(56, 42, 1); p.slab(43, 3, 5, 22, D); p.box(42, 1, 7, 3, M)
+    p.shape([(2, 40), (5, 24), (13, 12), (24, 6), (32, 6), (43, 12), (50, 24), (53, 40)], R); p.fill([(32, 7), (42, 12), (49, 24), (52, 39), (40, 39), (38, 20)], RD); p.path(curve([(3, 38), (8, 22), (25, 7)], 8), '#f08aa0')
+    p.path(curve([(27, 6), (16, 18), (13, 40)], 8), W); p.path(curve([(29, 6), (40, 18), (43, 40)], 8), W); p.shape([(18, 41), (19, 28), (24, 20), (32, 20), (37, 28), (38, 41)], K, line=W); p.fill([(20, 40), (21, 29), (25, 22), (27, 26), (24, 40)], G); p.path([(3, 34), (0, 41)], WO); p.path([(52, 34), (55, 41)], WO); return p
 
 
 def ship():
@@ -874,12 +866,12 @@ def poster():
 
 
 ALL = dict(Booth=booth, Nine=bignine, Bags=bags, Jar=jar, FishRail=fishrail, Caution=caution, Fridge=fridge, Portrait=portrait, Sign2=sign2, Sleigh=sleigh, Shack=shack, Boat=boat, Cottage=cottage, Judges=judges,
-    OldPhoto=oldphoto, Ship=ship, Hatch=hatch, Teapot=teapot, Moon=moon, Washing=washing, Poster=poster, Lift2=lifted, Pipes=pipes, Stove=stove, LightRed=lambda: light(False), LightGreen=lambda: light(True),
+    OldPhoto=oldphoto, Ship=ship, Hatch=hatch, Teapot=teapot, Moon=moon, Tyre=tyre, Washing=washing, Poster=poster, Lift2=lifted, Pipes=pipes, Stove=stove, LightRed=lambda: light(False), LightGreen=lambda: light(True),
     Thermometer=thermometer, Door=door, Turnstile=turnstile, Sign=sign, Lamp=lamp, Heart=heart, Lift=lift, WarmBack=warmback, Curtain=curtain, Crane=crane, Drift=drift, Crate=crate, Ring=ring, CurtainLow=lambda: curtain(False),
     IceWall=icewall, Crack=crack, SaveSpot=savespot, ChestShut=lambda: chest(True), ChestOpen=lambda: chest(False), MarkOff=lambda: mark(False), MarkOn=lambda: mark(True), Heights=heights, HatStand=hatstand,
     Dresser=dresser, Armchair=armchair, Bucket=bucket, Works=works, PhotoBoard=photoboard, Table=table, Lockers=lockers, Boiler=boiler, Dryer=dryer,
     WrapSeat=wrap_seat, WrapTable=wrap_table, WrapBed=wrap_bed, WrapClock=wrap_clock, WrapChest=wrap_chest, WrapBooks=wrap_books, WrapLamp=wrap_lamp, WrapOther=wrap_other)
-for name, f, n in (('Rack', rack, 5), ('Bay', bay, 3), ('Block', block, 4), ('Square', square, 4), ('Bit', bit, 7), ('Fan', fan, 6), ('Tent', tent, 3), ('Bunk', bunk, 3), ('Pine', pine, 3), ('Post', post, 2), ('Coaster', coaster, 5), ('Frame', frame, 3), ('Far', flake, 3), ('Puff', puff, 2)):
+for name, f, n in (('Rack', rack, 5), ('Bay', bay, 3), ('Block', block, 4), ('Square', square, 4), ('Bit', bit, 7), ('Fan', fan, 6), ('Tent', tent, 3), ('Bunk', bunk, 3), ('Pine', pine, 3), ('Post', post, 2), ('Frame', frame, 3), ('Far', flake, 3), ('Puff', puff, 2)):
     for i in range(n):
         ALL[f'{name}{i}'] = lambda f=f, i=i: f(i)
 

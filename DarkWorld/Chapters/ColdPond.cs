@@ -22,7 +22,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Machine(r, dark, '7', "quiet", 8, "* MISS KEEPSAKE: You came over the pond. I heard you bump into people, dear."), Fountain(r, dark),
 		};
 
-		private static ColdSkin Outside(bool dark) => Skin(dark, ColdSkin.Wall.Night);
+		private static ColdSkin Outside(bool dark) => Skin(dark, ColdSkin.Wall.Night, back: ColdSkin.Back.Hills);
 
 		private static ChapterMap Landing(DarkRecipe r, bool dark)
 		{
@@ -30,7 +30,7 @@ namespace MercyMode.DarkWorld.Chapters
 			var plan = new Plan(17, 9).Fill(3, 5, 10, 3).Fill(13, 6, 3, 2).Fill(16, 6, 1, 2, '1').Set(4, 7, 'P').Set(11, 5, 'A');
 			var m = new ChapterMap("landing", Outside(dark), plan.Rows) { LightSize = 0.5f, LightTint = new Color(196, 226, 255) };
 			m.Way('1', "sledgerun");
-			m.Behind(Big("Pine0"), 92f, 112f).Behind(Big("Pine1"), 246f, 112f);
+			m.Hang(Big("Pine0"), 82f, 105f).Hang(Big("Pine1"), 246f, 105f);
 			m.Hang(Big("Sleigh"), 142f, 119f);
 			Look(m, 142f, 112f, 90f, "* (RETURNS: 1. REASON: MELTED. ACTION: )\n* (Nobody has filled that in.)");
 			// What they brought today: one of the room's own things, unloaded
@@ -92,24 +92,25 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("cold/sledges");
 			// Downhill, in steps; how far each goes is up to the snow. The side stop is on one of them
-			int a = 5 + dice.Next(2), b = a + 7 + dice.Next(2), light = b + 7 + dice.Next(2), side = dice.Chance(0.5f) ? a + 2 : b + 2;
+			int a = 4 + dice.Next(2), b = a + 6 + dice.Next(2), light = b + 6 + dice.Next(2), side = dice.Chance(0.5f) ? a + 2 : b + 2;
 			var plan = new Plan(light + 8, 15).Fill(1, 5, a, 2).Fill(a - 1, 5, 3, 5).Fill(a, 8, b - a, 2).Fill(b - 1, 8, 3, 5).Fill(b, 11, light + 7 - b, 2).Fill(0, 5, 1, 2, '1').Fill(light + 7, 11, 1, 2, '2').Fill(light + 1, 11, 1, 2, 'G');
 			plan.Fill(side, side < b ? 6 : 9, 4, 2);
 			var m = new ChapterMap("sledgerun", Outside(dark), plan.Rows) { Lively = true };
 			m.Way('1', "landing").Way('2', "nearbank").Gate("solved:light", "* (It's red. You wait.)\n* (You're not sure why you're waiting.)");
 			m.With(new RedLight("light", new Point(light - 1, 11)) { Done = new DarkScene("* (It goes green. You feel like you've earned it.)") });
-			// Everything anybody ever came down on, stood up against the hill, and one that didn't stop
-			m.Hang(Big("Coaster0"), 44f, 107f).Hang(Big("Coaster1"), 100f, 107f);
-			Look(m, 72f, 104f, 70f, "* (A sledge for one. A tyre for one.)", "* (Somebody has measured the gap between them.)");
-			bool upper = side < b;
-			float x = (side + 2) * T, foot = (upper ? 6 : 9) * T, by = (a + (upper ? 7.4f : 3.5f)) * T;
-			m.Hang(Big("Coaster4"), x, foot + 7f);
-			Look(m, x, foot + 4f, 50f, dice.Pick(new[] { "* (Somebody didn't stop. They seem fine about it.)", "* (Two sticks and a hat. It's either a crash or a cousin.)", "* (A snowdrift. It's holding a pair of skis.)" }));
-			m.Hang(Big("Coaster3"), by, 167f);
-			Look(m, by, 164f, 30f, "* (Half a door. It has been down the hill more than the sledge has.)");
-			m.Hang(Big("Coaster2"), upper ? (b + 4) * T : (a + 5.9f) * T, upper ? 262f : 192f);
+			float x = (side + 2) * T, foot = (side < b ? 6 : 9) * T;
+			m.Hang(Big("Tyre"), x, foot + 7f);
+			Look(m, x, foot + 4f, 40f, dice.Pick(new[] { "* (A tyre. It says ONE PERSON. It says it three times.)", "* (A tyre for one. The other one's further off, they say.)", "* (It's for coming down the hill on. It would rather go round.)" }));
 			m.Foes.AddRange(RoomFoes.Pick(r, "cold/sledges", 2, ObjectFamily.Door));
 			return m;
+		}
+
+		/// <summary>Takes these off a pond: it isn't a square, it's a pond.</summary>
+		private static List<Point> Shore(Plan plan, List<Point> ice, params (int x, int y)[] off)
+		{
+			foreach ((int x, int y) in off)
+				plan.Set(x, y, '#');
+			return ice.Where(p => !off.Contains((p.X, p.Y))).ToList();
 		}
 
 		/// <summary>Somebody out on the ice, where there's no letter left for a mark.</summary>
@@ -124,7 +125,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Dice dice = r.Dice("cold/near");
 			var plan = new Plan(25, 12).Fill(1, 6, 3, 2).Fill(3, 5, 3, 5).Fill(6, 4, 12, 7, 'y').Fill(18, 5, 3, 5).Fill(21, 6, 3, 2).Fill(0, 6, 1, 2, '2').Fill(24, 6, 1, 2, '3');
 			// He's on the way, and there's no stopping without him
-			var ice = Spots(6, 4, 12, 7);
+			var ice = Shore(plan, Spots(6, 4, 12, 7), (6, 4), (7, 4), (17, 4), (16, 4), (6, 10), (7, 10), (17, 10), (16, 10));
 			Point him = new(dice.Between(11, 15), dice.Between(6, 8));
 			plan.Set(him.X, him.Y, 'y');
 			var m = new ChapterMap("nearbank", Outside(dark), plan.Rows);
@@ -149,7 +150,7 @@ namespace MercyMode.DarkWorld.Chapters
 			pond.Bumped = new[] { new DarkScene("* TAGSBY: That was one. That was a TOUCH. I'm giving you a card.") { When = "!carded&!beat:Tagsby", Sets = "carded&touches+1" } };
 			pond.Tracks = dark;
 			m.With(pond);
-			m.Behind(Big("Shack"), 88f, 112f).Behind(Big("Boat"), 226f, 94f);
+			m.Hang(Big("Shack"), 88f, 107f).Hang(Big("Boat"), 230f, 88f);
 			Look(m, 90f, 104f, 40f, "* (THIN PATIENCE, says the sign. Somebody has corrected it to ICE.)");
 			return m;
 		}
@@ -181,6 +182,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("cold/west");
 			var plan = new Plan(28, 14).Fill(4, 5, 2, 7).Fill(4, 12, 2, 1).Fill(4, 13, 2, 1, '4').Fill(6, 4, 15, 9, 'y').Fill(21, 6, 3, 4).Fill(24, 7, 3, 2).Fill(27, 7, 1, 2, '8').Set(22, 6, 'E');
+			var ice = Shore(plan, Spots(6, 4, 15, 9), (6, 4), (7, 4), (20, 4), (19, 4), (18, 4), (20, 5), (20, 12), (19, 12), (18, 12), (20, 11));
 			var m = new ChapterMap("west", Outside(dark), plan.Rows);
 			m.Way('4', "hub").Way('8', "photo");
 			Person(m, 'E', new DarkCast
@@ -198,10 +200,10 @@ namespace MercyMode.DarkWorld.Chapters
 					},
 				},
 			});
-			var pond = Pond.Make("west", m, dice, Spots(6, 4, 15, 9), new Point(21, 8), 11, 4, 7);
+			var pond = Pond.Make("west", m, dice, ice, new Point(21, 8), 11, 4, 7);
 			pond.Tracks = dark;
 			m.With(pond);
-			m.Behind(Big("Judges"), 262f, 88f);
+			m.Hang(Big("Judges"), 262f, 87f);
 			Look(m, 262f, 92f, 120f, "* (Three judges. They gave it a nine, a nine, and three feet.)");
 			Look(m, 80f, 104f, 40f, "* (Somebody has skated the word SORRY. It goes on for a while.)", "* (SORRY SORRY SORRY SORRY, and then a fish.)");
 			return m;
@@ -251,7 +253,7 @@ namespace MercyMode.DarkWorld.Chapters
 			var plan = new Plan(21, 9).Fill(3, 5, 15, 2).Fill(8, 7, 2, 1).Fill(8, 8, 2, 1, '6').Set(17, 5, 'c').Set(3, 6, 'E');
 			var m = new ChapterMap("tents", Outside(dark), plan.Rows);
 			m.Way('6', "hub").Chests("coldtents");
-			m.Behind(Big("Pine2"), 228f, 110f);
+			m.Hang(Big("Pine2"), 228f, 104f);
 			for (int i = 0; i < 3; i++)
 			{
 				float x = 106f + i * 82f - (i == close ? 9f * Math.Sign(i - 0.5f) : 0f);
@@ -267,10 +269,11 @@ namespace MercyMode.DarkWorld.Chapters
 			Dice dice = r.Dice("cold/gap");
 			int row = dice.Between(8, 10);
 			var plan = new Plan(27, 15).Fill(1, 9, 3, 2).Fill(3, 8, 3, 5).Fill(6, 7, 11, 7, 'y').Fill(17, row, 3, 2, 'y').Fill(20, 8, 3, 5).Fill(23, 9, 3, 2).Fill(0, 9, 1, 2, '9').Fill(26, 9, 1, 2, '6').Set(4, 8, 'S').Set(3, 10, 'P');
+			var ice = Shore(plan, Spots(6, 7, 11, 7), (6, 7), (7, 7), (16, 7), (15, 7), (6, 13), (7, 13), (16, 13), (15, 13));
 			var m = new ChapterMap("gap", Outside(dark), plan.Rows);
 			m.Way('9', "hub").Way('6', "quiet");
 			// What he came in. It's been here as long as he has
-			m.Behind(Big("Ship"), 232f, 160f);
+			m.Hang(Big("Ship"), 232f, 150f);
 			Look(m, 232f, 152f, 180f, "* (A ship. Everyone else got off.)", "* (Five shields. One of them says: BACK IN A MINUTE.)");
 			m.Say('S', "* (The ice hums a bit, if you listen.)\n* (You feel like holding on.)");
 			var him = new Point(18, row);
@@ -288,7 +291,7 @@ namespace MercyMode.DarkWorld.Chapters
 				},
 			};
 			On(m, halfdan);
-			var pond = Pond.Make("gap", m, dice, Spots(6, 7, 11, 7).Concat(Spots(17, row, 3, 2)).ToList(), new Point(17, row), 8, 3, 5, him, halfdan, leaves: true, always: new Point(18, row + 1));
+			var pond = Pond.Make("gap", m, dice, ice.Concat(Spots(17, row, 3, 2)).ToList(), new Point(17, row), 8, 3, 5, him, halfdan, leaves: true, always: new Point(18, row + 1));
 			pond.Bumped = new[]
 			{
 				new DarkScene("* HALFDAN: OOF.", "* HALFDAN: Again! That moved something!") { When = "!met:Halfdan", Sets = "met:Halfdan&touches+1" },

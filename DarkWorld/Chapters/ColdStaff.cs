@@ -23,7 +23,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("cold/lockers");
 			var plan = new Plan(16, 9).Fill(3, 5, 9, 3).Fill(12, 6, 3, 2).Fill(15, 6, 1, 2, '1').Set(4, 7, 'P').Set(6, 5, 'E').Fill(5, 6, 1, 2, 'e');
-			var m = new ChapterMap("lockers", Skin(dark, ColdSkin.Wall.Staff), plan.Rows) { LightSize = 0.5f, LightTint = new Color(196, 226, 255) };
+			var m = new ChapterMap("lockers", Skin(dark, ColdSkin.Wall.Staff, back: ColdSkin.Back.Tiles), plan.Rows) { LightSize = 0.5f, LightTint = new Color(196, 226, 255) };
 			m.Way('1', "corridor");
 			m.Hang(Big("Lockers"), 120f, 110f);
 			Look(m, 86f, 106f, 36f, "* (Lockers. A name on each: COLD, COLDER, KEITH.)", "* (Your card's in the slot already. TOUCHES: {touches}.)");
@@ -64,7 +64,7 @@ namespace MercyMode.DarkWorld.Chapters
 			var plan = new Plan(end + 5, 10).Fill(1, 5, end + 3, 3).Fill(first, 4, 2, 1).Fill(second, 4, 2, 1).Fill(tea, 4, 2, 1)
 				.Fill(first, 3, 2, 1, swap ? '3' : '2').Fill(second, 3, 2, 1, swap ? '2' : '3').Fill(tea, 3, 2, 1, '4')
 				.Fill(ice - 4, high ? 5 : 6, 2, 2, 'n').Fill(ice, 5, 1, 3, 'w').Fill(second - 3, 7, 2, 1, 'h').Fill(end, 5, 1, 3, 'G').Fill(0, 5, 1, 3, '1').Fill(end + 4, 5, 1, 3, '5');
-			var m = new ChapterMap("corridor", Skin(dark, ColdSkin.Wall.Staff), plan.Rows) { Lively = true };
+			var m = new ChapterMap("corridor", Skin(dark, ColdSkin.Wall.Staff, back: ColdSkin.Back.Boards), plan.Rows) { Lively = true };
 			m.Way('1', "lockers").Way('2', "canteen").Way('3', "boiler").Way('4', "tea").Way('5', "laundry").Gate("solved:tea", "* (LAUNDRY. STAFF WHO HAVE HAD THEIR TEA ONLY.)");
 			m.With(new WarmthPuzzle("corridor", new Point(ice + 2, 6)) { Chilled = new DarkScene("* (There's a draught. You've gone a bit blue.)"), Warmed = new DarkScene("* (A warm patch, by a pipe. Ninety-eight point six again.)") });
 			foreach ((int at, int which) in new[] { (first, swap ? 1 : 0), (second, swap ? 0 : 1), (tea, 2) })
@@ -91,7 +91,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("cold/canteen");
 			var plan = new Plan(16, 11).Fill(3, 5, 10, 4).Fill(4, 9, 2, 1).Fill(4, 10, 2, 1, '2').Set(12, 6, 'E').Set(3, 5, 'A');
-			var m = new ChapterMap("canteen", Skin(dark, ColdSkin.Wall.Staff), plan.Rows);
+			var m = new ChapterMap("canteen", Skin(dark, ColdSkin.Wall.Staff, back: ColdSkin.Back.Tiles), plan.Rows);
 			m.Way('2', "corridor");
 			m.Stand(Big("Table", 88, 14), 168f, 154f, true, "* (A table twenty feet long, and one salt cellar.)", "* (You slide the salt along. It stops halfway.)");
 			m.Hang(Big("Hatch"), 152f, 111f);
@@ -123,7 +123,7 @@ namespace MercyMode.DarkWorld.Chapters
 			int wind = 6 + dice.Next(2), ice = wind + 3 + dice.Next(2), wide = 3 + dice.Next(3), hot = ice + wide + 1, wall = hot + 3;
 			var plan = new Plan(wall + 6, 10).Fill(3, 5, wall + 2, 3).Fill(4, 8, 2, 1).Fill(4, 9, 2, 1, '3').Fill(wind, 5, 2, 2, 'n').Fill(ice, 5, wide, 3, 'y').Fill(hot, dice.Chance(0.5f) ? 5 : 6, 2, 2, 'h')
 				.Fill(wall, 5, 1, 3, 'w').Set(wall + 3, 5, 'c').Set(3, 5, 'A');
-			var m = new ChapterMap("boiler", Skin(dark, ColdSkin.Wall.Staff), plan.Rows);
+			var m = new ChapterMap("boiler", Skin(dark, ColdSkin.Wall.Staff, back: ColdSkin.Back.Bricks), plan.Rows);
 			m.Way('3', "corridor").Chests("coldboiler");
 			m.Hang(Big("Boiler"), hot * T - 2f, 109f);
 			Look(m, hot * T, 106f, 60f, "* (The boiler. It hasn't been on for years. Its back's still warm.)", "* (Somebody has left a cushion here.)");
@@ -153,7 +153,7 @@ namespace MercyMode.DarkWorld.Chapters
 			int row = 6 + dice.Next(2), first = 4 + dice.Next(3);
 			var marks = new[] { new Point(first, row), new Point(first + 3, row), new Point(first + 6, row) };
 			var plan = new Plan(19, 11).Fill(3, 5, 12, 4).Fill(8, 9, 2, 1).Fill(8, 10, 2, 1, '4').Fill(15, 6, 3, 2).Fill(18, 6, 1, 2, '8');
-			var m = new ChapterMap("tea", Skin(dark, ColdSkin.Wall.Staff), plan.Rows);
+			var m = new ChapterMap("tea", Skin(dark, ColdSkin.Wall.Staff, back: ColdSkin.Back.Boards), plan.Rows);
 			m.Way('4', "corridor").Way('8', "dormitory");
 			m.Hang(Big("Teapot"), 146f, 111f);
 			Look(m, 146f, 106f, 100f, "* (TEA AT FOUR. ONE TO A MARK, PLEASE.)\n* (There's no clock.)", "* (There's no tea, either. THAT'S NOT THE POINT, says a note.)");
@@ -167,7 +167,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("cold/beds");
 			var plan = new Plan(18, 10).Fill(1, 6, 2, 3).Fill(3, 5, 12, 4).Fill(0, 6, 1, 3, '8').Set(9, 7, 'S').Set(12, 8, 'E');
-			var m = new ChapterMap("dormitory", Skin(dark, ColdSkin.Wall.Staff), plan.Rows);
+			var m = new ChapterMap("dormitory", Skin(dark, ColdSkin.Wall.Staff, back: ColdSkin.Back.Boards), plan.Rows);
 			m.Way('8', "tea");
 			m.Stand(Big("Bunk0", 45, 30), 92f, 134f, true, "", "").Stand(Big("Bunk1", 45, 30), 268f, 134f, true, "", "").Hang(Big("Bunk2"), 176f, 110f);
 			m.Hang(Big("Moon"), 222f, 76f);
@@ -188,7 +188,7 @@ namespace MercyMode.DarkWorld.Chapters
 			bool near = dice.Chance(0.5f);
 			var plan = new Plan(far + 13, 9).Fill(1, 5, far + 7, 3).Fill(hot, near ? 5 : 6, 3, 2, 'h').Fill(wind, 4, 3, 1, 'n').Fill(ice, 5, wide, 3, 'y').Fill(far + 3, 5, 2, 2, 'h')
 				.Fill(far + 8, 6, 4, 2).Fill(far + 9, 6, 1, 2, 'G').Fill(0, 6, 1, 2, '5').Fill(far + 12, 6, 1, 2, '6').Set(far + 7, 6, 'H');
-			var m = new ChapterMap("laundry", Skin(dark, ColdSkin.Wall.Staff), plan.Rows) { Lively = true };
+			var m = new ChapterMap("laundry", Skin(dark, ColdSkin.Wall.Staff, back: ColdSkin.Back.Tiles), plan.Rows) { Lively = true };
 			m.Way('5', "corridor").Way('6', "quiet").Gate("beat:Halfdan|spared:Halfdan", "* (Frozen shut, round somebody.)");
 			m.Hang(Big("Dryer"), (hot + 1.5f) * T, 106f).With(new Fan("fan4", (wind + 1.5f) * T, 84f, !dark, true)).Hang(Big("WarmBack"), (far + 4) * T, 107f).Hang(Big("Washing"), (ice + wide / 2f) * T, 108f);
 			Look(m, (ice - 0.7f) * T, 104f, 20f, "* (Everybody's washing, pegged three feet apart where there was room.)", "* (Two of the socks are touching. Nobody has reported it.)");
