@@ -320,7 +320,7 @@ def sip_riled(k=0):
 
 COAT = ('#2f9c84', '#175550')
 KEY = ('#c8a04c', '#7c5434')
-TU = dict(k=K, r='#ff5a5a', g=KEY[0], h=KEY[1], l='#fbeebc', w='#ffffff', c=COAT[0], d=COAT[1], t='#8cd0f4')
+TU = dict(k=K, g=KEY[0], h=KEY[1], l='#fbeebc', w='#ffffff', c=COAT[0], d=COAT[1], t='#8cd0f4')
 
 
 BOW = [
@@ -361,19 +361,20 @@ def turnkey_calm(k=0):
     p.art(9, y, BOW + [
         '.kkhhgglgggggggggggghgghhhk..',
         '...kkkggllllllllllgghkkkkk...',
-        '.......kggkkkgggggggghk......',
-        '.......kgkwwkkggghkkhghk.....',
-        '......kggkwkkggghkkkkghk.....',
-        '....kkglggkkhggghkkkkghk.....',
-        '..kkgllgghhhggggghkkhghk.....',
-        '.kggggggggggggggghkkhghk.....',
-        'kghhhggggggggggghkkkkghk.....',
-        '.kkkkkkgggggggggghhhhghk.....',
-        '......kgghkkkggggggggghk.....',
-        '......kkkkkkgggggggghhk......',
-        '.......kwkkhggggggghhk.......',
-        '.......kghhgggggghhkk........',
-        '........kkkkkkkkkkk..........'], TU)
+        '....kgggggggggggggggghk......',
+        '....kggkkggggkkggggkkhk......',
+        '....kkkgggggggggkgkkkkk......',
+        '....kwwwkggkwwwkggkkkkk......',
+        '....kwkwkggkwkwkgggkkhk......',
+        '....kwwwkggkwwwkgggkkhk......',
+        '....khhhggghhhgggggkkhk......',
+        '.....kkkggggggggggkkkkk......',
+        '.....kkkggggggggggghhhk......',
+        '....kggggkkggkkgggggghk......',
+        '....kggkkggkkggkkggghhk......',
+        '....khggggggggggggghhhk......',
+        '.....kkkhhhhhhhhhhhhkk.......',
+        '........kkkkkkkkkkkk.........'], TU)
     # the nails he's got left
     p.art(6, 13 - k, ['..kk.kk.kk.', '.kggkggkggk', '.kggkggkghk', 'kkggggggghk', 'kgkggggghk.', '.kkkkkkkkk.', '.kwwwwwwwk.', '..kkkkkkk..'], TU)
     # near arm round his own middle, elbow out behind
@@ -410,21 +411,22 @@ def turnkey_riled(k=0):
     p.art(17, y, BOW + [
         '.kkhhgglgggggggggggghgghhhk..',
         '...kkkggllllllllllgghkkkkk...',
-        '......kkkkkkgggggggghk.......',
-        '.......kwwkkkggghkkhghk......',
-        '......kgwkkggggghkkkkghk.....',
-        '....kkglgggghggghkkkkghk.....',
-        '..kkgllgghhhggggghkkhghk.....',
-        '.kggggggggggggggghkkhghk.....',
-        'kghhhggggggggggghkkkkghk.....',
-        '.kkkkkggkkkkgggggghhhghk.....',
-        '.....kkkwkwkkkggggggghhk.....',
-        '....kkwkkkkkkkkggggghhk......',
-        '....kkkkrrrkkkhgggghhk.......',
-        '....kwkwkwkkkhgggghhk........',
-        '....kkwkkkkkggggghhk.........',
-        '.....khgggggghhhkk...........',
-        '......kkkkkkkkkk.............'], TU)
+        '....kggkkkgggkkkgggggghk.....',
+        '....kkkwwkgggkwwkkgkkghk.....',
+        '....kwwwwwkgkwwwwwkkkkhk.....',
+        '....kwwkwwkgkwkwwwkkkkhk.....',
+        '....kwwwwwkgkwwwwwkgkkhk.....',
+        '....khkkkhgghkkkkhggkkhk.....',
+        '.....kkkggggggggggkkkkhk.....',
+        '.....kkkggggggggggghhhhk.....',
+        '....kgggggkkkkgggggggghk.....',
+        '....kggggkkkkkkggggggghk.....',
+        '....kggggkkkkkkgggggghhk.....',
+        '....kggggkkkkkkgggggghhk.....',
+        '....kggggkkkkkkggggghhhk.....',
+        '....khkkkkkkkkkkkkhhhhk......',
+        '.....kkkhhhhhhhhhhhhkk.......',
+        '........kkkkkkkkkkkk.........'], TU)
     p.art(13, -7 - k, ['..k..', '.ktk.', 'kwttk', 'kttk.', '.kk..'], TU)
     p.art(46, 1 + k, ['.kk..', '.kttk', 'kwttk', '.ktk.', '..k..'], TU)
     return p
@@ -437,7 +439,7 @@ VELVET = ('#8c4cb4', '#4a2870')
 BR = dict(k=K, t=WOOD[0], u=WOOD[1], g=GOLD[0], h=GOLD[1], c=VELVET[0], d=VELVET[1], s='#f8c498', w='#ffffff')
 
 GLOVE = ['..kk.kk.kk..', '.kwwkwwkwwk.', '.kwwkwwkwwkk', '.kwwkwwkwwkw', 'kkwwwwwwwwkw', 'wkwwwwwwwwww', 'wwwwwwwwwwwk', 'kwwwwwwwwhk.', '.khwwwwhhk..', '..kkkkkkk...']
-CLAWS = ['.kk..kk..kk..', 'kwwkkwwkkwwk.', 'kwwkkwwkkwwk.', '.kwwkwwkkwwkk', '.kwwkwwkwwkww', '..kwwwwwwwkww', '.kwwwwwwwwwwk', '.kwwwwwwwwhk.', '..khwwwwhhk..', '...kkkkkkk...']
+POINT = ['.....kkkkkk..', 'kkkkkkwwwwwk.', 'kwwwwwwwwwwwk', 'kkkkkkkwwwwwk', '....kwwkwwwwk', '....kkkkwwwhk', '....kwwkwwwhk', '.....kkkwwhk.', '.......kkkk..']
 SPAT = ['......kkkkkkk.', '.....kwwwwwhk.', '.....kwkwwwhk.', '..kkkkwwwwhhk.', '.kddkkkwwhhkk.', 'kddkkkkkkkkkk.', 'kkkkkkkkkkkkk.']
 
 
@@ -567,20 +569,15 @@ def brimful_riled(k=0):
         piece(p, [(x, 38), (x + 2, 38 - h), (x + 5, 38)], ('#ffffff', GOLD[1]), [([(x + 3, 38 - h), (x + 6, 39), (x + 3, 39)], GOLD[1])], soft=False)
     # the top half of him, thrown back
     p.X, p.Y = X + 5, Y + up
-    # far arm, over the top
-    piece(p, [(28, 25), (17, 28), (9, 29), (7, 22), (7, 12), (2, 12), (0, 22), (1, 34), (5, 37), (17, 37), (28, 36)], VELVET, [
-        ([(28, 31), (16, 34), (6, 33), (4, 24), (5, 11), (0, 11), (-2, 24), (0, 36), (6, 40), (28, 40)], VELVET[1]), ([(3, 31), (7, 28)], K), ([(5, 35), (9, 32)], K)])
-    piece(p, [(-1, 14), (-2, 8), (10, 7), (9, 13), (6, 16), (3, 14)], GOLD, [([(6, 6), (11, 7), (10, 14), (6, 17)], GOLD[1])])
-    p.art(-6, 0, CLAWS, BR)
+    # far arm: there's the door
+    piece(p, [(28, 25), (20, 27), (13, 28), (5, 23), (-2, 19), (-5, 25), (3, 32), (10, 38), (17, 38), (28, 36)], VELVET, [
+        ([(28, 31), (17, 34), (10, 33), (2, 28), (-4, 23), (-7, 25), (2, 34), (9, 41), (19, 41), (28, 40)], VELVET[1]), ([(12, 27), (13, 31)], K), ([(15, 27), (17, 30)], K)])
+    piece(p, [(-8, 28), (-10, 22), (-4, 15), (1, 18), (-2, 29)], GOLD, [([(-3, 15), (2, 18), (-1, 30), (-5, 30), (-3, 22)], GOLD[1])])
+    p.art(-20, 15 + k, POINT, BR)
     _shoulders(p)
     piece(p, [(17, 34), (55, 34), (66, 31), (66, 35), (56, 39), (18, 39)], GOLD, [([(17, 37), (56, 37), (67, 33), (67, 37), (56, 41), (17, 41)], GOLD[1])])
     for x, h in ((17, 5), (23, 7), (52, 4)):
         piece(p, [(x, 39), (x + 5, 39), (x + 2, 39 + h)], ('#ffffff', GOLD[1]), [([(x + 3, 38), (x + 6, 38), (x + 3, 40 + h)], GOLD[1])], soft=False)
-    # near arm: up, elbow, and down on you
-    piece(p, [(49, 24), (57, 24), (66, 27), (73, 27), (76, 18), (77, 7), (82, 8), (82, 20), (81, 32), (78, 36), (66, 36), (54, 34)], VELVET, [
-        ([(53, 31), (66, 33), (77, 31), (79, 20), (80, 7), (84, 8), (84, 34), (79, 39), (66, 38), (53, 37)], VELVET[1]), ([(73, 27), (77, 30)], K), ([(70, 31), (74, 34)], K)])
-    piece(p, [(73, 6), (73, 0), (85, 1), (84, 8), (80, 10), (77, 8)], GOLD, [([(81, 0), (86, 1), (85, 9), (80, 11)], GOLD[1])])
-    p.art(71, -8, [r[::-1] for r in CLAWS], BR)
     y = 6
     p.art(20, y, [
         '........................kk..',
@@ -603,7 +600,12 @@ def brimful_riled(k=0):
         '.......kkkkkkkkkuukk........',
         '.........kuuuuuukk..........',
         '..........kkkkkk............'], BR)
-    _lid(p, y - 21 - 2 * k)
+    _lid(p, y - 21)
+    # near arm: holding his lid down. It's the wrong one
+    piece(p, [(49, 25), (59, 22), (69, 17), (74, 12), (69, 6), (60, 0), (64, -7), (74, -2), (82, 5), (85, 12), (81, 20), (71, 27), (60, 34), (53, 34)], VELVET, [
+        ([(53, 32), (62, 28), (73, 21), (79, 13), (76, 5), (65, -4), (67, -8), (84, 2), (88, 12), (84, 22), (72, 30), (60, 38), (53, 37)], VELVET[1]), ([(73, 12), (78, 12)], K), ([(72, 16), (76, 18)], K)])
+    piece(p, [(56, -1), (61, -10), (69, -6), (64, 4)], GOLD, [([(60, 0), (66, -8), (70, -6), (64, 5)], GOLD[1])])
+    p.art(48, -13 - k, ['...kkkkkkk..', '.kkwwwwwwwk.', 'kwwkkwwwwwwk', '.kkwwwwwwwwk', 'kwwkkwwwwwwk', '.kkwwwwwwwwk', 'kwwkkwwwwwhk', '.kkwwwwwwhk.', '...kkkkkkk..'], BR)
     p.X, p.Y = X, Y
     return p
 
