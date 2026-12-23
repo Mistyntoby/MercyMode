@@ -46,14 +46,24 @@ namespace MercyMode.DarkWorld.Chapters
 			public string[] Rows => rows.Select(r => new string(r)).ToArray();
 		}
 
+		public override string[] Maps => new[] { "warehouse", "pond", "staff" };
+
 		public override DarkPlace Build(DarkRecipe r)
 		{
 			bool dark = PowerCut(r);
-			return new DarkPlace("dock", new DarkMap[]
+			return r.Map switch
 			{
-				Dock(r, dark), Turnstile(r, dark), Racks(r, dark), AisleNine(r, dark), Shelf(r, dark), ColdRun(r, dark), Quiet(r, dark), LastQueue(r, dark), Machine(r, dark), Fountain(r, dark),
-			});
+				"pond" => new DarkPlace("landing", PondRooms(r, dark)),
+				"staff" => new DarkPlace("lockers", StaffRooms(r, dark)),
+				_ => new DarkPlace("dock", new DarkMap[]
+				{
+					Dock(r, dark), Turnstile(r, dark), Racks(r, dark), AisleNine(r, dark), Shelf(r, dark), ColdRun(r, dark), Quiet(dark, "coldrun", "queue", corridor), LastQueue(r, dark),
+					Machine(r, dark, '8', "queue", 22, null), Fountain(r, dark),
+				}),
+			};
 		}
+
+		private const string corridor = "* TAGSBY: The corridor's iced shut. You'll have to go through HERS.";
 
 		// ---------------------------------------------------------------- what's lying about
 
@@ -284,7 +294,7 @@ namespace MercyMode.DarkWorld.Chapters
 			? new DarkScene("* (The fan's dead. There's only the ice in front of it.)", "* (You hug it till you've gone a bit blue. It doesn't seem to mind.)")
 			: new DarkScene("* (You're cold now. You've gone a bit blue. It suits you.)");
 
-		private static readonly DarkScene cracked = new("* (Too warm. It gave way under you.)") { When = "missed:shelf<=1&missed:run<=1" };
+		private static DarkScene[] Cracked(string key) => new[] { new DarkScene("* (Too warm. It gave way under you.)") { When = $"missed:{key}<=1" } };
 
 		/// <summary>The fan, going or not.</summary>
 		private sealed class Fan : DarkGadget
@@ -335,7 +345,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Put('E', new DarkCast { Key = "FlinkaShelf", Kind = Flinka, When = "spared:Flinka&solved:nine", Scenes = Fluffy().Take(1).ToArray() });
 			m.Chests("coldshelf");
 			Air(m, dice, 110f, 200f, (20f, 100f), (nook * T - 20f, nook * T + 100f), (far * T, (far + 12) * T));
-			m.With(new WarmthPuzzle("shelf", new Point(far + 3, 7)) { Chilled = Chill(dark), Warmed = new DarkScene("* (Ninety-eight point six again.)"), Wrong = new[] { cracked } });
+			m.With(new WarmthPuzzle("shelf", new Point(far + 3, 7)) { Chilled = Chill(dark), Warmed = new DarkScene("* (Ninety-eight point six again.)"), Wrong = Cracked("shelf") });
 			return m;
 		}
 
@@ -388,19 +398,20 @@ namespace MercyMode.DarkWorld.Chapters
 					},
 				},
 			});
-			m.With(new WarmthPuzzle("run", new Point(far + 13, 8)) { Warm = true, Chilled = Chill(dark), Warmed = new DarkScene("* (Ninety-eight point six again.)"), Wrong = new[] { cracked } });
+			m.With(new WarmthPuzzle("run", new Point(far + 13, 8)) { Warm = true, Chilled = Chill(dark), Warmed = new DarkScene("* (Ninety-eight point six again.)"), Wrong = Cracked("run") });
 			m.Foes.AddRange(RoomFoes.Pick(r, "cold/run", 1, ObjectFamily.Door));
 			return m;
 		}
 
 		// ---------------------------------------------------------------- the bucket
 
-		private static ChapterMap Quiet(DarkRecipe r, bool dark)
+		/// <param name="only">Why it has to be through here, says Tagsby.</param>
+		private static ChapterMap Quiet(bool dark, string from, string to, string only)
 		{
 			// (Nothing in here is up to the dice. It's always the same)
 			var plan = new Plan(25, 12).Fill(1, 7, 3, 2).Fill(4, 5, 17, 5).Fill(16, 10, 2, 1).Fill(0, 7, 1, 2, '6').Fill(16, 11, 2, 1, '7').Fill(2, 7, 1, 2, 'e').Set(19, 9, 'A');
 			var m = new ChapterMap("quiet", Skin(dark, ColdSkin.Wall.Paper), plan.Rows);
-			m.Way('6', "coldrun").Way('7', "queue");
+			m.Way('6', from).Way('7', to);
 			m.Hang(Big("Heights"), 156f, 109f);
 			Look(m, 136f, 106f, 22f, "* (Pencil marks, up the frame. Heights. They go up all winter.)", "* (Then one very low, in red. It says: STILL COUNTS.)");
 			m.Stand(Big("HatStand", 30, 10), 106f, 116f, true, "* (A hat on a stand. It's been brushed today.)", "").Stand(Big("Dresser", 62, 14), 288f, 117f, true, "* (The good carrots. She's kept the receipt.)", "");
@@ -412,8 +423,8 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Stand(Big("Bucket", 42, 14), 216f, 186f, true, "* (LUMPKIN. DO NOT SPILL. DO NOT DRINK. DO NOT STIR.)", "");
 			m.Put('A', new DarkCast { Key = "TagsbyHers", Kind = Tagsby, When = "!beat:Tagsby", Facing = 1, Scenes = new[] { new DarkScene("* TAGSBY: Quickly. Don't look at anything. I never do.", "* TAGSBY: I never look at the hat. It's a very good HAT.") } });
 			m.Step('e', null,
-				new DarkScene("* TAGSBY: The corridor's iced shut. You'll have to go through HERS.", "* TAGSBY: Quickly. Don't look at anything. I never do.") { When = "!hers&!beat:Tagsby", Sets = "hers" },
-				new DarkScene("* (The corridor's iced shut. The way on is through somebody's room.)") { When = "!hers", Sets = "hers" });
+				new DarkScene(only, "* TAGSBY: Quickly. Don't look at anything. I never do.") { When = "!hers&!beat:Tagsby", Sets = "hers" },
+				new DarkScene("* (There's no way round. The way on is through somebody's room.)") { When = "!hers", Sets = "hers" });
 			return m;
 		}
 
@@ -459,25 +470,29 @@ namespace MercyMode.DarkWorld.Chapters
 			return m;
 		}
 
-		private static ChapterMap Machine(DarkRecipe r, bool dark)
+		/// <param name="long">Tiles to walk before it, past the ones that weren't him.</param>
+		/// <param name="heard">What she says first, if it isn't the usual.</param>
+		private static ChapterMap Machine(DarkRecipe r, bool dark, char way, string from, int @long, string heard)
 		{
 			Dice dice = r.Dice("cold/machine");
-			var plan = new Plan(50, 14).Fill(1, 7, 22, 3).Fill(22, 6, 21, 6).Fill(43, 8, 6, 2).Fill(0, 7, 1, 2, '8').Fill(49, 8, 1, 2, '9').Fill(44, 8, 1, 2, 'G').Fill(29, 6, 1, 6, 'k').Set(33, 9, 'A');
+			int l = @long;
+			float at = l * T;
+			var plan = new Plan(l + 28, 14).Fill(1, 7, l, 3).Fill(l, 6, 21, 6).Fill(l + 21, 8, 6, 2).Fill(0, 7, 1, 2, way).Fill(l + 27, 8, 1, 2, '9').Fill(l + 22, 8, 1, 2, 'G').Fill(l + 7, 6, 1, 6, 'k').Set(l + 11, 9, 'A');
 			var m = new ChapterMap("machine", Skin(dark, ColdSkin.Wall.Works), plan.Rows);
-			m.Way('8', "queue").Way('9', "fountain");
+			m.Way(way, from).Way('9', "fountain");
 			m.Gate(BossDone, "* (Frozen shut. The hum gets louder when you touch it.)");
-			m.Hang(Big("Works"), 660f, 131f);
-			Look(m, 590f, 124f, 40f, dark ? "* (Off. She does it by hand on days like this.)" : "* (Fresh ice. One block a minute. Clunk.)");
+			m.Hang(Big("Works"), at + 220f, 131f);
+			Look(m, at + 150f, 124f, 40f, dark ? "* (Off. She does it by hand on days like this.)" : "* (Fresh ice. One block a minute. Clunk.)");
 			// All the ones that weren't him: a few, then a crowd
 			float x = 70f + dice.Next(20);
-			for (int i = 0; x < 440f; i++)
+			for (int i = 0; x < at; i++)
 			{
 				m.Stand(Big("Square" + dice.Next(4), 26, 10), x, 144f + dice.Next(5), true, i % 3 == 1 ? "* (Nice hat. Wrong everything else.)" : "* (Another square snowman.)", "");
 				if (x > 200f && dice.Chance(0.7f))
 					m.Hang(Big("Behind" + dice.Next(4)), x + 17f, 128f + dice.Next(4));
 				x += Math.Max(33f, 86f - i * 9f) + dice.Next(8);
 			}
-			m.Stand(Big("Square0", 26, 10), 486f, 232f, true, "* (She's tried freezing the bucket. They all came out square.)", "").Stand(Big("Square3", 26, 10), 836f, 230f, true, "* (She's tried freezing the bucket. They all came out square.)", "").Stand(Big("Square2", 26, 10), 800f, 236f, true, "* (The label says: NEARLY.)", "");
+			m.Stand(Big("Square0", 26, 10), at + 46f, 232f, true, "* (She's tried freezing the bucket. They all came out square.)", "").Stand(Big("Square3", 26, 10), at + 396f, 230f, true, "* (She's tried freezing the bucket. They all came out square.)", "").Stand(Big("Square2", 26, 10), at + 360f, 236f, true, "* (The label says: NEARLY.)", "");
 			Air(m, dice, 110f, 250f, (0f, 1000f));
 			var fight = new DarkScene("* MISS KEEPSAKE: And now you walk in, dear.", "* MISS KEEPSAKE: At ninety-eight degrees. Breathing.", "* MISS KEEPSAKE: Hold still. I'll bring you down to something sensible.") { Fights = true };
 			DarkScene Card(string when, params string[] says) => new(says) { When = when, Then = fight };
@@ -489,7 +504,7 @@ namespace MercyMode.DarkWorld.Chapters
 				Card("met:Keepsake&touches>=5", "* MISS KEEPSAKE: Five. And they're all still there. You were lucky."),
 				Card("met:Keepsake&touches>=1", "* MISS KEEPSAKE: You touched somebody.", "* MISS KEEPSAKE: I can always tell. They stand differently."),
 				Card("met:Keepsake", "* MISS KEEPSAKE: No touches. Then you understand.", "* MISS KEEPSAKE: ...Why do you look like that?"),
-				new DarkScene(new[] { dark ? "* (Something large turns over in the dark, and starts to hum.)" : null, "* MISS KEEPSAKE: That's close enough, dear.", "* MISS KEEPSAKE: I made a snowman once. I gave him my best hat.", "* MISS KEEPSAKE: Somebody hugged him. It took four seconds.", "* MISS KEEPSAKE: He's in the bucket." }.Where(p => p != null).ToArray()) { Sets = "met:Keepsake" },
+				new DarkScene(new[] { dark ? "* (Something large turns over in the dark, and starts to hum.)" : null, heard, "* MISS KEEPSAKE: That's close enough, dear.", "* MISS KEEPSAKE: I made a snowman once. I gave him my best hat.", "* MISS KEEPSAKE: Somebody hugged him. It took four seconds.", "* MISS KEEPSAKE: He's in the bucket." }.Where(p => p != null).ToArray()) { Sets = "met:Keepsake" },
 			};
 			foreach (DarkScene s in story.Skip(1).Take(4))
 				s.Sets = "told";

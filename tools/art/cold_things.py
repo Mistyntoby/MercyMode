@@ -677,6 +677,20 @@ def sign():
     p.line([(24, 25), (52, 24)], R); p.line([(27, 22), (24, 25), (27, 28)], R); p.line([(49, 21), (52, 24), (49, 27)], R); return p
 
 
+def bit(n):
+    """What a snowman's made of, one at a time, on a lump of snow. (Number 6 is a fish.)"""
+    p = Pix(28, 34)
+    shape(p, [(2, 32), (5, 25), (13, 22), (22, 24), (26, 32)], W, line=LINE); p.poly([(14, 25), (21, 26), (24, 31), (12, 31)], L)
+    if n == 1:
+        for x, y in ((6, 13), (15, 14)):
+            shape(p, [(x, y + 3), (x + 2, y), (x + 6, y + 1), (x + 7, y + 6), (x + 2, y + 8)], X); p.line([(x + 2, y + 2), (x + 4, y + 2)], D)
+    elif n == 2:
+        shape(p, [(4, 12), (8, 9), (25, 19), (8, 21), (4, 17)], G); p.line([(9, 12), (10, 16)], GD); p.line([(14, 15), (14, 18)], GD); p.line([(4, 13), (1, 9)], M); p.line([(4, 15), (0, 14)], M)
+    else:
+        {0: s_hat, 3: s_scarf, 4: s_mitten, 5: s_boot, 6: s_fish}[n](p, 5, 11 if n in (0, 3, 6) else 7)
+    return p
+
+
 def pool():
     """What a lamp does to a floor."""
     p = Pix(92, 26)
@@ -764,6 +778,8 @@ for i in range(3):
 for i in range(4):
     FLAT[f'Behind{i}'] = lambda i=i: square(i)
     FLAT[f'Block{i}'] = lambda i=i: block(i)
+for i in range(7):
+    FLAT[f'Bit{i}'] = lambda i=i: bit(i)
 for i in range(2):
     FLAT[f'Icicles{i}'] = lambda i=i: icicles(21 + i)
 

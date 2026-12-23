@@ -31,12 +31,12 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override string Arrival(DarkRecipe r) => PowerCut(r)
 			? "* (You fell into a strange, dark place.)\n* (Something stopped humming.)"
-			: "* (You fell into a strange, dark place.)\n* (Somewhere, a fridge hums.)";
+			: "* (You fell into a strange, dark place.)\n" + (r.Map == "pond" ? "* (It's snowing. Upwards, a bit.)" : r.Map == "staff" ? "* (Something's breathing nearby.)" : "* (Somewhere, a fridge hums.)");
 
 		/// <summary>The other kind of day down there: the lights are out and nothing hums.</summary>
 		private static bool PowerCut(DarkRecipe r) => r.Dice("cold/day").Chance(0.3f);
 
-		// (Its rooms are in ColdRooms.cs)
+		// (Its rooms: ColdRooms.cs the warehouse, ColdPond.cs the pond, ColdStaff.cs the staff side)
 
 		// ---------------------------------------------------------------- who works there
 
