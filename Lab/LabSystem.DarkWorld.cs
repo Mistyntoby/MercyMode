@@ -4,6 +4,7 @@ using System.Collections;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
 using MercyMode.DarkWorld;
+using MercyMode.DarkWorld.Chapters;
 using Terraria;
 using Terraria.ID;
 
@@ -445,7 +446,14 @@ namespace MercyMode.Lab
 				yield return Until(() => DarkWorldSystem.Active, "the Dark World opening", 60 * 30);
 				Check(DarkFountain.Theme == DarkThemeKind.Cyber && DarkWorldSystem.Map != null, "the theme got lost on the way in");
 				yield return Until(() => DarkWorldSystem.Text != "", "landing", 60 * 20);
-				Check(DarkWorldSystem.Text.Contains("machine"), $"wrong arrival text for Cyber World ({DarkWorldSystem.Text})");
+				// Without Deltarune's files there's no Cyber World, and the room gets a chapter like any other
+				DarkChapter chapter = DarkChapters.Now;
+				Check((chapter == null) == (CyberWorld.Place != null), $"a machine room makes {chapter?.Title ?? "Cyber World"}");
+				string said = DarkWorldSystem.Text;
+				Check(chapter != null || said.Contains("machine"), $"wrong arrival text for Cyber World ({said})");
+				string Rows() => string.Join("\n", DarkWorldSystem.Place.Rooms.Values.OfType<ChapterMap>().SelectMany(m => m.Rows.Prepend(m.Name)));
+				string rows = Rows();
+				DarkStory.Set("met:Someone");
 				DarkFountain.Reset();
 				Check(DarkFountain.Theme == DarkThemeKind.None, "the theme outlived the fountain");
 
@@ -459,7 +467,9 @@ namespace MercyMode.Lab
 				Wipe();
 				DarkFountain.GoBackIn(P, DarkRooms.All[0]);
 				yield return Until(() => DarkWorldSystem.Text != "", "landing again", 60 * 30);
-				Check(DarkFountain.Theme == DarkThemeKind.Cyber && DarkWorldSystem.Text.Contains("machine"), $"going back in changed the Dark World to {DarkFountain.Theme} ({DarkWorldSystem.Text})");
+				Check(DarkFountain.Theme == DarkThemeKind.Cyber && DarkWorldSystem.Text == said, $"going back in changed the Dark World to {DarkFountain.Theme} ({DarkWorldSystem.Text})");
+				Check(DarkChapters.Now == chapter && Rows() == rows, "going back in gave other rooms");
+				Check(chapter == null || DarkStory.Is("met:Someone"), "going back in started the story over");
 			}
 			finally
 			{
@@ -499,6 +509,9 @@ namespace MercyMode.Lab
 		private IEnumerable DarkFountainRun()
 		{
 			DarkFountain.Reset();
+			// (The scenario before this one may have left the world quiet: it fades back in)
+			yield return Until(() => DarkQuiet.Level >= 1f, "the world's own sound", 60 * 5);
+			DarkFall.ForgetSeen();
 			BuildRoom();
 			int l = RoomLeft, t = RoomTop;
 			Vector2 oldPos = P.position;
