@@ -174,6 +174,17 @@ namespace MercyMode.DarkWorld.Chapters
 			return row.Take(many).ToArray();
 		}
 
+		/// <summary>The same for a letter that's all over a room: each of them as far as can be from the last one like it.</summary>
+		public static string[] Scatter(Dice dice, ChapterMap m, char c, string[] arts)
+		{
+			var put = new List<(string art, int x, int y)>();
+			for (int y = 0; y < m.Height; y++)
+				for (int x = 0; x < m.Width; x++)
+					if (m.At(x, y) == c && m.At(x - 1, y) != c)
+						put.Add((dice.Shuffle(arts).OrderByDescending(a => put.Where(p => p.art == a).Select(p => Math.Abs(p.x - x) + 2 * Math.Abs(p.y - y)).DefaultIfEmpty(99).Min()).First(), x, y));
+			return put.Count > 0 ? put.Select(p => p.art).ToArray() : arts;
+		}
+
 		/// <summary>What may float.</summary>
 		public HashSet<string> Light { get; init; } = new();
 

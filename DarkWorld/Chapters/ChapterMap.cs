@@ -214,6 +214,15 @@ namespace MercyMode.DarkWorld.Chapters
 			return this;
 		}
 
+		private readonly List<(string path, Vector2 at, float wide)> onWall = new();
+
+		/// <summary>The same for what hangs on the wall: the tests make sure there's wall behind all of it.</summary>
+		public ChapterMap HangUp(RoomPiece art, float x, float bottom, float wide)
+		{
+			onWall.Add((art.Path, new Vector2(x, bottom), wide));
+			return Hang(art with { Width = 0 }, x, bottom);
+		}
+
 		/// <summary>What there is behind the room, out in the black: the floor lies over it.</summary>
 		public ChapterMap Behind(RoomPiece art, float x, float bottom)
 		{
@@ -282,6 +291,10 @@ namespace MercyMode.DarkWorld.Chapters
 			}
 		}
 
+		/// <summary>Something this wide that's hung here has the wall behind it from side to side: not far below there's floor.</summary>
+		public bool OnWall(float x, float bottom, float wide) =>
+			new[] { x - wide / 2f - 4f, x, x + wide / 2f + 4f }.All(at => Enumerable.Range(0, 20).Any(i => Ground((int)at, (int)bottom + i * 4)));
+
 		/// <summary>The nearest place where something stands with all of its foot on the floor; where it was if that's further than <paramref name="most"/>.</summary>
 		public Vector2 Footing(Vector2 feet, float wide, float most, Func<Vector2, bool> free = null, float back = 4f)
 		{
@@ -315,6 +328,7 @@ namespace MercyMode.DarkWorld.Chapters
 		internal IEnumerable<string> OffTheEdge() =>
 			pieces.Where(p => !p.art.Loose && !Holds(p.feet, p.art.Width, p.art.Foot)).Select(p => $"{p.art.Path} at {p.feet.X:0},{p.feet.Y:0}")
 				.Concat(Cast.Where(c => !c.Loose && !Holds(c.Feet, 26f)).Select(c => $"{c.Kind.Name} at {c.Feet.X:0},{c.Feet.Y:0}"))
+				.Concat(onWall.Where(p => !OnWall(p.at.X, p.at.Y, p.wide)).Select(p => $"{p.path} on the wall at {p.at.X:0},{p.at.Y:0}"))
 				.Concat(Skin.OffTheEdge(this));
 
 		// ---------------------------------------------------------------- walls

@@ -148,7 +148,7 @@ namespace MercyMode.DarkWorld.Chapters
 				float at = x * DarkMap.Tile + 10f, bottom = y * DarkMap.Tile - 20f - dice.Next(9);
 				DeckPiece p = deck.Deal(kinds, q =>
 				{
-					bool black = q.Deep == 0 && bottom - q.Tall > 4f && (q.Tall < 66 || q.Art == "Lantern") && things.Free(at, bottom, q.Wide + 10f, q.Tall + 4f);
+					bool black = q.Deep == 0 && bottom - q.Tall > 4f && (q.Tall < 66 || q.Art == "Lantern") && things.Free(at, bottom, q.Wide + 10f, q.Tall + 4f) && m.OnWall(at, bottom, q.Wide);
 					for (int tx = (int)((at - q.Wide / 2f) / DarkMap.Tile); black && tx <= (int)((at + q.Wide / 2f) / DarkMap.Tile); tx++)
 						for (int ty = Math.Max(0, (int)((bottom - q.Tall) / DarkMap.Tile)); ty < y; ty++)
 							black &= m.At(tx, ty) == '#';
@@ -156,7 +156,7 @@ namespace MercyMode.DarkWorld.Chapters
 				});
 				if (p == null)
 					continue;
-				m.Hang(deck.Art(p) with { Width = 0 }, at, bottom);
+				m.HangUp(deck.Art(p), at, bottom, p.Wide);
 				Shine(m, p.Art, at, y * DarkMap.Tile);
 				things.Take(at, bottom, p.Wide + 10f, p.Tall);
 				hangs--;

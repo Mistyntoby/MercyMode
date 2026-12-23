@@ -68,7 +68,7 @@ namespace MercyMode.DarkWorld.Chapters
 			int half = last ? 9 : 7, wide = 5 + half * 2 + 2, x0 = 2, x1 = x0 + half - 1, y0 = 5, y1 = which switch { 1 => 10, 2 => 17, _ => 12 };
 			float middle = wide * DarkMap.Tile / 2f;
 			var from = which switch { 1 => new Point(3, 6), 2 => new Point(5, 16), _ => new Point(6, 9) };
-			for (int go = 0; go < 60; go++)
+			for (int go = 0; go < 200; go++)
 			{
 				var p = new FloorPlan(wide, y1 + (which == 1 ? 7 : 5)).Fill(x0, y0, x1, y1).Fill(wide - 1 - x1, y0, wide - 1 - x0, y1);
 				if (which == 1)
@@ -94,13 +94,15 @@ namespace MercyMode.DarkWorld.Chapters
 					}
 				ChapterMap m = rose.Room("glass" + which, plan.Select(l => new string(l)).ToArray());
 				// (Nothing that's in the way in one of them is in another)
-				string[] Mixed(params string[] arts) => Deck.Row(dice, arts, 12);
+				string[] Mixed(char c, params string[] arts) => Deck.Scatter(dice, m, c, arts);
 				m.Letters = which switch
 				{
-					1 => new() { ['b'] = Mixed("Pot", "Globe", "Birdcage") },
-					2 => new() { ['B'] = Mixed("Barrel", "Barrel1"), ['b'] = Mixed("Candles", "Candles1", "Candles2", "Gumballs") },
-					_ => new() { ['b'] = Mixed("Vase", "Umbrellas", "Bust") },
+					1 => new() { ['b'] = Mixed('b', "Pot", "Globe", "Birdcage") },
+					2 => new() { ['B'] = Mixed('B', "Barrel", "Barrel1"), ['b'] = Mixed('b', "Candles", "Candles1", "Candles2", "Gumballs") },
+					_ => new() { ['b'] = Mixed('b', "Vase", "Umbrellas", "Bust") },
 				};
+				if (m.Twins().Any())
+					continue;
 				// (Shut before the puzzle's made: or there'd be ways to do it that go through the gate)
 				m.Gate("solved:glass" + which, "* (It only opens for two.)");
 				GlassPuzzle g = GlassPuzzle.Make("glass" + which, m, dice, middle, from, which switch { 1 => 6, 2 => 14, _ => 9 }, which switch { 1 => 14, 2 => 40, _ => 30 }, last);
@@ -208,7 +210,7 @@ namespace MercyMode.DarkWorld.Chapters
 					if (x != 19 && dice.Chance(0.36f) && p.Rows[y][x - 1] != 'b' && p.Rows[y][x - 1] != 'K' && p.Rows[y][x + 1] != 'K')
 						p.Put(x, y, 'b');
 			ChapterMap m = rose.Room("auction", p.Rows);
-			m.Letters = new() { ['b'] = Deck.Row(dice, "Seat", Chairs, 28) };
+			m.Letters = new() { ['b'] = Deck.Scatter(dice, m, 'b', Enumerable.Range(0, Chairs).Select(i => i == 0 ? "Seat" : "Seat" + i).ToArray()) };
 			m.Way('6', "steps").Way('7', "fountain");
 			m.Gate("beat:Auction|spared:Auction", "* (THIS WAY OUT, LOT 13.)");
 			var things = Clear(m, dice, "CKD");

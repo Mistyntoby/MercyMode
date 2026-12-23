@@ -99,7 +99,10 @@ namespace MercyMode.DarkWorld.Chapters
 						continue;
 					string art = null;
 					if (m.Letters != null && m.Letters.TryGetValue(c, out string[] row))
-						art = row[(so[c] = so.GetValueOrDefault(c) + 1) % row.Length];
+					{
+						int i = so.GetValueOrDefault(c);
+						(art, so[c]) = (row[i % row.Length], i + 1);
+					}
 					else
 						Letters.TryGetValue(c, out art);
 					if (art != null)
@@ -110,8 +113,14 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override IEnumerable<string> SmallThings(ChapterMap m) => Little(m).Select(l => Props + "/" + l.art);
 
-		public override IEnumerable<string> SmallTwins(ChapterMap m) =>
-			Little(m).GroupBy(l => l.y).SelectMany(g => g.Zip(g.Skip(1))).Where(q => q.First.art == q.Second.art && q.Second.x - q.First.x < 6).Select(q => $"{q.First.art} at {q.First.x} and {q.Second.x},{q.First.y}");
+		public override IEnumerable<string> SmallTwins(ChapterMap m)
+		{
+			var little = Little(m).ToList();
+			return from a in little from b in little
+				where a.art == b.art && (a.y == b.y && b.x > a.x && b.x - a.x < 6 || b.y > a.y && b.y - a.y < 3 && Math.Abs(b.x - a.x) < 4)
+				select $"{a.art} at {a.x},{a.y} and {b.x},{b.y}";
+		}
+
 		private readonly Dictionary<string, RoomPiece> props = new();
 
 		private void Prop(ChapterMap m, string name, float x, float bottom)
