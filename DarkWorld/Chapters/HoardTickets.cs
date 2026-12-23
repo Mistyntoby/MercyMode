@@ -275,7 +275,8 @@ namespace MercyMode.DarkWorld.Chapters
 			float near = worn.Count == 0 ? 999f : worn.Min(w => (w.X - x) * (w.X - x) + 2.25f * (w.Y - y) * (w.Y - y));
 			if (Math.Sqrt(near) < 13f + 3f * (float)Math.Sin(x * 0.09f + y * 0.13f))
 				return floor.Tile;
-			return floor.Pattern(x, y) switch { 0 => floor.Tile, 1 => floor.Other, 2 => floor.Odd, _ => Color.Transparent };
+			// (In the player's own pixels there's only the plain floor and the odd one out)
+			return floor.Pattern(x, y) switch { 0 => floor.Tile, 1 when Grain > 1f => floor.Tile, 1 => floor.Other, 2 => floor.Odd, _ => Color.Transparent };
 		}
 
 		public override void Draw(ChapterMap m, Vector2 cam, Vector2 view, int age)
@@ -300,23 +301,26 @@ namespace MercyMode.DarkWorld.Chapters
 		public override void DrawOver(ChapterMap m, Vector2 player)
 		{
 			string now = Line == null ? Says?.Invoke() ?? "" : DarkStory.Is(Line.Done) ? "0" : Line.Serving.ToString();
-			Number(now, Board.X - Wide(now, 2) / 2f, Board.Y - 5f, Peach, 2);
+			Number(now, Board.X - Wide(now, 2) * P / 2f, Board.Y - 5f * P, Peach, 2);
 			foreach ((DarkCast who, Func<int> ticket) in Others)
 				if (who.Here && ticket() is > 0 and int has)
-					Ticket(has, (float)Math.Round(who.Feet.X), Top(who));
+					Ticket(has, Step(who.Feet.X), Top(who));
 			for (int i = 0; i < People.Length; i++)
 			{
-				float x = (float)Math.Round(People[i].Feet.X), y = Top(People[i]);
+				float x = Step(People[i].Feet.X), y = Top(People[i]);
 				Ticket(Line.With(i), x, y);
 				if (!Line.Swapped(i))
-					Thought(Line.People[i], x, y - 12f, age / 24 + i);
+					Thought(Line.People[i], x, y - 9f * P, age / 24 + i);
 			}
 			int held = Line?.Held ?? Held?.Invoke() ?? 0;
 			if (held > 0)
-				Ticket(held, (float)Math.Round(player.X), (float)Math.Round(player.Y) - 44f);
+				Ticket(held, Step(player.X), Step(player.Y - 42f));
 		}
 
-		private static float Top(DarkCast who) => (float)Math.Round(who.Feet.Y - who.Kind.Sheet.Height / 4f * DarkFoe.Scale) - 1f;
+		/// <summary>Map pixels to one of the player's: everything that's drawn over a room is in those.</summary>
+		private const float P = 1.5f;
+		private static float Step(float v) => (float)Math.Round(v / P) * P;
+		private static float Top(DarkCast who) => Step(who.Feet.Y - who.Kind.Sheet.Height / 4f * DarkFoe.Scale - 1f);
 
 		private static float Wide(string s, int size) => (s.Length * 4 - 1) * size;
 
@@ -328,8 +332,8 @@ namespace MercyMode.DarkWorld.Chapters
 				for (int j = 0; j < 5; j++)
 					for (int i = 0; i < 3; i++)
 						if ((rows[j] - '0' >> 2 - i & 1) == 1)
-							DrDraw.Rect(x + i * size, y + j * size, size, size, c);
-				x += 4 * size;
+							DrDraw.Rect(x + i * size * P, y + j * size * P, size * P, size * P, c);
+				x += 4 * size * P;
 			}
 		}
 
@@ -339,45 +343,41 @@ namespace MercyMode.DarkWorld.Chapters
 			0 => "75557", 1 => "26227", 2 => "71747", 3 => "71717", 4 => "55711", 5 => "74717", 6 => "74757", 7 => "71122", 8 => "75757", _ => "75717",
 		};
 
-		/// <summary>A slip of paper with a bite out of its foot, by the middle of the foot.</summary>
+		/// <summary>A slip of paper, by the middle of its foot.</summary>
 		private static void Ticket(int number, float x, float y)
 		{
 			string s = number.ToString();
-			float w = Wide(s, 1) + 6f, left = x - (float)Math.Floor(w / 2f);
-			DrDraw.Rect(left - 1f, y - 11f, w + 2f, 11f, Ink);
-			DrDraw.Rect(left, y - 10f, w, 9f, Paper);
-			for (float i = left + 1f; i < left + w - 1f; i += 3f)
-				DrDraw.Rect(i, y - 2f, 1f, 1f, Ink);
-			Number(s, left + 3f, y - 9f, Ink);
+			float w = Wide(s, 1) + 4f, left = x - (float)Math.Floor((w + 2f) / 2f) * P;
+			DrDraw.Rect(left, y - 9f * P, (w + 2f) * P, 9f * P, Ink);
+			DrDraw.Rect(left + P, y - 8f * P, w * P, 7f * P, Paper);
+			Number(s, left + 3f * P, y - 7f * P, Ink);
 		}
 
 		/// <summary>The one they'd like: any number that would do, one after another. What has to be right about it is lit up.</summary>
 		private static void Thought(Waiting who, float x, float foot, int beat)
 		{
-			DrDraw.Rect(x - 1f, foot - 2f, 2f, 2f, Edge);
-			float y = foot - 18f, left = x - 12f;
-			DrDraw.Rect(left + 1f, y, 22f, 15f, Ink);
-			DrDraw.Rect(left, y + 1f, 24f, 13f, Ink);
-			DrDraw.Rect(left + 2f, y + 1f, 20f, 1f, Edge);
-			DrDraw.Rect(left + 2f, y + 13f, 20f, 1f, Edge);
-			DrDraw.Rect(left + 1f, y + 2f, 1f, 11f, Edge);
-			DrDraw.Rect(left + 22f, y + 2f, 1f, 11f, Edge);
+			void Dot(float dx, float dy, float w, float h, Color c) => DrDraw.Rect(x + (dx - 8f) * P, foot + (dy - 12f) * P, w * P, h * P, c);
+			void Digits(string s, float dx, Color c) => Number(s, x + (dx - 8f) * P, foot - 9f * P, c);
+			Dot(1f, 0f, 14f, 11f, Edge);
+			Dot(0f, 1f, 16f, 9f, Edge);
+			Dot(1f, 1f, 14f, 9f, Ink);
+			Dot(7f, 11f, 2f, 1f, Edge);
 			string any = (beat % 9 + 1).ToString();
 			switch (who.Wish)
 			{
 				case Wish.Later:
 					// Theirs, and up from there
-					Number(who.Ticket.ToString(), left + 4f, y + 5f, Edge);
-					for (int i = 0; i < 4; i++)
-						DrDraw.Rect(left + 17f - i, y + 4f + i, 1f + 2 * i, 1f, Peach);
-					DrDraw.Rect(left + 16f, y + 8f, 3f, 3f, Peach);
+					string theirs = who.Ticket.ToString();
+					Digits(theirs, theirs.Length > 1 ? 2f : 4f, Edge);
+					Dot(12f, 3f, 1f, 5f, Peach);
+					Dot(11f, 4f, 3f, 1f, Peach);
 					break;
 				case Wish.Same:
-					Number(any + any, left + 8f, y + 5f, Peach);
+					Digits(any + any, 5f, Peach);
 					break;
 				default:
-					Number(any, left + 8f, y + 5f, Edge);
-					Number(who.Wish == Wish.Round ? "0" : who.Lucky.ToString(), left + 12f, y + 5f, Peach);
+					Digits(any, 5f, Edge);
+					Digits(who.Wish == Wish.Round ? "0" : who.Lucky.ToString(), 9f, Peach);
 					break;
 			}
 		}
