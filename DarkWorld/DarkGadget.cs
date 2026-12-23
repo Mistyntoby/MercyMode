@@ -18,6 +18,9 @@ namespace MercyMode.DarkWorld
 		public DarkScene Done;
 		public DarkScene[] Wrong = Array.Empty<DarkScene>();
 
+		/// <summary>What has to have happened elsewhere before it can be done, as flags; for whoever plays it by itself (the lab).</summary>
+		public string Needs;
+
 		protected DarkGadget(string key) => Key = key;
 
 		public string Flag => "solved:" + Key;
