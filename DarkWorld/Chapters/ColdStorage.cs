@@ -354,8 +354,8 @@ namespace MercyMode.DarkWorld.Chapters
 
 		// (Not everyone's drawn yet: the rest wear the Terraria sprite they come from)
 		private const string Art = "MercyMode/DarkWorld/Foes/Cold/";
-		public static readonly FoeKind Tagsby = new() { Key = "Tagsby", Name = "TAGSBY", Tough = 1.2f, Costume = Costume.OfNpc(NPCID.Penguin), Fight = () => new TagsbyEnemy() };
-		public static readonly FoeKind Flinka = new() { Key = "Flinka", Name = "FLINKA", Tough = 1.4f, Gait = Gait.Hop, Costume = Costume.OfNpc(NPCID.SnowFlinx), Fight = () => new FlinkaEnemy() };
+		public static readonly FoeKind Tagsby = new() { Key = "Tagsby", Name = "TAGSBY", Tough = 1.2f, Costume = Costume.OfNpc(NPCID.Penguin, headOnly: false), Fight = () => new TagsbyEnemy() };
+		public static readonly FoeKind Flinka = new() { Key = "Flinka", Name = "FLINKA", Tough = 1.4f, Gait = Gait.Hop, Costume = Costume.OfNpc(NPCID.SnowFlinx, headOnly: false), Fight = () => new FlinkaEnemy() };
 		public static readonly FoeKind Drifton = new() { Key = "Drifton", Name = "DRIFTON", Tough = 1.5f, Sprite = Art + "Drifton", Fight = () => new DriftonEnemy() };
 		// (He's only there to be talked to)
 		public static readonly FoeKind Lumpkin = new() { Key = "Lumpkin", Name = "LUMPKIN", Costume = Costume.OfNpc(NPCID.MisterStabby), Fight = () => new DriftonEnemy() };
