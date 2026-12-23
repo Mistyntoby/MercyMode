@@ -126,7 +126,7 @@ only**, nothing from Deltarune or Terraria. Keep it small (a couple of MB): it s
 
 Real enemies: each is one of Terraria's enemies, or an object, that turned into someone in the dark. Three kinds:
 
-1. **By hand**: a `FoeKind` with a sheet and a `DarkEnemy`. Three troubles, each with the ACT that helps, and three attacks
+1. **By hand**: a `FoeKind` with a sheet and a `DarkEnemy`. A rule of their own for being spared (below), and three attacks
    of its own. For the cast and the boss.
 2. **`RoomFoes.Of(object)`**: any object from the room gets up, with the battle for its family (`ObjectEnemy`).
 3. **`RoomFoes.Of(npc)`**: any of the biome's enemies, with its family's attacks from `EnemyFamilies` and troubles of its
@@ -172,6 +172,24 @@ are about Terraria. In practice:
 - `/darkworld room`: which chapter the room you're in makes. `/darkworld enter house 12`: straight in, with made-up room number 12.
 - `tools/lab/lab.sh test dark-chapters`: every chapter with many made-up rooms: the way to the fountain, everything in reach, every word's
   length, the same again after saving, its tunes.
+- `tools/lab/lab.sh test dark-chapter-spares`: everyone with a name, spared by their own rule, and which rule each of them has.
 - `tools/lab/lab.sh test dark-chapter-fights`: real battles with everyone in them.
 - `MERCYMODE_PICTURES="EmptyHouse 3" tools/lab/lab.sh test dark-pictures`, then `tools/art/room_preview.py`: pictures of every room, without
   the game. What comes from Terraria's own files is a grey box in them, and the light round the player is missing. Look at it in the game, too.
+
+## How somebody is spared
+
+Random enemies all share one rule (`TroubleRule`): the text says what's up, one of three ACTs fits. Nobody with a name should: give
+them a `SpareRule` (Battle/Encounters/SpareRules.cs) out of what they are on the map, and return it from `DarkEnemy.MakeRule()`.
+
+- `Line`: what the text box says each turn. It has to be readable from the first turn. Two lines of 33 letters, name included.
+- `Acts()`: with `Act(name, description, () => (mercy, "* What's said."))`. `ActOption.TPCost` makes one cost TP.
+- `Shape(attack)`: changes the attack that comes next. `Grow` under 1 is a smaller box; `new Gazed(attack, looks, kept => ...)`
+  stops everything now and then and says whether the SOUL kept still.
+- `After(hits)`: the enemy's turn is over, with so many hits. `Give(mercy)` works here and from `Shape`.
+- `Answer`: the ACT that gets on this turn, null for DEFEND. The lab spares everybody by it.
+- `Words(name)`: everything it can say, for the lab to measure.
+
+Taken so far, all in DarkWorld/Chapters/HouseFights.cs: a smaller box each time you sit down (Settley), a stare that a hit breaks (Unblink),
+what did I just throw (Lady Clasp's shop), buy yourself back with TP (her auction), a knock knock joke in the right order (Mr. Knocks),
+keep still while a portrait looks (Surge), do now what was called out last turn (Old Tock).

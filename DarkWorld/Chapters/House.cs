@@ -191,15 +191,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string Arrival => "* SETTLEY rang himself in!";
 		protected override string CheckText => "* Waited so long that he became the chair.";
 		protected override string[] Bubbles => new[] { "Presenting... YOU!", "Do sit up straight.", "Your coat, please.", "[shake]DING![/shake]", "Whom shall I say is dodging?" };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* {0} asks whom he should announce.", "* {0} wants a name.", "Name", "Give him\na name",
-				"* You give your name and three titles. {0} adds a fourth.", "* You say your name again. {0} heard you, thank you."),
-			new("* {0} has waited up all night.", "* {0} is worn out.", "Offer seat", "Offer him\na seat",
-				"* You offer {0} a seat. He's sitting in himself. He weeps.", "* {0} has one, thank you. He grew it."),
-			new("* {0}'s foot has gone to sleep.", "* {0}'s foot is asleep.", "Wake foot", "Shake\nit",
-				"* You shake his foot. {0} pretends it never happened.", "* You grab his foot. It was awake. It kicks."),
-		};
+		protected override SpareRule MakeRule() => new SitRule();
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			// The bell: rings with a way out
 			() => new ClosingRing((p, v) => DarkShots.Pixel(p, v, Ring, 8f), Hard ? 58 : 74) { Count = 16, GapSize = 4 }.Lasting(TurnTicks),
@@ -212,15 +204,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string Arrival => "* UNBLINK sees you!";
 		protected override string CheckText => "* Night watchman. Hasn't blinked since the move.";
 		protected override string[] Bubbles => new[] { "I see you.", "I see EVERYTHING.", "Papers, please.", "[tremble]Must... not... blink.[/tremble]", "Move along!" };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* {0}'s eye is dry as a bone.", "* {0} has a dry eye.", "Blow", "Make him\nblink",
-				"* You blow, very softly. {0} blinks. Oh, that's good.", "* You blow. His eye was fine. Now it's watering."),
-			new("* {0} saw something move over there.", "* {0} saw something.", "Patrol", "Go and\ncheck",
-				"* You check. It was a sock. {0} writes it in his book.", "* You patrol. {0} has to watch you too now."),
-			new("* {0} is falling asleep with his eye open.", "* {0} is dozing off.", "Take over", "Take his\nwatch",
-				"* You take the lantern for a minute. {0} rests. A whole minute!", "* You reach for the lantern. {0} is wide awake."),
-		};
+		protected override SpareRule MakeRule() => new StareRule();
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			() => new AimedBursts((p, v) => Shots.Blood(p, v, 1f, 0.8f), Hard ? 34 : 46) { Count = Hard ? 5 : 3, Speed = 2.4f }.Lasting(TurnTicks),
 			// The lantern's beam
@@ -237,23 +221,20 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string Arrival => Selling ? "* LADY CLASP opens the bidding!" : "* LADY CLASP is open!";
 		protected override string CheckText => "* Everything has its price. She has everything.";
 		protected override string[] Bubbles => new[] { "No refunds!", "What tongue?", "Darling, you're DROOLING.", "[wave]Finest wares![/wave]", "Cash only." };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* {0}'s tongue is showing. She knows you saw.", "* {0}'s tongue is out.", "Look away", "Be polite\nabout it",
-				"* You study the ceiling. {0} tucks it in. Not a word.", "* You look away. {0} thinks you're not listening."),
-			new("* {0} names a ridiculous price.", "* {0} names a price.", "Haggle", "Talk her\ndown",
-				"* You haggle for an hour. {0} hasn't had such fun in years.", "* You haggle over a compliment. {0} raises it."),
-			new("* {0} is fishing for a compliment.", "* {0} wants flattery.", "Flatter", "Admire her\nhinges",
-				"* You say you've never seen such hinges. {0} fans herself.", "* You flatter her lock. {0} says her eyes are up here."),
-		};
-		public override EnemyAttack NextAttack(BattleSystem battle) => Selling && Turn % 4 == 3
+		protected override SpareRule MakeRule() => Selling ? new BidRule() : new BrowseRule();
+		public override EnemyAttack NextAttack(BattleSystem battle) => !Selling ? Show(((BrowseRule)Rule).Next()) : Turn % 4 == 3
 			// Going, going
 			? new Slam((p, v) => Shots.Item(ItemID.WoodenHammer, p, v, 1.3f, 1.1f, new Vector2(20f, 20f)), (p, v) => Shots.Item(ItemID.GoldCoin, p, v, 1f, 0.8f, new Vector2(9f)), Hard ? 50 : 64) { Width = 38f, Shards = 4 }.Lasting(TurnTicks)
-			: Cycle(
-			() => new Jaws((p, v) => Shots.Ball(p, v, Color.White, 0.9f, 1.1f), Hard ? 66 : 84).Lasting(TurnTicks),
-			() => new Lobs((p, v) => Shots.Item(ItemID.GoldCoin, p, v, 1.2f, 0.8f, new Vector2(10f)), Hard ? 22 : 30) { MakeSplash = (p, v) => Shots.Ball(p, v, Gold, 0.6f, 0.7f), Splash = 2 }.Lasting(TurnTicks),
+			: Show(Turn % 3);
+
+		/// <summary>Her teeth, her coins, her chests.</summary>
+		private EnemyAttack Show(int ware) => ware switch
+		{
+			0 => new Jaws((p, v) => Shots.Ball(p, v, Color.White, 0.9f, 1.1f), Hard ? 66 : 84).Lasting(TurnTicks),
+			1 => new Lobs((p, v) => Shots.Item(ItemID.GoldCoin, p, v, 1.2f, 0.8f, new Vector2(10f)), Hard ? 22 : 30) { MakeSplash = (p, v) => Shots.Ball(p, v, Gold, 0.6f, 0.7f), Splash = 2 }.Lasting(TurnTicks),
 			// Everything must go
-			() => new Splitter((p, v) => Shots.Item(ItemID.Chest, p, v, 0.9f, 1f, new Vector2(16f)), (p, v) => Shots.Ball(p, v, Gold, 0.7f, 0.9f), Hard ? 40 : 52).Lasting(TurnTicks));
+			_ => new Splitter((p, v) => Shots.Item(ItemID.Chest, p, v, 0.9f, 1f, new Vector2(16f)), (p, v) => Shots.Ball(p, v, Gold, 0.7f, 0.9f), Hard ? 40 : 52).Lasting(TurnTicks),
+		};
 	}
 
 	public class KnocksEnemy : DarkEnemy
@@ -261,15 +242,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string Arrival => "* MR. KNOCKS knocked!";
 		protected override string CheckText => "* Used to live here. Would like to again. Living, that is.";
 		protected override string[] Bubbles => new[] { "Knock knock.", "Anyone home?", "After you!", "[shake]Hhhhome.[/shake]", "I brought a door." };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* {0} knocks, and waits.", "* {0} is knocking.", "Answer", "Say \"come\nin\"",
-				"* You say \"come in\". {0} has waited forty years for that.", "* You open the door. {0} is on your side of it."),
-			new("* {0} can't remember which room was his.", "* {0} forgot his room.", "Remind", "Help him\nremember",
-				"* You walk through it together. It was the kitchen! {0} beams.", "* You show {0} a room. He says he knows, he LIVED here."),
-			new("* {0}'s bow tie came undone.", "* {0}'s tie is undone.", "Tie", "Tie it\nagain",
-				"* Over, under, through. {0} looks ten years less dead.", "* You retie a perfect bow. {0} can't breathe. Not that he does."),
-		};
+		protected override SpareRule MakeRule() => new JokeRule();
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			// Doors, with one of them open
 			() => new Walls((p, v) => Shots.Item(ItemID.WoodenDoor, p, v, 0.8f, 1f, new Vector2(12f, 18f)), Hard ? 56 : 74) { Spacing = 20f, GapSize = 48f, FirstGapAway = true, Speed = Hard ? 2f : 1.6f }.Lasting(TurnTicks),
@@ -284,15 +257,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string Arrival => "* SURGE rode in!";
 		protected override string CheckText => "* The ninja's called SURGE. The king is called sir.";
 		protected override string[] Bubbles => new[] { "[wave]Cowabunga![/wave]", "He's not mad, he's hungry!", "Left! No, HIS left!", "Hang ten!", "*blorp*" };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* The king's crown is slipping. {0} can't reach.", "* {0}'s king lost his crown.", "Crown", "Put it\nstraight",
-				"* You set the crown straight. The king wobbles royally.", "* You go for the crown. {0} yells THIEF."),
-			new("* {0} wants to hear about the outside.", "* {0} misses outside.", "Chat", "Tell him\nthe news",
-				"* You tell {0} it's still there. He says that's so good to hear.", "* You chat. {0} is trying to steer here!"),
-			new("* The king's stomach growls. {0} looks nervous.", "* {0}'s king is hungry.", "Feed", "Feed the\nking",
-				"* You throw the king a whole ham. {0} is safe for another week.", "* The king is full. It comes back up. {0} ducks."),
-		};
+		protected override SpareRule MakeRule() => new GazeRule();
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			() => new Tsunami(Hard ? 84 : 104) { Water = Gel, Speed = Hard ? 1.9f : 1.5f }.Lasting(TurnTicks),
 			() => new Slam((p, v) => Shots.Npc(NPCID.KingSlime, p, v, 0.4f, 1.1f, new Vector2(44f, 30f)), (p, v) => Shots.Ball(p, v, Gel, 0.7f), Hard ? 58 : 74) { Width = 50f, Shards = 2 }.WithSoul(SoulMode.Blue).Lasting(TurnTicks),
@@ -309,15 +274,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string Arrival => "* OLD TOCK struck!";
 		protected override string CheckText => "* He has counted every second you weren't home.";
 		protected override string[] Bubbles => new[] { "Tick.", "TOCK.", "You are LATE.", "[shake]SIT. DOWN.[/shake]", "Soup's on.", "Eleven seconds!" };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* {0} is running down. His voice drags.", "* {0} is running down.", "Wind", "Turn the\nkey",
-				"* You turn the key in his back. Nobody's done that since you moved in.", "* {0} is wound up quite enough."),
-			new("* {0} is counting under his breath.", "* {0} is counting.", "Listen", "Hear\nhim out",
-				"* You listen to all of it. Every evening. {0} loses count, and lets it go.", "* You listen. {0} has nothing to say to you."),
-			new("* {0}'s pendulum is swinging wild.", "* {0} is swinging wild.", "Steady", "Hold his\nheart",
-				"* You hold it still for a moment. It was going so fast. {0} says nothing.", "* You reach for it. {0} slaps your hand with his."),
-		};
+		protected override SpareRule MakeRule() => new TimetableRule();
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			() => new Pendulums { Count = 3, Speed = Hard ? 0.05f : 0.042f, BallRadius = 13f, Chain = Brass, Ball = new Color(255, 80, 100) }.Lasting(TurnTicks),
 			// His hands going round

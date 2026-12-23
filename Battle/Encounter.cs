@@ -79,6 +79,10 @@ namespace MercyMode.Battle
 		public abstract string FlavorText();
 		public abstract List<ActOption> Acts(BattleSystem battle);
 		public abstract EnemyAttack NextAttack(BattleSystem battle);
+		/// <summary>The attack it's about to use, changed by what the player just did.</summary>
+		public virtual EnemyAttack Shape(EnemyAttack next) => next;
+		/// <summary>The box has closed again, after so many hits on the SOUL.</summary>
+		public virtual void TurnOver(int hits) { }
 
 		// ---- members and health ----
 

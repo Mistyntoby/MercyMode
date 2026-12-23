@@ -238,7 +238,7 @@ namespace MercyMode.Battle
 		{
 			boss.E.DesperationUsed = true;
 			EnemyAttack first = null, second = null;
-			WithEnemy(boss, () => first = boss.E.NextAttack(this));
+			WithEnemy(boss, () => first = boss.E.Shape(boss.E.NextAttack(this)));
 			boss.E.Turn++;
 			WithEnemy(boss, () => second = boss.E.NextAttack(this));
 			boss.E.Turn++;
@@ -353,7 +353,7 @@ namespace MercyMode.Battle
 				a.Bubble = a.E.Bubble(a.E.Turn);
 				a.BubbleAt = time;
 				// Every third turn (the first included), an enemy with its own attack uses that instead of its family's
-				WithEnemy(a, () => part = (a.E is EnemyEncounter ee && a.E.Turn % 3 == 0 ? ee.SignatureAttack(this) : null) ?? a.E.NextAttack(this));
+				WithEnemy(a, () => part = a.E.Shape((a.E is EnemyEncounter ee && a.E.Turn % 3 == 0 ? ee.SignatureAttack(this) : null) ?? a.E.NextAttack(this)));
 				a.E.Turn++;
 				parts.Add(new OwnedAttack(a, part));
 			}
