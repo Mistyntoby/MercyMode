@@ -33,8 +33,8 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private const string BrimfulDone = "beat:Brimful|spared:Brimful";
 
-		/// <summary>One where they want something back, and one where they're what's been put away (HoardDeposit.cs).</summary>
-		public override string[] Maps => new[] { "customer", "deposit" };
+		/// <summary>They want something back; they're what's been put away (HoardDeposit.cs); they're in on the robbery (HoardNight.cs).</summary>
+		public override string[] Maps => new[] { "customer", "deposit", "night" };
 		/// <summary>Only the far columns of coins: the same way out of the bank goes on for two or three rooms.</summary>
 		public override string[] Common => new[] { "Hoard/FarLast", "Hoard/FarNight" };
 
@@ -42,6 +42,8 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			if (r.Map == "deposit")
 				return Deposit(r);
+			if (r.Map == "night")
+				return Night(r);
 			// (The ticket for the hall comes from the lobby's counter)
 			var hall = new TicketLine(r.Dice("hoard/hall"), "hall", 3);
 			return new DarkPlace("lobby", new List<DarkMap> { Lobby(r, hall), Hall(r, hall), Vaults(r), Waiting(r), LastDoor(r), GrandVault(r), Fountain(r) });
