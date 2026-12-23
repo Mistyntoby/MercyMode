@@ -108,7 +108,7 @@ namespace MercyMode.DarkWorld.Chapters
 			things.Take(Over(stove), 114f, 58f, 122f);
 			m.Stand(Big("LongTable", 268, 40), Over(3), 228f, true, "* (Seven places. The cards say\nOWNER, FRIEND, FRIEND, FRIEND...)", "");
 			things.Take(Over(3), 228f, 290f, 60f);
-			stock.Along(m, things, 5, false, "Stove", "Table");
+			stock.Along(m, things, 5, false, "Stove", "Table", "Bed");
 
 			var table = new SeatPuzzle.Table(false, lamp, (stove, "the stove"));
 			Guest[] all = guests.Select(Seated).ToArray();
@@ -170,7 +170,7 @@ namespace MercyMode.DarkWorld.Chapters
 			things.Take(by, 114f, 58f, 122f);
 			m.Stand(Big("RoundTable", 72, 28), 230f, 203f, true, "* (Marmalade. It's been passed\nround so long that it's dizzy.)", "");
 			things.Take(230f, 203f, 80f, 46f);
-			stock.Along(m, things, 5, false, "Stove", "Table");
+			stock.Along(m, things, 5, false, "Stove", "Table", "Bed");
 			Guest[] three = guests.Take(3).Select(Seated).ToArray();
 			var sit = SeatPuzzle.Make("breakfast", dice, seats, new[] { new Point(5, 12), new Point(17, 7), new Point(16, 13) }, three, new SeatPuzzle.Table(true, lamp, (stove, "the stove")));
 			sit.DrawSeat = Chairs(m, lamp);
