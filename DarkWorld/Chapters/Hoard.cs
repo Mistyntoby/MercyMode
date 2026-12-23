@@ -44,7 +44,7 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static RoomPiece Big(string name, int width = 0, int deep = 0) => new("Hoard/" + name, width, deep);
 		/// <summary>One drawn in the player's own pixels (tools/art/hoard_bank.py).</summary>
-		private static RoomPiece Own(string name, int width = 0, int deep = 0, float floats = 0f, float far = 0f) => new("Hoard/" + name, width, deep) { Single = true, Floats = floats, Far = far };
+		private static RoomPiece Own(string name, int width = 0, int deep = 0, float floats = 0f, float far = 0f, float sways = 0f) => new("Hoard/" + name, width, deep) { Single = true, Floats = floats, Far = far, Sways = sways };
 
 		private static ChapterMap Lobby(DarkRecipe r, TicketLine next)
 		{
@@ -54,38 +54,39 @@ namespace MercyMode.DarkWorld.Chapters
 			bool turned = r.Dice("hoard/lobby/places").Chance(0.5f);
 			var people = new[]
 			{
-				Queuer(r, 0, turned ? new Vector2(304.5f, 156f) : new Vector2(259.5f, 159f), line.Scenes(0, name[0], $"{name[1]} has the {line.Serving}! Nobody's had the heart to say.", "Oh, that's a good one. I can really wait with this.", "I've got years. YEARS. I feel so calm.")),
-				Queuer(r, 1, turned ? new Vector2(259.5f, 159f) : new Vector2(304.5f, 156f), line.Scenes(1, name[1], "I'm being kept for something big. And you?", "Take it. If I got called I'd have to GO somewhere.", "Don't tell them where you got that.")),
+				Queuer(r, 0, turned ? new Vector2(300f, 148.5f) : new Vector2(255f, 153f), line.Scenes(0, name[0], $"{name[1]} has the {line.Serving}! Nobody's had the heart to say.", "Oh, that's a good one. I can really wait with this.", "I've got years. YEARS. I feel so calm.")),
+				Queuer(r, 1, turned ? new Vector2(255f, 153f) : new Vector2(300f, 148.5f), line.Scenes(1, name[1], "I'm being kept for something big. And you?", "Take it. If I got called I'd have to GO somewhere.", "Don't tell them where you got that.")),
 			};
-			var skin = new BankSkin(BankFloor.Lobby)
-				{ Line = line, People = people, Board = new Vector2(240f, 48f), Rope = new Vector2(200f, 208f), Shut = Own("Barrier"), Wander = 2f, Grain = 1.5f, Breathes = true, Dream = (new Color(74, 98, 108), new Color(40, 58, 68)) };
+			var top = new CoinTop(new Vector2(210f, 147f), 124f, 54f, Way: (x, y) => x is >= 240 and < 280 && y >= 147);
+			var skin = new BankSkin(BankFloor.Lobby, top, new Color(132, 170, 160)) { Line = line, People = people, Board = new Vector2(240f, 48f), Rope = new Vector2(260f, 208.5f), Shut = Own("Barrier") };
 			var m = new ChapterMap("lobby", skin,
 				"#####################",
 				"#####################",
 				"#####################",
 				"#####################",
 				"#####################",
+				"#######.......#######",
+				"######.........######",
 				"#####...........#####",
-				"#####...........#####",
-				"#####....P......#####",
-				"#####...........#####",
-				"#########GG##########",
-				"#########..##########",
-				"#########11##########")
+				"######...P.....######",
+				"#########.....#######",
+				"############GG#######",
+				"############11#######")
 			{ LightSize = 0.42f, LightTint = new Color(214, 236, 226) };
 			m.Way('1', "hall").Gate(line.Done, "* (ONE AT A TIME.)\n* (So far it's been none at a time.)");
-			m.Arrivals["1"] = new Vector2(200f, 174f);
+			m.Arrivals["1"] = new Vector2(260f, 190f);
 			// There's no wall. The vault door stands there anyway, and the money goes up further than anybody's looked
-			m.Behind(Own("FarLobby", far: 0.12f), 210f, 262.5f).Behind(Own("Vault"), 139.5f, 109.5f).Behind(Own("Serving"), 240f, 63f).Behind(Own("Loose", floats: 1.5f), 85.5f, 87f);
-			m.Hang(Own("Coin"), 189f, 177f, "* (A coin set in the floor. One side\nis trodden flat.)");
-			m.Stand(Own("Plant", 27, 12), 118.5f, 190.5f, true, "* (A money tree. It grew one coin\nand got told to stop showing off.)", "");
-			m.Stand(Own("Rope", 84, 6), 279f, 180f, true, "* (It's a very good queue.\nIt only needs to move.)", "");
-			m.Stand(Own("Machine", 24, 9), 114f, 150f, true, "", "");
+			m.Behind(Own("FarLobby", far: 0.12f), 210f, 262.5f).Behind(Own("Column0", far: 0.12f, sways: 1.5f), 96f, 181.5f).Behind(Own("Column1", far: 0.12f, sways: 1.5f), 355.5f, 199.5f);
+			m.Behind(Own("Vault"), 139.5f, 109.5f).Behind(Own("Serving"), 240f, 63f);
+			m.Hang(Own("Crest"), 201f, 178.5f, "* (You're all standing on a coin.\nThis side's trodden flat.)");
+			m.Stand(Own("Plant", 27, 9), 147f, 184.5f, true, "* (A money tree. It grew one coin\nand got told to stop showing off.)", "");
+			m.Stand(Own("Rope", 84, 6), 277.5f, 169.5f, true, "* (It's a very good queue.\nIt only needs to move.)", "");
+			m.Stand(Own("Machine", 24, 9), 112.5f, 154.5f, true, "", "");
 			m.Things[^1] = m.Things[^1] with { Kind = ThingKind.Talk, Scenes = line.Machine("* (It won't give you another.\nIt says you've had yours.)") };
 			m.Stand(Own("Counter", 93, 15), 174f, 132f, true, $"* (BANK OF BRIMFUL.)\n* ({Branch(r.Biome)})", "");
 			m.Pools.Add((x, y) =>
 			{
-				float d = (float)Math.Sqrt(Math.Pow((x - 190f) / 62f, 2) + Math.Pow((y - 150f) / 24f, 2));
+				float d = (float)Math.Sqrt(Math.Pow((x - 200f) / 66f, 2) + Math.Pow((y - 158f) / 24f, 2));
 				return d < 0.62f ? 0.22f : d < 1f ? 0.1f : 0f;
 			});
 			foreach (DarkCast who in people)
@@ -93,7 +94,7 @@ namespace MercyMode.DarkWorld.Chapters
 			// He's behind the counter, so they talk across it
 			var silver = new DarkCast
 			{
-				Key = "Silver", Kind = Silver, When = "!beat:Silver", Facing = -1, Feet = new Vector2(199.5f, 109.5f),
+				Key = "Silver", Kind = Silver, When = "!beat:Silver", Facing = -1, Feet = new Vector2(198f, 109.5f),
 				Scenes = new[]
 				{
 					new DarkScene("* MR. SILVER: One copper more\nand we'd be a real silver.", "* MR. SILVER: But then who\nwould I talk to?") { When = "spared:Silver" },

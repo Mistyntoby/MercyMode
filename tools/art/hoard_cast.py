@@ -56,8 +56,8 @@ def silver(f):
     # neck: more of them
     p.box(9, 17 + y, 9, 4, K); p.box(10, 17 + y, 7, 1, COP[0]); p.box(10, 19 + y, 7, 1, COP[1])
     # the coat
-    p.shape([(8, 20 + y), (12, 18 + y), (15, 21 + y), (17, 18 + y), (21, 20 + y), (23, 25), (24, 33), (15, 32), (14, 34), (5, 33), (6, 25)], TAN[0])
-    p.fill([(18, 21 + y), (21, 20 + y), (23, 25), (24, 33), (19, 33), (20, 27)], TAN[1]); p.path([(12, 19 + y), (14, 23 + y)], TAN[1]); p.path([(17, 19 + y), (15, 23 + y)], K)
+    p.shape([(8, 20 + y), (12, 18 + y), (15, 21 + y), (17, 18 + y), (21, 20 + y), (22, 25), (22, 33), (15, 32), (14, 34), (5, 33), (6, 25)], TAN[0])
+    p.fill([(18, 21 + y), (21, 20 + y), (22, 25), (22, 33), (18, 33), (19, 27)], TAN[1]); p.path([(12, 19 + y), (14, 23 + y)], TAN[1]); p.path([(17, 19 + y), (15, 23 + y)], K)
     if riled:
         # it's come open, and they're all awake
         p.shape([(13, 22), (16, 22), (19, 27), (19, 33), (11, 33), (11, 27)], K, line=None)
@@ -68,7 +68,7 @@ def silver(f):
         # one of them would like to see
         p.box(14, 28, 4, 3, K); p.box(15, 28, 3, 2, COP[0]); p.dots('#ffffff', (15, 28 + u)); p.dots('#ffffff', (17, 28 + u))
     # arms: one in its pocket; the other holds on to the hat, or lets it go
-    p.limb([(21, 22 + y), (24, 27), (20, 29)], 4, 3.4, (TAN[1], TAN[1]))
+    p.limb([(20, 22 + y), (23, 25), (23, 28)], 4, 3.4, (TAN[1], TAN[1])); p.box(21, 30, 5, 4, K); p.box(22, 30, 3, 1, COP[0]); p.box(22, 32, 3, 1, COP[0])
     if not riled:
         p.limb([(8, 22 + y), (5, 25), (5, 28)], 4, 3.2, TAN); p.box(3, 30, 5, 4, K); p.box(4, 30, 3, 1, COP[0]); p.box(4, 32, 3, 1, COP[0])
     else:
@@ -77,7 +77,7 @@ def silver(f):
     # the coin he is
     shaded(p, 13.5, 12 + y, 6, 6, SIL); p.path([(18, 9 + y), (18, 15 + y)], SIL[1])
     if riled:
-        art(p, 9, 9, ['kk...kk', '.kk.kk.', '.wk.wk.', '.......', 'kkkkkkk', 'wkwkwkw', '.kkkkk.'][:6 + u])
+        art(p, 9, 9, ['kk...kk', '..k.k..', '.k...k.', '.k...k.', '.......', 'kkkkkkk', 'kwkwkwk'])
     else:
         art(p, 10, 10 + y, ['k..k', 'k..k', '....', 'k..k', '.kk.'])
     h = -u if riled else y
@@ -123,8 +123,8 @@ def sip(f):
     """Last Sip: the last healing potion there is. It has been warming up for years."""
     riled, u = f >= 2, f % 2
     p = Draw(26, 36, 1); y = 0 if riled else u
-    for x in (8, 15):
-        p.shape([(x, 28), (x + 4, 28), (x + 4, 33), (x, 33)], RED[1]); p.shape([(x - 2, 33), (x, 32), (x + 4, 32), (x + 4, 34), (x - 2, 34)], '#ffffff')
+    # one foot, glass
+    p.slab(10, 28, 7, 6, GLA[0]); p.box(14, 29, 2, 4, GLA[1]); p.shape([(6, 34), (8, 32), (18, 32), (20, 34)], GLA[0]); p.box(14, 33, 5, 1, GLA[1])
     p.limb([(20, 20 + y), (23, 24 + y), (20, 27 + y)], 3.6, 3, (RED[1], RED[1]))
     # the flask: it's two thirds full, and slops
     disc(p, 13, 22.5 + y, 8.4, 8, GLA[0])
@@ -163,7 +163,7 @@ def turnkey(f):
     p.slab(11, 28, 5, 12, BRA[0]); p.box(14, 29, 1, 10, BRA[1]); p.slab(15, 32, 5, 3, BRA[0]); p.slab(15, 36, 4, 3, BRA[0]); p.dots(BRA[1], (17, 33), (16, 37))
     p.box(15, 33, 1, 1, BRA[0]); p.box(15, 37, 1, 1, BRA[0])
     # coat, far too big
-    p.shape([(9, 20 + y), (17, 20 + y), (20, 23 + y), (21, 32), (16, 30), (13, 32), (6, 31), (7, 23 + y)], GRE[0]); p.fill([(16, 21 + y), (20, 23 + y), (21, 32), (16, 30)], GRE[1]); p.path([(13, 23 + y), (12, 31)], GRE[1])
+    p.shape([(9, 20 + y), (17, 20 + y), (20, 23 + y), (20, 28), (23, 33), (18, 32), (15, 30), (12, 32), (5, 32), (7, 23 + y)], GRE[0]); p.fill([(16, 21 + y), (20, 23 + y), (20, 28), (23, 33), (18, 32), (16, 30)], GRE[1]); p.path([(13, 23 + y), (12, 31)], GRE[1])
     p.shape([(11, 20 + y), (15, 20 + y), (13, 23 + y)], '#ffffff', line=None); p.dots(BRA[0], (11, 26 + y), (11, 29))
     # the bow: three rings
     for x, yy in ((7.5, 6), (18.5, 6), (13, 4)):
@@ -174,7 +174,7 @@ def turnkey(f):
         art(p, 8 + s, 11, ['kkkk.kkkk'[:9], 'kwwk.kwwk', 'kwkk.kwkk', 'kkkk.kkkk', '.........', '..kkkk...', '..kkkk...'])
         p.dots('#a8e8ff', (4, 10 + u), (22, 11 - u), (4, 9 + u))
     else:
-        art(p, 8 + s, 12 + y, ['kkk..kkk', 'wwk..wwk', '........', '........', '.k.k.k..', '..k.k...']); p.dots('#a8e8ff', (21, 11 + u), (21, 12 + u))
+        art(p, 8 + s, 11 + y, ['.kk...kk.', 'kwwk.kwwk', 'kkwk.kkwk', '.kk...kk.', '.........', '..k.k.k..', '...k.k...']); p.dots('#a8e8ff', (21, 11 + u), (21, 12 + u))
     # both hands where they can't touch anything; when it gets bad, one's in front of the teeth he hasn't got
     p.limb([(18, 23 + y), (20, 27 + y), (15, 27 + y)], 3.6, 3, GRE); p.shape([(12, 26 + y), (14, 25 + y), (14, 28 + y), (12, 28 + y)], BRA[0])
     if riled:
@@ -209,17 +209,19 @@ def brimful(f):
         p.slab(20, 37 + y, 5, 6, GOL[0]); p.box(22, 39 + y, 1, 2, K)
     # his label
     p.box(17, 46, 8, 4, SKI[0]) if riled else p.box(17, 45, 8, 4, SKI[0]); p.box(18, 47, 5, 1, WOO[1])
-    # a small chest for a head
+    # a small chest for a head, and its lock is what you look at: a plate with a keyhole
     t = y - up
-    p.slab(15, 15 + t, 16, 13, WOO[0]); p.box(28, 16 + t, 2, 11, WOO[1]); p.box(16, 25 + t, 14, 2, GOL[0]); p.box(16, 16 + t, 2, 9, GOL[0]); p.box(26, 16 + t, 2, 9, GOL[0]); p.box(27, 16 + t, 1, 9, GOL[1])
-    p.slab(20, 18 + t, 4, 5, GOL[0]); p.dots(K, (21, 20 + t), (22, 20 + t))
+    p.slab(13, 15 + t, 20, 13, WOO[0]); p.box(30, 16 + t, 2, 11, WOO[1]); p.box(14, 25 + t, 18, 2, GOL[1])
+    p.slab(20, 17 + t, 6, 9, GOL[0]); p.box(22, 19 + t, 2, 3, K); p.box(21, 22 + t, 4, 2, K)
+    for x in (16, 27):
+        p.box(x, 18 + t, 3, 4, K); p.box(x + (1 if x > 20 else 1), 20 + t, 1, 1, '#ffffff')
     if riled:
-        art(p, 17, 17 + t, ['kk......kk', 'kkk....kkk', '.wk....wk.'])
-    else:
-        art(p, 17, 18 + t, ['kkk...', 'kwk...', 'kkk...']); art(p, 24, 18 + t, ['kkk', 'kwk', 'kkk'])
-    # the moustache he's had since he was a cupboard
-    p.shape([(12, 24 + t), (14, 22 + t), (21, 23 + t), (22, 23 + t), (30, 22 + t), (33, 24 + t), (30, 26 + t), (22, 25 + t), (14, 26 + t)], '#ffffff')
-    if riled: p.box(18, 26 + t, 9, 2, K); p.dots('#ffffff', (19, 26 + t), (22, 26 + t), (25, 26 + t))
+        p.path([(15, 16 + t), (18, 19 + t)], K); p.path([(30, 16 + t), (27, 19 + t)], K)
+    # what he waxes: two bits of gold wire, with wood between them
+    for d in (-1, 1):
+        x = 22.5 + d * 4
+        p.limb([(x, 25 + t), (x + d * 5, 25.5 + t), (x + d * 9, 23.5 + t), (x + d * 9.5, 20.5 + t)], 2.4, 1.6, (GOL[0], GOL[0]))
+    if riled: p.box(18, 27 + t, 10, 3, K); p.dots('#ffffff', (19, 27 + t), (21, 27 + t), (24, 27 + t), (26, 27 + t))
     p.shape([(20, 28 + t), (20, 30 + t), (22, 29 + t), (24, 30 + t), (24, 28 + t), (22, 28 + t)], GOL[0], line=None)
     # the lid
     h = t - (u if riled else 0)
@@ -229,11 +231,11 @@ def brimful(f):
     p.slab(8, 12 + h, 30, 4, GOL[0]); p.box(9, 14 + h, 28, 1, GOL[1]); p.slab(20, 11 + h, 5, 6, GOL[0]); p.box(22, 13 + h, 1, 2, K)
     # arms: one hand over the lock; the other says wait, or no
     if riled:
-        p.limb([(33, 31), (39, 36), (36, 42)], 5, 4.4, PUR); p.slab(33, 41, 6, 4, GOL[0]); p.shape([(31, 45), (31, 43), (35, 43), (37, 45), (35, 48), (32, 48)], '#ffffff')
-        p.limb([(13, 31), (8, 36), (6, 31)], 5, 4.4, PUR); p.slab(3, 27 - u, 6, 4, GOL[0]); p.shape([(4, 25 - u), (4, 21 - u), (8, 21 - u), (8, 25 - u)], '#ffffff'); p.dots(K, (6, 21 - u), (6, 22 - u))
+        p.limb([(33, 31), (39, 36), (36, 42)], 5, 4.4, PUR); p.slab(33, 41, 6, 4, PUR[1]); p.shape([(31, 45), (31, 43), (35, 43), (37, 45), (35, 48), (32, 48)], GOL[0])
+        p.limb([(13, 31), (8, 36), (6, 31)], 5, 4.4, PUR); p.slab(3, 27 - u, 6, 4, PUR[1]); p.shape([(4, 25 - u), (4, 21 - u), (8, 21 - u), (8, 25 - u)], GOL[0]); p.dots(K, (6, 21 - u), (6, 22 - u))
     else:
-        p.limb([(33, 32 + y), (38, 39 + y), (31, 43 + y)], 5, 4.4, PUR); p.slab(26, 40 + y, 4, 6, GOL[0]); p.shape([(20, 42 + y), (21, 41 + y), (25, 41 + y), (25, 45 + y), (21, 45 + y), (20, 44 + y)], '#ffffff'); p.dots(WHI[1], (21, 43 + y), (22, 43 + y), (21, 45 + y), (22, 45 + y))
-        p.limb([(13, 32 + y), (8, 39 + y), (6, 35 + y)], 5, 4.4, PUR); p.slab(3, 31 + y, 6, 4, GOL[0]); p.shape([(4, 29 + y), (4, 26 + y), (8, 26 + y), (8, 29 + y)], '#ffffff'); p.dots(K, (6, 26 + y))
+        p.limb([(33, 32 + y), (38, 39 + y), (31, 43 + y)], 5, 4.4, PUR); p.slab(26, 40 + y, 4, 6, PUR[1]); p.shape([(20, 42 + y), (21, 41 + y), (25, 41 + y), (25, 45 + y), (21, 45 + y), (20, 44 + y)], GOL[0]); p.dots(GOL[1], (21, 43 + y), (22, 43 + y), (21, 45 + y), (22, 45 + y))
+        p.limb([(13, 32 + y), (8, 39 + y), (6, 35 + y)], 5, 4.4, PUR); p.slab(3, 31 + y, 6, 4, PUR[1]); p.shape([(4, 29 + y), (4, 26 + y), (8, 26 + y), (8, 29 + y)], GOL[0]); p.dots(K, (6, 26 + y))
     return p
 
 

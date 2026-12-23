@@ -35,6 +35,10 @@ namespace MercyMode.DarkWorld.Chapters
 		public float Grain { get; init; } = 1f;
 		/// <summary>The floor hangs in the dark: it has an underside, in these two tones.</summary>
 		public (Color near, Color far)? Dream { get; init; }
+		/// <summary>The floor's own outline, by map pixel, when it isn't its tiles with the corners off.</summary>
+		public Func<int, int, bool> Outline { get; init; }
+		/// <summary>What the underside is at so many of its pixels down, by where it is across, instead of the two tones; null where it ends.</summary>
+		public Func<int, int, Color?> Edge { get; init; }
 
 		/// <param name="mark">The odd scratch in the floor.</param>
 		/// <param name="rim">Between the floor and the black, where the edge bends.</param>
@@ -132,6 +136,12 @@ namespace MercyMode.DarkWorld.Chapters
 				for (int y = 1; y < h; y++)
 					if (px[(y - 1) * w + x].A > 0 && px[y * w + x].A == 0)
 					{
+						if (Edge != null)
+						{
+							for (int i = 0; y + i < h && px[(y + i) * w + x].A == 0 && Edge(x, i) is Color c; i++)
+								over[(y + i) * w + x] = c;
+							continue;
+						}
 						int deep = (int)Math.Round((5.5 + Math.Sin(x * 0.05 * Grain) * 1.2) * 1.5 / Grain), first = (int)Math.Round(3 * 1.5 / Grain);
 						for (int i = 0; i < deep && y + i < h; i++)
 							over[(y + i) * w + x] = i < first ? near : far;
@@ -150,9 +160,10 @@ namespace MercyMode.DarkWorld.Chapters
 					// (Slow waves of different lengths, so no two stretches of an edge are the same)
 					float dx = Wander * ((float)Math.Sin(y * 0.047f + 1.3f) + 0.6f * (float)Math.Sin(y * 0.113f + x * 0.021f)), dy = Wander * 0.6f * (float)Math.Sin(x * 0.041f + 0.7f);
 					int tx = (int)Math.Floor((x + dx) / T), ty = Math.Clamp((int)Math.Floor((y + dy) / T), 0, m.Height - 1);
-					on[y * w + x] = Floor(m.At(tx, ty)) ? 1f : 0f;
+					on[y * w + x] = (Outline?.Invoke(x, y) ?? Floor(m.At(tx, ty))) ? 1f : 0f;
 				}
-			on = Soften(Soften(on, w, h), w, h);
+			if (Outline == null)
+				on = Soften(Soften(on, w, h), w, h);
 			var paint = new Color[w * h];
 			bool On(int x, int y) => on[Math.Clamp(y, 0, h - 1) * w + Math.Clamp(x, 0, w - 1)] > 0.5f;
 			for (int y = 0; y < h; y++)
@@ -267,6 +278,8 @@ namespace MercyMode.DarkWorld.Chapters
 		public float Floats { get; init; }
 		/// <summary>It's far away: how much of their way across the room it comes along.</summary>
 		public float Far { get; init; }
+		/// <summary>It leans this far to each side and back, in map pixels, taking its time.</summary>
+		public float Sways { get; init; }
 
 		/// <summary>The same picture with its red and its blue changed round: a violet one is rose.</summary>
 		private Texture2D Other(Texture2D from)
@@ -290,6 +303,8 @@ namespace MercyMode.DarkWorld.Chapters
 			const float step = 1.5f;
 			if (Floats > 0f)
 				feet.Y += (float)Math.Round(Math.Sin(Main.GameUpdateCount / 60.0 * Math.PI * 2 / 5) * Floats / step) * step;
+			if (Sways > 0f)
+				feet.X += (float)Math.Round(Math.Sin(Main.GameUpdateCount / 60.0 * Math.PI * 2 / 9 + feet.X) * Sways / step) * step;
 			if (Far > 0f)
 				feet.X += (float)Math.Round((DarkWorldSystem.Feet.X - feet.X) * Far / step) * step;
 			int w = Deep > 0 && !Single ? t.Width / 2 : t.Width;

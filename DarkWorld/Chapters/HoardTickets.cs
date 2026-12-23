@@ -232,12 +232,42 @@ namespace MercyMode.DarkWorld.Chapters
 	}
 
 	/// <summary>
+	/// The shape of a room's floor: the top of a coin, on a stack of them. <paramref name="Square"/> is 2 for a round one, and more
+	/// the nearer it gets to a box with its corners off. <paramref name="Way"/>: floor that isn't the coin's, the ways in and out.
+	/// </summary>
+	public sealed record CoinTop(Vector2 Middle, float Across, float Down, float Square = 2f, Func<int, int, bool> Way = null)
+	{
+		/// <summary>0 in the middle, 1 at the rim.</summary>
+		public float Out(int x, int y) => (float)Math.Pow(Math.Pow(Math.Abs(x - Middle.X) / Across, Square) + Math.Pow(Math.Abs(y - Middle.Y) / Down, Square), 1f / Square);
+		public bool On(int x, int y) => Out(x, y) <= 1f || Way?.Invoke(x, y) == true;
+
+		private static readonly float[] deeper = { 1f, 0.6f, 0.36f, 0.22f, 0.12f };
+		private static readonly int[] shifted = { 0, 2, 1, 2, 0 };
+
+		/// <summary>Down its side: five coins with ridges, each a bit off the last, and then it's too dark.</summary>
+		public static Color? Side(Color ridge, int x, int down)
+		{
+			for (int n = 0; n < deeper.Length; n++)
+			{
+				int thick = n == 0 ? 9 : 7;
+				if (down < thick)
+				{
+					float lit = deeper[n] * (down == thick - 1 ? 0.33f : down == 0 ? 1.12f : (x + shifted[n]) % 3 == 0 ? 0.72f : 1f);
+					return new Color((int)(ridge.R * lit), (int)(ridge.G * lit), (int)(ridge.B * lit));
+				}
+				down -= thick;
+			}
+			return null;
+		}
+	}
+
+	/// <summary>
 	/// A room of the bank, in the black, its floor worn plain where everybody walks. If there's a queue in it, everyone has
-	/// the ticket they hold over their head, and over that a picture of the one they want.
+	/// the ticket they hold in their hand, and over their head a picture of the one they want.
 	/// </summary>
 	public sealed class BankSkin : FlatSkin
 	{
-		private static readonly Color Ink = new(26, 20, 40), Paper = new(239, 232, 188), Edge = new(180, 204, 144), Peach = new(224, 176, 136);
+		private static readonly Color Ink = new(26, 20, 40), Paper = new(239, 232, 188), Pale = new(180, 204, 144), Peach = new(224, 176, 136);
 		private static readonly RoomPiece chest = new("Hoard/Chest0"), opened = new("Hoard/Chest1");
 
 		private readonly BankFloor floor;
@@ -270,8 +300,25 @@ namespace MercyMode.DarkWorld.Chapters
 				}
 		}
 
+		private readonly CoinTop top;
+
+		/// <summary>One on top of a coin, in the player's own pixels.</summary>
+		public BankSkin(BankFloor floor, CoinTop top, Color ridge) : this(floor)
+		{
+			this.top = top;
+			(Grain, Breathes, Dream) = (1.5f, true, (floor.Rim, floor.Rim));
+			Outline = top.On;
+			Edge = (x, down) => CoinTop.Side(ridge, x, down);
+		}
+
 		protected override Color Texel(ChapterMap m, int x, int y)
 		{
+			if (top != null)
+			{
+				float far = top.Out(x, y);
+				// A line round it just inside the rim, and one down each side of a way out
+				return far is > 0.885f and < 0.915f && top.Way?.Invoke(x, y) != true || far > 1f && !(top.On(x - 2, y) && top.On(x + 2, y)) ? floor.Odd : floor.Tile;
+			}
 			float near = worn.Count == 0 ? 999f : worn.Min(w => (w.X - x) * (w.X - x) + 2.25f * (w.Y - y) * (w.Y - y));
 			if (Math.Sqrt(near) < 13f + 3f * (float)Math.Sin(x * 0.09f + y * 0.13f))
 				return floor.Tile;
@@ -304,17 +351,17 @@ namespace MercyMode.DarkWorld.Chapters
 			Number(now, Board.X - Wide(now, 2) * P / 2f, Board.Y - 5f * P, Peach, 2);
 			foreach ((DarkCast who, Func<int> ticket) in Others)
 				if (who.Here && ticket() is > 0 and int has)
-					Ticket(has, Step(who.Feet.X), Top(who));
+					Ticket(has, Step(who.Feet.X) + 21f * who.Facing, Step(who.Feet.Y - 18f));
 			for (int i = 0; i < People.Length; i++)
 			{
 				float x = Step(People[i].Feet.X), y = Top(People[i]);
-				Ticket(Line.With(i), x, y);
+				Ticket(Line.With(i), x + 21f * People[i].Facing, Step(People[i].Feet.Y - 18f));
 				if (!Line.Swapped(i))
-					Thought(Line.People[i], x, y - 9f * P, age / 24 + i);
+					Thought(Line.People[i], x, y - P, age / 24 + i);
 			}
 			int held = Line?.Held ?? Held?.Invoke() ?? 0;
 			if (held > 0)
-				Ticket(held, Step(player.X), Step(player.Y - 42f));
+				Ticket(held, Step(player.X) + (held > 999 ? 27f : 21f), Step(player.Y - 10f));
 		}
 
 		/// <summary>Map pixels to one of the player's: everything that's drawn over a room is in those.</summary>
@@ -358,25 +405,25 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			void Dot(float dx, float dy, float w, float h, Color c) => DrDraw.Rect(x + (dx - 8f) * P, foot + (dy - 12f) * P, w * P, h * P, c);
 			void Digits(string s, float dx, Color c) => Number(s, x + (dx - 8f) * P, foot - 9f * P, c);
-			Dot(1f, 0f, 14f, 11f, Edge);
-			Dot(0f, 1f, 16f, 9f, Edge);
+			Dot(1f, 0f, 14f, 11f, Pale);
+			Dot(0f, 1f, 16f, 9f, Pale);
 			Dot(1f, 1f, 14f, 9f, Ink);
-			Dot(7f, 11f, 2f, 1f, Edge);
+			Dot(7f, 11f, 2f, 1f, Pale);
 			string any = (beat % 9 + 1).ToString();
 			switch (who.Wish)
 			{
 				case Wish.Later:
 					// Theirs, and up from there
 					string theirs = who.Ticket.ToString();
-					Digits(theirs, theirs.Length > 1 ? 2f : 4f, Edge);
-					Dot(12f, 3f, 1f, 5f, Peach);
-					Dot(11f, 4f, 3f, 1f, Peach);
+					Digits(theirs, theirs.Length > 1 ? 2f : 4f, Pale);
+					Dot(11f, 5f, 3f, 1f, Peach);
+					Dot(12f, 4f, 1f, 3f, Peach);
 					break;
 				case Wish.Same:
 					Digits(any + any, 5f, Peach);
 					break;
 				default:
-					Digits(any, 5f, Edge);
+					Digits(any, 5f, Pale);
 					Digits(who.Wish == Wish.Round ? "0" : who.Lucky.ToString(), 9f, Peach);
 					break;
 			}

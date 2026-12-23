@@ -29,7 +29,7 @@ def counter():
         p.box(x, 14, w, 10, G3); p.box(x + 1, 15, w - 2, 8, G1); p.box(x + w // 2 - 1, 17, 3, 4, K); p.box(x + w // 2, 18, 1, 2, G0)
     p.slab(0, 7, 62, 5, G0); p.box(1, 10, 60, 1, G1)
     p.shape([(26, 12), (37, 11), (38, 17), (27, 18)], PAPER, line=G3); p.path([(29, 14), (35, 13)], G2); p.path([(29, 16), (33, 16)], G2)
-    p.shape([(52, 7), (52, 5), (54, 4), (56, 5), (56, 7)], PEACH); p.dots(PEACH, (54, 2))
+    p.shape([(20, 7), (20, 5), (22, 4), (24, 5), (24, 7)], PEACH); p.dots(PEACH, (22, 2))
     # everything that's been put off
     for i, (x, w) in enumerate(((4, 13), (5, 12), (3, 13))):
         p.slab(x, 5 - i * 2, w, 3, PAPER if i != 1 else G0)
@@ -85,7 +85,7 @@ def posts(w, n, tag=False, sag=5):
     for x in at:
         p.box(x - 1, 4, 4, 16, K); p.box(x, 4, 2, 16, G1); p.box(x + 1, 6, 1, 14, G2); p.slab(x - 1, 1, 4, 4, G0); p.slab(x - 2, 18, 6, 3, G1)
     if tag:
-        p.shape([(w // 2 - 5, 10), (w // 2 + 4, 10), (w // 2 + 4, 17), (w // 2 - 5, 16)], PAPER); p.box(w // 2 - 2, 12, 1, 3, G3); p.dots(G3, (w // 2 + 1, 12), (w // 2 + 1, 14))
+        p.shape([(w // 2 - 5, 10), (w // 2 + 4, 10), (w // 2 + 4, 17), (w // 2 - 5, 16)], PAPER); p.box(w // 2 - 1, 11, 2, 5, G3); p.dots(G3, (w // 2 - 2, 12)); p.box(w // 2 - 2, 15, 4, 1, G3)
     return p
 
 
@@ -99,27 +99,29 @@ def board():
     return p
 
 
-def coin():
-    """Set in the floor, with a chest on it."""
-    a, b, d = '#93b4ae', '#64888a', '#547678'
-    p = Draw(52, 26, 1)
-    ring(p, 26, 13, 25.6, 12.6, b); ring(p, 26, 12.4, 25, 12, a); ring(p, 26, 13, 22, 10, b); ring(p, 26, 13.6, 21.4, 9.6, '#86a6a4')
-    p.shape([(18, 11), (19, 7), (22, 5), (30, 5), (33, 7), (34, 11), (34, 19), (18, 19)], a, line=d); p.box(18, 11, 17, 1, d); p.box(25, 10, 3, 4, d); p.dots(a, (26, 11))
+def crest():
+    """What's stamped on the coin they're all standing on: a chest."""
+    a, b = '#93b4ae', '#64888a'
+    p = Draw(44, 24, 1)
+    for d, col in ((1, a), (0, b)):
+        p.path([(6, 11 + d), (8, 5 + d), (13, 2 + d), (30, 2 + d), (35, 5 + d), (37, 11 + d), (37, 21 + d), (6, 21 + d), (6, 11 + d)], col); p.path([(6, 11 + d), (18, 11 + d)], col); p.path([(25, 11 + d), (37, 11 + d)], col)
+        p.path([(18, 8 + d), (25, 8 + d), (25, 15 + d), (18, 15 + d), (18, 8 + d)], col); p.path([(12, 3 + d), (12, 11 + d)], col); p.path([(31, 3 + d), (31, 11 + d)], col)
+    p.box(21, 10, 2, 4, b)
     return p
 
 
-def far():
-    """Columns of coins, up out of sight, and one somebody's only begun. One tone, off black."""
-    q = random.Random(5); T1 = '#13201f'
-    p = Draw(290, 176, 1)
-    for x, w, foot, top in ((24, 34, 180, -9), (66, 20, 122, -9), (212, 16, 60, -9), (240, 24, 134, -9), (274, 38, 180, -9), (84, 26, 180, 146)):
+def columns(w, h, stacks, seed=5, tone='#13201f'):
+    """Columns of coins, up out of sight, and some that somebody's only begun. One tone, off black."""
+    q = random.Random(seed)
+    p = Draw(w, h, 1)
+    for x, w, foot, top in stacks:
         deep, thick = max(2, w // 8), 5 if w < 30 else 7
         lean, y = q.uniform(-.04, .04), foot
         while y > top:
             off = round(lean * (foot - y) + q.uniform(-1.4, 1.4))
             for k in range(w):
                 bow = round(deep * math.sqrt(max(0, 1 - ((k + .5 - w / 2) / (w / 2)) ** 2)))
-                p.box(x - w // 2 + off + k, y - thick + bow - deep, 1, thick - 1, T1)
+                p.box(x - w // 2 + off + k, y - thick + bow - deep, 1, thick - 1, tone)
             y -= thick
         if top > 0:
             # (its top, with a rim)
@@ -127,18 +129,12 @@ def far():
                 for k in range(w):
                     d = ((k + .5 - w / 2) / (w / 2)) ** 2 + (j / (deep + .5)) ** 2
                     if d <= 1 and not .5 < d < .72:
-                        p.box(x - w // 2 + off + k, y + j - deep, 1, 1, T1)
+                        p.box(x - w // 2 + off + k, y + j - deep, 1, 1, tone)
     return p
 
 
-def loose():
-    """One that never landed."""
-    p = Draw(15, 11, 1)
-    ring(p, 7.5, 6, 6.6, 4, G3); ring(p, 7.5, 4.6, 6.6, 4, G2); ring(p, 7.5, 4.8, 4.4, 2.4, G3)
-    return p
-
-
-PIECES = dict(Counter=counter, Vault=vault, Machine=machine, Plant=tree, Rope=lambda: posts(58, 3), Barrier=lambda: posts(32, 2, True), Serving=board, Coin=coin, FarLobby=far, Loose=loose)
+PIECES = dict(Counter=counter, Vault=vault, Machine=machine, Plant=tree, Rope=lambda: posts(58, 3), Barrier=lambda: posts(32, 2, True), Serving=board, Crest=crest, FarLobby=lambda: columns(290, 176, ((24, 34, 180, -9), (212, 16, 60, -9), (274, 38, 180, -9))),
+              Column0=lambda: columns(26, 122, ((13, 20, 121, -9),), 7), Column1=lambda: columns(32, 134, ((16, 24, 133, -9),), 8))
 
 
 if __name__ == '__main__':
