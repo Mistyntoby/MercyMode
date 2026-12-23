@@ -33,7 +33,7 @@ namespace MercyMode.DarkWorld.Chapters
 		public float Wander { get; init; } = 2.5f;
 		/// <summary>Map pixels to a pixel of the floor: 1.5 is the player's own size.</summary>
 		public float Grain { get; init; } = 1f;
-		/// <summary>The floor hangs in the dark: it has an underside that crumbles, these two tones.</summary>
+		/// <summary>The floor hangs in the dark: it has an underside, in these two tones.</summary>
 		public (Color near, Color far)? Dream { get; init; }
 
 		/// <param name="mark">The odd scratch in the floor.</param>
@@ -132,17 +132,9 @@ namespace MercyMode.DarkWorld.Chapters
 				for (int y = 1; y < h; y++)
 					if (px[(y - 1) * w + x].A > 0 && px[y * w + x].A == 0)
 					{
-						// (Slow waves and a ragged end: roots, more than a ledge)
-						double wave = Math.Sin(x * 0.11 + y) * 1.7 + Math.Sin(x * 0.31) * 1.3 + (x * 7 % 5 == 0 ? 2.5 : 0);
-						int deep = (int)((5.5 + wave) * 1.5 / Grain), first = (int)(3 * 1.5 / Grain) + x * 5 % 3 / 2;
+						int deep = (int)Math.Round((5.5 + Math.Sin(x * 0.05 * Grain) * 1.2) * 1.5 / Grain), first = (int)Math.Round(3 * 1.5 / Grain);
 						for (int i = 0; i < deep && y + i < h; i++)
 							over[(y + i) * w + x] = i < first ? near : far;
-						// Bits that have come off
-						if (x % 23 == 9)
-							for (int i = 0; i < 2 + x % 3; i++)
-								for (int j = 0; j < 2 - i / 2; j++)
-									if (y + deep + 5 + j + x % 6 < h && x + i < w)
-										over[(y + deep + 5 + j + x % 6) * w + x + i] = j == 0 ? near : far;
 					}
 			return (over, w, h);
 		}

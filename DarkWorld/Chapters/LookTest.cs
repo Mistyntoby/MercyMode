@@ -9,7 +9,8 @@ namespace MercyMode.DarkWorld.Chapters
 	/// </summary>
 	public static class LookTest
 	{
-		public static readonly Vector2 Spot = new(210f, 199.5f);
+		/// <summary>(Where their pixels lie on the room's own)</summary>
+		public static readonly Vector2 Spot = new(210.643f, 199.714f);
 
 		public static ChapterMap Room(string which, bool riled)
 		{
@@ -26,7 +27,7 @@ namespace MercyMode.DarkWorld.Chapters
 			if (dream)
 				m.Behind(Big("Far", far: 0.12f), 210f, 262.5f);
 			m.Stand(Big("Bookcase", 39, 12), 121.5f, 154.5f, true, "", "");
-			m.Stand(Big("Clock", 30, 12, dream ? 2.4f : 0f), 162f, dream ? 142.5f : 153f, true, "", "");
+			m.Stand(Big("Clock", 30, 12, dream ? 1.5f : 0f), 162f, dream ? 144f : 153f, true, "", "");
 			m.Stand(Big("Bed", 39, 34), 204f, 172.5f, true, "", "");
 			m.Stand(Big("Bench", 54, 12), 132f, 208.5f, true, "", "");
 			m.Hang(Big("Rug"), 210f, 214.5f);
@@ -35,7 +36,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Hang(Big("Picture"), 124.5f, 78f);
 			m.Hang(Big("Lantern"), 313.5f, 99f);
 			int n = 0;
-			foreach ((float x, float y) in new[] { (393f, 135f), (354f, 150f), (43.5f, 72f), (61.5f, 187.5f), (370.5f, 213f) })
+			foreach ((float x, float y) in new[] { (378f, 160.5f), (358.5f, 186f), (28.5f, 171f), (64.5f, 202.5f), (385.5f, 220.5f) })
 				m.Behind(Big((n % 3 == 1 ? "Spark" : "Star") + n++ % 3), x, y);
 			// The moon through the window, on the floor beside the bed, and what the lantern does
 			m.Pools.Add((x, y) =>

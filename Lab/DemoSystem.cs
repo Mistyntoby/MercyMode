@@ -670,6 +670,12 @@ namespace MercyMode.Lab
 		private static IEnumerator LookDemo()
 		{
 			DarkFountain.Reset();
+			// Plain iron and nothing else on: it's the room that's being looked at
+			for (int i = 0; i < P.armor.Length; i++)
+				P.armor[i].TurnToAir();
+			P.armor[0].SetDefaults(ItemID.IronHelmet);
+			P.armor[1].SetDefaults(ItemID.IronChainmail);
+			P.armor[2].SetDefaults(ItemID.IronGreaves);
 			string why = DarkFountain.EnterDirectly(P, DarkThemeKind.None, DarkChapters.All[0], DarkRecipe.Sample(1));
 			if (why != null)
 				Log(why);
@@ -697,17 +703,17 @@ namespace MercyMode.Lab
 				yield return o;
 			for (int i = 0; i < 96; i++)
 			{
-				BattleSystem.ScriptKeys.Clear();
+				DarkWorldSystem.ScriptKeys.Clear();
 				if (i is >= 30 and < 42 or >= 78 and < 84)
-					BattleSystem.ScriptKeys.Add(Keys.Left);
+					DarkWorldSystem.ScriptKeys.Add(Keys.Left);
 				else if (i is >= 54 and < 72)
-					BattleSystem.ScriptKeys.Add(Keys.Right);
+					DarkWorldSystem.ScriptKeys.Add(Keys.Right);
 				foreach (object o in Snap($"film-{i:00}"))
 					yield return o;
 				foreach (object o in Wait(4))
 					yield return o;
 			}
-			BattleSystem.ScriptKeys.Clear();
+			DarkWorldSystem.ScriptKeys.Clear();
 			DarkFoes.Off = false;
 			DarkFountain.Reset();
 		}
