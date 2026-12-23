@@ -166,7 +166,7 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Someone from the story, on a mark.</summary>
 		public ChapterMap Put(char mark, DarkCast who)
 		{
-			who.Feet = Mark(mark);
+			who.Feet = who.Loose ? Mark(mark) : Footing(Mark(mark), 26f, 10f);
 			Cast.Add(who);
 			// (A little bigger than them: they're solid, and Z has to reach)
 			Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(who.Box.X - 1f, who.Box.Y - 6f, who.Box.W + 2f, who.Box.H + 7f)) { Scenes = who.Scenes, Who = who, When = who.When });
@@ -193,7 +193,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			if (what == null || what.Id == 0)
 				return this;
-			Vector2 feet = Mark(mark);
+			Vector2 feet = Footing(Mark(mark), 26f, 10f);
 			var box = new RectangleF(feet.X - 13f, feet.Y - 12f, 26f, 13f);
 			props.Add((Costume.OfThing(what.Id), feet, box));
 			if (scenes.Length > 0)
@@ -231,12 +231,70 @@ namespace MercyMode.DarkWorld.Chapters
 		/// </summary>
 		public ChapterMap Stand(RoomPiece art, float x, float bottom, bool owned, string text, string without)
 		{
+			if (!art.Loose)
+			{
+				Vector2 to = Footing(new Vector2(x, bottom), art.Width, 36f, at => !pieces.Any(p => p.box.Touches(new RectangleF(at.X - art.Width / 2f, at.Y - art.Deep, art.Width, art.Deep))));
+				(x, bottom) = (to.X, to.Y);
+			}
 			var box = new RectangleF(x - art.Width / 2f, bottom - art.Deep, art.Width, art.Deep);
 			pieces.Add((art, new Vector2(x, bottom), !owned, box));
 			if ((owned ? text : without) != "")
 				Things.Add(new DarkThing(ThingKind.Look, new RectangleF(box.X, box.Y - 2f, box.W, box.H + 4f), owned ? text : without));
 			return this;
 		}
+
+		// ---------------------------------------------------------------- the floor's edge
+
+		private bool[] ground;
+		private readonly Dictionary<(Vector2 feet, float wide, int version), Vector2> footings = new();
+		private int groundVersion = -1;
+
+		/// <summary>There's floor to be seen at a map pixel: its edge isn't where the tiles end.</summary>
+		private bool Ground(int x, int y)
+		{
+			if (groundVersion != Version)
+				(ground, groundVersion) = (Skin.Ground(this), Version);
+			return x >= 0 && y >= 0 && x < PixelW && y < PixelH && ground[y * (int)PixelW + x];
+		}
+
+		/// <summary>All of a foot this wide is on the floor, with three of the player's pixels to spare in front and beside it.</summary>
+		public bool Holds(Vector2 feet, float wide)
+		{
+			int x0 = (int)(feet.X - wide / 2f) - 5, x1 = (int)(feet.X + wide / 2f) + 5, y0 = (int)feet.Y - 4, y1 = (int)feet.Y + 5;
+			for (int x = x0; ; x = Math.Min(x + 4, x1))
+			{
+				if (!Ground(x, y0) || !Ground(x, y1))
+					return false;
+				if (x == x1)
+					return true;
+			}
+		}
+
+		/// <summary>The nearest place where something stands with all of its foot on the floor; where it was if that's further than <paramref name="most"/>.</summary>
+		public Vector2 Footing(Vector2 feet, float wide, float most, Func<Vector2, bool> free = null)
+		{
+			if (wide <= 0f)
+				return feet;
+			if (footings.TryGetValue((feet, wide, Version), out Vector2 best))
+				return best;
+			best = feet;
+			float near = Holds(feet, wide) ? 0f : most * most + 1f;
+			for (float dy = -most; dy <= most; dy += 2f)
+				for (float dx = -most; dx <= most; dx += 2f)
+				{
+					// (Along the wall rather than away from it)
+					float far = dx * dx + dy * dy * 1.5f;
+					if (far < near && Holds(feet + new Vector2(dx, dy), wide) && (free == null || free(feet + new Vector2(dx, dy))))
+						(best, near) = (feet + new Vector2(dx, dy), far);
+				}
+			return footings[(feet, wide, Version)] = best;
+		}
+
+		/// <summary>What stands partly off the floor, for the tests.</summary>
+		internal IEnumerable<string> OffTheEdge() =>
+			pieces.Where(p => !p.art.Loose && !Holds(p.feet, p.art.Width)).Select(p => $"{p.art.Path} at {p.feet.X:0},{p.feet.Y:0}")
+				.Concat(Cast.Where(c => !c.Loose && !Holds(c.Feet, 26f)).Select(c => $"{c.Kind.Name} at {c.Feet.X:0},{c.Feet.Y:0}"))
+				.Concat(Skin.OffTheEdge(this));
 
 		// ---------------------------------------------------------------- walls
 
@@ -330,6 +388,19 @@ namespace MercyMode.DarkWorld.Chapters
 		private Asset<Texture2D> sheet;
 
 		public TileSkin(string path) => this.path = path;
+
+		/// <summary>Where there's floor to be seen, a map pixel at a time.</summary>
+		public virtual bool[] Ground(ChapterMap m)
+		{
+			int w = (int)m.PixelW;
+			var on = new bool[w * (int)m.PixelH];
+			for (int i = 0; i < on.Length; i++)
+				on[i] = m.At(i % w / Cell, i / w / Cell) != '#';
+			return on;
+		}
+
+		/// <summary>What it draws itself that stands partly off the floor.</summary>
+		public virtual IEnumerable<string> OffTheEdge(ChapterMap m) => Enumerable.Empty<string>();
 
 		private void Put(int cx, int cy, float x, float y, int px = 0, int py = 0, int w = Cell, int h = Cell)
 		{

@@ -83,7 +83,27 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			if (!props.TryGetValue(name, out RoomPiece p))
 				p = props[name] = new RoomPiece(Props + "/" + name, 0, name is "Gate" or "SmallChest" or "SmallChestOpen" ? 0 : 1);
-			m.Actors.Add((bottom - 2f, () => p.Draw(new Vector2(x, bottom), false, tint: m.Tint, rose: m.Rose)));
+			// (Its tile can be at the edge, and it's wider than that)
+			Vector2 at = name == "Gate" ? new Vector2(x, bottom) : m.Footing(new Vector2(x, bottom), SmallWide, SmallMove);
+			m.Actors.Add((at.Y - 2f, () => p.Draw(at, false, tint: m.Tint, rose: m.Rose)));
+		}
+
+		// (Further than this from its tile and it isn't where it's in the way any more)
+		private const float SmallWide = 26f, SmallMove = 15f;
+
+		/// <summary>The small things that can't be got onto the floor, for the tests.</summary>
+		public override IEnumerable<string> OffTheEdge(ChapterMap m)
+		{
+			for (int y = 0; Props != null && y < m.Height; y++)
+				for (int x = 0; x < m.Width; x++)
+				{
+					char c = m.At(x, y);
+					if (c != 'c' && !Letters.ContainsKey(c) || m.At(x - 1, y) == c || m.At(x + 1, y) == c)
+						continue;
+					var at = new Vector2(x * T + T / 2f, (y + 1) * T - (c == 'c' ? 2f : 3f));
+					if (!m.Holds(m.Footing(at, SmallWide, SmallMove), SmallWide))
+						yield return $"the {(c == 'c' ? "chest" : Letters[c])} at {x},{y}";
+				}
 		}
 
 		private void Small(ChapterMap m, int age)
@@ -147,8 +167,10 @@ namespace MercyMode.DarkWorld.Chapters
 			return (over, w, h);
 		}
 
-		/// <summary>The whole floor, a pixel to a map pixel.</summary>
-		private Color[] Paint(ChapterMap m)
+		public override bool[] Ground(ChapterMap m) => Shape(m).Select(v => v > 0.5f).ToArray();
+
+		/// <summary>How much of a floor there is at each map pixel: from a half on, it's floor.</summary>
+		private float[] Shape(ChapterMap m)
 		{
 			int w = m.Width * T, h = m.Height * T;
 			var on = new float[w * h];
@@ -160,7 +182,14 @@ namespace MercyMode.DarkWorld.Chapters
 					int tx = (int)Math.Floor((x + dx) / T), ty = Math.Clamp((int)Math.Floor((y + dy) / T), 0, m.Height - 1);
 					on[y * w + x] = Floor(m.At(tx, ty)) ? 1f : 0f;
 				}
-			on = Soften(Soften(on, w, h), w, h);
+			return Soften(Soften(on, w, h), w, h);
+		}
+
+		/// <summary>The whole floor, a pixel to a map pixel.</summary>
+		private Color[] Paint(ChapterMap m)
+		{
+			int w = m.Width * T, h = m.Height * T;
+			float[] on = Shape(m);
 			var paint = new Color[w * h];
 			bool On(int x, int y) => on[Math.Clamp(y, 0, h - 1) * w + Math.Clamp(x, 0, w - 1)] > 0.5f;
 			for (int y = 0; y < h; y++)
@@ -277,6 +306,8 @@ namespace MercyMode.DarkWorld.Chapters
 		public float Floats { get; init; }
 		/// <summary>How far off the floor it hangs, in map pixels. It's still in the way down there.</summary>
 		public float Lift { get; init; }
+		/// <summary>It's meant to stand off the floor.</summary>
+		public bool Loose { get; init; }
 		/// <summary>It's far away: how much of their way across the room it comes along.</summary>
 		public float Far { get; init; }
 

@@ -373,7 +373,11 @@ namespace MercyMode.Lab
 			foreach (SeatPuzzle p in place.Rooms.Values.SelectMany(m => m.Gadgets).OfType<SeatPuzzle>())
 				Note(p.Ways().Count() == 1, $"{name}: {p.Key} can be done in {p.Ways().Count()} ways");
 			foreach (ChapterMap m in place.Rooms.Values.OfType<ChapterMap>())
+			{
+				foreach (string off in m.OffTheEdge())
+					Note(false, $"{name}, {m.Name}: off the edge of the floor: {off}");
 				PlayPuzzles(place, m, name);
+			}
 			DarkStory.Begin();
 		}
 

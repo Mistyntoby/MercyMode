@@ -159,7 +159,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Vanity(DarkRecipe r, Stock stock)
 		{
 			Dice dice = r.Dice("house/vanity");
-			var p = new FloorPlan(18, 12).Fill(4, 5, 12, 9).Fill(13, 8, 17, 9).Fill(17, 8, 17, 9, '8').Put(6, 7, 'U').Put(4, 9, 'c');
+			var p = new FloorPlan(18, 12).Fill(4, 5, 12, 9).Fill(13, 8, 17, 9).Fill(17, 8, 17, 9, '8').Put(6, 7, 'U').Put(5, 8, 'c');
 			ChapterMap m = rose.Room("vanity", p.Rows);
 			m.Way('8', "glass2").Chests("house");
 			var things = Clear(m, dice);
