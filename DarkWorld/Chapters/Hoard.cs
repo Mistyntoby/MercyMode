@@ -384,12 +384,13 @@ namespace MercyMode.DarkWorld.Chapters
 
 		// ---------------------------------------------------------------- who works there
 
-		// (Stand-ins off the player's own Terraria until their sheets are drawn)
-		public static readonly FoeKind Silver = new() { Key = "Silver", Name = "MR. SILVER", Tough = 1.3f, Costume = Costume.OfItem(ItemID.CopperCoin, CostumeBody.Coat, 1), Fight = () => new SilverEnemy() };
-		public static readonly FoeKind Snout = new() { Key = "Snout", Name = "SGT. SNOUT", Tough = 1.5f, Costume = Costume.OfItem(ItemID.PiggyBank, CostumeBody.Squat, 2), Fight = () => new SnoutEnemy() };
-		public static readonly FoeKind Sip = new() { Key = "Sip", Name = "LAST SIP", Tough = 1.3f, Costume = Costume.OfItem(ItemID.HealingPotion, CostumeBody.Cape, 3), Fight = () => new SipEnemy() };
-		public static readonly FoeKind Turnkey = new() { Key = "Turnkey", Name = "TURNKEY", Tough = 1.6f, Strong = 1.1f, Costume = Costume.OfItem(ItemID.GoldenKey, CostumeBody.Coat, 4), Fight = () => new TurnkeyEnemy() };
-		public static readonly FoeKind Brimful = new() { Key = "Brimful", Name = "MR. BRIMFUL", Tough = 4f, Strong = 1.2f, Boss = true, Costume = Costume.OfNpc(NPCID.Mimic, headOnly: false), Fight = () => new BrimfulEnemy() };
+		// (Drawn by tools/art/hoard_foes.py)
+		private const string Art = "MercyMode/DarkWorld/Foes/Hoard/";
+		public static readonly FoeKind Silver = new() { Key = "Silver", Name = "MR. SILVER", Tough = 1.3f, Sprite = Art + "Silver", Fight = () => new SilverEnemy() };
+		public static readonly FoeKind Snout = new() { Key = "Snout", Name = "SGT. SNOUT", Tough = 1.5f, Sprite = Art + "Snout", Fight = () => new SnoutEnemy() };
+		public static readonly FoeKind Sip = new() { Key = "Sip", Name = "LAST SIP", Tough = 1.3f, Sprite = Art + "Sip", Fight = () => new SipEnemy() };
+		public static readonly FoeKind Turnkey = new() { Key = "Turnkey", Name = "TURNKEY", Tough = 1.6f, Strong = 1.1f, Sprite = Art + "Turnkey", Fight = () => new TurnkeyEnemy() };
+		public static readonly FoeKind Brimful = new() { Key = "Brimful", Name = "MR. BRIMFUL", Tough = 4f, Strong = 1.2f, Boss = true, Sprite = Art + "Brimful", Fight = () => new BrimfulEnemy() };
 
 		internal static Bullet Coin(int item, Vector2 p, Vector2 v) => Shots.Item(item, p, v, 1f, 0.8f, new Vector2(10f));
 	}
