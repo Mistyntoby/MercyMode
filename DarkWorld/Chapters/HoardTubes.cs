@@ -22,8 +22,8 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Where one gets in: the middle of the tube's foot, at the back edge of a floor. A lever fits on either side, on a floor of 80 or more.</summary>
 		public sealed record Stop(float X, float Edge)
 		{
-			public Vector2 Spot => new(X, Edge + 17f);
-			public Vector2 Mouth => new(X, Edge - 20f);
+			public Vector2 Spot => new(X, Edge + 18f);
+			public Vector2 Mouth => new(X, Edge - 21f);
 		}
 
 		/// <summary>A tube between two ends: stops first, then flaps, numbered on. By its corners.</summary>
@@ -120,7 +120,7 @@ namespace MercyMode.DarkWorld.Chapters
 		/// its flap, and let out the other way by the first one. That can't be set beforehand.
 		/// </summary>
 		public static TubeNet Loop(string key, Stop from, Vector2 flap, Vector2 loop, Vector2[] away, Vector2[] round, Color glass, Color light, Color edge, string has, DarkScene refused, Action<Vector2> parcel) =>
-			new(key, null, new[] { from, new Stop(away[^1].X, away[^1].Y + 20f) }, new[] { flap, loop }, new[]
+			new(key, null, new[] { from, new Stop(away[^1].X, away[^1].Y + 21f) }, new[] { flap, loop }, new[]
 			{
 				new Tube(2, 3, new[] { flap, loop }), new Tube(0, 2, new[] { from.Mouth, flap }), new Tube(2, 1, away.Prepend(flap).ToArray()), new Tube(3, 3, round.Prepend(loop).Append(loop).ToArray()),
 			}, 1, 0, 0, 0, false, glass, light, edge) { Has = has, Refused = refused, DrawParcel = parcel };
@@ -132,7 +132,7 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Up out of a stop, across, and into a flap from under it or over it.</summary>
 		private static Tube Pipe(int stop, Stop s, int flap, Vector2 at, bool under)
 		{
-			float up = under && s.X != at.X ? s.Edge - 52f : s.X == at.X ? at.Y : Math.Min(s.Edge - 52f, at.Y);
+			float up = under && s.X != at.X ? s.Edge - 52.5f : s.X == at.X ? at.Y : Math.Min(s.Edge - 52.5f, at.Y);
 			return new(stop, flap, new[] { s.Mouth, new Vector2(s.X, up), new Vector2(at.X, up), at }.Distinct().ToArray());
 		}
 
@@ -183,7 +183,7 @@ namespace MercyMode.DarkWorld.Chapters
 
 		// ---------------------------------------------------------------- playing it
 
-		private Vector2 Handle(int flap) => new(stops[lever[flap]].X + side[flap] * 28f, stops[lever[flap]].Edge);
+		private Vector2 Handle(int flap) => new(stops[lever[flap]].X + side[flap] * 28.5f, stops[lever[flap]].Edge);
 		private static RectangleF Reach(float x, float edge) => new(x - 12f, edge - 11f, 24f, 14f);
 
 		public override void Enter()
@@ -306,7 +306,7 @@ namespace MercyMode.DarkWorld.Chapters
 			int at = 0;
 			if (DrawParcel != null)
 			{
-				PuzzleStep To(int flap) => PuzzleStep.Walk(new Vector2(Handle(flap).X, Handle(flap).Y + 17f));
+				PuzzleStep To(int flap) => PuzzleStep.Walk(new Vector2(Handle(flap).X, Handle(flap).Y + 18f));
 				// In themselves, and out again
 				yield return PuzzleStep.Walk(stops[0].Spot);
 				yield return PuzzleStep.Press(Way.Up);
@@ -333,7 +333,7 @@ namespace MercyMode.DarkWorld.Chapters
 			while (at != last)
 			{
 				(int pull, int to) = Shortest(at)[0];
-				yield return PuzzleStep.Walk(pull >= 0 ? new Vector2(Handle(pull).X, Handle(pull).Y + 17f) : stops[at].Spot);
+				yield return PuzzleStep.Walk(pull >= 0 ? new Vector2(Handle(pull).X, Handle(pull).Y + 18f) : stops[at].Spot);
 				yield return PuzzleStep.Press(Way.Up);
 				while (inside >= 0)
 					yield return PuzzleStep.Wait(1);
@@ -343,8 +343,10 @@ namespace MercyMode.DarkWorld.Chapters
 
 		// ---------------------------------------------------------------- drawing
 
+		/// <summary>To the nearest of the player's own pixels, which are 1.5 of the map's.</summary>
+		private static float Step(float v) => (float)Math.Floor(v / 1.5f + 0.5f) * 1.5f;
 		private static void Box(float x0, float y0, float x1, float y1, Color c) =>
-			DrDraw.Rect((float)Math.Round(Math.Min(x0, x1)), (float)Math.Round(Math.Min(y0, y1)), (float)Math.Round(Math.Abs(x1 - x0)), (float)Math.Round(Math.Abs(y1 - y0)), c);
+			DrDraw.Rect(Step(Math.Min(x0, x1)), Step(Math.Min(y0, y1)), Step(Math.Max(x0, x1)) - Step(Math.Min(x0, x1)), Step(Math.Max(y0, y1)) - Step(Math.Min(y0, y1)), c);
 
 		/// <summary>A straight bit of tube, half this wide.</summary>
 		private static void Length(Vector2 a, Vector2 b, float half, Color c) =>
@@ -352,7 +354,7 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override void Draw(int age)
 		{
-			foreach ((float half, Color c) in new[] { (11f, Ink), (10f, edge), (8f, glass) })
+			foreach ((float half, Color c) in new[] { (10.5f, Ink), (9f, edge), (7.5f, glass) })
 				foreach (Tube t in tubes)
 					for (int i = 0; i + 1 < t.Path.Length; i++)
 						Length(t.Path[i], t.Path[i + 1], half, c);
@@ -360,43 +362,62 @@ namespace MercyMode.DarkWorld.Chapters
 				for (int i = 0; i + 1 < t.Path.Length; i++)
 				{
 					Vector2 a = t.Path[i], b = t.Path[i + 1];
-					Length(a - new Vector2(5f), b - new Vector2(5f), 0.5f, light);
+					Length(a - new Vector2(4.5f), b - new Vector2(4.5f), 0.75f, light);
+				}
+			// A brass ring where two lengths meet, so it's plumbing and not a road
+			foreach (Tube t in tubes)
+				for (int i = 1; i + 1 < t.Path.Length; i++)
+				{
+					Vector2 at = t.Path[i];
+					Box(at.X - 12f, at.Y - 12f, at.X + 12f, at.Y + 12f, Ink);
+					Box(at.X - 10.5f, at.Y - 10.5f, at.X + 10.5f, at.Y + 10.5f, edge);
+					Box(at.X - 7.5f, at.Y - 7.5f, at.X + 7.5f, at.Y + 7.5f, glass);
+					Box(at.X - 10.5f, at.Y - 10.5f, at.X + 10.5f, at.Y - 9f, light);
 				}
 			for (int i = 0; i < flaps.Length; i++)
 			{
 				Vector2 f = flaps[i];
-				Box(f.X - 14f, f.Y - 14f, f.X + 14f, f.Y + 14f, Ink);
-				Box(f.X - 13f, f.Y - 13f, f.X + 13f, f.Y + 13f, edge);
+				Box(f.X - 16.5f, f.Y - 13.5f, f.X + 16.5f, f.Y + 13.5f, Ink);
+				Box(f.X - 13.5f, f.Y - 16.5f, f.X + 13.5f, f.Y + 16.5f, Ink);
+				Box(f.X - 15f, f.Y - 12f, f.X + 15f, f.Y + 12f, edge);
+				Box(f.X - 12f, f.Y - 15f, f.X + 12f, f.Y + 15f, edge);
 				for (int k = 0; k < 3; k++)
 				{
 					Vector2 to = Out(i, arms[i][k]);
 					bool open = k == 0 || k == 1 + (now >> i & 1);
 					if (open)
-						Length(f, f + to * 9f, 4f, light);
+						Length(f, f + to * 9f, 4.5f, light);
 					else
-						Box(f.X + to.X * 11f - (to.X != 0f ? 2f : 9f), f.Y + to.Y * 11f - (to.Y != 0f ? 2f : 9f), f.X + to.X * 11f + (to.X != 0f ? 2f : 9f), f.Y + to.Y * 11f + (to.Y != 0f ? 2f : 9f), Shut);
+						Box(f.X + to.X * 12f - (to.X != 0f ? 1.5f : 9f), f.Y + to.Y * 12f - (to.Y != 0f ? 1.5f : 9f), f.X + to.X * 12f + (to.X != 0f ? 1.5f : 9f), f.Y + to.Y * 12f + (to.Y != 0f ? 1.5f : 9f), Shut);
 				}
 				Pips(f.X, f.Y, i + 1, Ink);
 			}
 			foreach (Stop s in DrawParcel == null ? stops : stops.Take(1))
 			{
-				// Its foot, with a hole to climb into
-				Box(s.X - 15f, s.Edge - 42f, s.X + 15f, s.Edge + 2f, Ink);
-				Box(s.X - 14f, s.Edge - 41f, s.X + 14f, s.Edge + 1f, edge);
-				Box(s.X - 10f, s.Edge - 35f, s.X + 10f, s.Edge - 2f, Ink);
-				Box(s.X - 14f, s.Edge - 41f, s.X + 14f, s.Edge - 39f, light);
+				// Its foot, a bell with a hole to climb into
+				Box(s.X - 12f, s.Edge - 43.5f, s.X + 12f, s.Edge - 30f, Ink);
+				Box(s.X - 10.5f, s.Edge - 42f, s.X + 10.5f, s.Edge - 30f, edge);
+				Box(s.X - 15f, s.Edge - 36f, s.X + 15f, s.Edge + 6f, Ink);
+				Box(s.X - 13.5f, s.Edge - 34.5f, s.X + 13.5f, s.Edge + 4.5f, edge);
+				Box(s.X - 16.5f, s.Edge, s.X + 16.5f, s.Edge + 7.5f, Ink);
+				Box(s.X - 15f, s.Edge + 1.5f, s.X + 15f, s.Edge + 6f, light);
+				Box(s.X - 9f, s.Edge - 28.5f, s.X + 9f, s.Edge + 1.5f, Ink);
+				Box(s.X - 7.5f, s.Edge - 30f, s.X + 7.5f, s.Edge - 28.5f, Ink);
+				Box(s.X - 12f, s.Edge - 34.5f, s.X + 12f, s.Edge - 33f, light);
 			}
 			for (int i = 0; i < flaps.Length; i++)
 			{
 				Vector2 h = Handle(i);
 				bool up = (now >> i & 1) == 0;
-				Box(h.X - 8f, h.Y - 16f, h.X + 8f, h.Y + 2f, Ink);
-				Box(h.X - 7f, h.Y - 15f, h.X + 7f, h.Y + 1f, edge);
-				float tip = h.X + (up ? -6f : 6f);
+				float tip = h.X + (up ? -7.5f : 7.5f);
 				for (int k = 0; k <= 6; k++)
-					Box(MathHelper.Lerp(h.X, tip, k / 6f) - 1f, h.Y - 16f - k * 2f, MathHelper.Lerp(h.X, tip, k / 6f) + 1f, h.Y - 14f - k * 2f, light);
-				Box(tip - 3f, h.Y - 32f, tip + 3f, h.Y - 27f, pulled == i && pulledFor > 0 ? light : Shut);
-				Pips(h.X, h.Y - 7f, i + 1, Ink);
+					Box(MathHelper.Lerp(h.X, tip, k / 6f) - 1.5f, h.Y - 12f - k * 2f, MathHelper.Lerp(h.X, tip, k / 6f) + 1.5f, h.Y - 9f - k * 2f, light);
+				Box(tip - 4.5f, h.Y - 28.5f, tip + 4.5f, h.Y - 21f, Ink);
+				Box(tip - 3f, h.Y - 27f, tip + 3f, h.Y - 22.5f, pulled == i && pulledFor > 0 ? light : Shut);
+				Box(h.X - 9f, h.Y - 12f, h.X + 9f, h.Y + 7.5f, Ink);
+				Box(h.X - 7.5f, h.Y - 10.5f, h.X + 7.5f, h.Y + 6f, edge);
+				Box(h.X - 7.5f, h.Y - 10.5f, h.X + 7.5f, h.Y - 9f, light);
+				Pips(h.X, h.Y - 1.5f, i + 1, Ink);
 			}
 		}
 
@@ -411,7 +432,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static void Pips(float x, float y, int n, Color c)
 		{
 			for (int i = 0; i < n; i++)
-				Box(x - n * 2.5f + i * 5f + 1f, y - 2f, x - n * 2.5f + i * 5f + 4f, y + 1f, c);
+				Box(x - n * 2.25f + i * 4.5f + 0.75f, y - 1.5f, x - n * 2.25f + i * 4.5f + 3.75f, y + 1.5f, c);
 		}
 
 		public override void DrawOver(Vector2 player, int age)
@@ -424,12 +445,12 @@ namespace MercyMode.DarkWorld.Chapters
 				return;
 			}
 			// The can they're in: two ends and the shine on the glass between
-			float x = (float)Math.Round(player.X), y = (float)Math.Round(player.Y) - 19f;
-			Box(x - 12f, y - 23f, x + 12f, y - 16f, Ink);
-			Box(x - 11f, y - 22f, x + 11f, y - 17f, light);
-			Box(x - 12f, y + 16f, x + 12f, y + 23f, Ink);
-			Box(x - 11f, y + 17f, x + 11f, y + 22f, light);
-			Box(x - 9f, y - 13f, x - 7f, y + 12f, light * 0.7f);
+			float x = Step(player.X), y = Step(player.Y) - 19.5f;
+			Box(x - 12f, y - 24f, x + 12f, y - 16.5f, Ink);
+			Box(x - 10.5f, y - 22.5f, x + 10.5f, y - 18f, light);
+			Box(x - 12f, y + 16.5f, x + 12f, y + 24f, Ink);
+			Box(x - 10.5f, y + 18f, x + 10.5f, y + 22.5f, light);
+			Box(x - 9f, y - 13.5f, x - 7.5f, y + 12f, light * 0.7f);
 		}
 	}
 }

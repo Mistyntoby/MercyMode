@@ -90,38 +90,61 @@ def silver(f):
     return p
 
 
+GUARD = dict(b='#5878dc', n='#2c3468', P='#ff9cb0', d='#d0607c', g='#ffcc48', o='#94582c')
+
+
 def snout(f):
-    """Sgt. Snout: a piggy bank on duty. The slot's in her back."""
+    """Sgt. Snout: a piggy bank on duty. Slot in the back; cap, collar, jacket with a strap and a pocket, belt with the keys, trousers, boots."""
     riled, u = f >= 2, f % 2
-    p = Draw(32, 36); y = 0 if riled else u
-    p.path([(28, 21 + y), (30, 20 + y), (30, 22 + y), (29, 23 + y)], PIN[1])
-    # boots and trousers
-    for x in (12, 21):
-        p.shape([(x, 28), (x + 4, 28), (x + 4, 32), (x, 32)], BLU[1]); p.shape([(x - 2, 34), (x - 2, 33), (x, 31), (x + 4, 31), (x + 4, 34)], GOL[1])
-    # all of her that's bank
-    shaded(p, 19, 22 + y, 9.5, 8.6, BLU, (-2, -1.6))
-    # the slot, and what she's worried about
-    p.box(17, 13 + y, 8, 3, K); c0 = -3 - u if riled else -1
-    p.shape([(19, 14 + y), (19, 11 + y + c0), (20, 10 + y + c0), (22, 10 + y + c0), (23, 11 + y + c0), (23, 14 + y)], GOL[0]) if not riled else disc(p, 21, 8 - u, 2.6, 2.6, GOL[0])
-    p.box(17, 14 + y, 8, 1, K); p.box(17, 15 + y, 8, 1, BLU[0])
-    p.path([(13, 27 + y), (19, 28 + y), (26, 27 + y)], GOL[1]); p.box(15, 27 + y, 2, 2, GOL[0]); p.dots(GOL[0], (14, 20 + y), (14, 24 + y))
-    # head: as wide as her chest, and she's proud of the cap
-    shaded(p, 10, 13 + y, 6.2, 6, PIN, (-1, -1.2))
-    p.shape([(13, 7 + y), (17, 5 + y), (17, 10 + y), (14, 11 + y)], PIN[0]); p.dots(PIN[1], (15, 8 + y), (16, 8 + y))
-    disc(p, 4, 15 + y, 2.6, 2.8, PIN[0]); p.dots(PIN[1], (3, 14 + y), (3, 15 + y)); p.dots(PIN[1], (5, 14 + y), (5, 15 + y))
+    p = Draw(28, 31); y = 1 if riled or not u else 2
+    # trousers and boots stay where they are
+    art(p, 9, 22, ['knnnnknnnnk', 'knnnnknnnnk', 'knnnk.knnnk', 'kkkkk.kkkkk', 'koook.koook', 'kooookooook', 'kkkkkkkkkkk'], **GUARD)
+    art(p, 24, 14 + y, ['.dd', '..d', '.d.'], **GUARD)
+    # what there is to guard
+    c = y + (-3 - u if riled else 0)
+    art(p, 18, 5 + c, ['.kkk.', 'kggwk', 'kgggk', 'kgggk', 'kgggk'], **GUARD)
+    art(p, 7, 9 + y, [
+        '........kkkkkkkk..',
+        '.......kbbkkkkbbk.',
+        '......kboobbbbbbnk',
+        '.....kwboobbbbbbnk',
+        '.kkkwwwboobnnnnnnk',
+        'kbbwwwbboobbngnbnk',
+        'kbbbwbbboobbbbbbnk',
+        'kbbbbbbbboobbbbnnk',
+        'kbbbbbbbboobbbbnk.',
+        'kbbbbbbbboobbbbnk.',
+        'kooooggooooooooook',
+        '.kkkkkkkkkkkkkkkk.'], **GUARD)
+    # the keys: a ring, and the big one on it
+    k = u if riled else 0
+    art(p, 19 + k, 19 + y, ['.kggk.', 'kgkkgk', '.kggk.', '.kgkk.', '.kggk.', '.kgkk.', '.kggk.', '..kk..'], **GUARD)
+    # head
+    art(p, 1, y - 1, [
+        '......kkkkkkk.....',
+        '.....kbbbbbbbkkk..',
+        '.....kbggbbbbkPk..',
+        '....kbbggbbbnkPPk.',
+        '...kkkkkkkkkkkdPk.',
+        '....kPPPPPPPPPPdk.',
+        '....kPPPPPPPPPPdk.',
+        '.kkkkPPPPPPPPPPk..',
+        'kdPdPkPPPPPPPPPk..',
+        'kdPdPkPPPPPPPPdk..',
+        'kPPPPkPPPPPPPPdk..',
+        '.kkkkPPPPPPPPdk...',
+        '.....kkkkkkkkk....'], **GUARD)
     if riled:
-        art(p, 6, 9, ['.k....k...', '.kk..kk...', '.wkkkkww..', '.wk..kkw..', '..........', '..........', '.kkkkkkk..', '.wkkwkk...', '.kkkkk....'])
-        if u: p.dots('#ffffff', (0, 12), (1, 11))
+        art(p, 5, y + 4, ['.k....kk..', '.kk.kkk...', '.wk.wwk...', '..........', '.kkkkkk...', '.kwkkwk...', '..........'], **GUARD)
     else:
-        # four marks: a snout, two eyes on their way shut, and a mouth
-        art(p, 6, 9 + y, ['..........', '..........', '.kk.kkkk..', '.wk.wwkk..', '.wk.wwkk..', '..........', '..........', '..kkkk....', '......k...'])
-    p.shape([(5, 7 + y), (6, 3 + y), (14, 2 + y), (15, 6 + y), (14, 8 + y)], BLU[0]); p.box(3, 7 + y, 12, 2, K); p.box(8, 4 + y, 2, 2, GOL[0]); p.path([(12, 3 + y), (14, 6 + y)], BLU[1])
-    # the near arm, and the lantern: by her side, or in your face
-    if not riled:
-        p.limb([(16, 20 + y), (15, 24 + y), (10, 24 + y)], 4, 3.2, BLU, line=None); p.path([(15, 26 + y), (11, 26 + y)], BLU[1]); p.path([(14, 22 + y), (10, 22 + y)], BLU[1])
-        p.box(7, 23 + y, 3, 3, PIN[0]); p.box(6, 26 + y, 5, 7, K); p.box(7, 27 + y, 3, 4, GOL[0]); p.dots('#ffffff', (8, 28 + y), (8, 29 + y))
+        art(p, 5, y + 4, ['..........', '.kk..kkk..', '.wk..wkk..', '.wk..wkk..', '..........', '..kkkk....', '..........'], **GUARD)
+    # the near arm, a gold cuff on it, and the lamp: by the side, or in somebody's face
+    if riled:
+        art(p, 2, 13 + y, ['......................', '......................', '......................', '.kkk.kkg..............', 'kPPPkPgg.....n........', '.kPPPPPgnnnnn.........', '..kkkkkk..............'], **GUARD)
+        art(p, 0, 16 + y - u, ['.kkk.', 'kgggk', 'kgwgk', 'kgwgk', 'kgggk', 'kkkkk'], **GUARD)
     else:
-        p.limb([(16, 20), (12, 23), (7, 20)], 4, 3.2, BLU, line=BLU[1]); p.box(4, 19, 3, 3, PIN[0]); p.box(1, 21 + u, 6, 8, K); p.box(2, 22 + u, 4, 5, GOL[0]); p.box(3, 23 + u, 2, 3, '#ffffff')
+        art(p, 4, 12 + y, ['...............', '...............', '...............', '..............', '...kkg....n....', '..kPPg...n.....', '..kPPgnnn......', '...kkk........'], **GUARD)
+        art(p, 4, 18 + y, ['..kk..', '.kkkk.', 'kggggk', 'kgwwgk', 'kgwwgk', 'kggggk', '.kkkk.'], **GUARD)
     return p
 
 

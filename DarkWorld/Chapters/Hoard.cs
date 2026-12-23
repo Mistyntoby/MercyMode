@@ -15,7 +15,7 @@ namespace MercyMode.DarkWorld.Chapters
 	/// way Terraria makes them: an empty chest somebody left a key in. He's the only empty one in the bank, and he'd rather
 	/// fight than have anyone look inside.
 	/// </summary>
-	public sealed class TheHoard : DarkChapter
+	public sealed partial class TheHoard : DarkChapter
 	{
 		public override string Title => "The Hoard";
 
@@ -33,8 +33,13 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private const string BrimfulDone = "beat:Brimful|spared:Brimful";
 
+		/// <summary>One where they want something back, and one where they're what's been put away (HoardDeposit.cs).</summary>
+		public override string[] Maps => new[] { "customer", "deposit" };
+
 		public override DarkPlace Build(DarkRecipe r)
 		{
+			if (r.Map == "deposit")
+				return Deposit(r);
 			// (The ticket for the hall comes from the lobby's counter)
 			var hall = new TicketLine(r.Dice("hoard/hall"), "hall", 3);
 			return new DarkPlace("lobby", new List<DarkMap> { Lobby(r, hall), Hall(r, hall), Vaults(r), Waiting(r), LastDoor(r), GrandVault(r), Fountain(r) });
@@ -192,18 +197,20 @@ namespace MercyMode.DarkWorld.Chapters
 			{ LightSize = 0.42f, LightTint = new Color(250, 222, 214) };
 			m.Way('1', "lobby").Way('2', "vaults").Gate(line.Done, "* (It's shut. There's a hoof print\nin it, about shin high.)");
 			m.Arrivals["2"] = new Vector2(696f, 138f);
-			m.Behind(Own("FarHall", far: 0.12f), 372f, 262.5f);
+			m.Behind(Own("FarHall", far: 0.12f, sways: 1.5f), 372f, 262.5f);
+			// (Not a stamp along a wall: every one's its own shape, and they aren't evenly spaced)
+			float[] window = { 66f, 150f, 243f, 327f, 408f, 492f, 577.5f };
 			for (int n = 2; n <= 8; n++)
-				m.Hang(Own("Window" + n), 72f + 84f * (n - 2), 118.5f + (n % 3 == 0 ? 1.5f : 0f));
+				m.Hang(Own("Window" + n), window[n - 2], n is 3 or 6 ? 120f : 118.5f);
 			m.Hang(Own("Door"), 690f, 118.5f);
 			m.Hang(Own("Runner"), 345f, 171f);
-			Look(m, 72f, "* (Window 2. PLEASE USE WINDOW 3.)");
-			Look(m, 156f, "* (Window 3. There's a chair with\na hat on it. The hat's on duty.)");
-			Look(m, 240f, "* (Window 4. PLEASE USE WINDOW 5.)");
-			Look(m, 324f, "* (Window 5. They ran out of\nbricks, and then of interest.)");
-			Look(m, 408f, "* (Window 6. PLEASE USE WINDOW 7.)", "* (Somebody's added: DON'T.)");
-			Look(m, 492f, "* (Window 7. Stuck half way.\nSo is the broom.)");
-			Look(m, 576f, "* (Window 8. PLEASE USE WINDOW 9.\nIt's a door.)");
+			Look(m, window[0], "* (Window 2. PLEASE USE WINDOW 3.)");
+			Look(m, window[1], "* (Window 3. There's a chair with\na hat on it. The hat's on duty.)");
+			Look(m, window[2], "* (Window 4. PLEASE USE WINDOW 5.)");
+			Look(m, window[3], "* (Window 5. They ran out of\nbricks, and then of interest.)");
+			Look(m, window[4], "* (Window 6. PLEASE USE WINDOW 7.)", "* (Somebody's added: DON'T.)");
+			Look(m, window[5], "* (Window 7. Stuck half way.\nSo is the broom.)");
+			Look(m, window[6], "* (Window 8. PLEASE USE WINDOW 9.\nIt's a door.)");
 			foreach (DarkCast who in people)
 				Place(m, who);
 			Place(m, Guard(line));
@@ -220,15 +227,15 @@ namespace MercyMode.DarkWorld.Chapters
 			bool big = r.Count(ObjectFamily.Storage) >= 4 || r.Size >= 350;
 			int wide = big ? 36 : 27;
 			Dice dice = r.Dice("hoard/vaults");
-			var rows = new string[17];
+			var rows = new string[15];
 			for (int y = 0; y < rows.Length; y++)
 			{
-				var row = Enumerable.Repeat(y is >= 6 and <= 11 ? '.' : '#', wide).ToArray();
+				var row = Enumerable.Repeat(y is >= 6 and <= 10 ? '.' : '#', wide).ToArray();
 				row[0] = row[wide - 1] = '#';
 				if (y is 8 or 9)
 					row[wide - 1] = '3';
-				if (y >= 12)
-					row[4] = row[5] = y == 16 ? '2' : '.';
+				if (y >= 11)
+					row[4] = row[5] = y == 14 ? '2' : '.';
 				if (y == 7)
 					row[wide - 4] = 'c';
 				if (y == 9)
@@ -236,11 +243,11 @@ namespace MercyMode.DarkWorld.Chapters
 				rows[y] = new string(row);
 			}
 			float far = wide * 20f;
-			var top = new CoinTop(new Vector2(far / 2f, 172f), far / 2f - 12f, 76f, 7f, (x, y) => x is >= 78 and < 122 && y > 172 || x > far - 60f && y is >= 156 and < 204);
+			var top = new CoinTop(new Vector2(far / 2f, 162f), far / 2f - 12f, 66f, 7f, (x, y) => x is >= 78 and < 122 && y > 162 || x > far - 60f && y is >= 156 and < 204);
 			var m = new ChapterMap("vaults", new BankSkin(BankFloor.Vaults, top, new Color(206, 176, 128)), rows)
 				{ Lively = true, LightSize = 0.5f, LightTint = new Color(250, 226, 180) };
 			m.Way('2', "hall").Way('3', "waiting").Chests("hoard");
-			m.Behind(Own("FarVaults", far: 0.12f), far / 2f, 262.5f);
+			m.Behind(Own("FarVaults", far: 0.12f, sways: 1.5f), far / 2f, 262.5f);
 			// Shelves with a lot of dark between them
 			for (int i = 0; i * 165 + 100 < far; i++)
 			{
@@ -258,11 +265,11 @@ namespace MercyMode.DarkWorld.Chapters
 				("Chairs", 45, "* (999 chairs.)\n* (Nobody's allowed to sit.)", ""),
 			};
 			for (int row = 0; row < 2; row++)
-				for (float x = row == 0 ? 165f : 210f; x < far - 90f; x += 165f)
+				for (float x = row == 0 ? 165f : 247.5f; x < far - 90f; x += 165f)
 				{
 					var k = dice.Pick(kinds);
 					kinds.Remove(k);
-					m.Stand(Own(k.art, k.width, 12), x + dice.Between(-3, 3) * 1.5f, row == 0 ? 160.5f : 234f, true, k.says, "");
+					m.Stand(Own(k.art, k.width, 12), x + dice.Between(-3, 3) * 1.5f, row == 0 ? 160.5f : 214.5f, true, k.says, "");
 					m.Things[^1] = m.Things[^1] with { More = k.more };
 					if (kinds.Count == 0)
 						break;
@@ -379,7 +386,7 @@ namespace MercyMode.DarkWorld.Chapters
 			{ LightSize = 0.42f, LightTint = new Color(244, 234, 200) };
 			m.Way('3', "vaults").Way('4', "last").Gate(Given, "* (It only turns for the number on\nthe board.)");
 			m.Arrivals["4"] = new Vector2(320f, 190.5f);
-			m.Behind(Own("FarWaiting", far: 0.12f), 210f, 262.5f).Behind(Own("Board0"), 102f, 63f).Behind(Own("Fortune"), 316.5f, 78f);
+			m.Behind(Own("FarWaiting", far: 0.12f, sways: 1.5f), 210f, 262.5f).Behind(Own("Board0"), 102f, 63f).Behind(Own("Fortune"), 316.5f, 78f);
 			m.Hang(Own("Reception"), 244.5f, 121.5f).Hang(Own("Stile0"), 320f, 210f);
 			m.Say('S', "* (Everyone in here's waiting for\nyou.)\n* (You feel needed.)");
 			m.Stand(Own("Sofa", 90, 14), 165f, 127.5f, true, "* (A sofa with a dent in it.)\n* (The dent has a reservation.)", "");
@@ -412,7 +419,7 @@ namespace MercyMode.DarkWorld.Chapters
 			{ LightSize = 0.42f, LightTint = new Color(206, 226, 244) };
 			m.Way('4', "waiting").Way('5', "grand").Gate("solved:fortune|spared:Turnkey", "* (Three bolts, and no keyhole.\nJust the wheels.)");
 			m.Arrivals["5"] = new Vector2(300f, 136f);
-			m.Behind(Own("FarLast", far: 0.12f), 210f, 262.5f);
+			m.Behind(Own("FarLast", far: 0.12f, sways: 1.5f), 210f, 262.5f);
 			m.Hang(Own("Drums"), 174f, 120f).Hang(Own("Way"), 300f, 120f).With(wheels);
 			m.Stand(Own("Keys", 60, 12), 225f, 193.5f, true, "* (Keys. Hundreds. Every one\nthey've tried.)", "* (There's no keyhole.)");
 			Look(m, 265f, "* (OUR FORTUNE, it says, under the\nlittle chests. Turn to match.)", "", 14f, 121f);
@@ -458,7 +465,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Way('5', "last").Way('6', "fountain");
 			m.Arrivals["6"] = new Vector2(210f, 138f);
 			m.Gate(BrimfulDone, "* (His chair's in the way of the\nback door. So is he.)");
-			m.Behind(Own("FarLast", far: 0.12f), 210f, 262.5f).Behind(Own("Boxes"), 210f, 213f);
+			m.Behind(Own("FarLast", far: 0.12f, sways: 1.5f), 210f, 262.5f).Behind(Own("Boxes"), 210f, 213f);
 			m.Hang(Own("Dropped"), 283.5f, 195f, "");
 			m.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(273f, 186f, 21f, 12f), "* (A copper on the floor. It looks\nembarrassed.)"));
 			Look(m, 150f, "* (You look in a box. It's empty.)", "* (So is the next one.)\n* (So are all of them.)", 50f, 121f);
@@ -506,7 +513,7 @@ namespace MercyMode.DarkWorld.Chapters
 				"#########...#########",
 				"#########666#########")
 			{ LightSize = 0.42f, LightTint = new Color(206, 226, 244) };
-			m.Behind(Own("FarLast", far: 0.12f), 210f, 262.5f);
+			m.Behind(Own("FarLast", far: 0.12f, sways: 1.5f), 210f, 262.5f);
 			// It's got nobody in it when everybody's been fought, and the money still wants to go
 			m.Hang(Own("Trail"), 210f, 189f);
 			m.Stand(Own("Lean0", 24, 9), 114f, 126f, true, "* (It isn't falling over.\nIt's leaning in.)", "");

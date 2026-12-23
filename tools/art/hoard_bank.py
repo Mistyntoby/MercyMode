@@ -146,33 +146,73 @@ def digit(p, x, y, d, col, z=1):
                 p.box(x + i * z, y + j * z, z, z, col)
 
 
+HAND = dict(m=H2, k=H3, h=H0)
+POINTS = ['..............', 'mm..kkkkk.....', 'mm.khhhhhkkkkk', 'mmkhhhhhhhhhhk', 'mmkhhhhkkkkkk.', 'mmkhhhhhhk....', 'mmkhhhhkk.....', 'mm.khhhhk.....', '....kkkk......']
+
+
 def window(n):
-    """A window with nobody in it. The hand says the next one."""
-    p = Draw(48, 56)
-    p.shape([(4, 38), (4, 16), (7, 9), (13, 5), (34, 5), (40, 9), (43, 16), (43, 38)], H1, top=H3); p.path([(5, 20), (5, 16), (8, 10), (14, 6), (33, 6)], H0)
-    p.shape([(8, 37), (8, 17), (11, 12), (16, 9), (31, 9), (36, 12), (39, 17), (39, 37)], H3)
-    if n % 2 == 0:
-        p.fill([(9, 36), (9, 17), (12, 13), (16, 10), (31, 10), (35, 13), (38, 17), (38, 36)], H2)
-        for y in range(14, 36, 4):
-            p.box(9, y, 30, 1, H3)
-        p.shape([(13, 19), (35, 18), (35, 30), (13, 31)], PAPER, line=H3)
-        # a cuff, a glove with its fingers folded, and the one that points
-        p.art(15, 20, ['..............', 'mm..kkkkk.....', 'mm.khhhhhkkkkk', 'mmkhhhhhhhhhhk', 'mmkhhhhkkkkkk.', 'mmkhhhhhhk....', 'mmkhhhhkk.....', 'mm.khhhhk.....', '....kkkk......'], dict(m=H2, k=H3, h=H0))
+    """Seven windows with nobody in them. No two were ever built by the same person, and the hand says the next one."""
+    p = Draw(48, 62)
+    # the frame, by its outside and its inside, and where the number hangs
+    out, hole, at = {
+        2: ([(4, 44), (4, 22), (7, 15), (13, 11), (34, 11), (40, 15), (43, 22), (43, 44)], [(8, 43), (8, 23), (11, 18), (16, 15), (31, 15), (36, 18), (39, 23), (39, 43)], (18, 5)),
+        3: ([(3, 44), (3, 17), (44, 17), (44, 44)], [(7, 43), (7, 23), (40, 23), (40, 43)], (18, 8)),
+        4: ([(5, 44), (5, 24), (23, 6), (24, 6), (42, 24), (42, 44)], [(9, 43), (9, 26), (23, 12), (24, 12), (38, 26), (38, 43)], (18, 0)),
+        5: ([(4, 44), (4, 22), (7, 15), (13, 11), (22, 11), (24, 15), (28, 13), (33, 20), (38, 22), (43, 30), (43, 44)], [(8, 43), (8, 23), (11, 18), (16, 15), (21, 15), (24, 19), (27, 18), (31, 24), (36, 26), (39, 31), (39, 43)], (5, 5)),
+        6: ([(6, 44), (4, 34), (5, 24), (11, 16), (19, 12), (28, 12), (36, 16), (42, 24), (43, 34), (41, 44)], [(9, 43), (8, 34), (9, 26), (14, 19), (20, 16), (27, 16), (33, 19), (38, 26), (39, 34), (38, 43)], (18, 4)),
+        7: ([(2, 44), (2, 24), (45, 20), (45, 44)], [(6, 43), (6, 28), (41, 25), (41, 43)], (30, 12)),
+        8: ([(10, 44), (10, 14), (14, 7), (20, 4), (27, 4), (33, 7), (37, 14), (37, 44)], [(14, 43), (14, 16), (17, 11), (21, 8), (26, 8), (30, 11), (33, 16), (33, 43)], (18, 0)),
+    }[n]
+    p.shape(out, H1, top=H3); p.path([(x + 1, y + (1 if y < 40 else -4)) for x, y in out[:len(out) // 2]], H0); p.shape(hole, H3)
+    x0, x1 = min(x for x, _ in hole) + 1, max(x for x, _ in hole) - 1
+    if n == 2:
+        p.fill([(9, 42), (9, 23), (12, 19), (16, 16), (31, 16), (35, 19), (38, 23), (38, 42)], H2)
+        for y in range(20, 42, 4): p.box(9, y, 30, 1, H3)
+        p.shape([(13, 25), (35, 24), (35, 36), (13, 37)], PAPER, line=H3); p.art(15, 26, POINTS, HAND)
     elif n == 3:
-        p.fill([(9, 20), (9, 17), (12, 13), (16, 10), (31, 10), (35, 13), (38, 17), (38, 20)], H2); p.box(9, 16, 30, 1, H3); p.box(9, 20, 30, 1, H0)
-        # on duty: a hat, on a chair
-        p.slab(17, 30, 14, 8, H2); p.box(19, 32, 10, 1, H1); p.shape([(18, 30), (29, 30), (27, 28), (27, 24), (20, 24), (20, 28)], H1); p.box(20, 27, 7, 1, H0)
+        # an awning, and somebody on duty: a hat, on a chair
+        for k in range(6): p.shape([(3 + k * 7, 12), (9 + k * 7, 12), (10 + k * 7, 21), (6 + k * 7, 24), (2 + k * 7, 21)], H0 if k % 2 else H1, line=H3)
+        p.slab(17, 36, 14, 8, H2); p.box(19, 38, 10, 1, H1); p.shape([(18, 36), (29, 36), (27, 34), (27, 30), (20, 30), (20, 34)], H1); p.box(20, 33, 7, 1, H0)
+    elif n == 4:
+        # a sign on two strings, and it's slipped
+        p.path([(17, 20), (12, 27)], H1); p.path([(30, 20), (37, 24)], H1); p.shape([(11, 27), (36, 23), (38, 35), (13, 39)], PAPER, line=H3)
+        q = Draw(48, 62); q.art(17, 27, POINTS, HAND); p.p.im.alpha_composite(q.p.im.rotate(9, 0, center=(24, 31)))
     elif n == 5:
-        for j, y in enumerate(range(20, 37, 4)):
+        for j, y in enumerate(range(26, 43, 4)):
             for x in range(9 + (j % 2) * 4 - 4, 39, 8):
-                x0, x1 = max(9, x), min(38, x + 6)
-                if x1 > x0 and not (j == 0 and x > 18) and not (j == 1 and x > 28): p.box(x0, y, x1 - x0 + 1, 3, H1 if (x + j) % 3 else H2)
+                a, b = max(9, x), min(38, x + 6)
+                if b > a and not (j == 0 and x > 14) and not (j == 1 and x > 26): p.box(a, y, b - a + 1, 3, H1 if (x + j) % 3 else H2)
+    elif n == 6:
+        # two curtains, and a glove between them that's real
+        p.fill([(9, 42), (9, 27), (14, 20), (19, 17), (22, 17), (18, 32), (19, 42)], H1); p.fill([(38, 42), (38, 27), (33, 20), (28, 17), (24, 17), (27, 30), (24, 42)], H2)
+        for x in (12, 15): p.path([(x + 2, 22), (x, 41)], H2)
+        for x in (30, 34): p.path([(x - 1, 21), (x, 41)], H3)
+        p.art(17, 29, POINTS, dict(m=PAPER, k=H3, h=PAPER))
+    elif n == 7:
+        p.fill([(7, 32), (7, 29), (40, 26), (40, 28)], H2); p.path([(7, 33), (40, 23)], H0); p.path([(7, 38), (40, 29)], H3)
+        p.path([(22, 26), (27, 36)], PAPER); p.path([(23, 26), (28, 36)], H1); p.shape([(24, 37), (31, 35), (33, 42), (25, 43)], H0); p.path([(27, 37), (28, 42)], H1)
     else:
-        p.fill([(9, 26), (9, 17), (12, 13), (16, 10), (31, 10), (35, 13), (38, 17), (38, 18)], H2); p.path([(9, 20), (34, 13)], H3); p.path([(9, 27), (38, 19)], H0)
-        p.path([(24, 13), (29, 30)], PAPER); p.path([(25, 13), (30, 30)], H1); p.shape([(26, 31), (33, 29), (35, 36), (27, 37)], H0); p.path([(29, 31), (30, 36)], H1)
-    # the counter under it, down to the floor
-    p.slab(5, 40, 38, 15, H2); p.box(9, 44, 30, 8, H3); p.box(10, 45, 28, 6, H1); p.slab(1, 36, 46, 5, H0); p.box(2, 39, 44, 1, H1)
-    p.oval(18, 0, 11, 11, PAPER); digit(p, 22, 3, n, H3)
+        # painted straight on the shutter, twice as big, by somebody in a hurry
+        p.fill([(15, 42), (15, 17), (18, 12), (21, 9), (26, 9), (29, 12), (32, 17), (32, 42)], H2)
+        for y in range(13, 42, 4): p.box(15, y, 18, 1, H3)
+        p.box(14, 24, 3, 10, H0); p.box(18, 22, 7, 14, H0); p.box(18, 24, 15, 3, H0)
+        for y in (28, 31, 34): p.box(20, y, 6, 1, H2)
+        p.box(20, 20, 4, 2, H0); p.box(19, 36, 1, 4, H0); p.box(23, 36, 1, 2, H0); p.box(31, 27, 1, 3, H0)
+    # the counter under it, down to the floor: drawers, a curtain, a barrel, whatever there was
+    a, w = {2: (5, 38), 3: (3, 42), 4: (8, 32), 5: (5, 38), 6: (9, 30), 7: (2, 44), 8: (11, 26)}[n]
+    if n == 6:
+        p.oval(8, 40, 32, 24, H2); p.p.im.paste((0, 0, 0, 0), (0, 61, 48, 62)); p.box(10, 48, 28, 2, H3); p.box(10, 55, 28, 2, H3); p.box(13, 46, 1, 14, H1); p.box(9, 60, 30, 1, K)
+    else:
+        p.slab(a, 46, w, 15, H2)
+        if n in (2, 5): p.box(a + 4, 50, w - 8, 8, H3); p.box(a + 5, 51, w - 10, 6, H1)
+        elif n == 3:
+            for x in range(a + 2, a + w - 2, 5): p.box(x, 47, 3, 12, H1)
+        elif n == 4: p.box(a + 3, 48, w - 6, 1, H3); p.box(a + 3, 54, w - 6, 1, H3); p.box(22, 50, 4, 2, H0); p.box(22, 56, 4, 2, H0)
+        elif n == 7:
+            for x in (5, 18, 31): p.box(x, 49, 11, 9, H3); p.box(x + 1, 50, 9, 7, H1)
+        else: p.path([(12, 47), (34, 58)], H1); p.path([(34, 47), (12, 58)], H1)
+    p.slab(a - 4 if a > 4 else 0, 42, min(48, w + 8), 5, H0); p.box(a - 3 if a > 4 else 1, 45, min(46, w + 6), 1, H1)
+    p.oval(*at, 11, 11, PAPER); digit(p, at[0] + 4, at[1] + 3, n, H3)
     return p
 
 
@@ -275,19 +315,29 @@ def chairs():
 
 
 def shelf(k):
-    """Everything else, in jars."""
-    p = Draw(58, 50); q = random.Random(k)
-    p.slab(2, 0, 54, 50, V2); p.box(4, 3, 50, 44, K)
-    for j, y in enumerate((16, 31, 47)):
-        x = 6
-        while x < 48:
+    """Everything else, in jars. One's got a roof, one's missing its side, one's a ladder short of falling down."""
+    p = Draw(58, 58); q = random.Random(k)
+    lo, hi = {0: (2, 54), 1: (7, 44), 2: (2, 54), 3: (2, 54)}[k]
+    p.slab(lo, 8, hi, 50, V2); p.box(lo + 2, 11, hi - 4, 44, K)
+    if k == 0: p.shape([(0, 9), (29, 0), (57, 9)], V1); p.path([(3, 8), (29, 1)], V0)
+    elif k == 1: p.shape([(5, 9), (8, 2), (49, 2), (52, 9)], V1); p.oval(24, 0, 10, 8, V0); p.box(28, 3, 2, 3, V3)
+    elif k == 2:
+        for x in (4, 14, 41): crate(p, x, 0 if x == 14 else 1, 9, 9)
+    else: p.p.im.paste((0, 0, 0, 0), (40, 8, 58, 24)); p.box(39, 11, 1, 13, K)
+    for j, y in enumerate((24, 39, 55)):
+        x, end = lo + 4, (36 if k == 3 and j == 0 else lo + hi - 8)
+        while x < end:
             kind = q.randrange(4); w = (6, 8, 5, 4)[kind]
             if j == 1 and 14 < x < 40:
                 x += 1; continue
             h = (9, 7, 10, 6)[kind]
             p.box(x, y - h, w, h, (V1, V2, V1, V0)[kind]); p.box(x, y - h, w, 1, (V0, V1, PAPER, V1)[kind])
             x += w + q.choice((1, 1, 2, 4))
-        p.box(2, y, 54, 2, V1); p.box(2, y, 54, 1, V0)
+        p.box(lo, y, hi, 2, V1); p.box(lo, y, hi, 1, V0)
+    if k == 3:
+        # half its top shelf's come down, and the jars came with it
+        p.limb([(36, 24), (46, 30), (54, 33)], 2.4, 2.4, (V1, V2)); p.slab(46, 25, 6, 7, V1); p.box(47, 26, 4, 1, PAPER)
+    whole, p = p, Draw(58, 50)
     # the one good thing
     if k == 3:
         p.slab(22, 17, 12, 3, V1); p.shape([(20, 30), (20, 22), (23, 20), (33, 20), (36, 22), (36, 30)], PAPER); p.box(27, 28, 3, 2, V2); p.box(22, 23, 1, 5, '#ffffff')
@@ -298,7 +348,7 @@ def shelf(k):
     else:
         for x in (22, 32): p.oval(x, 17, 5, 5, V0)
         p.oval(22, 18, 15, 10, V0); p.oval(23, 25, 13, 7, V0); p.dots(K, (27, 22), (31, 22), (29, 24)); p.box(28, 26, 4, 2, PAPER)
-    return p
+    whole.p.im.alpha_composite(p.p.im, (0, 8)); return whole
 
 
 # ---------------------------------------------------------------- the waiting room: olive
@@ -407,14 +457,23 @@ def keys():
 def boxes():
     """Every box he has. They're all open. It goes round behind the floor, and down past it."""
     p = Draw(196, 128); q = random.Random(9)
-    cx = 98
+    cx, tall, wide = 98, {(3, 1), (6, 3), (11, 0), (13, 2)}, {(4, 3), (10, 2)}
     for i in range(17):
-        a = (i - 8) / 8 * 1.25; x = cx + 90 * math.sin(a); w = max(3, 12 * math.cos(a)); side = 1 - math.cos(a)
+        a = (i - 8) / 8 * 1.25; x = cx + 90 * math.sin(a); w = max(3, 12 * math.cos(a)); side = 1 - math.cos(a); skip = False
         for j in range(5 + round(side * 5.6)):
             y = 14 + j * 12 + 8 * side
-            p.box(x - w / 2, y, w, 11, S3); p.box(x - w / 2 + 1, y + 1, max(1, w - 2), 9, '#0c1020'); p.box(x - w / 2, y, w, 1, S2)
-            if q.random() < .3 and w > 5:
+            if skip or (i - 1, j) in wide:
+                skip = False; continue
+            h, ww = 23 if (i, j) in tall else 11, w * 2 + 1 if (i, j) in wide else w
+            skip = h > 11
+            p.box(x - w / 2, y, ww, h, S3); p.box(x - w / 2 + 1, y + 1, max(1, ww - 2), h - 2, '#0c1020'); p.box(x - w / 2, y, ww, 1, S2)
+            if h > 11 or ww > w:
+                p.box(x - w / 2 - 2, y + 1, 2, h - 1, S1); p.box(x - w / 2 - 2, y + h // 2, 1, 2, GOLD)
+            elif q.random() < .22 and w > 5:
                 p.box(x - w / 2 - 2, y + 2, 3, 9, S2)
+    # one door's off its hinge, one's got a spider
+    p.fill([(121, 53), (129, 50), (133, 61), (125, 64)], S1); p.path([(122, 53), (129, 51)], S0)
+    p.path([(73, 28), (78, 33)], S2); p.path([(73, 33), (78, 28)], S2)
     p.slab(80, 0, 36, 13, S1); p.box(83, 3, 30, 7, K)
     for i in range(4): digit(p, 88 + i * 5, 4, 0, GOLD)
     return p
@@ -483,7 +542,8 @@ def mix(a, b, t):
     a, b = ([int(q[i:i + 2], 16) for i in (1, 3, 5)] for q in (a, b)); return '#%02x%02x%02x' % tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
 
-FAR = dict(Lobby='#13201f', Hall='#21151c', Vaults='#211a14', Waiting='#1d1b13', Last='#121a26')
+FAR = dict(Lobby='#13201f', Hall='#21151c', Vaults='#211a14', Waiting='#1d1b13', Last='#121a26',
+           Drawer='#1c1424', Shelf='#21170f', Tubes='#101c22', Gloves='#171c12', Back='#101a16', Night='#141432')
 
 
 def far(room, w=290):
@@ -493,7 +553,281 @@ def far(room, w=290):
     return columns(w, 176, at, len(room), FAR[room])
 
 
+# ---------------------------------------------------------------- the other map, where you're what's been put away
+
+# the drawer: plum
+D0, D1, D2, D3 = '#e0b8d8', '#a478a8', '#6c4c7c', '#3c2850'
+
+
+def drawer(n):
+    """The front of it, from the inside. The label's on the other side, and the light comes through."""
+    p = Draw(120, 40)
+    p.slab(0, 4, 120, 36, D2); p.box(2, 6, 116, 1, D1); p.box(2, 21, 116, 1, D3); p.box(2, 37, 116, 2, D3)
+    for x in (0, 112): p.slab(x, 0, 8, 40, D1); p.box(x + 1, 1, 6, 1, D0)
+    # screws of the handle, a keyhole, and what's written on it, backwards
+    for x in (40, 78): p.oval(x, 13, 5, 5, D1); p.path([(x + 1, 15), (x + 3, 15)], D3)
+    p.oval(57, 25, 5, 5, PAPER); p.box(58, 29, 3, 5, PAPER)
+    p.box(50, 9, 20, 9, '#8c6490')
+    q = Draw(9, 7)
+    for i, d in enumerate(str(n)): digit(q, 1 + i * 4, 1, int(d), D3)
+    im = q.p.im.transpose(Image.FLIP_LEFT_RIGHT); p.p.im.alpha_composite(im, (55, 10))
+    return p
+
+
+def matchbox():
+    """Somebody's made it into a bed."""
+    p = Draw(52, 26)
+    p.shape([(3, 9), (45, 5), (50, 14), (50, 22), (8, 25), (3, 17)], '#c85878'); p.fill([(3, 9), (45, 5), (50, 14), (8, 17)], PAPER); p.path([(8, 17), (50, 14)], K); p.path([(8, 17), (8, 25)], K)
+    p.fill([(18, 9), (44, 7), (47, 13), (20, 16)], D1); p.path([(18, 9), (20, 16)], D2); p.shape([(6, 10), (14, 9), (16, 14), (9, 15)], '#ffffff', line=D2)
+    p.box(12, 20, 34, 2, '#8c3c5c')
+    return p
+
+
+def button():
+    p = Draw(28, 17)
+    p.oval(0, 3, 28, 13, '#a43c5c'); p.oval(0, 1, 28, 13, '#e07890'); p.oval(4, 3, 20, 9, '#c85878', line=None)
+    for x, y in ((10, 5), (15, 5), (10, 8), (15, 8)): p.box(x, y, 3, 2, D3)
+    return p
+
+
+def pin():
+    """A safety pin, open."""
+    p = Draw(48, 16)
+    p.path([(5, 12), (40, 13)], D0); p.path([(5, 11), (40, 12)], D2); p.path([(6, 10), (38, 2)], D0); p.oval(1, 8, 7, 7, D1); p.oval(3, 10, 3, 3, D3, line=None); p.slab(38, 9, 9, 6, D1); p.box(39, 10, 7, 1, D0)
+    return p
+
+
+def ruler():
+    """The way out: ten inches of it."""
+    p = Draw(80, 26)
+    p.box(0, 0, 80, 26, '#dcb8a0'); p.box(0, 0, 80, 1, '#f8e0c8'); p.box(0, 24, 80, 2, '#a07070')
+    for x in range(2, 80, 4): p.box(x, 1, 1, 8 if (x - 2) % 16 == 0 else 4, '#6c4458')
+    for i, x in enumerate(range(5, 72, 16)): digit(p, x, 12, 4 + i, '#6c4458')
+    return p
+
+
+# the shelf: brown sugar, and all of it's enormous
+def jar(lit):
+    a, b, d, e = (('#fff0b0', '#f0b860', '#b87440', '#5c3830') if lit else ('#a07860', '#6c4c44', '#4c3438', '#30222c'))
+    p = Draw(44, 60)
+    p.shape([(5, 57), (3, 52), (3, 20), (8, 14), (35, 14), (40, 20), (40, 52), (38, 57)], b, top=e); p.fill([(34, 17), (39, 21), (39, 52), (36, 56), (30, 56), (33, 40)], d); p.path([(7, 22), (7, 48)], a); p.box(8, 20, 2, 9, a)
+    p.slab(5, 3, 33, 12, d); p.box(6, 4, 31, 2, b)
+    for x in range(9, 37, 4): p.box(x, 7, 1, 7, e)
+    if lit:
+        # somebody's home: a chair, a shade, a head over a newspaper
+        p.fill([(9, 30), (16, 22), (24, 22), (31, 30)], '#ffffff'); p.box(19, 14, 1, 8, e); p.shape([(12, 54), (12, 42), (16, 39), (25, 39), (28, 42), (28, 54)], d, line=None); p.oval(16, 32, 9, 9, e, line=None); p.box(11, 41, 18, 9, PAPER); p.box(20, 41, 1, 9, d)
+        for y in (43, 45, 47): p.box(13, y, 6, 1, d); p.box(22, y, 5, 1, d)
+    else:
+        p.shape([(12, 54), (10, 44), (18, 38), (28, 41), (31, 54)], d, line=None); p.box(12, 28, 19, 9, a); p.box(14, 30, 15, 1, d); p.box(14, 33, 10, 1, d)
+    return p
+
+
+def boot():
+    p = Draw(52, 50)
+    p.shape([(8, 4), (27, 3), (28, 26), (42, 31), (49, 38), (49, 45), (6, 45)], '#b06448', top=V3); p.fill([(20, 5), (27, 4), (28, 26), (42, 31), (48, 38), (48, 41), (24, 38)], '#7c4038')
+    p.slab(5, 43, 46, 6, V3); p.box(6, 44, 44, 1, V2); p.slab(6, 1, 24, 6, V0); p.box(24, 2, 5, 4, V1)
+    for y in range(12, 28, 5): p.path([(19, y), (27, y + 2)], PAPER)
+    p.path([(27, 14), (36, 20), (34, 27)], PAPER)
+    return p
+
+
+def cup():
+    p = Draw(50, 38)
+    p.oval(34, 11, 14, 16, V1); p.oval(37, 14, 7, 10, '#000000')
+    p.shape([(3, 7), (40, 7), (38, 27), (32, 33), (11, 33), (5, 27)], PAPER); p.fill([(30, 9), (39, 9), (37, 27), (31, 32), (26, 32)], '#d0b890'); p.oval(3, 2, 38, 9, V1); p.oval(5, 3, 34, 6, V3, line=None)
+    p.path([(4, 16), (39, 16)], '#c06050'); p.path([(5, 18), (38, 18)], '#c06050'); p.path([(17, 11), (20, 15), (18, 21), (22, 26)], V3); p.oval(0, 31, 44, 7, V0)
+    return p
+
+
+def spool():
+    p = Draw(34, 38)
+    p.slab(5, 8, 24, 23, '#c85848'); p.box(23, 9, 5, 21, '#8c3838')
+    for y in range(10, 30, 3): p.path([(6, y + 1), (27, y)], '#8c3838')
+    p.oval(1, 1, 32, 10, V0); p.oval(13, 3, 8, 5, V3); p.oval(1, 27, 32, 10, V1); p.box(5, 25, 24, 5, '#c85848'); p.path([(28, 20), (32, 27), (30, 36)], '#c85848')
+    return p
+
+
+def clock():
+    """It went off years ago. Nobody's come."""
+    p = Draw(40, 46)
+    for x in (6, 28): p.path([(x + 3, 38), (x if x < 20 else x + 6, 44)], K); p.box(x + 1, 38, 4, 5, V2)
+    for x in (4, 23): p.oval(x, 3, 13, 9, V0)
+    p.box(18, 1, 4, 8, V2); p.box(15, 0, 10, 3, V1)
+    p.oval(2, 8, 36, 34, V1); p.oval(6, 12, 28, 26, PAPER)
+    for a in range(12): p.dots(V3, (round(20 + 11 * math.cos(a * math.pi / 6) - .5), round(25 + 10 * math.sin(a * math.pi / 6) - .5)))
+    p.path([(20, 25), (20, 17)], V3); p.path([(20, 25), (26, 28)], V3); p.path([(20, 25), (14, 21)], '#c85848')
+    return p
+
+
+# the tubes: teal
+T0, T1, T2, T3 = '#c0e8dc', '#6cb0ac', '#3c7480', '#24445c'
+
+
+def labels(w, h, k):
+    """The wall of brass labels, too far off to read."""
+    p = Draw(w, h); q = random.Random(k)
+    for y in range(4, h - 10, 15):
+        for x in range(4, w - 16, 21):
+            if q.random() < .8:
+                p.box(x, y, 17, 11, '#101c26'); p.box(x + 5, y + 3, 7, 3, '#2c343c' if q.random() < .85 else '#6c6040'); p.box(x + 7, y + 8, 3, 1, '#2c343c')
+    return p
+
+
+def copper_one(k):
+    """One ninety-ninth of Mr. Silver, on a job of its own. They've each brought something from home."""
+    p = Draw(24, 26); y = 9
+    p.oval(6, y, 12, 13, COPS); p.oval(4, y, 12, 13, '#f08c50'); p.box(6, y + 4, 1, 3, K); p.box(9, y + 4, 2, 3, K); p.dots('#ffffff', (6, y + 4), (9, y + 4)); p.box(7, y + 9, 3, 1, K); p.box(6, 22, 3, 3, K); p.box(11, 22, 3, 3, K)
+    if k == 0: p.slab(6, 3, 9, 7, HATS); p.slab(3, 8, 14, 3, HATS); p.box(7, 7, 7, 1, PAPER)
+    elif k == 1: p.limb([(17, 14), (20, 10), (19, 5)], 2.6, 2.4, ('#f08c50', COPS)); p.slab(13, 0, 11, 6, PAPER); p.box(15, 2, 7, 1, COPS)
+    elif k == 2: p.shape([(3, 10), (6, 6), (14, 6), (17, 10)], '#c06050'); p.box(8, 4, 4, 3, '#c06050'); p.limb([(16, 19), (20, 20), (21, 25)], 2.6, 2.4, ('#c06050', '#8c3838'))
+    elif k == 3:
+        p.path([(20, 25), (20, 6)], K); p.path([(21, 25), (21, 6)], '#b07840'); p.shape([(12, 1), (22, 1), (22, 7), (15, 7)], T0); p.box(16, 17, 5, 2, COPS)
+    else: p.slab(1, 17, 15, 8, '#b07840'); p.box(2, 18, 13, 1, GOLD); p.box(7, 19, 3, 3, GOLD)
+    return p
+
+
+HATS = '#54407c'
+COPS = '#a84c30'
+
+# the gloves: moss
+M0, M1, M2, M3 = '#d8dca0', '#94a068', '#606c50', '#343c34'
+WOOL = (('#c87868', '#8c4848'), ('#94a068', '#606c50'), ('#7890a8', '#4c5c78'), ('#d8b868', '#98784c'))
+
+
+def glove_at(p, x, y, a, wool, z=1.0):
+    """A mitten or a glove, fingers this way."""
+    ca, sa = math.cos(a), math.sin(a)
+    at = lambda u, v: (x + (u * ca - v * sa) * z, y + (u * sa + v * ca) * z)
+    for v, n in ((-4.5, 13), (-1.5, 15), (1.5, 15), (4.5, 12)): p.limb([at(3, v), at(n * .7, v), at(n, v)], 3.4 * z, 3 * z, wool)
+    p.limb([at(0, 5), at(5, 9), at(8, 9)], 3.4 * z, 3 * z, wool); p.shape([at(-7, -5), at(4, -6), at(5, 6), at(-7, 5)], wool[0]); p.fill([at(-7, 1), at(4, 2), at(5, 6), at(-7, 5)], wool[1])
+    p.shape([at(-11, -6), at(-7, -6), at(-7, 6), at(-11, 6)], M0)
+
+
+def heap():
+    p = Draw(176, 62); q = random.Random(6)
+    p.shape([(14, 60), (34, 40), (60, 26), (90, 20), (120, 26), (142, 40), (158, 60)], M3, line=None)
+    for y in range(20, 62, 9):
+        half = 84 * (min(1, max(.12, (y - 8) / 44)) ** .6)
+        x = 88 - half + 8
+        while x < 88 + half - 6:
+            glove_at(p, x, y + q.randrange(-3, 4), q.uniform(-2.8, .3), WOOL[q.randrange(4)], .8); x += q.randrange(11, 17)
+    return p
+
+
+def pointer():
+    """This one knows the way out."""
+    p = Draw(40, 52)
+    p.limb([(16, 50), (15, 38), (17, 24)], 11, 11, WOOL[0]); p.slab(8, 41, 17, 9, M0)
+    for x in (11, 15, 19): p.box(x, 42, 1, 7, M1)
+    p.shape([(9, 14), (22, 12), (25, 25), (19, 30), (9, 27)], WOOL[0][0]); p.limb([(22, 16), (30, 15), (36, 14)], 5, 4.4, WOOL[0]); p.limb([(12, 14), (13, 8), (17, 5)], 4.6, 4, WOOL[0])
+    for y in (20, 24, 28): p.limb([(18, y), (24, y), (25, y + 1)], 4, 4, WOOL[0])
+    return p
+
+
+def glove():
+    """It's lost its other one. (No face: the way it's bent does it.)"""
+    p = Draw(28, 32)
+    p.slab(7, 24, 14, 7, M0)
+    for x in (10, 13, 16): p.box(x, 25, 1, 5, M2)
+    for x, h in ((7, 10), (11, 6), (15, 6), (19, 9)): p.limb([(x, 20), (x - 1, h + 5), (x - 4, h)], 4, 3.6, WOOL[2])
+    p.shape([(6, 25), (5, 16), (21, 15), (21, 25)], WOOL[2][0]); p.fill([(16, 16), (21, 15), (21, 25), (15, 25)], WOOL[2][1]); p.limb([(20, 20), (25, 19), (25, 14)], 4, 3.6, WOOL[2])
+    return p
+
+
+# behind the counter: the lobby's green, in the shade
+def counter_back():
+    p = Draw(84, 46)
+    p.slab(2, 12, 80, 34, G3); p.slab(0, 8, 84, 5, G1); p.box(1, 9, 82, 1, G0)
+    for x in (5, 43):
+        p.box(x, 16, 36, 12, K); p.box(x, 31, 36, 12, K)
+    # what's really in there: ink, a lunch, a ball of string, forms, a cash drawer with a cobweb, two coppers on their break
+    for i, x in enumerate((8, 14, 20)): p.box(x, 23, 4, 5, PAPER if i != 1 else COPS); p.box(x + 1, 20, 2, 3, G1)
+    p.oval(28, 19, 9, 9, '#d8b868'); p.path([(30, 22), (35, 25)], '#98784c'); p.slab(47, 21, 14, 7, '#c06050'); p.box(52, 19, 4, 2, K)
+    for y in (19, 22, 25): p.box(65, y, 12, 2, PAPER)
+    p.box(8, 35, 30, 8, G2); p.box(21, 38, 4, 2, G0); p.path([(8, 41), (13, 36)], G1); p.oval(50, 33, 10, 10, COPS); p.oval(63, 33, 10, 10, COPS)
+    # backs of signs
+    p.slab(10, 0, 24, 9, G2); p.box(20, 2, 4, 6, G3); p.slab(58, 1, 16, 8, G2)
+    return p
+
+
+def flapdoor():
+    """The bit of a counter that lifts, down."""
+    p = Draw(18, 34)
+    p.slab(0, 6, 5, 28, G2); p.slab(13, 6, 5, 28, G2); p.slab(0, 3, 18, 6, G1); p.box(1, 4, 16, 1, G0); p.box(5, 14, 8, 14, G3); p.box(6, 15, 6, 12, '#c06050')
+    return p
+
+
+def book():
+    """Everybody who's ever left something here. It lies open."""
+    p = Draw(40, 34)
+    p.slab(15, 18, 10, 15, G2); p.slab(10, 30, 20, 4, G3)
+    p.shape([(1, 8), (18, 11), (20, 13), (22, 11), (38, 8), (38, 19), (22, 23), (18, 23), (1, 19)], PAPER); p.path([(20, 13), (20, 22)], G3)
+    for y in (11, 14, 17): p.path([(4, y), (16, y + 2)], G1)
+    p.path([(24, 13), (34, 11)], G1); p.path([(24, 19), (34, 17)], G1); p.path([(25, 16), (33, 14)], COPS)
+    return p
+
+
+# the front doors: night
+N0, N1, N2, N3 = '#c0c8f0', '#7c84c4', '#4c4e8c', '#282850'
+
+
+def doors(shut):
+    p = Draw(76, 60)
+    if shut:
+        for x, d in ((9, 1), (38, -1)):
+            p.box(x, 10, 29, 50, N2); p.box(x + 3, 14, 23, 18, N3); p.box(x + 3, 36, 23, 20, N3); p.box(x + 4, 15, 21, 1, N1); p.box(x + 4, 37, 21, 1, N1)
+        p.box(37, 10, 2, 50, K); p.oval(29, 32, 6, 6, GOLD); p.oval(41, 32, 6, 6, GOLD)
+        # a bar across it, and one across that
+        p.slab(6, 25, 64, 6, '#b07840'); p.box(7, 26, 62, 1, GOLD); p.slab(6, 43, 64, 6, '#b07840'); p.box(7, 44, 62, 1, GOLD)
+        return p
+    p.slab(0, 4, 76, 56, N1); p.box(1, 5, 74, 1, N0); p.shape([(4, 5), (38, 0), (72, 5)], N1); p.box(9, 10, 58, 50, '#0c1030')
+    # it's out there: stars, and the light
+    q = random.Random(2)
+    for _ in range(16): p.dots(N0, (q.randrange(11, 65), q.randrange(12, 44)))
+    p.fill([(30, 59), (34, 12), (42, 12), (46, 59)], '#2c4c78'); p.fill([(35, 59), (36, 12), (40, 12), (41, 59)], '#78dcff')
+    return p
+
+
+def stop():
+    """Where one waits for the next thing."""
+    p = Draw(24, 58)
+    p.slab(10, 14, 4, 42, N2); p.slab(5, 54, 14, 4, N3); p.oval(1, 0, 22, 18, N1); p.oval(4, 3, 16, 12, N0, line=N2)
+    p.path([(8, 8), (15, 8)], N3); p.path([(13, 6), (15, 8), (13, 10)], N3); p.slab(4, 22, 16, 14, PAPER)
+    for y in (25, 28, 31): p.box(7, y, 9, 1, N2)
+    return p
+
+
+def suitcase():
+    p = Draw(40, 30)
+    p.path([(14, 8), (14, 3), (25, 3), (25, 8)], K); p.path([(15, 8), (15, 4), (24, 4), (24, 8)], '#b07840')
+    p.slab(1, 7, 38, 22, '#a45c58'); p.box(2, 8, 36, 1, '#d88878'); p.box(2, 22, 36, 6, '#6c3c50')
+    for x in (7, 29): p.box(x, 7, 4, 22, '#6c3c50'); p.box(x, 14, 4, 4, GOLD)
+    p.shape([(15, 12), (24, 11), (25, 18), (16, 19)], PAPER, line='#6c3c50')
+    return p
+
+
+def mat():
+    """It says WELCOME, from outside."""
+    p = Draw(58, 18)
+    p.box(0, 1, 58, 16, '#606098'); p.box(2, 3, 54, 1, N1); p.box(2, 14, 54, 1, N1)
+    q = Draw(58, 18)
+    for i, rows in enumerate((('101', '101', '111', '111'), ('11', '10', '11', '11'), ('10', '10', '10', '11'), ('11', '10', '10', '11'), ('11', '11', '11', '11'), ('101', '111', '111', '101'), ('11', '10', '11', '11'))):
+        for j, r in enumerate(rows):
+            for k, on in enumerate(r):
+                if on == '1': q.box(8 + i * 6 + k, 6 + j * 1.5, 1, 2, N0)
+    p.p.im.alpha_composite(q.p.im.rotate(180))
+    return p
+
+
+# (Everybody's drawer has a number of its own; the art's the same as the code's, HoardDeposit.cs)
+DRAWERS = (41, 57, 63, 74)
 PIECES = dict(
+    # the other map
+    **{f'Drawer{n}': (lambda n=n: drawer(n)) for n in DRAWERS}, Matchbox=matchbox, Button=button, Pin=pin, Ruler=ruler, FarDrawer=lambda: far('Drawer'),
+    Jar=lambda: jar(False), JarLit=lambda: jar(True), Boot=boot, Cup=cup, Spool=spool, Clock=clock, FarShelf=lambda: far('Shelf', 420),
+    Labels=lambda: labels(210, 120, 1), FarLabels=lambda: labels(260, 170, 3), **{f'Copper{k}': (lambda k=k: copper_one(k)) for k in range(5)}, FarTubes=lambda: far('Tubes'),
+    Heap=heap, Pointer=pointer, Glove=glove, FarGloves=lambda: far('Gloves'), Backside=counter_back, Book=book, Flapdoor=flapdoor, FarBack=lambda: far('Back'),
+    Doors=lambda: doors(False), Barred=lambda: doors(True), Mat=mat, Stop=stop, Suitcase=suitcase, FarNight=lambda: far('Night'),
     # the lobby
     Counter=counter, Vault=vault, Machine=machine, Plant=tree, Rope=lambda: posts(52, 3), Barrier=lambda: posts(28, 2, True), Serving=board, Crest=crest,
     FarLobby=lambda: columns(290, 176, ((24, 34, 180, -9), (212, 16, 60, -9), (274, 38, 180, -9))),

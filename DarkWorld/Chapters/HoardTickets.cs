@@ -174,6 +174,12 @@ namespace MercyMode.DarkWorld.Chapters
 	/// <summary>What the floor's made of. Every part of the bank has its own, and its own colour.</summary>
 	public sealed record BankFloor(Color Tile, Color Other, Color Odd, Color Rim, Func<int, int, int> Pattern)
 	{
+		/// <summary>Its pattern can be seen, just.</summary>
+		public bool Shows { get; init; }
+
+		/// <summary>A plain one: everything else about it follows from its colour.</summary>
+		public static BankFloor Of(Color c) => new(c, new Color((int)(c.R * 0.95f), (int)(c.G * 0.95f), (int)(c.B * 0.96f)), new Color((int)(c.R * 0.86f), (int)(c.G * 0.86f), (int)(c.B * 0.9f)), new Color((int)(c.R * 0.6f), (int)(c.G * 0.6f), (int)(c.B * 0.68f)), (x, y) => 0);
+
 		private static int Mix(int a, int b) => ((a * 37 + b * 61 + a * b * 7) % 97 + 97) % 97;
 		private static float Sin(float x) => (float)Math.Sin(x);
 		private static int Floor(float x) => (int)Math.Floor(x);
@@ -200,7 +206,7 @@ namespace MercyMode.DarkWorld.Chapters
 			if (bent - row * 12f < 1f || (x + off) % 86 == 0)
 				return 2;
 			return Mix(row, (x + off) / 86) % 3 == 0 ? 1 : 0;
-		});
+		}) { Shows = true };
 		/// <summary>A carpet somebody chose.</summary>
 		public static readonly BankFloor Waiting = new(new(176, 168, 124), new(166, 157, 114), new(150, 141, 102), new(108, 100, 72), (x, y) =>
 		{
@@ -224,8 +230,10 @@ namespace MercyMode.DarkWorld.Chapters
 	/// </summary>
 	public sealed record CoinTop(Vector2 Middle, float Across, float Down, float Square = 2f, Func<int, int, bool> Way = null)
 	{
-		/// <summary>0 in the middle, 1 at the rim.</summary>
-		public float Out(int x, int y)
+		/// <summary>0 in the middle, 1 at the rim: of the nearest one.</summary>
+		public float Out(int x, int y) => More.Aggregate(Own(x, y), (least, c) => Math.Min(least, c.Own(x, y)));
+
+		private float Own(int x, int y)
 		{
 			// (A long one is round at both ends and dead straight in between: a slow curve would show every step)
 			bool isLong = Across > 2.4f * Down && Square > 4f;
@@ -233,10 +241,21 @@ namespace MercyMode.DarkWorld.Chapters
 			float across = Math.Max(0f, Math.Abs(x - Middle.X) - Across + end) / end;
 			return (float)Math.Pow(Math.Pow(across, square) + Math.Pow(Math.Abs(y - Middle.Y) / Down, square), 1f / square);
 		}
-		public bool On(int x, int y) => Out(x, y) <= 1f || Way?.Invoke(x, y) == true;
+		/// <summary>More of them, apart, each on a stack of its own.</summary>
+		public CoinTop[] More { get; init; } = Array.Empty<CoinTop>();
+		public bool On(int x, int y) => Out(x, y) <= 1f || Way?.Invoke(x, y) == true || More.Any(c => c.On(x, y));
 
 		private static readonly float[] deeper = { 1f, 0.6f, 0.36f, 0.22f, 0.12f };
 		private static readonly int[] shifted = { 0, 2, 1, 2, 0 };
+
+		/// <summary>Down the side of a board, for what stands on wood and not on money.</summary>
+		public static Color? Plank(Color wood, int x, int down)
+		{
+			if (down >= 21)
+				return null;
+			float lit = down < 2 ? 1.1f : down >= 18 ? 0.25f : down is 9 or 10 && x % 97 > 30 ? 0.62f : 0.78f;
+			return new Color((int)(wood.R * lit), (int)(wood.G * lit), (int)(wood.B * lit));
+		}
 
 		/// <summary>Down its side: five coins with ridges, each a bit off the last, and then it's too dark.</summary>
 		public static Color? Side(Color ridge, int x, int down)
@@ -313,7 +332,8 @@ namespace MercyMode.DarkWorld.Chapters
 			{
 				float far = top.Out(x, y);
 				// A line round it just inside the rim, and one down each side of a way out
-				return far is > 0.885f and < 0.915f && top.Way?.Invoke(x, y) != true || far > 1f && !(top.On(x - 2, y) && top.On(x + 2, y)) ? floor.Odd : floor.Tile;
+				return far is > 0.885f and < 0.915f && top.Way?.Invoke(x, y) != true || far > 1f && !(top.On(x - 2, y) && top.On(x + 2, y)) ? floor.Odd
+					: floor.Shows && floor.Pattern(x, y) == 2 ? Color.Lerp(floor.Tile, floor.Odd, 0.45f) : floor.Tile;
 			}
 			float near = worn.Count == 0 ? 999f : worn.Min(w => (w.X - x) * (w.X - x) + 2.25f * (w.Y - y) * (w.Y - y));
 			if (Math.Sqrt(near) < 13f + 3f * (float)Math.Sin(x * 0.09f + y * 0.13f))
