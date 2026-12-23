@@ -531,7 +531,7 @@ def post_twist():
 def post_draped():
     """Somebody's hung the curtain up on it, and gone."""
     p = Draw(25, 50)
-    p.shape([(8, 44), (9, 8), (15, 8), (16, 44)], M); p.box(10, 9, 1, 34, L); p.slab(4, 43, 17, 7, M); p.box(5, 44, 15, 1, L); p.slab(5, 4, 15, 5, L); p.path([(12, 4), (12, 0)], M); p.path([(9, 1), (15, 1)], M)
+    p.shape([(8, 44), (9, 8), (15, 8), (16, 44)], M); p.box(10, 9, 1, 34, L); p.slab(4, 43, 17, 7, M); p.box(5, 44, 15, 1, L); p.slab(5, 4, 15, 5, L); p.oval(8, 0, 8, 7, L, top=X); p.dots(W, (10, 2), (11, 1)); p.fill([(13, 2), (15, 3), (14, 6), (11, 6)], M)
     p.shape([(5, 9), (19, 9), (18, 20), (22, 30), (23, 40), (14, 38), (15, 26), (9, 20), (4, 24), (2, 17)], R); p.fill([(14, 10), (19, 9), (18, 20), (22, 30), (23, 40), (19, 39), (18, 28), (13, 19)], RD); p.path([(7, 11), (5, 19)], W); p.path([(17, 24), (17, 36)], RD)
     return p
 
@@ -590,6 +590,29 @@ VERSIONS = dict(Seat1=seat_ladder, Seat2=seat_heart, Seat3=seat_stool, Seat4=sea
 
 
 # ---------------------------------------------------------------- on the walls: only lines, mostly
+
+def filled(p, inside, line=L, faint=LINE):
+    """What was only drawn, now that there's a wall behind it: something in what its lines go round, and the lines lighter."""
+    seen, todo = set(), [(-1, -1)]
+    while todo:
+        x, y = todo.pop()
+        if (x, y) in seen or not (-1 <= x <= p.w and -1 <= y <= p.h) or p.p.on(x, y):
+            continue
+        seen.add((x, y)); todo += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+    dye = {c(LINE): c(line), c(FAINT): c(faint)}
+    for y in range(p.h):
+        for x in range(p.w):
+            q = p.p.im.getpixel((x, y))
+            if q[3] == 0 and (x, y) not in seen:
+                p.p.im.putpixel((x, y), c(inside))
+            elif q in dye:
+                p.p.im.putpixel((x, y), dye[q])
+    return p
+
+
+SKY = '#1c1542'
+INSIDE = dict(Landscape=(SKY,), Fish=(D,), Calendar=(W, M, L), Keys=(D,), Mirror=(M, W, L), Antlers=(D,), Cuckoo=(D,), Plates=(X,), Notice=(X,), Sconce=(D,), Window=(SKY, L, M), Picture=(X,))
+
 
 def frame(p, w, h):
     p.path([(1, 1), (w - 2, 2), (w - 2, h - 2), (2, h - 2), (1, 1)], LINE); p.path([(3, 4), (w - 5, 4), (w - 5, h - 5), (4, h - 5), (3, 4)], FAINT)

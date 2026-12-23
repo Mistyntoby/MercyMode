@@ -31,6 +31,8 @@ namespace MercyMode.DarkWorld.Chapters
 		public readonly List<DarkCast> Cast = new();
 		/// <summary>What the letters for small things are here, if it isn't what the skin says: one after the other, from the top left.</summary>
 		public Dictionary<char, string[]> Letters;
+		/// <summary>Which pattern its wallpaper has; null: any.</summary>
+		public int? Paper;
 		private readonly List<(Costume what, Vector2 feet, RectangleF box)> props = new();
 		private readonly List<(float x, float bottom, float width)> fountains = new();
 		private readonly List<(RoomPiece art, Vector2 feet)> behind = new();
