@@ -15,7 +15,7 @@ namespace MercyMode.Lab
 {
 	/// <summary>
 	/// Plays a scripted demo in the windowed lab for screen recordings, when the game is started with MERCYMODE_DEMO set
-	/// (MERCYMODE_DEMO=darkworld, talk for the battle's text boxes, savepoint, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
+	/// (MERCYMODE_DEMO=darkworld, or fall for the way in, talk for the battle's text boxes, savepoint, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
 	/// start to end, then walks around the Dark World and back out. Each step is written to demo-log.txt in the save
 	/// folder with the time, so a recording can be cut into clips.
 	/// </summary>
@@ -68,6 +68,7 @@ namespace MercyMode.Lab
 					"talk" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon)),
 					"savepoint" => SavePointDemo(),
 					"all" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon), DarkWorldDemo()),
+					"fall" => FallDemo(),
 					_ => DarkWorldDemo(),
 				};
 			}
@@ -340,6 +341,24 @@ namespace MercyMode.Lab
 			while (DarkFall.Active)
 				yield return null;
 			foreach (object o in Wait(60))
+				yield return o;
+		}
+
+		/// <summary>Only the way in, the long one and the quick one.</summary>
+		private static IEnumerator FallDemo()
+		{
+			for (int i = 0; i < 2; i++)
+			{
+				Log("fall");
+				DarkFountain.EnterDirectly(P);
+				while (DarkFall.Active)
+					yield return null;
+				foreach (object o in Wait(20))
+					yield return o;
+				DarkFountain.Reset();
+			}
+			Log("back");
+			foreach (object o in Wait(10))
 				yield return o;
 		}
 

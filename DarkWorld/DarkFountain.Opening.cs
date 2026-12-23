@@ -688,8 +688,8 @@ namespace MercyMode.DarkWorld
 			}
 			else if (b <= ReleaseAt)
 			{
-				// It flickers a little, a new size every frame
-				h = 297f + new Random(i * 7919).Next(16);
+				// It flickers a little: a new size every frame, and on the way to it in between
+				h = 297f + MathHelper.Lerp(new Random(i * 7919).Next(16), new Random((i + 1) * 7919).Next(16), b - i);
 				w = h / 6f;
 			}
 			else
