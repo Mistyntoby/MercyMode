@@ -107,22 +107,22 @@ def unblink(f):
     # boots, then a coat that's too long for him
     for x in (14, 8):
         lit(p, lambda q: q.fill([(x, 29), (x, 28), (x + 2, 26), (x + 4, 26), (x + 4, 29)], K), HIDE, ball=(x + 2, 28, 3.4, 2.6))
-    lit(p, lambda q: q.fill([(9, 18 + y), (15, 18 + y), (18, 21), (19, 26), (15, 27), (13, 26), (9, 27), (8, 22)], K), NAVY, ball=(11, 20, 9, 9))
-    p.path([(13, 21 + y), (13, 25)], NAVY[1]); p.path([(16, 22), (17, 25)], NAVY[2]); p.dots(NAVY[4], (14, 20 + y), (14, 21 + y)); p.dots(BRASS[3], (10, 22 + y), (10, 25))
+    lit(p, lambda q: q.fill([(9, 18 + y), (15, 18 + y), (18, 21), (19, 26), (15, 27), (13, 26), (10, 27), (9, 22)], K), NAVY, ball=(11, 20, 9, 9))
+    p.path([(13, 21 + y), (13, 25)], NAVY[1]); p.path([(16, 22), (17, 25)], NAVY[2]); p.dots(NAVY[4], (14, 20 + y), (14, 21 + y)); p.dots(BRASS[3], (11, 22 + y), (11, 25))
     # the eye: as much of him as it always was
     lit(p, lambda q: q.oval(4, 4 + y, 16, 15, K, line=None), SNOW, ball=(10, 9 + y, 12.5, 11), soft=.3)
     p.path([(18, 10 + y), (16, 11 + y), (16, 12 + y)], BLOOD[2]); p.path([(17, 15 + y), (15, 14 + y)], BLOOD[2])
     if riled:
-        lit(p, lambda q: q.oval(6, 8, 8, 9, K, line=None), BLOOD, ball=(9, 12, 5.4, 6)); p.oval(8, 11, 3, 3, NAVY[0], line=None); p.dots(SNOW[3], (7, 10), (8, 10)); p.path([(4, 7), (7, 8), (12, 7)], NAVY[0]); p.path([(14, 9), (17, 9)], BLOOD[2])
+        lit(p, lambda q: q.oval(6, 8, 8, 9, K, line=None), BLOOD, ball=(9, 12, 5.4, 6)); p.oval(8, 11, 3, 3, NAVY[0], line=None); p.dots(SNOW[3], (7, 10), (8, 11)); p.path([(4, 7), (7, 8), (12, 7)], NAVY[0]); p.path([(14, 9), (17, 9)], BLOOD[2])
     else:
         # (Lighter at the bottom, like glass)
-        lit(p, lambda q: q.oval(6, 7 + y, 8, 9, K, line=None), SKYB, ball=(9, 10 + y, 5.4, 6)); p.path([(8, 14 + y), (11, 14 + y)], SKYB[3]); p.oval(8, 8 + y, 4, 5, NAVY[0], line=None); p.dots(SNOW[3], (8, 8 + y), (8, 9 + y), (9, 8 + y))
+        lit(p, lambda q: q.oval(6, 8 + y, 8, 9, K, line=None), SKYB, ball=(9, 11 + y, 5.4, 6)); p.path([(8, 15 + y), (11, 15 + y)], SKYB[3]); p.oval(8, 11 + y, 4, 4, NAVY[0], line=None); p.dots(SNOW[3], (8, 11 + y), (8, 10 + y), (9, 11 + y))
     # his cap: the crown, the band, the peak
     lit(p, lambda q: q.fill([(6, 6 + y), (6, 4 + y), (8, 2 + y), (11, 1 + y), (15, 1 + y), (19, 4 + y), (19, 7 + y)], K), NAVY, ball=(10.5, 4.6 + y, 10, 5))
     p.path([(8, 5 + y), (18, 5 + y)], NAVY[1]); lit(p, lambda q: q.fill([(2, 7 + y), (6, 6 + y), (14, 6 + y), (14, 7 + y)], K), NAVY[:4], ball=(5, 7 + y, 11, 4))
     p.dots(BRASS[3], (10, 3 + y), (9, 4 + y), (10, 4 + y)); p.dots(BRASS[2], (11, 4 + y))
     # the lantern: hung from his hand, or held out at you
-    a, b = ((5, 19), 20) if riled else ((6, 20 + y), 21 + y)
+    a, b = ((5, 19), 20) if riled else ((5, 20 + y), 21 + y)
     lit(p, lambda q: q.limb([(11, 19 + y), (9, 21 + y), a], 3.2, 2.6, BL, line=None), NAVY); p.dots(BRASS[3], (a[0] + 2, a[1])); p.dots(BRASS[2], (a[0] + 2, a[1] + 1)); lit(p, lambda q: q.oval(a[0] - 2, a[1] - 1, 3, 3, K, line=None), SNOW, soft=.2)
     x = a[0] - 3
     p.box(x + 1, b + 1, 2, 1, BRASS[0]); lit(p, lambda q: q.box(x, b + 2, 4, 5, K), BRASS)

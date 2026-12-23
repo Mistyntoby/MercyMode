@@ -297,6 +297,7 @@ namespace MercyMode.DarkWorld.Chapters
 		internal void Hang(ChapterMap m, Color[] floor, Color[] over, int w, int h, float grain)
 		{
 			// (By the room's name, so that rooms next to each other don't match)
+			var ups = new int[w * h];
 			int kind = (m.Paper ?? m.Name.Sum(c => c)) % Patterns, shift = m.Name.Length * 7;
 			for (int x = 0; x < w; x++)
 			{
@@ -310,6 +311,7 @@ namespace MercyMode.DarkWorld.Chapters
 					int up = foot - y;
 					if (foot < 0 || up <= 0 || up > tall || over[y * w + x].A > 0)
 						continue;
+					ups[y * w + x] = up;
 					// (A way out at the back of a room goes through the wall: a dark arch)
 					float side = Doorway(m, x * grain, y * grain, foot * grain);
 					if (side < 1f && up > 1)
@@ -320,6 +322,32 @@ namespace MercyMode.DarkWorld.Chapters
 					over[y * w + x] = up == tall ? Shine : up is 1 or 6 ? Board : up == 5 ? Shine : up < 5 ? Board : Print(kind, x + shift, up) ? Pattern : Wall;
 				}
 			}
+			Openings(floor, over, ups, w, h, grain);
+		}
+
+		/// <summary>Where a path goes up through the wall there's an opening: it has sides, and it's darker the further in.</summary>
+		private void Openings(Color[] floor, Color[] over, int[] ups, int w, int h, float grain)
+		{
+			int widest = (int)(66f / grain), side = (int)Math.Round(4.5f / grain);
+			for (int y = 0; y < h; y++)
+				for (int x = 1; x < w; x++)
+				{
+					if (ups[y * w + x] > 0 || ups[y * w + x - 1] == 0)
+						continue;
+					int to = x;
+					while (to < w && ups[y * w + to] == 0)
+						to++;
+					// (Between two real pieces of wall, not where an edge bends; and with floor in it)
+					int left = x - 7 < 0 ? 0 : ups[y * w + x - 7], right = to + 6 >= w ? 0 : ups[y * w + to + 6];
+					if (left > 0 && right > 0 && to - x <= widest && floor[y * w + (x + to) / 2].A > 0)
+					{
+						float dark = Math.Min(1f, Math.Max(left, right) * grain / 46f);
+						for (int i = x; i < to; i++)
+							over[y * w + i] = i - x < side || to - 1 - i < side ? Color.Lerp(Wall, new Color(18, 12, 34), 0.6f) : Color.Lerp(over[y * w + i], new Color(18, 12, 34), 0.25f + 0.55f * dark);
+						over[y * w + x - 1] = over[y * w + to] = Shine;
+					}
+					x = to;
+				}
 		}
 
 		/// <summary>How far this is from the middle of a doorway, 1 being its edge; more than that if there's none.</summary>

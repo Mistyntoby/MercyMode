@@ -125,8 +125,8 @@ namespace MercyMode.DarkWorld.Chapters
 				// The same thing on both sides, as far as the glass knows
 				DeckPiece pair = deck.Deal("h", p => p.Deep is > 0 and < 20 && p.Wide <= 50);
 				// (Where there's least in front of it on either side, and not in the doorway)
-				float spot = Enumerable.Range(0, half * 2 - 4).Select(i => (x0 + 1.5f + i / 2f) * DarkMap.Tile + 5f)
-					.OrderBy(x => new[] { x, wide * DarkMap.Tile - x }.Count(at => !things.Free(at, y0 * DarkMap.Tile + 11f, pair.Wide, pair.Tall))).ThenBy(x => Math.Abs(x - (x0 + half * 0.7f) * DarkMap.Tile)).First();
+				float spot = Enumerable.Range(0, (half * DarkMap.Tile - pair.Wide - 12) / 5 + 1).Select(i => x0 * DarkMap.Tile + 6f + pair.Wide / 2f + i * 5f)
+					.OrderBy(x => Enumerable.Range(x0, half).Any(tx => m.At(tx, y0 - 1) != '#' && Math.Abs(tx * DarkMap.Tile + 10f - x) < pair.Wide / 2f + 10f)).ThenBy(x => new[] { x, wide * DarkMap.Tile - x }.Count(at => !things.Free(at, y0 * DarkMap.Tile + 11f, pair.Wide, pair.Tall))).ThenBy(x => Math.Abs(x - (x0 + half * 0.7f) * DarkMap.Tile)).First();
 				foreach (float x in new[] { spot, wide * DarkMap.Tile - spot })
 				{
 					m.Hang(deck.Art(pair), x, y0 * DarkMap.Tile + 11f);

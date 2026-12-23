@@ -139,7 +139,8 @@ namespace MercyMode.DarkWorld.Chapters
 			var watch = new WatchPuzzle(name, who.Max(e => e.To) + 2, cushions?.Select(x => new Point(x, Top - 1)).ToArray(), who) { Row = Top + 1 };
 			Vector2 At(int n) => new((who[n].From + who[n].To + 1) * DarkMap.Tile / 2f, Top * DarkMap.Tile - 50f);
 			Portraits(watch, At, Top * DarkMap.Tile, (Top + 3) * DarkMap.Tile);
-			string[] posts = Deck.Row(dice, "Pillar", Posts, who.Length * 2);
+			// (Only the plain ones come twice)
+			string[] posts = who.Length == 1 ? Deck.Row(dice, "Pillar", Posts, 2) : new[] { "Pillar", "Pillar1", "Pillar3", "Pillar", "Pillar2", "Pillar3" };
 			for (int n = 0, k = 0; n < who.Length; n++)
 			{
 				things.Take(At(n).X, At(n).Y, 56f, 46f);
