@@ -8,6 +8,7 @@ using Microsoft.Xna.Framework.Input;
 using MercyMode.Battle;
 using Phase = MercyMode.Battle.BattleSystem.Phase;
 using MercyMode.DarkWorld;
+using MercyMode.DarkWorld.Chapters;
 using Terraria;
 using Terraria.ID;
 using Terraria.ModLoader;
@@ -16,7 +17,7 @@ namespace MercyMode.Lab
 {
 	/// <summary>
 	/// Plays a scripted demo in the windowed lab for screen recordings, when the game is started with MERCYMODE_DEMO set
-	/// (MERCYMODE_DEMO=darkworld, fall for the way in, seal for a room that stays dark and its fountain being sealed, cyber for a walk through Cyber World, foes for its enemies and everything Z works on, talk for the battle's text boxes, spells, fight, savepoint, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
+	/// (MERCYMODE_DEMO=darkworld, fall for the way in, seal for a room that stays dark and its fountain being sealed, cyber for a walk through Cyber World, foes for its enemies and everything Z works on, chapters for stills of every chapter (demo-*.png in the save folder), talk for the battle's text boxes, spells, fight, savepoint, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
 	/// start to end, then walks around the Dark World and back out. Each step is written to demo-log.txt in the save
 	/// folder with the time, so a recording can be cut into clips.
 	/// </summary>
@@ -77,6 +78,7 @@ namespace MercyMode.Lab
 					"seal" => SealDemo(),
 					"cyber" => CyberDemo(),
 					"foes" => FoesDemo(),
+					"chapters" => ChaptersDemo(),
 					"tour" => DarkTour.Play(Log).GetEnumerator(),
 					_ => DarkWorldDemo(),
 				};
@@ -610,6 +612,112 @@ namespace MercyMode.Lab
 			Log("back");
 			foreach (object o in Wait(60))
 				yield return o;
+		}
+
+		/// <summary>A still, once it's been drawn.</summary>
+		private static IEnumerable Snap(string name)
+		{
+			DemoRecorder.Snap = name;
+			while (DemoRecorder.Snap != null)
+				yield return null;
+			Log("  " + name);
+		}
+
+		/// <summary>
+		/// Stills to look a chapter over with: every room from its way in and its middle, everyone in it, their first words and
+		/// a battle with each (the menu, then the first attack).
+		/// </summary>
+		private static IEnumerator ChaptersDemo()
+		{
+			foreach (DarkChapter c in DarkChapters.All)
+			{
+				DarkFountain.Reset();
+				DarkRecipe recipe = DarkRecipe.Sample(int.TryParse(Environment.GetEnvironmentVariable("MERCYMODE_DEMO_SEED"), out int seed) ? seed : 1);
+				Log($"{c.Title}: {string.Join(", ", recipe.Objects.Select(o => o.Item))} in {recipe.Biome}, size {recipe.Size}");
+				string why = DarkFountain.EnterDirectly(P, DarkThemeKind.None, c, recipe);
+				if (why != null)
+					Log(why);
+				while (DarkFall.Active)
+					yield return null;
+				foreach (object o in Wait(120))
+					yield return o;
+				foreach (object o in Snap($"{c.Name}-0-arrival"))
+					yield return o;
+				foreach (object o in Tap(Keys.Z))
+					yield return o;
+				var met = new HashSet<string>();
+				int n = 0;
+				foreach (DarkMap map in DarkWorldSystem.Place.Rooms.Values)
+				{
+					string name = $"{c.Name}-{++n}-{map.Name}";
+					DarkFoes.Off = false;
+					DarkWorldSystem.Show(map, map.Arrivals.Count > 0 ? map.Arrivals.Values.First() : map.Start);
+					DarkFoes.ComeIn(map);
+					DarkBits.ComeIn(map);
+					foreach (object o in Wait(20))
+						yield return o;
+					foreach (object o in Snap(name + "-in"))
+						yield return o;
+					Vector2 middle = map.Floor(10f).Where(p => !map.Blocked(DarkWorldSystem.Box(p))).OrderBy(p => Vector2.Distance(p, new Vector2(map.PixelW, map.PixelH) / 2f)).First();
+					DarkWorldSystem.Show(map, middle);
+					foreach (object o in Wait(10))
+						yield return o;
+					foreach (object o in Snap(name + "-middle"))
+						yield return o;
+
+					var side = (map as ChapterMap)?.Cast.Where(w => w.Here).ToList() ?? new();
+					side.AddRange(map.Foes.Select(k => new DarkCast { Key = k.Key, Kind = k, Feet = middle }));
+					foreach (DarkCast who in side)
+					{
+						if (!met.Add(who.Kind.Key))
+							continue;
+						string key = $"{c.Name}-{who.Kind.Name.Replace(' ', '_')}";
+						DarkThing thing = map.Things.FirstOrDefault(t => t.Who == who);
+						if (thing != null && DarkRoute.Beside(map, thing) is (Vector2 at, DarkWalk.Way way))
+						{
+							DarkWorldSystem.Show(map, at);
+							DarkWorldSystem.Walk.Facing = way;
+							DarkTalk.Look(map, thing);
+							foreach (object o in Wait(150))
+								yield return o;
+							foreach (object o in Snap(key + "-1-talk"))
+								yield return o;
+							DarkWorldSystem.Show(map, at);
+						}
+						DarkFoes.Challenge(who);
+						BattleSystem b = BattleSystem.Instance;
+						bool menu = false;
+						for (int i = 0, since = 0; i < 60 * 30 && BattleSystem.Active; i++, since = b.LabPhaseTicks)
+						{
+							P.statLife = P.statLifeMax2;
+							if (b.LabPhase == Phase.Menu && since > 100)
+							{
+								if (!menu)
+									foreach (object o in Snap(key + "-2-battle"))
+										yield return o;
+								menu = true;
+								foreach (object o in Press(b.LabMenuChoice == 4 ? Keys.Z : Keys.Right))
+									yield return o;
+							}
+							else if (b.LabPhase == Phase.EnemyTurn && since > 100)
+							{
+								foreach (object o in Snap(key + "-3-attack"))
+									yield return o;
+								break;
+							}
+							yield return null;
+						}
+						BattleSystem.ScriptKeys.Clear();
+						foreach (NPC foe in b.Encounters.SelectMany(e => e.Members()).ToList())
+							foe.active = false;
+						for (int i = 0; i < 600 && BattleSystem.Active; i++)
+							yield return null;
+						foreach (object o in Wait(5))
+							yield return o;
+					}
+				}
+			}
+			DarkFountain.Reset();
 		}
 
 		/// <summary>Every room of Cyber World: Z at each thing in it, then a battle with each kind of enemy (three turns of ACT, Check).</summary>
