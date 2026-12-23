@@ -77,7 +77,7 @@ def flinka(f):
         p.box(10 + hx, 10, 1, 2, K); p.box(13 + hx, 10, 2, 2, K); p.dots(K, (9 + hx, 9), (15 + hx, 9))
         p.box(8 + hx, 16, 4, 2, K); p.box(9 + hx, 17, 2, 1, P)
     else:
-        p.box(10, 9 + y, 1, 3, K); p.box(13, 9 + y, 2, 3, K); p.dots(W, (13, 9 + y)); p.box(9, 16 + y, 3, 1, K)
+        p.box(10, 10 + y, 1, 3, K); p.box(13, 10 + y, 2, 3, K); p.dots(W, (13, 10 + y)); p.box(9, 16 + y, 3, 1, K)
     # the arm across, and a mitten: holding on, or held up
     if riled:
         p.limb([(18, 21), (14, 26), (6, 24)], 5, 4, (F, FD)); p.shape([(1 - u, 24), (1 - u, 20), (3 - u, 18), (5 - u, 19), (6 - u, 24), (4 - u, 26)], R); p.dots(W, (2 - u, 20), (3 - u, 22), (2 - u, 24)); p.dots(RD, (5 - u, 23), (5 - u, 24), (4 - u, 25))

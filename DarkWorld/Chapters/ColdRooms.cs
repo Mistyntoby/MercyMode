@@ -158,7 +158,7 @@ namespace MercyMode.DarkWorld.Chapters
 			}
 			m.Stand(Big("Pallet", 46, 12), 92f, 118f, true, "* (Ice blocks, three feet apart. Nearly.)", "");
 			m.Stand(Big("Thermometer", 22, 10), 262f, 116f, true, "* (It goes up to TOASTY. Under that somebody has drawn a skull.)", "");
-			m.Stand(Big("Conveyor", 78, 12), 108f, 150f, true, "* (HEAVY, it says. You try it.)\n* (You decide to respect it.)", "");
+			m.Stand(Big("Conveyor", 78, 12), 108f, 157f, true, "* (HEAVY, it says. You try it.)\n* (You decide to respect it.)", "");
 			Person(m, 'A', new DarkCast { Key = "Tagsby", Kind = Tagsby, When = "!beat:Tagsby&!inside", Scenes = Measured() });
 			return m;
 		}
