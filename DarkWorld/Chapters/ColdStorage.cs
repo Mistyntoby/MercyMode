@@ -352,14 +352,13 @@ namespace MercyMode.DarkWorld.Chapters
 
 		// ---------------------------------------------------------------- who works there
 
-		// (Not everyone's drawn yet: the rest wear the Terraria sprite they come from)
 		private const string Art = "MercyMode/DarkWorld/Foes/Cold/";
-		public static readonly FoeKind Tagsby = new() { Key = "Tagsby", Name = "TAGSBY", Tough = 1.2f, Costume = Costume.OfNpc(NPCID.Penguin, headOnly: false), Fight = () => new TagsbyEnemy() };
-		public static readonly FoeKind Flinka = new() { Key = "Flinka", Name = "FLINKA", Tough = 1.4f, Gait = Gait.Hop, Costume = Costume.OfNpc(NPCID.SnowFlinx, headOnly: false), Fight = () => new FlinkaEnemy() };
+		public static readonly FoeKind Tagsby = new() { Key = "Tagsby", Name = "TAGSBY", Tough = 1.2f, Sprite = Art + "Tagsby", Fight = () => new TagsbyEnemy() };
+		public static readonly FoeKind Flinka = new() { Key = "Flinka", Name = "FLINKA", Tough = 1.4f, Gait = Gait.Hop, Sprite = Art + "Flinka", Fight = () => new FlinkaEnemy() };
 		public static readonly FoeKind Drifton = new() { Key = "Drifton", Name = "DRIFTON", Tough = 1.5f, Sprite = Art + "Drifton", Fight = () => new DriftonEnemy() };
 		// (He's only there to be talked to)
-		public static readonly FoeKind Lumpkin = new() { Key = "Lumpkin", Name = "LUMPKIN", Costume = Costume.OfNpc(NPCID.MisterStabby), Fight = () => new DriftonEnemy() };
-		public static readonly FoeKind Halfdan = new() { Key = "Halfdan", Name = "HALFDAN", Tough = 1.9f, Strong = 1.1f, Costume = Costume.OfNpc(NPCID.UndeadViking), Fight = () => new HalfdanEnemy() };
+		public static readonly FoeKind Lumpkin = new() { Key = "Lumpkin", Name = "LUMPKIN", Sprite = Art + "Lumpkin", Fight = () => new DriftonEnemy() };
+		public static readonly FoeKind Halfdan = new() { Key = "Halfdan", Name = "HALFDAN", Tough = 1.9f, Strong = 1.1f, Sprite = Art + "Halfdan", Fight = () => new HalfdanEnemy() };
 		public static readonly FoeKind Keepsake = new() { Key = "Keepsake", Name = "MISS KEEPSAKE", Tough = 4f, Strong = 1.2f, Boss = true, Sprite = Art + "Keepsake", Fight = () => new KeepsakeEnemy() };
 	}
 
