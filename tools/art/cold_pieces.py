@@ -631,6 +631,47 @@ def pine(n):
     return p
 
 
+def dial(on):
+    """The heating. It has three marks on it, and everybody only knows two."""
+    p = Draw(18, 32, 1); p.slab(7, 16, 4, 14, D); p.box(8, 17, 1, 12, M); p.slab(4, 28, 10, 4, X); p.box(5, 28, 8, 1, M)
+    p.shape([(5, 1), (12, 1), (16, 5), (16, 12), (12, 16), (5, 16), (1, 12), (1, 5)], W); p.shape([(6, 3), (11, 3), (14, 6), (14, 11), (11, 14), (6, 14), (3, 11), (3, 6)], RD if on else D, line=L)
+    p.box(4, 5, 2, 2, I); p.box(8, 3, 2, 2, G); p.box(12, 5, 2, 2, R if not on else '#ff9db0')
+    if on:
+        p.path([(8, 9), (12, 6)], W); p.path([(8, 10), (12, 7)], W)
+    else:
+        p.path([(9, 9), (5, 6)], W); p.path([(9, 10), (5, 7)], W)
+    p.box(8, 9, 2, 2, K); return p
+
+
+def sledge():
+    """Him, on a small red sledge, with the string he'd want to hold on to."""
+    p = Draw(28, 34, 1); p.path(curve([(3, 28), (1, 32), (6, 33), (22, 33), (26, 30)], 6), GD); p.box(6, 28, 2, 5, D); p.box(19, 28, 2, 5, D); p.slab(3, 25, 22, 5, R); p.box(4, 26, 20, 1, '#f08aa0')
+    p.path([(6, 12), (8, 4), (14, 1), (20, 4), (22, 12)], L); p.box(12, 0, 5, 2, WO)
+    p.shape([(5, 11), (23, 11), (21, 23), (18, 26), (10, 26), (7, 23)], M); p.fill([(18, 12), (23, 12), (21, 23), (18, 26), (16, 26)], D); p.shape([(5, 11), (8, 9), (20, 9), (23, 11), (20, 13), (8, 13)], I); p.fill([(8, 11), (19, 11), (18, 12), (10, 12)], W); p.box(8, 15, 1, 7, L); tag(p, 11, 17); return p
+
+
+def heap(n):
+    """Snow somebody has shovelled into a heap, and what's stuck in it."""
+    p = Draw(16, 20, 1)
+    p.shape([[(1, 19), (1, 14), (4, 8), (8, 5), (12, 9), (15, 15), (14, 19)], [(1, 19), (2, 12), (6, 9), (10, 7), (14, 11), (15, 19)], [(1, 19), (1, 13), (5, 6), (10, 8), (14, 13), (15, 19)]][n], W)
+    p.fill([(10, 10), (13, 13), (14, 18), (8, 18)], L); p.box(3, 17, 11, 2, L)
+    if n == 0:
+        p.box(8, 1, 1, 7, WO); p.box(6, 0, 5, 2, R)
+    elif n == 1:
+        mitten(p, 7, 3)
+    else:
+        carrot(p, 6, 3)
+    return p
+
+
+def slopesign():
+    """An arrow, and the same arrow, and the same arrow."""
+    p = Draw(30, 34, 1); p.slab(13, 20, 4, 14, WO); p.slab(1, 2, 28, 19, L); p.box(2, 19, 26, 1, M)
+    for x in (5, 12, 19):
+        p.path([(x, 7), (x + 4, 11), (x, 15)], R); p.path([(x + 1, 7), (x + 5, 11), (x + 1, 15)], R)
+    return p
+
+
 def sleigh():
     """The delivery itself: it's bigger than the hill."""
     p = Draw(84, 58, 1); p.path(curve([(3, 38), (1, 46), (8, 54), (30, 55), (74, 55), (80, 50)], 8), G); p.path(curve([(4, 38), (2, 46), (9, 55), (30, 56), (74, 56), (81, 50)], 8), GD)
@@ -851,12 +892,12 @@ def poster():
 
 
 ALL = dict(Booth=booth, Nine=bignine, Bags=bags, Jar=jar, FishRail=fishrail, Caution=caution, Portrait=portrait, Sign2=sign2, Sleigh=sleigh, Shack=shack, Boat=boat, Cottage=cottage, Judges=judges,
-    OldPhoto=oldphoto, Ship=ship, Hatch=hatch, Teapot=teapot, Moon=moon, Tyre=tyre, Washing=washing, Poster=poster, Lift2=lifted, Pipes=pipes, Stove=stove, LightRed=lambda: light(False), LightGreen=lambda: light(True),
+    OldPhoto=oldphoto, Ship=ship, Hatch=hatch, Teapot=teapot, Moon=moon, DialOff=lambda: dial(False), DialOn=lambda: dial(True), Sledge=sledge, Slopesign=slopesign, Tyre=tyre, Washing=washing, Poster=poster, Lift2=lifted, Pipes=pipes, Stove=stove, LightRed=lambda: light(False), LightGreen=lambda: light(True),
     Thermometer=thermometer, Door=door, Turnstile=turnstile, Sign=sign, Lamp=lamp, Heart=heart, Lift=lift, WarmBack=warmback, Curtain=curtain, Crane=crane, Drift=drift, Crate=crate, Ring=ring, CurtainLow=lambda: curtain(False),
     IceWall=icewall, Crack=crack, ChestShut=lambda: chest(True), ChestOpen=lambda: chest(False), MarkOff=lambda: mark(False), MarkOn=lambda: mark(True), Heights=heights, HatStand=hatstand,
     Dresser=dresser, Armchair=armchair, Bucket=bucket, Works=works, PhotoBoard=photoboard, Table=table, Lockers=lockers, Boiler=boiler, Dryer=dryer,
     WrapSeat=wrap_seat, WrapTable=wrap_table, WrapBed=wrap_bed, WrapClock=wrap_clock, WrapChest=wrap_chest, WrapBooks=wrap_books, WrapLamp=wrap_lamp, WrapOther=wrap_other)
-for name, f, n in (('Rack', rack, 5), ('Bay', bay, 3), ('Block', block, 4), ('Square', square, 4), ('Bit', bit, 7), ('Fan', fan, 6), ('Tent', tent, 3), ('Bunk', bunk, 3), ('Pine', pine, 3), ('Post', post, 2), ('Frame', frame, 3), ('Far', flake, 3), ('Puff', puff, 2)):
+for name, f, n in (('Rack', rack, 5), ('Bay', bay, 3), ('Block', block, 4), ('Square', square, 4), ('Bit', bit, 7), ('Fan', fan, 6), ('Tent', tent, 3), ('Heap', heap, 3), ('Bunk', bunk, 3), ('Pine', pine, 3), ('Post', post, 2), ('Frame', frame, 3), ('Far', flake, 3), ('Puff', puff, 2)):
     for i in range(n):
         ALL[f'{name}{i}'] = lambda f=f, i=i: f(i)
 

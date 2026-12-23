@@ -10,16 +10,17 @@ using Way = MercyMode.DarkWorld.DarkWalk.Way;
 namespace MercyMode.DarkWorld.Chapters
 {
 	/// <summary>
-	/// Cold Storage's second map, the Delivery Line: outdoors, with a frozen pond that everything goes across. Sliding leads it (the
-	/// near bank, the west side, the gap); packing a snowman the way he was in the picture is the other thing.
+	/// Cold Storage's second map, the Delivery Line: outdoors, with a frozen pond that everything goes across. They slide over it to
+	/// her cottage (the near bank, the west side, the gap), and there they take him along: from then on he slides, on a sledge in
+	/// front of them. He gets packed before anybody's asked her, so he's awake for all of it.
 	/// </summary>
 	public sealed partial class ColdStorage
 	{
 		private static DarkMap[] PondRooms(DarkRecipe r, bool dark) => new DarkMap[]
 		{
-			Landing(r, dark), SledgeRun(r, dark), NearBank(r, dark), Hub(r, dark), WestSide(r, dark), PhotoCorner(r, dark), Tents(r, dark), Gap(r, dark),
-			Quiet(dark, "gap", "machine", "* TAGSBY: That's HERS. The ice only goes that way. I'm sorry. I'm sorry to the ICE, even."),
-			Machine(r, dark, '7', "quiet", 8, "* MISS KEEPSAKE: You came over the pond. I heard you bump into people, dear."), Fountain(r, dark),
+			Landing(r, dark), SledgeRun(r, dark), NearBank(r, dark), Hub(r, dark), WestSide(r, dark), Tents(r, dark), Gap(r, dark),
+			Quiet(dark, "gap", "slope", "* TAGSBY: That's HERS. The ice only goes that way. I'm sorry. I'm sorry to the ICE, even.", taken: true),
+			Slope(r, dark), PhotoCorner(r, dark), Machine(r, dark, '5', "photo", 5, awake: true), Race(),
 		};
 
 		private static ColdSkin Outside(bool dark) => Skin(dark, ColdSkin.Wall.Night, back: ColdSkin.Back.Hills);
@@ -162,9 +163,9 @@ namespace MercyMode.DarkWorld.Chapters
 			bool swap = dice.Chance(0.5f);
 			int west = swap ? 16 : 4, tents = swap ? 4 : 16;
 			var plan = new Plan(24, 15).Fill(3, 3, 16, 10).Fill(5, 5, 12, 6, '#').Fill(8, 9, 6, 1).Fill(1, 6, 2, 2).Fill(19, 6, 4, 2).Fill(west, 1, 2, 2).Fill(tents, 1, 2, 2).Fill(10, 13, 2, 1)
-				.Fill(0, 6, 1, 2, '3').Fill(23, 6, 1, 2, '9').Fill(west, 0, 2, 1, '4').Fill(tents, 0, 2, 1, '6').Fill(10, 14, 2, 1, '5').Fill(20, 6, 1, 2, 'G');
+				.Fill(0, 6, 1, 2, '3').Fill(23, 6, 1, 2, '9').Fill(west, 0, 2, 1, '4').Fill(tents, 0, 2, 1, '6').Fill(10, 14, 2, 1, '8').Fill(20, 6, 1, 2, 'G');
 			var m = new ChapterMap("hub", Outside(dark), plan.Rows);
-			m.Way('3', "nearbank").Way('4', "west").Way('5', "photo").Way('6', "tents").Way('9', "gap").Gate("solved:photo", "* (Snowed in. A sign says ASK HIM, with an arrow, pointing south.)");
+			m.Way('3', "nearbank").Way('4', "west").Way('8', "west").Way('6', "tents").Way('9', "gap").Gate("solved:west", "* (EXPERIENCED SKATERS ONLY. THE JUDGES ARE ON THE WEST SIDE.)");
 			// Hers, out in the middle. There's a light on
 			m.Hang(Big("Cottage"), 220f, 196f);
 			Light(m, 220f, 198f, 44f, 12f);
@@ -181,10 +182,10 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap WestSide(DarkRecipe r, bool dark)
 		{
 			Dice dice = r.Dice("cold/west");
-			var plan = new Plan(28, 14).Fill(4, 5, 2, 7).Fill(4, 12, 2, 1).Fill(4, 13, 2, 1, '4').Fill(6, 4, 15, 9, 'y').Fill(21, 6, 3, 4).Fill(24, 7, 3, 2).Fill(27, 7, 1, 2, '8').Set(22, 6, 'E');
+			var plan = new Plan(29, 14).Fill(4, 5, 2, 7).Fill(4, 12, 2, 1).Fill(4, 13, 2, 1, '4').Fill(6, 4, 15, 9, 'y').Fill(21, 6, 3, 4).Fill(24, 7, 4, 2).Fill(25, 7, 1, 2, 'G').Fill(28, 7, 1, 2, '8').Set(22, 6, 'E');
 			var ice = Shore(plan, Spots(6, 4, 15, 9), (6, 4), (7, 4), (20, 4), (19, 4), (18, 4), (20, 5), (20, 12), (19, 12), (18, 12), (20, 11));
 			var m = new ChapterMap("west", Outside(dark), plan.Rows);
-			m.Way('4', "hub").Way('8', "photo");
+			m.Way('4', "hub").Way('8', "hub").Gate("solved:west", "* (JUDGES' ENTRANCE. SKATERS COME IN THE OTHER WAY.)");
 			Person(m, 'E', new DarkCast
 			{
 				Key = "Flinka", Kind = Flinka, When = "!beat:Flinka",
@@ -201,10 +202,11 @@ namespace MercyMode.DarkWorld.Chapters
 				},
 			});
 			var pond = Pond.Make("west", m, dice, ice, new Point(21, 8), 11, 4, 7);
+			pond.Done = new DarkScene("* (The judges confer. A nine, a nine, and three feet.)", "* (That's a pass, apparently.)");
 			pond.Tracks = dark;
 			m.With(pond);
 			m.Hang(Big("Judges"), 262f, 87f);
-			Look(m, 262f, 92f, 120f, "* (Three judges. They gave it a nine, a nine, and three feet.)");
+			Look(m, 262f, 92f, 120f, "* (Three judges. They've been here a while. They're still impartial.)");
 			Look(m, 80f, 104f, 40f, "* (Somebody has skated the word SORRY. It goes on for a while.)", "* (SORRY SORRY SORRY SORRY, and then a fish.)");
 			return m;
 		}
@@ -214,19 +216,19 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap PhotoCorner(DarkRecipe r, bool dark)
 		{
 			Dice dice = r.Dice("cold/photo");
-			var plan = new Plan(20, 9).Fill(1, 6, 3, 2).Fill(3, 5, 12, 3).Fill(15, 6, 4, 2).Fill(0, 6, 1, 2, '8').Fill(16, 6, 1, 2, 'G').Fill(19, 6, 1, 2, '5').Set(3, 6, 'P');
+			var plan = new Plan(20, 9).Fill(1, 6, 3, 2).Fill(3, 5, 12, 3).Fill(15, 6, 4, 2).Fill(0, 6, 1, 2, '8').Fill(16, 6, 1, 2, 'G').Fill(19, 6, 1, 2, '5').Set(3, 5, 'L').Set(14, 5, 'K').Set(2, 6, 'P');
 			var m = new ChapterMap("photo", Outside(dark), plan.Rows);
-			m.Way('8', "west").Way('5', "hub").Gate("solved:photo", "* (A little gate. It wants to see him finished first.)");
+			m.Way('8', "slope").Way('5', "machine").Gate("solved:photo", "* (Not without him.)");
 			// Four things off the picture, from the feet up, and a fish
 			var on = dice.Shuffle(Enumerable.Range(0, bits.Length)).Take(4).OrderByDescending(i => i).ToList();
 			var stalls = dice.Shuffle(on.Append(6)).ToList();
 			var at = stalls.Select((_, i) => new Point(5 + i * 2, 6)).ToArray();
 			var pack = new OrderPuzzle("photo", at, on.Select(i => stalls.IndexOf(i)))
 			{
-				Done = new DarkScene("* (He looks just like the picture.)", "* (The picture looks relieved.)"),
+				Done = new DarkScene("* (He looks just like the picture.)", "* LUMPKIN: Three, four! Four seconds! That's the longest hug I've ever had!", "* LUMPKIN: Who are you? Where is everybody? Why's it so tidy?"),
 				Wrong = new[]
 				{
-					new DarkScene("* (The gate opens anyway. It has seen enough.)") { When = "missed:photo>=4", Sets = "solved:photo" },
+					new DarkScene("* (Near enough. He sits up anyway.)", "* LUMPKIN: Something's on backwards! I like it! Who are you?") { When = "missed:photo>=4", Sets = "solved:photo" },
 					new DarkScene("* (He has a fish for a nose now. He's trying to see it.)") { When = "missed:photo<=1" },
 					new DarkScene("* (It all falls off. From the FEET UP, says a sign.)"),
 				},
@@ -238,12 +240,88 @@ namespace MercyMode.DarkWorld.Chapters
 					Big("MarkOn").Draw(foot + new Vector2(0f, 6f), false);
 			};
 			m.With(pack);
+			// He's in his bucket by the stalls till he isn't
+			m.With(new Prop("poured", Big("Sledge"), new Vector2(3.7f * T, 6f * T + 6f), "!solved:photo"));
+			Person(m, 'K', new DarkCast
+			{
+				Key = "LumpkinPacked", Kind = Lumpkin, When = "solved:photo", Scenes = new[]
+				{
+					new DarkScene("* LUMPKIN: You're warm! I'm not supposed to stand next to warm.", "* LUMPKIN: I'm going to, though.") { When = "lump1" },
+					new DarkScene("* LUMPKIN: Where is she? I was in the middle of something!", "* LUMPKIN: I bet she's worried. She worries. Come on!") { Sets = "lump1" },
+				},
+			});
 			m.Hang(Big("OldPhoto"), 98f, 110f).Hang(Big("PhotoBoard"), 166f, 110f).Hang(Big("Portrait"), 246f, 111f);
 			string list = string.Join(", ", on.AsEnumerable().Reverse().Select(i => bits[i].name));
 			Look(m, 98f, 106f, 50f, $"* (The old picture, top to bottom: {list}.)", "* (Pack him from the FEET UP, it says underneath. He's only snow.)");
 			Look(m, 166f, 106f, 40f, "* (HAVE YOUR PICTURE TAKEN WITH A FRIEND. FRIEND NOT SUPPLIED.)", "* (There's a hole for your face. The snowman's side hasn't got one.)");
-			Look(m, 246f, 106f, 60f, "* (Under the sheet: somebody tall in white, hand in hand with somebody in pink.)", "* (It's dated the day before.)");
+			Look(m, 246f, 106f, 60f, "* (Under the sheet: somebody tall in white, hand in hand with somebody in pink.)", "* (It's dated the day before he melted.)");
 			return m;
+		}
+
+		/// <summary>He's on a sledge now, and a sledge doesn't stop because somebody wants it to.</summary>
+		private static ChapterMap Slope(DarkRecipe r, bool dark)
+		{
+			Dice dice = r.Dice("cold/slope");
+			var (rows, start, mark) = Sledge.Draw(dice, () => new Plan(22, 13).Fill(3, 4, 15, 7).Fill(4, 1, 2, 3).Fill(4, 0, 2, 1, '7').Fill(18, 6, 3, 2).Fill(18, 6, 1, 2, 'G').Fill(21, 6, 1, 2, '8'), 4, 7);
+			var m = new ChapterMap("slope", Outside(dark), rows);
+			m.Way('7', "quiet").Way('8', "photo").Gate("solved:slope", "* (You could go on. He can't.)");
+			m.With(new Sledge("slope", start, mark)
+			{
+				Done = new DarkScene("* (He fits through there exactly. Somebody's measured.)"),
+				Said = new[]
+				{
+					new DarkScene("* (Slosh.)\n* (It sounded a bit like: again.)") { When = "!slosh1", Sets = "slosh1" },
+					new DarkScene("* (Slosh.)\n* (That was definitely: again.)") { When = "slosh1&!slosh2", Sets = "slosh2" },
+				},
+			});
+			var sledge = (Sledge)m.Gadgets[^1];
+			sledge.Again = new[]
+			{
+				new DarkScene("* (Nobody could push him out of there.)", "* (He's back at the top. He looks like he walked.)") { When = "!again1", Sets = "again1" },
+				new DarkScene("* (Back at the top. He's doing it on purpose.)") { When = "!again2", Sets = "again2" },
+				new DarkScene("* (Back at the top.)"),
+			};
+			m.Hang(Big("Slopesign"), 250f, 81f);
+			Look(m, 250f, 78f, 30f, "* (SLEDGES DON'T STOP. PLAN FOR THAT.)", "* (Underneath, smaller: HE KNOWS.)");
+			return m;
+		}
+
+		/// <summary>The pond's own ending: he's been awake for all of it.</summary>
+		private static ChapterMap Race()
+		{
+			const string Up = "spared:Keepsake", Down = "beat:Keepsake";
+			return Ending("machine", Up, "solved:photo", Down, new()
+			{
+				["Keepsake"] = new[] { new DarkScene("* MISS KEEPSAKE: He's lost an arm twice since breakfast. We put it back.", "* MISS KEEPSAKE: You just put it back, dear. Did you know that?") },
+				["Lumpkin"] = new[]
+				{
+					new DarkScene("* LUMPKIN: She's got wheels! Nobody ever told me she's got wheels!") { When = Up },
+					new DarkScene("* LUMPKIN: She always hums. Even when she's asleep.", "* LUMPKIN: I'll wait. She's just slow."),
+				},
+				["Flinka"] = new[]
+				{
+					new DarkScene("* FLINKA: He remembers! He says four seconds, and that he won!") { When = Up },
+					new DarkScene("* FLINKA: He keeps asking me why it's quiet, and I, and I can't."),
+				},
+				["Halfdan"] = new[]
+				{
+					new DarkScene("* HALFDAN: I'm the finish line! I've got experience!") { When = Up },
+					new DarkScene("* HALFDAN: The lad asked if she won. I said yes."),
+				},
+				["Drifton"] = new[]
+				{
+					new DarkScene("* DRIFTON: He's still faster than me...", "* DRIFTON: Oh, that's good. That's really good.") { When = Up },
+					new DarkScene("* DRIFTON: I told him to slow down. Then I thought, no...", "* DRIFTON: You run. I'll think of something to say to you."),
+				},
+				["Tagsby"] = new[]
+				{
+					new DarkScene("* TAGSBY: RETURNS: 1. ACTION: returned. I've filled it IN.") { When = Up },
+					new DarkScene("* TAGSBY: The form's got one box. It says RETURNED.", "* TAGSBY: It hasn't got a box for THIS."),
+				},
+			},
+				new DarkScene("* LUMPKIN: Three, two, one, go!", "* MISS KEEPSAKE: You went on two, dear.") { When = Up + "&!back1", Sets = "back1" },
+				new DarkScene("* LUMPKIN: Again! You as well, warm one! From the top!") { When = Up + "&!back2", Sets = "back2" },
+				new DarkScene("* LUMPKIN: Did we win? It's gone really quiet.") { When = Down + "&!back1", Sets = "back1" });
 		}
 
 		private static ChapterMap Tents(DarkRecipe r, bool dark)

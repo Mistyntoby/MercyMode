@@ -54,11 +54,11 @@ namespace MercyMode.DarkWorld.Chapters
 			return r.Map switch
 			{
 				"pond" => new DarkPlace("landing", PondRooms(r, dark)),
-				"staff" => new DarkPlace("lockers", StaffRooms(r, dark)),
+				"staff" => new DarkPlace("lockers", StaffRooms(r)),
 				_ => new DarkPlace("dock", new DarkMap[]
 				{
 					Dock(r, dark), Turnstile(r, dark), Racks(r, dark), AisleNine(r, dark), Shelf(r, dark), ColdRun(r, dark), Quiet(dark, "coldrun", "queue", corridor), LastQueue(r, dark),
-					Machine(r, dark, '8', "queue", 12, null), Fountain(r, dark),
+					Machine(r, dark, '8', "queue", 12), Packed(),
 				}),
 			};
 		}
@@ -436,10 +436,13 @@ namespace MercyMode.DarkWorld.Chapters
 		// ---------------------------------------------------------------- the bucket
 
 		/// <param name="only">Why it has to be through here, says Tagsby.</param>
-		private static ChapterMap Quiet(bool dark, string from, string to, string only)
+		/// <param name="taken">He can be taken along, and has to be.</param>
+		private static ChapterMap Quiet(bool dark, string from, string to, string only, bool taken = false)
 		{
 			// (Nothing in here is up to the dice. It's always the same)
 			var plan = new Plan(17, 11).Fill(1, 6, 2, 2).Fill(3, 5, 11, 4).Fill(11, 9, 2, 1).Fill(0, 6, 1, 2, '6').Fill(11, 10, 2, 1, '7').Fill(2, 6, 1, 2, 'e').Set(13, 5, 'A');
+			if (taken)
+				plan = new Plan(17, 14).Fill(1, 6, 2, 2).Fill(3, 5, 11, 4).Fill(11, 9, 2, 4).Fill(0, 6, 1, 2, '6').Fill(11, 13, 2, 1, '7').Fill(11, 10, 2, 1, 'G').Fill(2, 6, 1, 2, 'e').Set(13, 5, 'A');
 			var m = new ChapterMap("quiet", Skin(dark, ColdSkin.Wall.Paper, back: ColdSkin.Back.Paper), plan.Rows);
 			m.Way('6', from).Way('7', to);
 			m.Hang(Big("Heights"), 118f, 109f);
@@ -447,8 +450,27 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Stand(Big("HatStand", 20, 10), 74f, 112f, true, "* (A hat on a stand. It's been brushed today.)", "").Stand(Big("Dresser", 50, 12), 200f, 113f, true, "* (The good carrots. She's kept the receipt.)", "");
 			m.Stand(Big("Armchair", 40, 14), 214f, 152f, true, "* (It faces the bucket.)", "");
 			Lamp(m, 162f, 72f, 152f, dark);
-			m.Stand(Big("Bucket", 30, 12), 158f, 158f, true, "* (LUMPKIN. DO NOT SPILL. DO NOT DRINK. DO NOT STIR.)", "");
-			Person(m, 'A', new DarkCast { Key = "TagsbyHers", Kind = Tagsby, When = "!beat:Tagsby", Facing = 1, Scenes = new[] { new DarkScene("* TAGSBY: Quickly. Don't look at anything. I never do.", "* TAGSBY: I never look at the hat. It's a very good HAT.") } });
+			if (taken)
+			{
+				m.Gate("carry", "* (You get as far as the door.)\n* (RETURNS: 1, said the form. ACTION: nothing yet.)");
+				var here = new Vector2(158f, 158f);
+				m.With(new Prop("bucket", Big("Bucket"), here, "!carry"));
+				m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(here.X - 17f, here.Y - 16f, 34f, 20f))
+				{
+					When = "!carry",
+					Scenes = new[]
+					{
+						new DarkScene("* (LUMPKIN. DO NOT SPILL. DO NOT DRINK. DO NOT STIR.)")
+						{
+							Ask = "* (He's going nowhere, in here.)", Yes = "Take him", No = "Leave him",
+							IfYes = new DarkScene("* (You take him by the handle. He goes: slosh.)", "* (There's a sledge outside the back door. Of course there is.)") { Sets = "carry&touches+1" },
+						},
+					},
+				});
+			}
+			else
+				m.Stand(Big("Bucket", 30, 12), 158f, 158f, true, "* (LUMPKIN. DO NOT SPILL. DO NOT DRINK. DO NOT STIR.)", "");
+			Person(m, 'A', new DarkCast { Key = "TagsbyHers", Kind = Tagsby, When = "!beat:Tagsby", Facing = 1, Scenes = new[] { taken ? new DarkScene("* TAGSBY: I didn't see that. I was looking at the HAT.", "* TAGSBY: He likes going FAST. I'm not saying that to anybody.") { When = "carry" } : null, new DarkScene("* TAGSBY: Quickly. Don't look at anything. I never do.", "* TAGSBY: I never look at the hat. It's a very good HAT.") }.Where(p => p != null).ToArray() });
 			m.Step('e', null,
 				new DarkScene(only, "* TAGSBY: Quickly. Don't look at anything. I never do.") { When = "!hers&!beat:Tagsby", Sets = "hers" },
 				new DarkScene("* (There's no way round. The way on is through somebody's room.)") { When = "!hers", Sets = "hers" });
@@ -492,13 +514,15 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 
 		/// <param name="long">Tiles to walk before it, past the ones that weren't him.</param>
-		/// <param name="heard">What she says first, if it isn't the usual.</param>
-		private static ChapterMap Machine(DarkRecipe r, bool dark, char way, string from, int @long, string heard)
+		/// <param name="awake">He's come along, on his own feet, and that's what it's about.</param>
+		private static ChapterMap Machine(DarkRecipe r, bool dark, char way, string from, int @long, bool awake = false)
 		{
 			Dice dice = r.Dice("cold/machine");
 			int l = @long;
 			float at = l * T;
 			var plan = new Plan(l + 16, 11).Fill(1, 7, l, 2).Fill(l, 6, 11, 4).Fill(l + 11, 7, 4, 2).Fill(0, 7, 1, 2, way).Fill(l + 15, 7, 1, 2, '9').Fill(l + 12, 7, 1, 2, 'G').Fill(l + 2, 6, 1, 4, 'k').Set(l + 5, 8, 'A');
+			if (awake)
+				plan.Set(l + 1, 9, 'L');
 			var m = new ChapterMap("machine", Skin(dark, ColdSkin.Wall.Works, back: ColdSkin.Back.Plates), plan.Rows);
 			m.Way(way, from).Way('9', "fountain");
 			m.Gate(BossDone, "* (Frozen shut. The hum gets louder when you touch it.)");
@@ -528,48 +552,90 @@ namespace MercyMode.DarkWorld.Chapters
 				Card("met:Keepsake&touches>=5", "* MISS KEEPSAKE: Five. And they're all still there. You were lucky."),
 				Card("met:Keepsake&touches>=1", "* MISS KEEPSAKE: You touched somebody.", "* MISS KEEPSAKE: I can always tell. They stand differently."),
 				Card("met:Keepsake", "* MISS KEEPSAKE: No touches. Then you understand.", "* MISS KEEPSAKE: ...Why do you look like that?"),
-				new DarkScene(new[] { dark ? "* (Something large turns over in the dark, and starts to hum.)" : null, heard, "* MISS KEEPSAKE: That's close enough, dear.", "* MISS KEEPSAKE: I made a snowman once. I gave him my best hat.", "* MISS KEEPSAKE: Somebody hugged him. It took four seconds.", "* MISS KEEPSAKE: He's in the bucket." }.Where(p => p != null).ToArray()) { Sets = "met:Keepsake" },
+				new DarkScene(new[] { dark ? "* (Something large turns over in the dark, and starts to hum.)" : null, "* MISS KEEPSAKE: That's close enough, dear.", "* MISS KEEPSAKE: I made a snowman once. I gave him my best hat.", "* MISS KEEPSAKE: Somebody hugged him. It took four seconds.", "* MISS KEEPSAKE: He's in the bucket." }.Where(p => p != null).ToArray()) { Sets = "met:Keepsake" },
 			};
 			foreach (DarkScene s in story.Skip(1).Take(4))
 				s.Sets = "told";
+			if (awake)
+				story = new[]
+				{
+					new DarkScene("* MISS KEEPSAKE: Is he still there? Is he still all there?") { When = "met:Keepsake&told", Fights = true },
+					// She's made forty of him. They all say that
+					new DarkScene("* LUMPKIN: Hi! It's me!", "* MISS KEEPSAKE: Yes, dear. That's what the last one said.", "* LUMPKIN: Do you want to race?", "* MISS KEEPSAKE: ...", "* MISS KEEPSAKE: None of the others ever asked me that.")
+					{
+						Sets = "met:Keepsake&told",
+						Then = new DarkScene("* MISS KEEPSAKE: You, there. How warm are you?", "* MISS KEEPSAKE: Then get away from him. Further. Further than that.", "* LUMPKIN: Are we racing? I'm racing!") { Fights = true },
+					},
+				};
 			var her = new DarkCast { Key = "Keepsake", Kind = Keepsake, When = "!beat:Keepsake&!spared:Keepsake", Scenes = story };
 			Person(m, 'A', her);
+			if (awake)
+				Person(m, 'L', new DarkCast { Key = "LumpkinHere", Kind = Lumpkin, When = "!beat:Keepsake&!spared:Keepsake", Facing = 1, Scenes = new[] { new DarkScene("* LUMPKIN: That's her! She taught me to race! She's the slow one!") } });
 			m.Step('k', her, story.Skip(1).Select(s => new DarkScene(s.Pages) { When = "!told&!beat:Keepsake&!spared:Keepsake" + (s.When != null ? "&" + s.When : "&!met:Keepsake"), Sets = s.Sets, Then = s.Then }).ToArray());
 			return m;
 		}
 
-		private static ChapterMap Fountain(DarkRecipe r, bool dark)
+		/// <summary>Where it ends. Everybody who was spared is there, and what they say is up to the map and to what became of her.</summary>
+		/// <param name="up">She was spared; <paramref name="down"/>: she wasn't.</param>
+		/// <param name="lumpkin">When he's there.</param>
+		private static ChapterMap Ending(string from, string up, string down, Dictionary<string, DarkScene[]> says, params DarkScene[] steps) => Ending(from, up, null, down, says, steps);
+
+		private static ChapterMap Ending(string from, string up, string lumpkin, string down, Dictionary<string, DarkScene[]> says, params DarkScene[] steps)
 		{
 			var plan = new Plan(20, 13).Fill(6, 4, 8, 1).Fill(4, 5, 12, 5).Fill(9, 10, 2, 2).Fill(9, 12, 2, 1, '9').Fill(8, 5, 4, 1, 'f').Set(9, 5, 'F').Fill(9, 10, 2, 1, 'e')
 				.Set(5, 6, 'A').Set(8, 7, 'L').Set(5, 8, 'E').Set(14, 6, 'H').Set(12, 7, 'Y').Set(14, 9, 'B');
 			// (Even with the power out there's light enough here)
 			var m = new ChapterMap("fountain", Skin(false, ColdSkin.Wall.Night, back: ColdSkin.Back.Hills), plan.Rows);
-			m.Way('9', "machine");
+			m.Way('9', from);
+			void After(char mark, string who, FoeKind kind, string when, int facing) =>
+				Person(m, mark, new DarkCast { Key = who + "After", Kind = kind, When = when, Facing = facing, Scenes = says[who] });
+			After('A', "Keepsake", Keepsake, up, 1);
+			if (lumpkin != null)
+				After('L', "Lumpkin", Lumpkin, lumpkin, 1);
+			After('E', "Flinka", Flinka, "spared:Flinka", 1);
+			After('H', "Halfdan", Halfdan, "spared:Halfdan", -1);
+			After('Y', "Drifton", Drifton, "spared:Drifton", -1);
+			After('B', "Tagsby", Tagsby, "spared:Tagsby", -1);
+			m.Step('e', null, steps);
+			return m;
+		}
+
+		/// <summary>The warehouse's: they pour him out, and pack him.</summary>
+		private static ChapterMap Packed()
+		{
 			const string Up = "spared:Keepsake", Down = "beat:Keepsake";
-			DarkCast After(string who, FoeKind kind, string when, int facing, params DarkScene[] scenes) => new() { Key = who + "After", Kind = kind, When = when, Facing = facing, Scenes = scenes };
-			Person(m, 'A', After("Keepsake", Keepsake, Up, 1, new DarkScene("* MISS KEEPSAKE: It was him all the time. He was only ever water.", "* MISS KEEPSAKE: Mind the step. And... come here a moment. Quickly.", "* MISS KEEPSAKE: There.")));
-			Person(m, 'L', After("Lumpkin", Lumpkin, Up, 1, new DarkScene("* LUMPKIN: Hi! Do you run? You look like you run!")));
-			Person(m, 'E', After("Flinka", Flinka, "spared:Flinka", 1,
-				new DarkScene("* FLINKA: The best four seconds, he says, he says do it again!") { When = Up },
-				new DarkScene("* FLINKA: The humming stopped. Everything's dripping.", "* FLINKA: Somebody hold the bucket, please, I can't, I'm warm.")));
-			Person(m, 'H', After("Halfdan", Halfdan, "spared:Halfdan", -1,
-				new DarkScene("* HALFDAN: AAAAAAAARGE!", "* HALFDAN: There. That's been stuck in there for ages.") { When = Up },
-				new DarkScene("* HALFDAN: I had the rest of the word ready.", "* HALFDAN: It doesn't seem the moment.")));
-			Person(m, 'Y', After("Drifton", Drifton, "spared:Drifton", -1,
-				new DarkScene("* DRIFTON: I've given him my umbrella. I'm not crying. I'm...") { When = Up },
-				new DarkScene("* DRIFTON: Give him here.", "* DRIFTON: Does anyone know how much of him was snow...")));
-			Person(m, 'B', After("Tagsby", Tagsby, "spared:Tagsby", -1,
-				new DarkScene("* TAGSBY: Final count. I make it {touches}. Then the packing.", "* TAGSBY: I lost count at the PACKING.") { When = Up },
-				new DarkScene("* TAGSBY: Three feet, everybody.", "* TAGSBY: ...Please? Somebody say three feet.")));
 			// Everybody who's there says their bit, one after another
 			DarkScene Say(int n, string who, params string[] pages) => new(pages) { When = $"{Up}&!back{n}" + (who == null ? "" : "&spared:" + who), Sets = "back" + n };
-			m.Step('e', null,
+			return Ending("machine", Up, Up, Down, new()
+			{
+				["Keepsake"] = new[] { new DarkScene("* MISS KEEPSAKE: It was him all the time. He was only ever water.", "* MISS KEEPSAKE: Mind the step. And... come here a moment. Quickly.", "* MISS KEEPSAKE: There.") },
+				["Lumpkin"] = new[] { new DarkScene("* LUMPKIN: Hi! Do you run? You look like you run!") },
+				["Flinka"] = new[]
+				{
+					new DarkScene("* FLINKA: The best four seconds, he says, he says do it again!") { When = Up },
+					new DarkScene("* FLINKA: The humming stopped. Everything's dripping.", "* FLINKA: Somebody hold the bucket, please, I can't, I'm warm."),
+				},
+				["Halfdan"] = new[]
+				{
+					new DarkScene("* HALFDAN: AAAAAAAARGE!", "* HALFDAN: There. That's been stuck in there for ages.") { When = Up },
+					new DarkScene("* HALFDAN: I had the rest of the word ready.", "* HALFDAN: It doesn't seem the moment."),
+				},
+				["Drifton"] = new[]
+				{
+					new DarkScene("* DRIFTON: I've given him my umbrella. I'm not crying. I'm...") { When = Up },
+					new DarkScene("* DRIFTON: Give him here.", "* DRIFTON: Does anyone know how much of him was snow..."),
+				},
+				["Tagsby"] = new[]
+				{
+					new DarkScene("* TAGSBY: Final count. I make it {touches}. Then the packing.", "* TAGSBY: I lost count at the PACKING.") { When = Up },
+					new DarkScene("* TAGSBY: Three feet, everybody.", "* TAGSBY: ...Please? Somebody say three feet."),
+				},
+			},
 				Say(1, null, "* LUMPKIN: How long was I a bucket?", "* MISS KEEPSAKE: A while, dear.", "* LUMPKIN: Did I miss anything?"),
 				Say(2, "Drifton", "* DRIFTON: No."), Say(3, "Halfdan", "* HALFDAN: Nothing."), Say(4, "Flinka", "* FLINKA: We mostly stood about."),
 				Say(5, "Flinka", "* LUMPKIN: Good! Do it again, I'm here now!"),
 				Say(6, "Drifton", "* DRIFTON: You used to be the tall one...", "* LUMPKIN: You used to have two eyebrows!"),
 				new DarkScene("* (Nobody's here but the bucket. Somebody left the lid off.)") { When = $"{Down}&!back1", Sets = "back1" });
-			return m;
 		}
 	}
 }

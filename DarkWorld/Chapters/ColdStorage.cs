@@ -36,8 +36,8 @@ namespace MercyMode.DarkWorld.Chapters
 			? "* (You fell into a strange, dark place.)\n* (Something stopped humming.)"
 			: "* (You fell into a strange, dark place.)\n" + (r.Map == "pond" ? "* (It's snowing. Upwards, a bit.)" : r.Map == "staff" ? "* (Something's breathing nearby.)" : "* (Somewhere, a fridge hums.)");
 
-		/// <summary>The other kind of day down there: the lights are out and nothing hums.</summary>
-		private static bool PowerCut(DarkRecipe r) => r.Dice("cold/day").Chance(0.3f);
+		/// <summary>The other kind of day down there: the lights are out and nothing hums. (The staff side has its heating for that.)</summary>
+		private static bool PowerCut(DarkRecipe r) => r.Map != "staff" && r.Dice("cold/day").Chance(0.3f);
 
 		// (Its rooms: ColdRooms.cs the warehouse, ColdPond.cs the pond, ColdStaff.cs the staff side)
 

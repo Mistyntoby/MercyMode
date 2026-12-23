@@ -10,7 +10,7 @@ namespace MercyMode.DarkWorld.Chapters
 	/// <summary>
 	/// Cold Storage's rooms: a slab of floor hanging in the dark with snow along its front edge, and far behind it more snow, falling
 	/// upward. Worked out from the map's tiles in the player's own pixels, so nothing in it shows a grid. It also has thin ice, wind
-	/// and warm patches, stars, chests and gates, and the dark when the power's out.
+	/// and warm patches, stars, chests and gates, and a shade when the power's out.
 	/// </summary>
 	public sealed class ColdSkin : TileSkin
 	{
@@ -20,7 +20,7 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>What's behind the room: a wall if it's indoors, hills if it isn't.</summary>
 		public enum Back { None, Sheet, Stacks, Tiles, Boards, Bricks, Paper, Plates, Hills }
 
-		private const int T = DarkMap.Tile, Hole = 62, Breaths = 5;
+		private const int T = DarkMap.Tile, Breaths = 5;
 		/// <summary>Map pixels to a drawn one: the player's size.</summary>
 		public const float Grain = 1.5f;
 		private static Color Hex(uint rgb) => new((int)(rgb >> 16 & 255), (int)(rgb >> 8 & 255), (int)(rgb & 255));
@@ -41,7 +41,6 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public Back Behind { get; init; }
 
-		private static Texture2D night;
 		private Texture2D[] drawn;
 		private ChapterMap of;
 		private int version;
@@ -121,26 +120,9 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override void DrawOver(ChapterMap m, Vector2 player)
 		{
-			if (!dark)
-				return;
-			night ??= Night();
-			DrDraw.Sb.Draw(night, Snap(new Vector2(player.X, player.Y - 16f)), null, Color.White, 0f, new Vector2(night.Width / 2f, night.Height / 2f), Grain, SpriteEffects.None, 0f);
-		}
-
-		/// <summary>Nearly black, with a round hole in it: two hard edges, no blur.</summary>
-		private static Texture2D Night()
-		{
-			const int W = 680, H = 380;
-			var px = new Color[W * H];
-			for (int y = 0; y < H; y++)
-				for (int x = 0; x < W; x++)
-				{
-					float dx = x - W / 2f + 0.5f, dy = y - H / 2f + 0.5f, away = Grain * (float)Math.Sqrt(dx * dx + dy * dy) + 3f * (float)Math.Sin(Math.Atan2(dy, dx) * 7f);
-					px[y * W + x] = beyond * (away < Hole ? 0f : away < Hole + 24 ? 0.5f : 0.84f);
-				}
-			var t = new Texture2D(Main.graphics.GraphicsDevice, W, H);
-			t.SetData(px);
-			return t;
+			// The power's out: a shade over all of it, no more. They can see every room
+			if (dark)
+				DrDraw.Rect(0f, 0f, m.PixelW, m.PixelH, beyond * 0.3f);
 		}
 
 		// ---------------------------------------------------------------- the picture
@@ -446,6 +428,9 @@ namespace MercyMode.DarkWorld.Chapters
 			return px;
 		}
 
+		/// <summary>The staff side with the heating on: all of the floor has gone a bit pink.</summary>
+		private static bool Hot => DarkStory.Flags.Contains(HeatPuzzle.Heat);
+
 		private Color Ground(ChapterMap m, int x, int y)
 		{
 			float mx = (x + 0.5f) * Grain, my = (y + 0.5f) * Grain;
@@ -453,6 +438,9 @@ namespace MercyMode.DarkWorld.Chapters
 			char c = m.At((int)Math.Floor((mx + 2.4f * Math.Sin(y * 0.31f) + 1.2f * Math.Sin(y * 0.85f + 2f)) / T), (int)Math.Floor((my + 2f * Math.Sin(x * 0.25f)) / T));
 			switch (c)
 			{
+				case 'u':
+					// What was ice, with the heating on: water, a ripple here and there
+					return y % 6 == 2 && (x + y * 7 + (int)(2f * Math.Sin(x * 0.4f))) % 23 < 8 ? Hex(0x7fb0d8) : (x + y * 3) % 41 == 0 ? Hex(0x34558c) : Hex(0x446aa3);
 				case 'y':
 					// Long scratches, all much the same way
 					int run = (x + y * 2) % 37;
@@ -463,7 +451,7 @@ namespace MercyMode.DarkWorld.Chapters
 					return (x + (int)(2.4f * Math.Sin(y * 0.45f))) % 10 == 4 && (y + x / 10 * 4) % 10 < 6 ? glow : Color.Lerp(floor, Hex(0xd8809a), 0.62f);
 			}
 			int step = Math.Clamp(1 + (int)Math.Floor(Math.Max(-9999f, mx - Glow + (my - 130f) * 0.5f) / 58f), 0, 3);
-			Color Warm(Color a) => step > 0 ? Color.Lerp(a, Hex(0xe8b7c8), step * 0.16f) : a;
+			Color Warm(Color a) => step > 0 ? Color.Lerp(a, Hex(0xe8b7c8), step * 0.16f) : Hot ? Color.Lerp(a, Hex(0xe08fa0), 0.3f) : a;
 			if (Slabs > 0)
 			{
 				// Every other row half a slab along, and here and there a gap in the line where it has filled up
