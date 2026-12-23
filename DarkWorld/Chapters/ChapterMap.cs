@@ -31,6 +31,10 @@ namespace MercyMode.DarkWorld.Chapters
 		public readonly List<DarkCast> Cast = new();
 		/// <summary>What the letters for small things are here, if it isn't what the skin says: one after the other, from the top left.</summary>
 		public Dictionary<char, string[]> Letters;
+		/// <summary>Which pattern its wallpaper has; null: any.</summary>
+		public int? Paper;
+		/// <summary>What shines by itself this time it's drawn: these go over everything, a dark room's darkness too.</summary>
+		public readonly List<Action> Glows = new();
 		private readonly List<(Costume what, Vector2 feet, RectangleF box)> props = new();
 		private readonly List<(float x, float bottom, float width)> fountains = new();
 		private readonly List<(RoomPiece art, Vector2 feet)> behind = new();
@@ -259,6 +263,13 @@ namespace MercyMode.DarkWorld.Chapters
 			return x >= 0 && y >= 0 && x < PixelW && y < PixelH && ground[y * (int)PixelW + x];
 		}
 
+		/// <summary>The SAVE point of an 'S': its light now, itself when it's its turn, and once more over the dark.</summary>
+		internal void DrawSave(int x, int y)
+		{
+			Vector2 foot = Footing(new Vector2((x + 0.5f) * Tile, (y + 1) * Tile - 4f), 26f, 15f, back: 8f);
+			Actors.Add((foot.Y, SaveBottle.InRoom(foot, DarkWorldSystem.Feet, at => Ground((int)at.X, (int)at.Y), Skin is DarkSkin ? Glows : null)));
+		}
+
 		/// <summary>All of a foot this wide is on the floor, with three of the player's pixels to spare in front and beside it.</summary>
 		/// <param name="back">How far up its foot goes: all that's drawn of it down there, not only the front.</param>
 		public bool Holds(Vector2 feet, float wide, float back = 4f)
@@ -384,6 +395,9 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			DrawActors(player.Y, float.MaxValue);
 			Skin.DrawOver(this, player);
+			foreach (Action glow in Glows)
+				glow();
+			Glows.Clear();
 			foreach (DarkGadget g in Gadgets)
 				g.DrawOver(player, age);
 		}
@@ -451,7 +465,7 @@ namespace MercyMode.DarkWorld.Chapters
 						case 'i': Put(7, 4, px, py); break;
 						case 't': Put(age / 10 % 4, 5, px, py); break;
 						case 'c': Put(m.Things.Any(t => t.Kind == ThingKind.Chest && (int)(t.Box.X / Cell) == x && (int)(t.Box.Y / Cell) == y && DarkTalk.IsOpen(t.Text)) ? 6 : 5, 4, px, py); break;
-						case 'S': TextMap.DrawStar(px + Cell / 2f, py + Cell / 2f, age); break;
+						case 'S': m.DrawSave(x, y); break;
 						case 'G' when !m.GateOpen: Put(m.At(x - 1, y) == 'G' && (x - Run(m, x, y)) % 2 == 1 ? 7 : 6, 5, px, py); break;
 						case 'o': Pillar(px, py); break;
 					}

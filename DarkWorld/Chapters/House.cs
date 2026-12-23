@@ -143,9 +143,9 @@ namespace MercyMode.DarkWorld.Chapters
 				if (p != null)
 					Shine(m, p.Art, at, 100f);
 			}
-			Up("Table", 61f + dice.Next(2), left, right, "Window", "Landscape", "Notice", "Antlers");
-			Up("Chest", 57f + dice.Next(5), left, right, "Shelf", "Picture", "Calendar", "Keys", "Mirror");
-			Up("Bed", 44f + dice.Next(5), left - 20f, right + 10f, "Lantern", "Sconce");
+			Up("Table", 71f + dice.Next(2), left, right, "Window", "Landscape", "Notice", "Antlers");
+			Up("Chest", 66f + dice.Next(8), left, right, "Shelf", "Picture", "Calendar", "Keys", "Mirror");
+			Up("Bed", 62f + dice.Next(5), left - 20f, right + 10f, "Lantern", "Sconce");
 
 			// And what's left of the wall behind it all, and the sky
 			FarOff(m, things, r.Dice("house/far"), deck);

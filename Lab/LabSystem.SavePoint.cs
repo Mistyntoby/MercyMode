@@ -140,6 +140,28 @@ namespace MercyMode.Lab
 					if (SavePointText.Places.Contains(key))
 						Check(SavePointBox.Pages(text).Length == 2, $"{key} should be two pages");
 				}
+				// The bottle: hops when somebody's there, gets out once when it's used, sinks when they go, then calms down
+				var bottle = new DarkWorld.SaveBottle();
+				string Clip(uint now, bool someone)
+				{
+					int f = bottle.At(now, someone).frame;
+					Check(f is >= 0 and < DarkWorld.SaveBottle.Frames, $"no frame {f}");
+					return f < DarkWorld.SaveBottle.Near ? "idle" : f < DarkWorld.SaveBottle.Away ? "near" : f < DarkWorld.SaveBottle.Use ? "away" : "use";
+				}
+				var clips = new System.Collections.Generic.List<string>();
+				for (uint t = 5000; t < 5900; t++)
+				{
+					if (t == 5200)
+						bottle.Touch(t);
+					string clip = Clip(t, t is >= 5100 and < 5500);
+					if (clips.LastOrDefault() != clip)
+						clips.Add(clip);
+				}
+				Check(clips.SequenceEqual(new[] { "idle", "near", "use", "near", "away", "idle" }), $"the bottle went {string.Join(", ", clips)}");
+				bottle.Touch(6000);
+				Clip(6001, true);
+				Check(Clip(7000, false) == "idle", "a bottle that comes back on the screen should be calm");
+
 				// A few places, most particular first
 				P.ZoneOverworldHeight = true;
 				P.ZoneSnow = true;

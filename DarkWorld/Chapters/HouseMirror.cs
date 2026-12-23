@@ -123,13 +123,17 @@ namespace MercyMode.DarkWorld.Chapters
 					m.Hang(glass, middle, bottom);
 				things.Take(middle, m.PixelH, 40f, m.PixelH);
 				// The same thing on both sides, as far as the glass knows
-				float spot = (which == 1 ? 7f : which == 2 ? 3.4f : 7.5f) * DarkMap.Tile;
 				DeckPiece pair = deck.Deal("h", p => p.Deep is > 0 and < 20 && p.Wide <= 50);
+				// (Where there's least in front of it on either side, and not in the doorway)
+				float spot = Enumerable.Range(0, (half * DarkMap.Tile - pair.Wide - 12) / 5 + 1).Select(i => x0 * DarkMap.Tile + 6f + pair.Wide / 2f + i * 5f)
+					.OrderBy(x => Enumerable.Range(x0, half).Any(tx => m.At(tx, y0 - 1) != '#' && Math.Abs(tx * DarkMap.Tile + 10f - x) < pair.Wide / 2f + 10f)).ThenBy(x => new[] { x, wide * DarkMap.Tile - x }.Count(at => !things.Free(at, y0 * DarkMap.Tile + 11f, pair.Wide, pair.Tall))).ThenBy(x => Math.Abs(x - (x0 + half * 0.7f) * DarkMap.Tile)).First();
 				foreach (float x in new[] { spot, wide * DarkMap.Tile - spot })
 				{
-					m.Hang(deck.Art(pair), x, y0 * DarkMap.Tile - 3f);
-					things.Take(x, y0 * DarkMap.Tile - 3f, pair.Wide + 4f, pair.Tall);
+					m.Hang(deck.Art(pair), x, y0 * DarkMap.Tile + 11f);
+					things.Take(x, y0 * DarkMap.Tile + 11f, pair.Wide + 4f, pair.Tall);
 				}
+				foreach (float x in new[] { (x0 + half / 2f) * DarkMap.Tile, (wide - x0 - half / 2f) * DarkMap.Tile })
+					Carpet(m, x, (y0 + y1 + 1.4f) * DarkMap.Tile / 2f, half * DarkMap.Tile / 2f - 22f, (y1 - y0 + 1) * DarkMap.Tile / 2f - 24f);
 				Finish(m, things, dice, deck, "h", 1, 9);
 				return m;
 			}
@@ -146,7 +150,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Lively = true;
 			m.Way('2', "glass1").Way('3', "glass2");
 			var things = Clear(m, dice, "K");
-			stock.Along(m, things, "h", 5);
+			stock.Along(m, things, stock.Theme(themes).ToString(), 4, star: true);
 			m.Put('K', new DarkCast
 			{
 				Key = "Knocks", Kind = Knocks, When = "!beat:Knocks&!spared:Knocks", Facing = 1,

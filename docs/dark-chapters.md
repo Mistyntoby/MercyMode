@@ -146,11 +146,19 @@ The owner's rules: enemies are based on Terraria's sprites with Deltarune's idea
 are about Terraria. In practice:
 
 - Not a face on furniture: somebody the object turned into. An odd silhouette and a pose; arms and legs one can read.
-- One drawn pixel is one map pixel, saved at 2x. 35 to 55 wide and 40 to 60 high, a boss up to 105 by 130. Six to nine colours, two
-  tones to a material, no bare patch over 6 by 6, and hard edges everywhere.
+- One drawn pixel is one and a half map pixels, as big as the player's own, saved at 3x (`tools/art/small.py`). In map pixels somebody is
+  about 30 by 42 with what they hold, at most 40 by 48; one big one to a map up to 45 by 60; a map's boss 60 by 70, the last one 70 by 80.
+- Half of somebody is head. Making one smaller, take it off the body and the coat first, and look at old and new filled in black.
+- Shaded like the player's armour: three to five tones to a material counting its own dark line, light from the upper front, 14 to 20
+  colours. `lit()` in small.py does that. More tones, never more things.
 - Limbs grow out of the body: one outline round the whole figure, none across a shoulder or a hip. Near arm in front of the
   body, far arm behind, darker. Hands are big.
-- Floors are calm. The room is background.
+- Floors are calm, and the lightest big thing there is. A wall behind them: `FlatSkin.Paper`, a pattern to a room (`ChapterMap.Paper`
+  picks one). Two or three sets of colours to a map. Paths going up get a dark opening in it by themselves.
+- Nothing twice. A `Deck` deals the furniture out: what has stood in one room of a map isn't there for the next, and the lab fails if a
+  picture turns up in two (`DarkChapter.Common` may). `Deck.Theme` picks what a hall is about. For rows, `Deck.Row` and
+  `ChapterMap.Letters` give different versions, never one next to itself.
+- Something that shines in a room with the lights out goes into `ChapterMap.Glows` while the room is drawing.
 - `tools/art/darkart.py` has the tools. Look at the result at the game's scale next to a player before it's done.
 - No sheet of your own? `Costume.OfItem(ItemID.X, CostumeBody.Porter)` carries it, `Dandy` wears it as a hat, `Warden` holds it;
   `Costume.OfNpc(NPCID.X)` puts a creature's head on a body, `headOnly: false` all of it, `CostumeBody.Drifter` if it flies. Fine for
@@ -164,4 +172,5 @@ are about Terraria. In practice:
 - `tools/lab/lab.sh test dark-chapters`: every chapter with many made-up rooms: the way to the fountain, everything in reach, every word's
   length, the same again after saving, its tunes.
 - `tools/lab/lab.sh test dark-chapter-fights`: real battles with everyone in them.
-- The lab draws nothing: look at it in the game.
+- `MERCYMODE_PICTURES="EmptyHouse 3" tools/lab/lab.sh test dark-pictures`, then `tools/art/room_preview.py`: pictures of every room, without
+  the game. What comes from Terraria's own files is a grey box in them, and there's no darkness. Look at it in the game, too.
