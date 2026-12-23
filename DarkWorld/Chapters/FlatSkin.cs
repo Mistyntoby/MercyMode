@@ -51,9 +51,16 @@ namespace MercyMode.DarkWorld.Chapters
 		/// 'G's), SmallChest and SmallChestOpen ('c'). Without one a flat room only has a star.
 		/// </summary>
 		public string Props { get; init; }
+		/// <summary>Pictures in there for other solid letters. A row of the same letter is one of them, over the middle of it.</summary>
+		public Dictionary<char, string> Letters { get; init; } = new();
 		private readonly Dictionary<string, RoomPiece> props = new();
 
-		private RoomPiece Prop(string name) => props.TryGetValue(name, out RoomPiece p) ? p : props[name] = new RoomPiece(Props + "/" + name);
+		private void Prop(ChapterMap m, string name, float x, float bottom)
+		{
+			if (!props.TryGetValue(name, out RoomPiece p))
+				p = props[name] = new RoomPiece(Props + "/" + name, 0, name is "Gate" or "SmallChest" or "SmallChestOpen" ? 0 : 1);
+			m.Actors.Add((bottom - 2f, () => p.Draw(new Vector2(x, bottom), false, tint: m.Tint, rose: m.Rose)));
+		}
 
 		private void Small(ChapterMap m, int age)
 		{
@@ -61,14 +68,22 @@ namespace MercyMode.DarkWorld.Chapters
 				for (int x = 0; x < m.Width; x++)
 				{
 					float px = x * T, py = (y + 1) * T;
-					switch (m.At(x, y))
+					char c = m.At(x, y);
+					int run = 1;
+					while (c != '.' && c != '#' && m.At(x + run, y) == c)
+						run++;
+					switch (c)
 					{
 						case 'S': TextMap.DrawStar(px + T / 2f, py - T / 2f, age); break;
 						case 'c':
 							bool open = m.Things.Any(t => t.Kind == ThingKind.Chest && (int)(t.Box.X / T) == x && (int)(t.Box.Y / T) == y && DarkTalk.IsOpen(t.Text));
-							Prop(open ? "SmallChestOpen" : "SmallChest").Draw(new Vector2(px + T / 2f, py), false, tint: m.Tint);
+							Prop(m, open ? "SmallChestOpen" : "SmallChest", px + T / 2f, py - 2f);
 							break;
-						case 'G' when !m.GateOpen && m.At(x - 1, y) != 'G' && m.At(x, y + 1) != 'G': Prop("Gate").Draw(new Vector2(px + T, py), false, tint: m.Tint); break;
+						case 'G' when !m.GateOpen && m.At(x - 1, y) != 'G' && m.At(x, y + 1) != 'G': Prop(m, "Gate", px + run * T / 2f, py); break;
+						default:
+							if (Letters.TryGetValue(c, out string name) && m.At(x - 1, y) != c)
+								Prop(m, name, px + run * T / 2f, py - 3f);
+							break;
 					}
 				}
 		}
@@ -194,12 +209,27 @@ namespace MercyMode.DarkWorld.Chapters
 	public sealed record RoomPiece(string Path, int Width = 0, int Deep = 0)
 	{
 		private Asset<Texture2D> sheet;
+		private Texture2D other;
+
+		/// <summary>The same picture with its red and its blue changed round: a violet one is rose.</summary>
+		private Texture2D Other(Texture2D from)
+		{
+			if (other != null && !other.IsDisposed)
+				return other;
+			var px = new Color[from.Width * from.Height];
+			from.GetData(px);
+			for (int i = 0; i < px.Length; i++)
+				px[i] = new Color(px[i].B, px[i].G, (byte)(px[i].R * 0.92f), px[i].A);
+			other = new Texture2D(Main.graphics.GraphicsDevice, from.Width, from.Height);
+			other.SetData(px);
+			return other;
+		}
 
 		/// <param name="until">Nothing of it below here.</param>
-		public void Draw(Vector2 feet, bool lines, float until = float.MaxValue, Color? tint = null)
+		public void Draw(Vector2 feet, bool lines, float until = float.MaxValue, Color? tint = null, bool rose = false)
 		{
 			sheet ??= ModContent.Request<Texture2D>("MercyMode/DarkWorld/Tiles/" + Path, AssetRequestMode.ImmediateLoad);
-			Texture2D t = sheet.Value;
+			Texture2D t = rose ? Other(sheet.Value) : sheet.Value;
 			int w = Deep > 0 ? t.Width / 2 : t.Width;
 			DrDraw.Sb.Draw(t, new Vector2((float)Math.Round(feet.X - w / 4f), feet.Y - t.Height / 2f), new Rectangle(lines ? w : 0, 0, w, (int)Math.Min(t.Height, (until - feet.Y) * 2f + t.Height)), tint ?? Color.White, 0f, Vector2.Zero, 0.5f, SpriteEffects.None, 0f);
 		}

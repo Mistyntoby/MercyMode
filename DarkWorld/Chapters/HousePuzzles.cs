@@ -148,7 +148,10 @@ namespace MercyMode.DarkWorld.Chapters
 		private bool more;
 		/// <summary>Whether guest n has come yet.</summary>
 		public Func<int, bool> Come;
-		private bool Has(int i) => Come?.Invoke(i) ?? true;
+		/// <summary>Once they've been happy here they get up, and next time the chairs are empty.</summary>
+		public bool Leaves;
+		private bool left0;
+		private bool Has(int i) => !left0 && (Come?.Invoke(i) ?? true);
 
 		/// <summary>Every way of sitting that suits all of them, with whoever can't be moved where they are.</summary>
 		internal IEnumerable<int[]> Ways()
@@ -190,6 +193,7 @@ namespace MercyMode.DarkWorld.Chapters
 		public override void Enter()
 		{
 			with = -1;
+			left0 = Leaves && Solved;
 			trail.Clear();
 			if (After != null)
 				After.more = true;
@@ -221,7 +225,7 @@ namespace MercyMode.DarkWorld.Chapters
 			if (Solved)
 			{
 				int there = s < 0 ? -1 : Array.IndexOf(seat, s);
-				if (there < 0)
+				if (there < 0 || left0 || there >= Guests.Length)
 					return false;
 				DarkStory.Play(Said($"* {Guests[there].Name}: Perfect. Now nobody move."));
 				return true;
@@ -391,6 +395,8 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Things to beat the dust out of: it can't keep its eyes open for a while.</summary>
 		public readonly Point[] Cushions;
 		public int Sneeze = 150;
+		/// <summary>A row of the hall with nothing in it, for whoever plays it by itself.</summary>
+		public int Row;
 		/// <summary>Draws portrait n: 0 shut, 1 on its way, 2 open; and where the player is from it.</summary>
 		public Action<int, int, Vector2> DrawEye;
 		/// <summary>Cushion n, and how long ago it was hit.</summary>
@@ -528,9 +534,10 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override IEnumerable<PuzzleStep> Solution()
 		{
+			if (Eyes.Length == 0)
+				yield break;
 			int next = 0;
-			if (Cushions.Length > 0)
-				yield return PuzzleStep.Walk(Middle(Cushions[0] + new Point(0, 1)));
+			yield return PuzzleStep.Walk(Cushions.Length > 0 ? Middle(Cushions[0] + new Point(0, 1)) : Middle(new Point(Eyes[0].From - 2, Row)));
 			while (!Solved)
 			{
 				Vector2 feet = DarkWorldSystem.Pos;
@@ -594,6 +601,23 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private bool Hit(Vector2 f) => Room.Fixed(new RectangleF(f.X - 6f, f.Y - 11f, 12f, 9f));
 
+		/// <summary>One step, and round a corner it only just catches on.</summary>
+		private void Slip(Vector2 by, Vector2 aside)
+		{
+			if (!Hit(Other + by))
+			{
+				Other += by;
+				return;
+			}
+			for (int k = 1; k <= 5; k++)
+				foreach (int side in new[] { -1, 1 })
+					if (!Hit(Other + by + aside * side * k) && !Hit(Other + aside * side))
+					{
+						Other += aside * side;
+						return;
+					}
+		}
+
 		public override void Update(Vector2 feet, bool moving, Way? held)
 		{
 			Vector2 d = feet - last;
@@ -618,19 +642,9 @@ namespace MercyMode.DarkWorld.Chapters
 			d = new Vector2(-d.X, Against ? -d.Y : d.Y);
 			// (A pixel at a time: it goes right up to things)
 			for (float left = Math.Abs(d.X); left > 0f; left -= 1f)
-			{
-				Vector2 to = Other + new Vector2(Math.Sign(d.X) * Math.Min(1f, left), 0f);
-				if (Hit(to))
-					break;
-				Other = to;
-			}
+				Slip(new Vector2(Math.Sign(d.X) * Math.Min(1f, left), 0f), Vector2.UnitY);
 			for (float left = Math.Abs(d.Y); left > 0f; left -= 1f)
-			{
-				Vector2 to = Other + new Vector2(0f, Math.Sign(d.Y) * Math.Min(1f, left));
-				if (Hit(to))
-					break;
-				Other = to;
-			}
+				Slip(new Vector2(0f, Math.Sign(d.Y) * Math.Min(1f, left)), Vector2.UnitX);
 			if (d.X != 0f)
 				facing = d.X > 0f;
 			if (!Solved && Under(feet) == Mark && Under(Other) == Its)
@@ -653,6 +667,11 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>The fewest steps, a tile each, from where both are to both marks; null if there's no way.</summary>
 		public List<Way> Solve(Point you, Point it)
 		{
+			var bare = new bool[Room.Width, Room.Height];
+			for (int y = 0; y < Room.Height; y++)
+				for (int x = 0; x < Room.Width; x++)
+					bare[x, y] = Bare(new(x, y));
+			bool Open(Point p) => p.X >= 0 && p.Y >= 0 && p.X < Room.Width && p.Y < Room.Height && bare[p.X, p.Y];
 			var came = new Dictionary<(Point, Point), ((Point, Point), Way)?> { [(you, it)] = null };
 			var next = new Queue<(Point, Point)>();
 			next.Enqueue((you, it));
@@ -670,9 +689,9 @@ namespace MercyMode.DarkWorld.Chapters
 				{
 					Point d = Dir(w), a = now.Item1 + d, b = now.Item2 + new Point(-d.X, Against ? -d.Y : d.Y);
 					// (Pushing at a wall doesn't move either of them)
-					if (!Bare(a) || (a.X + 1) * T > Middle0)
+					if (!Open(a) || (a.X + 1) * T > Middle0)
 						continue;
-					if (!Bare(b) || b.X * T < Middle0)
+					if (!Open(b) || b.X * T < Middle0)
 						b = now.Item2;
 					if (came.TryAdd((a, b), (now, w)))
 						next.Enqueue((a, b));
@@ -688,7 +707,7 @@ namespace MercyMode.DarkWorld.Chapters
 			var its = new List<Point>();
 			for (int y = 0; y < m.Height; y++)
 				for (int x = 0; x < m.Width; x++)
-					if (m.At(x, y) == '.' && m.At(x - 1, y) == '.' && m.At(x + 1, y) == '.' && m.At(x, y - 1) == '.' && m.At(x, y + 1) == '.')
+					if (m.At(x, y) == '.' && m.At(x, y - 1) != '#' && m.At(x, y + 1) != '#' && m.At(x - 1, y) != '#' && m.At(x + 1, y) != '#')
 						((x + 0.5f) * T < middle ? mine : its).Add(new(x, y));
 			for (int go = 0; go < 300; go++)
 			{
