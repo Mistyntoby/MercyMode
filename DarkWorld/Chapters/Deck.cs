@@ -11,7 +11,12 @@ namespace MercyMode.DarkWorld.Chapters
 	/// <param name="Family">What in the real room it is like: rooms that have one get this one sooner.</param>
 	/// <param name="Kinds">The rooms it belongs in, a letter each (the chapter says which); it's never seen in another.</param>
 	/// <param name="Line">What it says, if the map has nothing better.</param>
-	public sealed record DeckPiece(string Art, int Wide, int Deep, int Tall, ObjectFamily Family, string Kinds, string Line = "");
+	public sealed record DeckPiece(string Art, int Wide, int Deep, int Tall, ObjectFamily Family, string Kinds, string Line = "")
+	{
+		/// <summary>How wide the whole picture is, where that's more than its foot: what's next to it stays clear of that.</summary>
+		public int Span { get; init; }
+		public int Across => Math.Max(Wide, Span);
+	}
 
 	/// <summary>
 	/// All the furniture a chapter has, dealt out like cards: whatever has stood in one room of a map isn't there for the next.
@@ -52,6 +57,12 @@ namespace MercyMode.DarkWorld.Chapters
 			return p;
 		}
 
+		/// <summary>
+		/// What the next room is about: the one of these kinds there's most left of, and sooner one that the real room has
+		/// something of. (The same dice as the deck, so no two maps go through them in the same order.)
+		/// </summary>
+		public char Theme(string kinds) => dice.Shuffle(kinds).OrderByDescending(k => Math.Min(3, left.Count(p => p.Kinds.Contains(k))) * 2 + (left.Any(p => p.Kinds.Contains(k) && p.Family != ObjectFamily.Other && recipe.Has(p.Family)) ? 1 : 0)).First();
+
 		public string Line(DeckPiece p) => lines.TryGetValue(p.Art, out string line) ? line : p.Line;
 
 		public RoomPiece Art(DeckPiece p) => new(folder + "/" + p.Art, p.Wide, p.Deep);
@@ -59,8 +70,9 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>
 		/// Along every stretch of back wall there is, with gaps between them. Each needs black over it as high as it is and
 		/// two rows of floor to walk past in front. <paramref name="against"/>: right up against the wall, with nothing on the floor.
+		/// <paramref name="star"/>: the biggest there is goes first and has some light on it, and the rest keeps close, in twos and threes.
 		/// </summary>
-		public void Along(ChapterMap m, Dresser things, string kinds, int most, bool against = false)
+		public void Along(ChapterMap m, Dresser things, string kinds, int most, bool against = false, bool star = false)
 		{
 			bool Floor(int x, int y) => m.At(x, y) is '.' or 'r';
 			var runs = new List<(int from, int to, int y)>();
@@ -74,7 +86,7 @@ namespace MercyMode.DarkWorld.Chapters
 						runs.Add((from, x - 1, y));
 				}
 			int stood = 0, room = runs.Sum(q => q.to - q.from + 1);
-			bool drifting = false;
+			bool drifting = false, starred = false;
 			foreach ((int from, int to, int y) in dice.Shuffle(runs).OrderByDescending(q => (q.to - q.from) / 4))
 			{
 				// (Every stretch of it gets its share)
@@ -83,6 +95,14 @@ namespace MercyMode.DarkWorld.Chapters
 				// (Few in a long room: they're spread out over it)
 				float spare = Math.Max(0f, end - x - (share - stood) * 52f) / Math.Max(1, share - stood);
 				bool again = true;
+				int close = 0;
+				if (star)
+				{
+					// (All the room there is goes in front of a group, and behind it)
+					int groups = (share - stood + 2) / 3;
+					spare = Math.Max(0f, end - x - (share - stood) * 54f) / (groups + 1);
+					x += spare * (0.5f + dice.Float() * 0.8f);
+				}
 				while (stood < share)
 				{
 					if (x >= end - 26f)
@@ -92,23 +112,26 @@ namespace MercyMode.DarkWorld.Chapters
 							break;
 						(again, x, spare) = (false, from * DarkMap.Tile + 4f, 0f);
 					}
-					DeckPiece p = Deal(kinds, q =>
+					bool Fits(DeckPiece q)
 					{
-						float mid = x + q.Wide / 2f, foot = y * DarkMap.Tile + q.Deep - 2f;
-						if (q.Deep == 0 || x + q.Wide > end || q.Deep > 20 && (against || !Floor(from, y + 3)) || !things.Free(mid, foot, q.Wide + 2f, q.Tall))
+						float mid = x + q.Across / 2f, foot = y * DarkMap.Tile + q.Deep - 2f;
+						if (q.Deep == 0 || x + q.Across > end || q.Deep > 20 && (against || !Floor(from, y + 3)) || !things.Free(mid, foot, q.Across + 6f, q.Tall))
 							return false;
 						for (int up = 1; up <= (q.Tall - q.Deep + 26) / DarkMap.Tile; up++)
-							for (int tx = (int)(x / DarkMap.Tile); tx <= (int)((x + q.Wide) / DarkMap.Tile); tx++)
+							for (int tx = (int)(x / DarkMap.Tile); tx <= (int)((x + q.Across) / DarkMap.Tile); tx++)
 								if (y - up < 0 || m.At(tx, y - up) != '#')
 									return false;
 						return true;
-					});
+					}
+					// (The star: nothing else of its kind is as big)
+					int large = star && !starred ? left.Where(q => q.Kinds.Contains(kinds[0]) && Fits(q)).Select(q => q.Wide * q.Tall).DefaultIfEmpty(0).Max() : 0;
+					DeckPiece p = Deal(kinds, q => q.Wide * q.Tall >= large && Fits(q));
 					if (p == null)
 					{
 						x += 12f;
 						continue;
 					}
-					float at = x + p.Wide / 2f, bottom = y * DarkMap.Tile + p.Deep + 4f + dice.Next(4);
+					float at = x + p.Across / 2f, bottom = y * DarkMap.Tile + p.Deep + 4f + dice.Next(4);
 					string said = Line(p);
 					if (against)
 					{
@@ -124,9 +147,15 @@ namespace MercyMode.DarkWorld.Chapters
 						m.Stand(drifts ? Adrift(m, p, at, bottom) : Art(p), at, bottom, true, said, "");
 						drifting |= drifts;
 					}
-					things.Take(at, bottom, p.Wide + 4f, p.Tall);
+					things.Take(at, bottom, p.Across + 4f, p.Tall);
 					stood++;
-					x += p.Wide + Math.Max(dice.Chance(0.35f) ? 12 + dice.Next(18) : 2 + dice.Next(5), spare * (0.5f + dice.Float() * 0.8f));
+					if (star && !starred)
+						m.Pools.Add((px, py) => Math.Pow((px - at) / (p.Wide * 0.5f + 20f), 2) + Math.Pow((py - bottom - 6f) / 20f, 2) < 1 ? 0.2f : 0f);
+					starred = true;
+					if (star)
+						x += p.Across + (++close % 3 == 0 ? spare : 6 + dice.Next(6));
+					else
+						x += p.Across + Math.Max(dice.Chance(0.35f) ? 12 + dice.Next(18) : 6 + dice.Next(5), spare * (0.5f + dice.Float() * 0.8f));
 				}
 			}
 		}
@@ -148,6 +177,17 @@ namespace MercyMode.DarkWorld.Chapters
 				row.AddRange(next);
 			}
 			return row.Take(many).ToArray();
+		}
+
+		/// <summary>The same for a letter that's all over a room: each of them as far as can be from the last one like it.</summary>
+		public static string[] Scatter(Dice dice, ChapterMap m, char c, string[] arts)
+		{
+			var put = new List<(string art, int x, int y)>();
+			for (int y = 0; y < m.Height; y++)
+				for (int x = 0; x < m.Width; x++)
+					if (m.At(x, y) == c && m.At(x - 1, y) != c)
+						put.Add((dice.Shuffle(arts).OrderByDescending(a => put.Where(p => p.art == a).Select(p => Math.Abs(p.x - x) + 2 * Math.Abs(p.y - y)).DefaultIfEmpty(99).Min()).First(), x, y));
+			return put.Count > 0 ? put.Select(p => p.art).ToArray() : arts;
 		}
 
 		/// <summary>What may float.</summary>

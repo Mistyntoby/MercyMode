@@ -85,6 +85,9 @@ def picture(w, h, start, todo):
             a = a.crop((int(k[4]) * w0, 0, int(k[4]) * w0 + w0, a.height)); put(im, scaled(a), round((x - w0 / 4) * Z), round((y - a.height / 2) * Z))
         elif k[0] == 'rect':
             bar(im, *map(float, k[1:5]), colour(k[5]))
+        elif k[0] == 'bottle':
+            a = load('DarkWorld/SaveBottle'); n = int(k[3]); a = a.crop((n % 8 * 128, n // 8 * 124, n % 8 * 128 + 128, n // 8 * 124 + 124))
+            put(im, a.resize((96 * Z, 93 * Z), 0), round((float(k[1]) - 39) * Z), round((float(k[2]) - 90) * Z))
         elif k[0] == 'line':
             x0, y0, x1, y1, t = map(float, k[1:6]); ImageDraw.Draw(im).line([x0 * Z, y0 * Z, x1 * Z, y1 * Z], fill=colour(k[6]), width=max(1, round(t * Z)))
         elif k[0] == 'sheet':

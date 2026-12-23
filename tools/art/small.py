@@ -89,6 +89,28 @@ class Draw:
         s.p.im.alpha_composite(mask.im)
 
 
+LIGHT = (-.48, -.62, .62)               # from the upper front: everybody looks to the left
+
+
+def lit(p, draw, ramp, ball=None, line=True, soft=0., flat=1.):
+    """
+    One stuff, rounded: what draw(q) paints, in the tones of ramp (dark to light, the first one its own line). The light falls
+    on it as on a ball in the middle of it, or the given one (x, y, half its width, half its height); flat: less than a ball.
+    """
+    q = Draw(p.w, p.h); draw(q)
+    on = [(x, y) for y in range(p.h) for x in range(p.w) if q.p.on(x, y)]
+    x0, x1, y0, y1 = min(x for x, _ in on), max(x for x, _ in on), min(y for _, y in on), max(y for _, y in on)
+    cx, cy, rx, ry = ball or ((x0 + x1) / 2, (y0 + y1) / 2, (x1 - x0) / 2 + 1.2, (y1 - y0) / 2 + 1.2)
+    for x, y in on:
+        nx, ny = (x - cx) / rx * flat, (y - cy) / ry * flat
+        far = min(.98, nx * nx + ny * ny)
+        t = nx * LIGHT[0] + ny * LIGHT[1] + math.sqrt(1 - far) * LIGHT[2] + soft
+        q.p.dot(x, y, ramp[1 + max(0, min(len(ramp) - 2, int((t + .12) / 1.0 * (len(ramp) - 1))))])
+    if line:
+        q.p.outline(ramp[0])
+    p.p.im.alpha_composite(q.p.im)
+
+
 def lines(p, col='#6b5ba6', ink=(K, X)):
     """Only the lines of a thing, for where one would stand."""
     q, ink = Draw(p.w, p.h), [c(i) for i in ink]

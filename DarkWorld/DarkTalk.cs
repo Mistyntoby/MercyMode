@@ -147,6 +147,7 @@ namespace MercyMode.DarkWorld
 
 		private static void Star(DarkThing thing)
 		{
+			SaveBottle.TouchNear(DarkWorldSystem.Pos);
 			Player p = Main.LocalPlayer;
 			DarkFountain.Sound("heal", SoundID.Item4, p.Center);
 			p.statLife = p.statLifeMax2;

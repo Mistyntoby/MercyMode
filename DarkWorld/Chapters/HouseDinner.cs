@@ -66,10 +66,15 @@ namespace MercyMode.DarkWorld.Chapters
 			return hello;
 		}
 
-		/// <summary>A chair, and under the lamp a bit of light to sit in.</summary>
-		private static Action<int, Vector2> Sittable(ChapterMap m, int lamp, Dice dice)
+		/// <summary>A chair, and under the lamp a bit of light to sit in. </summary>
+		/// <param name="low">Where a high one would be in front of something, which then seems to stand on it.</param>
+		private static Action<int, Vector2> Sittable(ChapterMap m, int lamp, int seats, Func<int, bool> low, Dice dice)
 		{
-			RoomPiece[] chairs = Deck.Row(dice, "Seat", Chairs, Chairs).Select(c => Big(c, 22, 10)).ToArray();
+			string[] row = Deck.Row(dice, "Seat", Chairs, Chairs), given = new string[seats];
+			var left = row.OrderBy(c => c is "Seat1" or "Seat5" ? 2 : c == "Seat6" ? 1 : 0).ToList();
+			foreach (int seat in Enumerable.Range(0, seats).OrderByDescending(low))
+				(given[seat], left) = (left[0], left.Skip(1).ToList());
+			RoomPiece[] chairs = given.Select(c => Big(c, 22, 10)).ToArray();
 			return (n, feet) =>
 			{
 				if (n == lamp)
@@ -109,13 +114,14 @@ namespace MercyMode.DarkWorld.Chapters
 			things.Take(Over(stove), 131f, 50f, 75f);
 			m.Stand(Big("LongTable", 262, 28), Over(3), 219f, true, "* (Seven places. The cards say\nOWNER, FRIEND, FRIEND, FRIEND...)", "");
 			things.Take(Over(3), 219f, 284f, 60f);
-			stock.Along(m, things, "h", 4);
+			// (Three at most: the two high chairs need a place with nothing behind them)
+			stock.Along(m, things, "h", 3);
 
 			var table = new SeatPuzzle.Table(false, lamp, (stove, "the stove"));
 			Guest[] all = guests.Select(Seated).ToArray();
 			var home = new[] { new Point(9, 12), new Point(12, 12), new Point(16, 12), new Point(19, 12) };
 			SeatPuzzle sit = SeatPuzzle.Make("table", dice, seats, home, all, table);
-			sit.DrawSeat = Sittable(m, lamp, r.Dice("house/chairs/" + m.Name));
+			sit.DrawSeat = Sittable(m, lamp, seats.Length, i => i == stove || !things.Free(Over(i), 140f, 24f, 24f), r.Dice("house/chairs/" + m.Name));
 			sit.Come = i => DarkStory.Is(i == 3 ? Freed : "solved:breakfast");
 			sit.Needs = "solved:breakfast&sold&met:Tock";
 			string first = all[0].Name;
@@ -160,6 +166,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Dice dice = r.Dice("house/breakfast");
 			var p = new FloorPlan(21, 15).Fill(6, 6, 16, 12).Fill(0, 9, 5, 10).Fill(0, 9, 0, 10, '3');
 			ChapterMap m = violet.Room("breakfast", p.Rows);
+			m.Paper = 4;
 			m.Way('3', "dining");
 			// Round the table, clockwise
 			var seats = new[] { new Point(10, 8), new Point(12, 8), new Point(14, 9), new Point(12, 11), new Point(10, 11), new Point(8, 9) };
@@ -168,13 +175,13 @@ namespace MercyMode.DarkWorld.Chapters
 			var things = Clear(m, dice);
 			float by = (stove == 0 ? 9.6f : 13.3f) * DarkMap.Tile;
 			m.Stand(Big("Toaster", 48, 12), by, 131f, true, "* (Toast. There's a wall of it.)", "");
-			things.Take(by, 131f, 52f, 63f);
+			things.Take(by, 131f, 62f, 63f);
 			m.Stand(Big("RoundTable", 62, 18), 230f, 209f, true, "* (Marmalade. It's been passed\nround so long that it's dizzy.)", "");
 			things.Take(230f, 209f, 74f, 46f);
 			stock.Along(m, things, "k", 4);
 			Guest[] three = guests.Take(3).Select(Seated).ToArray();
-			var sit = SeatPuzzle.Make("breakfast", dice, seats, new[] { new Point(6, 12), new Point(16, 7), new Point(15, 12) }, three, new SeatPuzzle.Table(true, lamp, (stove, "the toaster")));
-			sit.DrawSeat = Sittable(m, lamp, r.Dice("house/chairs/" + m.Name));
+			var sit = SeatPuzzle.Make("breakfast", dice, seats, new[] { new Point(7, 11), new Point(15, 7), new Point(15, 11) }, three, new SeatPuzzle.Table(true, lamp, (stove, "the toaster")));
+			sit.DrawSeat = Sittable(m, lamp, seats.Length, i => i is not (2 or 5), r.Dice("house/chairs/" + m.Name));
 			sit.Leaves = true;
 			sit.Done = new DarkScene($"* {three[0].Name}: There. NOW it's breakfast.", $"* {three[1].Name}: It's half past seven.\nIn the evening.", $"* {three[2].Name}: ...I'll get my coat.");
 			m.With(sit);

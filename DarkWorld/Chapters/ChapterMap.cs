@@ -31,6 +31,8 @@ namespace MercyMode.DarkWorld.Chapters
 		public readonly List<DarkCast> Cast = new();
 		/// <summary>What the letters for small things are here, if it isn't what the skin says: one after the other, from the top left.</summary>
 		public Dictionary<char, string[]> Letters;
+		/// <summary>Which pattern its wallpaper has; null: any.</summary>
+		public int? Paper;
 		private readonly List<(Costume what, Vector2 feet, RectangleF box)> props = new();
 		private readonly List<(float x, float bottom, float width)> fountains = new();
 		private readonly List<(RoomPiece art, Vector2 feet)> behind = new();
@@ -212,6 +214,15 @@ namespace MercyMode.DarkWorld.Chapters
 			return this;
 		}
 
+		private readonly List<(string path, Vector2 at, float wide)> onWall = new();
+
+		/// <summary>The same for what hangs on the wall: the tests make sure there's wall behind all of it.</summary>
+		public ChapterMap HangUp(RoomPiece art, float x, float bottom, float wide)
+		{
+			onWall.Add((art.Path, new Vector2(x, bottom), wide));
+			return Hang(art with { Width = 0 }, x, bottom);
+		}
+
 		/// <summary>What there is behind the room, out in the black: the floor lies over it.</summary>
 		public ChapterMap Behind(RoomPiece art, float x, float bottom)
 		{
@@ -259,6 +270,13 @@ namespace MercyMode.DarkWorld.Chapters
 			return x >= 0 && y >= 0 && x < PixelW && y < PixelH && ground[y * (int)PixelW + x];
 		}
 
+		/// <summary>The SAVE point of an 'S': its light now, itself when it's its turn.</summary>
+		internal void DrawSave(int x, int y)
+		{
+			Vector2 foot = Footing(new Vector2((x + 0.5f) * Tile, (y + 1) * Tile - 4f), 26f, 15f, back: 8f);
+			Actors.Add((foot.Y, SaveBottle.InRoom(foot, DarkWorldSystem.Feet, at => Ground((int)at.X, (int)at.Y))));
+		}
+
 		/// <summary>All of a foot this wide is on the floor, with three of the player's pixels to spare in front and beside it.</summary>
 		/// <param name="back">How far up its foot goes: all that's drawn of it down there, not only the front.</param>
 		public bool Holds(Vector2 feet, float wide, float back = 4f)
@@ -272,6 +290,10 @@ namespace MercyMode.DarkWorld.Chapters
 					return true;
 			}
 		}
+
+		/// <summary>Something this wide that's hung here has the wall behind it from side to side: not far below there's floor.</summary>
+		public bool OnWall(float x, float bottom, float wide) =>
+			new[] { x - wide / 2f - 4f, x, x + wide / 2f + 4f }.All(at => Enumerable.Range(0, 20).Any(i => Ground((int)at, (int)bottom + i * 4)));
 
 		/// <summary>The nearest place where something stands with all of its foot on the floor; where it was if that's further than <paramref name="most"/>.</summary>
 		public Vector2 Footing(Vector2 feet, float wide, float most, Func<Vector2, bool> free = null, float back = 4f)
@@ -306,6 +328,7 @@ namespace MercyMode.DarkWorld.Chapters
 		internal IEnumerable<string> OffTheEdge() =>
 			pieces.Where(p => !p.art.Loose && !Holds(p.feet, p.art.Width, p.art.Foot)).Select(p => $"{p.art.Path} at {p.feet.X:0},{p.feet.Y:0}")
 				.Concat(Cast.Where(c => !c.Loose && !Holds(c.Feet, 26f)).Select(c => $"{c.Kind.Name} at {c.Feet.X:0},{c.Feet.Y:0}"))
+				.Concat(onWall.Where(p => !OnWall(p.at.X, p.at.Y, p.wide)).Select(p => $"{p.path} on the wall at {p.at.X:0},{p.at.Y:0}"))
 				.Concat(Skin.OffTheEdge(this));
 
 		// ---------------------------------------------------------------- walls
@@ -451,7 +474,7 @@ namespace MercyMode.DarkWorld.Chapters
 						case 'i': Put(7, 4, px, py); break;
 						case 't': Put(age / 10 % 4, 5, px, py); break;
 						case 'c': Put(m.Things.Any(t => t.Kind == ThingKind.Chest && (int)(t.Box.X / Cell) == x && (int)(t.Box.Y / Cell) == y && DarkTalk.IsOpen(t.Text)) ? 6 : 5, 4, px, py); break;
-						case 'S': TextMap.DrawStar(px + Cell / 2f, py + Cell / 2f, age); break;
+						case 'S': m.DrawSave(x, y); break;
 						case 'G' when !m.GateOpen: Put(m.At(x - 1, y) == 'G' && (x - Run(m, x, y)) % 2 == 1 ? 7 : 6, 5, px, py); break;
 						case 'o': Pillar(px, py); break;
 					}

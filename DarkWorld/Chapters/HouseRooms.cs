@@ -36,19 +36,55 @@ namespace MercyMode.DarkWorld.Chapters
 	/// <summary>What the rooms of The Empty House are made of, whichever of its maps it is.</summary>
 	public sealed partial class EmptyHouse
 	{
-		/// <summary>The colours of a map: its floor, and what light its furniture stands in.</summary>
-		private sealed record Look(FlatSkin Skin, Color Tint, bool Rose, Color Light)
+		/// <summary>Some rooms' colours: their floor and wall, and what light the furniture stands in.</summary>
+		private sealed record Set(FlatSkin Skin, Color Tint, bool Rose);
+
+		/// <summary>The colours of a map: one set for its halls, one for where there's food or water, one for the rooms that matter.</summary>
+		private sealed record Look(Color Light, params Set[] Sets)
 		{
-			public ChapterMap Room(string name, params string[] rows) => new(name, Skin, rows) { Tint = Tint, Rose = Rose };
+			public bool Rose => Sets[0].Rose;
+
+			public ChapterMap Room(string name, params string[] rows)
+			{
+				Set s = Sets[name switch
+				{
+					"breakfast" or "larder" or "king" or "glass2" or "watch2" => 1,
+					"dining" or "counter" or "guard" or "watch3" or "vanity" or "auction" or "glass3" => 2,
+					_ => 0,
+				}];
+				return new(name, s.Skin, rows) { Tint = s.Tint, Rose = s.Rose };
+			}
 		}
 
 		/// <summary>How many different bedposts there are, and chairs.</summary>
 		private const int Posts = 4, Chairs = 7;
 		private const string Tiles = "MercyMode/DarkWorld/Tiles/House";
 		private static readonly Dictionary<char, string> small = new() { ['B'] = "Barrel", ['b'] = "Seat", ['t'] = "Candles", ['p'] = "Pot" };
-		private static readonly Look violet = new(new FlatSkin(Tiles, new Color(140, 132, 190), new Color(112, 103, 163), new Color(92, 84, 140)) { Grain = 1.5f, Wander = 3f, Breathes = true, Dream = (new Color(76, 68, 121), new Color(43, 38, 74)), Props = "House", Letters = small }, Color.White, false, new Color(206, 186, 255));
-		private static readonly Look night = new(new DarkSkin(Tiles, new Color(118, 134, 194), new Color(94, 107, 167), new Color(74, 86, 142)) { Grain = 1.5f, Wander = 3f, Breathes = true, Dream = (new Color(50, 60, 104), new Color(28, 34, 66)), Props = "House", Letters = small }, new Color(160, 196, 255), false, new Color(176, 200, 255));
-		private static readonly Look rose = new(new FlatSkin(Tiles, new Color(186, 128, 152), new Color(158, 102, 130), new Color(128, 80, 108)) { Grain = 1.5f, Wander = 3f, Breathes = true, Dream = (new Color(112, 68, 94), new Color(66, 40, 62)), Props = "House", Letters = small }, Color.White, true, new Color(255, 206, 224));
+
+		/// <summary>A set from the colour of its floor and of its wall: everything else is a step or two from those.</summary>
+		private static Set Dyed(Color floor, Color wall, Color tint, bool rose = false, bool dark = false)
+		{
+			Color Step(Color c, float times) => new((int)(c.R * times), (int)(c.G * times), (int)(c.B * times));
+			var paper = new Wallpaper(wall, Step(wall, 1.2f), Step(wall, 1.5f), Step(wall, 1.95f));
+			(Color, Color)? under = (Step(floor, 0.54f), Step(floor, 0.31f));
+			Color edge = Step(floor, 0.8f), mark = Step(floor, 0.66f);
+			return new(dark
+				? new DarkSkin(Tiles, floor, edge, mark) { Grain = 1.5f, Wander = 3f, Breathes = true, Dream = under, Paper = paper, Props = "House", Letters = small }
+				: new FlatSkin(Tiles, floor, edge, mark) { Grain = 1.5f, Wander = 3f, Breathes = true, Dream = under, Paper = paper, Props = "House", Letters = small }, tint, rose);
+		}
+
+		private static readonly Look violet = new(new Color(206, 186, 255),
+			Dyed(new Color(140, 132, 190), new Color(60, 51, 104), Color.White),
+			Dyed(new Color(118, 158, 184), new Color(40, 66, 96), new Color(196, 238, 255)),
+			Dyed(new Color(180, 130, 164), new Color(90, 50, 86), Color.White, rose: true));
+		private static readonly Look night = new(new Color(176, 200, 255),
+			Dyed(new Color(118, 134, 194), new Color(41, 52, 98), new Color(160, 196, 255), dark: true),
+			Dyed(new Color(106, 154, 176), new Color(34, 64, 86), new Color(156, 222, 236), dark: true),
+			Dyed(new Color(142, 126, 192), new Color(60, 46, 100), new Color(206, 184, 255), dark: true));
+		private static readonly Look rose = new(new Color(255, 206, 224),
+			Dyed(new Color(186, 128, 152), new Color(92, 54, 82), Color.White, rose: true),
+			Dyed(new Color(150, 132, 188), new Color(64, 50, 104), Color.White),
+			Dyed(new Color(196, 140, 136), new Color(104, 54, 68), new Color(255, 226, 206), rose: true));
 
 		private static RoomPiece Big(string name, int width = 0, int deep = 0) => new("House/" + name, width, deep);
 
@@ -69,6 +105,16 @@ namespace MercyMode.DarkWorld.Chapters
 					return d < 0.62f ? 0.26f : d < 1f ? 0.13f : 0f;
 				});
 		}
+
+		/// <summary>A big worn rug, a shade darker than the floor: a border, and a diamond in the middle.</summary>
+		private static void Carpet(ChapterMap m, float x, float y, float half, float deep) => m.Pools.Add((px, py) =>
+		{
+			float ax = Math.Abs(px - x), ay = Math.Abs(py - y), edge = Math.Min(half - ax, deep - ay);
+			if (edge < 0f || half - ax + deep - ay < 7f)
+				return 0f;
+			float shape = ax / half + ay / deep;
+			return edge < 3f || edge is > 6f and < 8f || shape is > 0.44f and < 0.52f ? -0.34f : shape < 0.22f ? -0.3f : -0.17f;
+		});
 
 		/// <summary>The house as somebody very small would see it, far off in the dark: one to every screen of room, and the sky keeps clear of it.</summary>
 		private static void FarOff(ChapterMap m, Dresser things, Dice dice, Deck deck)
@@ -99,10 +145,10 @@ namespace MercyMode.DarkWorld.Chapters
 			{
 				if (hangs == 0)
 					break;
-				float at = x * DarkMap.Tile + 10f, bottom = y * DarkMap.Tile - 26f - dice.Next(14);
+				float at = x * DarkMap.Tile + 10f, bottom = y * DarkMap.Tile - 20f - dice.Next(9);
 				DeckPiece p = deck.Deal(kinds, q =>
 				{
-					bool black = q.Deep == 0 && bottom - q.Tall > 4f && things.Free(at, bottom, q.Wide + 10f, q.Tall + 4f);
+					bool black = q.Deep == 0 && bottom - q.Tall > 4f && (q.Tall < 66 || q.Art == "Lantern") && things.Free(at, bottom, q.Wide + 10f, q.Tall + 4f) && m.OnWall(at, bottom, q.Wide);
 					for (int tx = (int)((at - q.Wide / 2f) / DarkMap.Tile); black && tx <= (int)((at + q.Wide / 2f) / DarkMap.Tile); tx++)
 						for (int ty = Math.Max(0, (int)((bottom - q.Tall) / DarkMap.Tile)); ty < y; ty++)
 							black &= m.At(tx, ty) == '#';
@@ -110,7 +156,7 @@ namespace MercyMode.DarkWorld.Chapters
 				});
 				if (p == null)
 					continue;
-				m.Hang(deck.Art(p) with { Width = 0 }, at, bottom);
+				m.HangUp(deck.Art(p), at, bottom, p.Wide);
 				Shine(m, p.Art, at, y * DarkMap.Tile);
 				things.Take(at, bottom, p.Wide + 10f, p.Tall);
 				hangs--;
@@ -125,7 +171,7 @@ namespace MercyMode.DarkWorld.Chapters
 			if (deck.Deal("nh", q => q.Deep is > 0 and < 20 && q.Wide <= 36) is not DeckPiece p)
 				return;
 			m.Stand(deck.Art(p), x, bottom, true, deck.Line(p), "");
-			things.Take(x, bottom, p.Wide + 4f, p.Tall);
+			things.Take(x, bottom, p.Across + 4f, p.Tall);
 		}
 
 		/// <summary>Leaves the way free to a way out, and to whoever's standing about.</summary>
@@ -136,6 +182,8 @@ namespace MercyMode.DarkWorld.Chapters
 				for (int x = 0; x < m.Width; x++)
 					if (char.IsDigit(m.At(x, y)) || m.At(x, y) == 'G')
 						d.Take(x * DarkMap.Tile + 10f, (y + 1) * DarkMap.Tile + 14f, x == 0 || x == m.Width - 1 ? 124f : 36f, 48f);
+					else if (m.At(x, y) is 'b' or 'B' or 't' or 'p' && m.At(x - 1, y) != m.At(x, y))
+						d.Take(x * DarkMap.Tile + 10f, (y + 1) * DarkMap.Tile, 40f, 60f);
 			foreach (char c in marks)
 				d.Take(m.Mark(c).X, m.Mark(c).Y, 40f, 54f);
 			return d;

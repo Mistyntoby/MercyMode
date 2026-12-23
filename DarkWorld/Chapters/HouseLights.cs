@@ -76,6 +76,9 @@ namespace MercyMode.DarkWorld.Chapters
 		private static readonly RoomPiece[] eyes = { Big("Eye0"), Big("Eye1"), Big("Eye2") }, feathers = { Big("Feather0"), Big("Feather1") };
 		private static readonly RoomPiece iris = Big("Iris"), cloth = Big("EyeCloth"), cushion = Big("Cushion");
 
+		/// <summary>A cushion's own tile is in the wall: this far down it's on the floor, up against it.</summary>
+		private const float Down = 16f;
+
 		/// <summary>Hangs a watched hall's portraits, with the light out of an open eye on what it sees.</summary>
 		private static void Portraits(WatchPuzzle w, Func<int, Vector2> at, float top, float bottom)
 		{
@@ -91,12 +94,14 @@ namespace MercyMode.DarkWorld.Chapters
 				{
 					WatchPuzzle.Watcher e = w.Eyes[n];
 					Color light = new Color(190, 220, 255) * 0.13f;
-					float from = foot.Y - 22f, left = e.From * DarkMap.Tile, right = (e.To + 1) * DarkMap.Tile;
+					float from = foot.Y - 22f;
 					for (float y = from; y < bottom; y += 1f)
 					{
 						// (Wide open by the time it's at the floor)
 						float t = Math.Min(1f, (y - from) / (top - from));
-						DrDraw.Rect((float)Math.Round(MathHelper.Lerp(foot.X - 5f, left, t)), y, (float)Math.Round(MathHelper.Lerp(10f, right - left, t)), 1f, y < top ? light * 0.6f : light * 2f);
+						// (And it goes on opening down there: its edge is where the pillar is half way across)
+						float more = y < top ? 10f : 10f - 20f * (y - top) / (bottom - top), left = e.From * DarkMap.Tile + more, right = (e.To + 1) * DarkMap.Tile - more;
+						DrDraw.Rect((float)Math.Round(MathHelper.Lerp(foot.X - 5f, left, t)), y, (float)Math.Round(MathHelper.Lerp(10f, right - left, t)), 1f, light * (y < top ? 1.1f : 1.6f));
 					}
 				}
 				eyes[state].Draw(foot, false);
@@ -109,7 +114,7 @@ namespace MercyMode.DarkWorld.Chapters
 			};
 			w.DrawCushion = (n, feet, ago) =>
 			{
-				cushion.Draw(feet + new Vector2(0f, ago < 8 ? ago / 2 % 2 * 2 - 1 : 0f), false);
+				cushion.Draw(feet + new Vector2(0f, Down + (ago < 8 ? ago / 2 % 2 * 2 - 1 : 0f)), false);
 				for (int i = 0; ago < 70 && i < 5; i++)
 				{
 					float t = ago - i * 3;
@@ -136,7 +141,8 @@ namespace MercyMode.DarkWorld.Chapters
 			var watch = new WatchPuzzle(name, who.Max(e => e.To) + 2, cushions?.Select(x => new Point(x, Top - 1)).ToArray(), who) { Row = Top + 1 };
 			Vector2 At(int n) => new((who[n].From + who[n].To + 1) * DarkMap.Tile / 2f, Top * DarkMap.Tile - 50f);
 			Portraits(watch, At, Top * DarkMap.Tile, (Top + 3) * DarkMap.Tile);
-			string[] posts = Deck.Row(dice, "Pillar", Posts, who.Length * 2);
+			// (Only the plain ones come twice)
+			string[] posts = who.Length == 1 ? Deck.Row(dice, "Pillar", Posts, 2) : new[] { "Pillar", "Pillar1", "Pillar3", "Pillar", "Pillar2", "Pillar3" };
 			for (int n = 0, k = 0; n < who.Length; n++)
 			{
 				things.Take(At(n).X, At(n).Y, 56f, 46f);
@@ -147,7 +153,7 @@ namespace MercyMode.DarkWorld.Chapters
 						if (cushions == null)
 							m.Stand(Big(posts[k++], 26, 10), x, Top * DarkMap.Tile + 8f, true, "", "");
 						else
-							m.Hang(Big(posts[k++], 26, 1), x, Top * DarkMap.Tile - 1f);
+							m.Hang(Big(posts[k++], 26, 1), x, Top * DarkMap.Tile + 9f);
 						things.Take(x, Top * DarkMap.Tile + 8f, 30f, 75f);
 					}
 			}
@@ -156,8 +162,8 @@ namespace MercyMode.DarkWorld.Chapters
 			string said = cushions == null ? "* (You're walked back to where you\ncould still be somebody else.)" : "* (He never blinks. He has a\nweakness for feathers, though.)";
 			watch.Wrong = new[] { new DarkScene(said) { When = $"missed:{name}=1" } };
 			m.With(watch);
-			stock.Along(m, things, "h", wide > 40 ? 4 : 3, against: cushions != null);
-			Finish(m, things, dice, stock, "h", 1, 9);
+			stock.Along(m, things, stock.Theme(themes).ToString(), wide > 40 ? 5 : 3, against: cushions != null, star: true);
+			Finish(m, things, dice, stock, "h", wide > 40 ? 3 : 2, 9);
 			return m;
 		}
 
@@ -211,7 +217,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Lively = true;
 			m.Way('4', "watch2").Way('5', "larder").Way('6', "watch3");
 			var things = Clear(m, dice);
-			stock.Along(m, things, "h", 5);
+			stock.Along(m, things, stock.Theme(themes).ToString(), 4, star: true);
 			m.Foes.AddRange(RoomFoes.Pick(r, "passage", 2 + (r.Size > 300 ? 1 : 0)));
 			Finish(m, things, dice, stock, "h", 2, 12);
 			return m;
@@ -222,6 +228,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Dice dice = r.Dice("house/larder");
 			var p = new FloorPlan(17, 12).Fill(4, 5, 12, 8).Fill(7, 9, 8, 11).Fill(7, 11, 8, 11, '5').Put(10, 8, 'K').Put(5, 8, 'c');
 			ChapterMap m = night.Room("larder", p.Rows);
+			m.Paper = 2;
 			m.Way('5', "passage").Chests("house");
 			var things = Clear(m, dice, "K");
 			stock.Along(m, things, "l", 4);
@@ -267,6 +274,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Dice dice = r.Dice("house/king");
 			var p = new FloorPlan(30, 16).Fill(5, 6, 24, 10).Fill(7, 11, 22, 11).Fill(14, 12, 15, 15).Fill(14, 15, 15, 15, '8').Fill(14, 0, 15, 5).Fill(14, 5, 15, 5, 'G').Fill(14, 0, 15, 0, '9').Put(15, 9, 'W').Put(18, 9, 'V');
 			ChapterMap m = night.Room("king", p.Rows);
+			m.Paper = 4;
 			m.Way('8', "steps").Way('9', "fountain");
 			m.Gate("beat:King|spared:King", "* (Locked. The key's inside him.)");
 			var things = Clear(m, dice, "WV");

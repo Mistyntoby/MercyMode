@@ -8,7 +8,7 @@ using Terraria;
 namespace MercyMode.DarkWorld
 {
 	/// <summary>
-	/// A room made from text, a letter to a tile: '#' wall, '.' floor, 'P' start (floor), 'B' crate, 'S' glowing star,
+	/// A room made from text, a letter to a tile: '#' wall, '.' floor, 'P' start (floor), 'B' crate, 'S' SAVE point,
 	/// 'o' pillar, 'F' the foot of the fountain (the way out), 'f' the rest of the fountain's foot, '1' to '9' a way into the
 	/// room given for that number (coming in at the same number there). Everything but floor and exits is solid. The art
 	/// is drawn here, nothing from Deltarune: this is what players without Deltarune get.
@@ -203,11 +203,16 @@ namespace MercyMode.DarkWorld
 						case 'o':
 							DrawPillar(px, py);
 							break;
-						case 'S':
-							DrawStar(px + Tile / 2f, py + Tile / 2f, age);
-							break;
 					}
 				}
+			// Once the whole floor is there, for its light
+			for (int y = y0; y <= y1; y++)
+				for (int x = x0; x <= x1; x++)
+					if (At(x, y) == 'S')
+					{
+						var foot = new Vector2(x * Tile + Tile / 2f, (y + 1) * Tile - 4f);
+						Actors.Add((foot.Y, SaveBottle.InRoom(foot, DarkWorldSystem.Feet, at => At(at) != '#')));
+					}
 			// Last: it's wider than its tiles' turn, and stands over the wall behind. (Its middle can be off the screen.)
 			foreach ((float cx, float bottom, float w) in fountains)
 				DrawFountain(cx, bottom, w, age);
@@ -260,19 +265,6 @@ namespace MercyMode.DarkWorld
 			DrDraw.Rect(px + 4, py - 17, 12, 34, new Color(96, 50, 140));
 			DrDraw.Rect(px + 4, py - 17, 12, 4, new Color(170, 110, 210));
 			DrDraw.Rect(px + 13, py - 13, 3, 30, new Color(70, 34, 104));
-		}
-
-		/// <summary>A floating yellow star that bobs and glows (an original stand-in for a save point, and its size: 20 x 19).</summary>
-		internal static void DrawStar(float cx, float cy, int age)
-		{
-			float bob = (float)Math.Sin(age / 20f) * 1.5f;
-			DrDraw.Additive(() => DrDraw.Glow(new Vector2(cx, cy + bob), 20f, new Color(255, 230, 90) * 0.5f));
-			for (int i = 0; i < 5; i++)
-			{
-				float a = -MathHelper.PiOver2 + i * MathHelper.TwoPi / 5f + age / 90f;
-				DrDraw.Line(new Vector2(cx, cy + bob), new Vector2(cx, cy + bob) + a.ToRotationVector2() * 10f, 4f, new Color(255, 230, 90));
-			}
-			DrDraw.Rect(cx - 3, cy + bob - 3, 6, 6, Color.White);
 		}
 
 		/// <summary>The way out: a great pillar of darkness going up past the top of the room, light running up its edges.</summary>
