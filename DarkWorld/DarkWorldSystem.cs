@@ -664,6 +664,11 @@ namespace MercyMode.DarkWorld
 		/// </summary>
 		public static void DrawHero(SpriteBatch sb, Matrix m, float z, Vector2 feet, int dir, int frame, float spin, float fade, Vector2 squash, (float top, float bottom)? clip)
 		{
+			if (DrDraw.Traced != null)
+			{
+				DrDraw.Trace("hero", feet.X, feet.Y);
+				return;
+			}
 			Player p = Hero ?? Main.LocalPlayer;
 			Rectangle oldBody = p.bodyFrame, oldLeg = p.legFrame;
 			int oldDir = p.direction, oldAnim = p.itemAnimation, oldFade = p.immuneAlpha;

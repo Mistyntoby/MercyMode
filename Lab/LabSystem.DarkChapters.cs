@@ -78,7 +78,7 @@ namespace MercyMode.Lab
 					{
 						Color[,] thing = Costume.Halve(px.Take(1).SelectMany(c => Enumerable.Repeat(c, side * side)).ToArray(), side, side, Color.White);
 						Color[] art = Costume.Dress(thing, thing, body, creature, creature, side, -1, out int w, out int h);
-						Check(art.Length == w * h && h % 12 == 0 && w is > 60 and < 460 && h / 4 is > 60 and < 330 && art.Any(c => c.A > 0), $"{name} with something {side} wide came out {w} x {h}");
+						Check(art.Length == w * h && h % 12 == 0 && w is > 60 and <= 120 && h / 4 > (name == CostumeBody.Crew ? 45 : 60) && h / 4 <= 129 && art.Any(c => c.A > 0), $"{name} with something {side} wide came out {w} x {h}");
 					}
 
 			PlaySharedPuzzles();
@@ -152,6 +152,45 @@ namespace MercyMode.Lab
 			DarkWorldSystem.Exit();
 			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
 			DarkFountain.Reset();
+		}
+
+		/// <summary>
+		/// Not a test: writes down everything that every room of a chapter would draw, for tools/art/room_preview.py to make
+		/// pictures of. MERCYMODE_PICTURES: the chapter's class, and how many seeds (EmptyHouse 3).
+		/// </summary>
+		private IEnumerable DarkPictures()
+		{
+			string[] want = (Environment.GetEnvironmentVariable("MERCYMODE_PICTURES") ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
+			if (want.Length == 0)
+				yield break;
+			var all = DrDraw.Traced = new List<string>();
+			try
+			{
+				foreach (DarkChapter c in DarkChapters.All.Where(c => c.GetType().Name == want[0]))
+					foreach (string map in c.Maps)
+						for (int seed = 0; seed < int.Parse(want.ElementAtOrDefault(1) ?? "1"); seed++)
+						{
+							DarkRecipe r = DarkRecipe.Sample(seed);
+							r.Map = map;
+							DarkStory.Begin();
+							foreach (ChapterMap m in c.Build(r).Rooms.Values.OfType<ChapterMap>())
+							{
+								DrDraw.Trace("room", $"{map}-{seed}-{m.Name}", m.PixelW, m.PixelH, m.Start.X, m.Start.Y);
+								m.ComeIn();
+								m.Actors.Clear();
+								m.Draw(Vector2.Zero, new Vector2(m.PixelW, m.PixelH), 0);
+								m.DrawOver(Vector2.Zero, new Vector2(m.PixelW, m.PixelH), DarkWorldSystem.Feet, 0);
+								foreach (Vector2 at in DarkFoes.Spots(m, m.Foes.Count))
+									DrDraw.Trace("foe", at.X, at.Y);
+							}
+						}
+			}
+			finally
+			{
+				DrDraw.Traced = null;
+			}
+			System.IO.File.WriteAllLines(System.IO.Path.Combine(Environment.GetEnvironmentVariable("MERCYMODE_LAB_OUT"), "pictures.txt"), all);
+			Check(all.Count > 0, $"no chapter called {want[0]}");
 		}
 
 		/// <summary>

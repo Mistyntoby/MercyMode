@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Text;
 using Microsoft.Xna.Framework;
@@ -23,6 +24,8 @@ namespace MercyMode.Battle
 		/// <summary>Draws with additive blending (glows), then goes back to the battle's normal batch.</summary>
 		public static void Additive(Action draw, SamplerState sampler = null)
 		{
+			if (Sb == null)
+				return;
 			Sb.End();
 			Sb.Begin(SpriteSortMode.Deferred, BlendState.Additive, sampler ?? SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Transform);
 			try
@@ -35,6 +38,13 @@ namespace MercyMode.Battle
 				Sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Transform);
 			}
 		}
+
+		/// <summary>
+		/// For looking at a room without a screen (the lab, tools/art/room_preview.py): while this is there, what would be drawn is
+		/// written down in it instead.
+		/// </summary>
+		internal static List<string> Traced;
+		internal static void Trace(params object[] what) => Traced.Add(string.Join(" ", what.Select(o => o is float f ? f.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : o.ToString())));
 
 		private static Texture2D glow;
 
@@ -102,6 +112,11 @@ namespace MercyMode.Battle
 		{
 			if (w <= 0 || h <= 0)
 				return;
+			if (Traced != null)
+			{
+				Trace("rect", x, y, w, h, color.PackedValue);
+				return;
+			}
 			Sb.Draw(TextureAssets.MagicPixel.Value, new Vector2(x, y), Pixel, color, 0f, Vector2.Zero, new Vector2(w, h), SpriteEffects.None, 0f);
 		}
 
@@ -112,6 +127,11 @@ namespace MercyMode.Battle
 			float length = d.Length();
 			if (length <= 0f || thickness <= 0f)
 				return;
+			if (Traced != null)
+			{
+				Trace("line", a.X, a.Y, b.X, b.Y, thickness, color.PackedValue);
+				return;
+			}
 			Sb.Draw(TextureAssets.MagicPixel.Value, a, Pixel, color, (float)Math.Atan2(d.Y, d.X), new Vector2(0f, 0.5f),
 				new Vector2(length, thickness), SpriteEffects.None, 0f);
 		}

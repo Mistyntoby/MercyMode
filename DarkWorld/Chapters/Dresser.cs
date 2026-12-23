@@ -15,6 +15,9 @@ namespace MercyMode.DarkWorld.Chapters
 		private readonly Dice dice;
 		private readonly List<RectangleF> taken = new();
 
+		/// <summary>Where the last thing went that was hung.</summary>
+		public float Last { get; private set; }
+
 		public Dresser(ChapterMap map, Dice dice) => (this.map, this.dice) = (map, dice);
 
 		/// <summary>Nothing goes here any more, by the middle of its foot.</summary>
@@ -31,6 +34,7 @@ namespace MercyMode.DarkWorld.Chapters
 				if (x - wide / 2f < left || x + wide / 2f > right || !Free(x, bottom, wide + 4f, tall))
 					continue;
 				map.Hang(art, x, bottom);
+				Last = x;
 				Take(x, bottom, wide + 4f, tall);
 				if (text != "")
 					map.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(x - 12f, textAt - 6f, 24f, 10f), text));
