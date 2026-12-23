@@ -240,7 +240,7 @@ namespace MercyMode.DarkWorld
 				return;
 			}
 			Room = again;
-			DarkChapters.Begin(DarkRecipe.Read(Room, p, p.Bottom.ToTileCoordinates()));
+			DarkChapters.Begin(DarkRecipe.Read(Room, p, p.Bottom.ToTileCoordinates()), p.Bottom.ToTileCoordinates());
 			Theme = DarkChapters.Recipe.Theme;
 			StabWorld = p.Bottom;
 			StabTile = (p.Bottom + new Vector2(0f, 8f)).ToTileCoordinates();

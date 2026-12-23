@@ -44,6 +44,7 @@ namespace MercyMode.DarkWorld
 		private static float drawCycle;
 		public static string Text = "";
 		private static int textAge, textShown;
+		private static float voice;
 		private static int age;
 
 		/// <summary>Whether DrawPlayer is running for the Dark World (lit fully, not by the tile the player stands on).</summary>
@@ -91,6 +92,7 @@ namespace MercyMode.DarkWorld
 			ride = null;
 			DarkSeal.Stop();
 			DarkWayOut.Stop();
+			DarkStage.Stop();
 			DarkFoes.Reset();
 			DarkMusic.Want(null);
 			DarkFall.Stop();
@@ -101,6 +103,7 @@ namespace MercyMode.DarkWorld
 		{
 			if (!Active)
 				return;
+			DarkHistory.Note(Place, DarkChapters.Recipe);
 			Leave();
 			DarkFountain.ReturnFromDarkWorld(isSealed, white);
 		}
@@ -117,13 +120,63 @@ namespace MercyMode.DarkWorld
 			DarkMusic.Want(map.Music);
 		}
 
+		/// <summary>Somebody else is moving them (<see cref="DarkStage"/>, a <see cref="DarkGadget"/>).</summary>
+		internal static void Carry(Vector2 to, bool walking)
+		{
+			if (Math.Abs(to.X - Pos.X) > 0.1f)
+				Facing = Math.Sign(to.X - Pos.X);
+			Pos = drawPos = walking ? to : new Vector2((float)Math.Round(to.X * 2f) / 2f, (float)Math.Round(to.Y * 2f) / 2f);
+			drawCycle = walking ? age / 40f % 1f : 0f;
+			carried = walking;
+		}
+
+		private static bool carried;
+
+		/// <summary>Standing in a room, without the fall and without a fountain (the lab).</summary>
+		internal static void LabEnter(DarkPlace place, DarkMap map, Vector2 at)
+		{
+			Leave();
+			Place = place;
+			Show(map, at);
+			map.ComeIn();
+			Walk = new DarkWalk(1);
+			age = 0;
+			Active = true;
+		}
+
+		/// <summary>One tick of it by hand, as fast as the lab can.</summary>
+		internal static void LabTick()
+		{
+			try
+			{
+				UpdateWorld();
+			}
+			finally
+			{
+				oldScriptKeys.Clear();
+				oldScriptKeys.UnionWith(ScriptKeys);
+			}
+		}
+
+		/// <summary>The way that's being held, if it's one.</summary>
+		private static DarkWalk.Way? HeldWay()
+		{
+			bool l = Held(Keys.Left), r = Held(Keys.Right), u = Held(Keys.Up), d = Held(Keys.Down);
+			if ((l ? 1 : 0) + (r ? 1 : 0) + (u ? 1 : 0) + (d ? 1 : 0) != 1)
+				return null;
+			return l ? DarkWalk.Way.Left : r ? DarkWalk.Way.Right : u ? DarkWalk.Way.Up : DarkWalk.Way.Down;
+		}
+
 		/// <summary>The fountain's colours this tick.</summary>
 		internal static FountainLook LookNow() => FountainLook.At(age);
 
 		public static void Show(string text)
 		{
 			DarkTalk.Forget();
-			Text = DrDraw.WrapColumns(text, DrDraw.WriterColumns);
+			Text = DrDraw.WrapColumns(DarkStory.Fill(text), DrDraw.WriterColumns);
+			// Everybody has a voice of their own; it stays for the rest of what they're saying
+			var name = System.Text.RegularExpressions.Regex.Match(Text, @"^\* ([A-Z][A-Z .'-]+):");
+			voice = name.Success ? DarkTalk.Voice(name.Groups[1].Value) : 0f;
 			textAge = 0;
 			textShown = 0;
 		}
@@ -150,6 +203,7 @@ namespace MercyMode.DarkWorld
 			foreach (DarkRide r in Map.Rides)
 				r.Wait(Pos);
 			DarkMusic.Want(Map.Music);
+			Map.ComeIn();
 			DarkFoes.ComeIn(Map);
 			DarkBits.ComeIn(Map);
 		}
@@ -269,7 +323,7 @@ namespace MercyMode.DarkWorld
 				else if (!done && textAge % 2 == 0)
 				{
 					if (DrDraw.WriterSounds(Text[textShown]))
-						DarkFountain.Sound("text", SoundID.MenuTick, Main.LocalPlayer.Center);
+						DarkFountain.Sound("text", SoundID.MenuTick, Main.LocalPlayer.Center, voice);
 					textShown++;
 				}
 				else if (done && DarkTalk.Asking)
@@ -295,10 +349,31 @@ namespace MercyMode.DarkWorld
 				return;
 			}
 
+			if (DarkStage.Update(Map as Chapters.ChapterMap))
+			{
+				Walk.Stand();
+				return;
+			}
+			carried = false;
 			if (DarkSeal.Update() || DarkWayOut.Update())
 				return;
 			if (UpdateDoor())
 				return;
+			DarkWalk.Way? held = HeldWay();
+			foreach (DarkGadget g in Map.Gadgets)
+			{
+				Vector2 to = Pos;
+				if (!g.Holds(ref to, held))
+					continue;
+				if (held is DarkWalk.Way w && to == Pos)
+					Walk.Facing = w;
+				Carry(to, to != Pos);
+				if (age % 2 == 0)
+					Walk.Stand();
+				if (Text == "" && to == Pos && Pressed(Keys.Z))
+					Interact();
+				return;
+			}
 			if (DarkFoes.Update(Map, Pos, busy: ride != null || OnSlide(Pos)))
 			{
 				Walk.Stand();
@@ -326,6 +401,22 @@ namespace MercyMode.DarkWorld
 				drawPos = Pos;
 				drawCycle = Walk.Cycle;
 			}
+			if (Text != "" || DarkStage.Active)
+				return;
+			foreach (DarkGadget g in Map.Gadgets)
+			{
+				g.Update(Pos, Walk.Moving, held);
+				if (Text != "" || DarkStage.Active)
+					return;
+			}
+			foreach (var (box, scenes, who) in Map.Steps)
+				if (box.Touches(Box(Pos)) && DarkStory.Pick(scenes) is DarkScene s)
+				{
+					Walk.Stand();
+					DarkTalk.Begin(who);
+					DarkStory.Play(s, who);
+					return;
+				}
 			// Only by walking into it: standing where an exit is never sends them off
 			if (Walk.Moving && Map.ExitAt(Box(Pos)) is DarkExit exit && Place.Rooms.ContainsKey(exit.Room))
 			{
@@ -388,6 +479,9 @@ namespace MercyMode.DarkWorld
 					DarkFountain.Sound("select", SoundID.MenuTick, Main.LocalPlayer.Center);
 					return;
 				}
+			foreach (DarkGadget g in Map.Gadgets)
+				if (g.Press(Walk.Reach(Pos), Pos))
+					return;
 			DarkThing thing = Map.Nearest(Walk.Reach(Pos), Pos);
 			if (thing == null && DarkWayOut.Try(Pos))
 				return;
@@ -546,7 +640,7 @@ namespace MercyMode.DarkWorld
 			DrDraw.Rect(feet.X - 7f, feet.Y - 1.5f, 14f, 3f, Color.Black * 0.5f);
 			// Terraria's walk cycle is frames 6-19, spread over Kris's
 			playerScreenY = Vector2.Transform(feet, m).Y;
-			DrawHero(sb, m, z, feet, Facing, Walk.Walking ? 6 + (int)(drawCycle * 14f) % 14 : 0, 0f, 0f, Vector2.One, null);
+			DrawHero(sb, m, z, feet, Facing, Walk.Walking || carried ? 6 + (int)(drawCycle * 14f) % 14 : 0, 0f, 0f, Vector2.One, null);
 		}
 
 		/// <summary>

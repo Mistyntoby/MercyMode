@@ -81,6 +81,9 @@ namespace MercyMode.Lab
 						Check(art.Length == w * h && h % 12 == 0 && w is > 60 and < 460 && h / 4 is > 60 and < 330 && art.Any(c => c.A > 0), $"{name} with something {side} wide came out {w} x {h}");
 					}
 
+			PlaySharedPuzzles();
+			yield return null;
+
 			var picked = new Dictionary<string, int>();
 			for (int seed = 0; seed < 400; seed++)
 			{
@@ -94,9 +97,31 @@ namespace MercyMode.Lab
 			foreach (DarkChapter c in DarkChapters.All)
 				for (int seed = 0; seed < ChapterSeeds; seed++)
 				{
-					CheckChapter(c, DarkRecipe.Sample(seed), $"{c.Name} {seed}", kinds, seed == 0);
+					DarkRecipe r = DarkRecipe.Sample(seed);
+					r.Map = c.Maps[seed % c.Maps.Length];
+					CheckChapter(c, r, $"{c.Name} {seed} {r.Map}", kinds, seed < c.Maps.Length);
 					yield return null;
 				}
+
+			// One room, sealed and made again and again: never the same map twice running, never quite the same place
+			for (int spot = 0; spot < 8; spot++)
+			{
+				DarkHistory.Clear();
+				var at = new Point(200 + spot * 40, 300);
+				string before = "", rows = "";
+				for (int n = 1; n <= 7; n++)
+				{
+					DarkRecipe r = DarkRecipe.Sample(spot);
+					r.After(null, at);
+					DarkChapters.Begin(r, at);
+					string map = DarkChapters.Now.Name + " " + r.Map, now = Rows(DarkChapters.Now.Build(r));
+					Note(DarkChapters.Now.Maps.Length == 1 || map != before, $"fountain {n} in room {spot} is {map} again");
+					Note(now != rows, $"fountain {n} in room {spot} is the very same place ({map})");
+					(before, rows) = (map, now);
+				}
+			}
+			DarkHistory.Clear();
+			DarkChapters.Forget();
 
 			// Every enemy that could turn up: its words, and its attacks start
 			foreach (int id in Enum.GetValues<DarkBiome>().SelectMany(b => new DarkRecipe { Locals = DarkRecipe.Neighbours(b) }.LocalIds).Distinct())
@@ -184,10 +209,13 @@ namespace MercyMode.Lab
 
 		private static void Fits(string where, string text, int columns, int lines)
 		{
-			string plain = Regex.Replace(text, @"\[/?\w+\]", "");
+			string plain = Regex.Replace(Regex.Replace(text ?? "", @"\[/?\w+\]", ""), @"\{\w+\}", "99");
 			string[] wrapped = DrDraw.WrapColumns(plain, columns).Split('\n');
 			Note(wrapped.Length <= lines && wrapped.All(l => l.Length <= columns), $"{where}: more than {lines} lines of {columns}: {plain.Replace("\n", " / ")}");
 		}
+
+		private static string Rows(DarkPlace p) => string.Join("\n\n", p.Rooms.Values.Select(m => m.Name + "\n" + (m is ChapterMap t ? string.Join("\n", t.Rows) : "") + string.Join(",", m.Foes)
+			+ string.Join("|", m.Things.Select(t => t.Text + (t.Scenes == null ? "" : string.Join("/", t.Scenes.SelectMany(s => s.All()).SelectMany(s => s.Pages)))))));
 
 		private void CheckChapter(DarkChapter c, DarkRecipe r, string name, Dictionary<string, FoeKind> kinds, bool tell)
 		{
@@ -196,8 +224,6 @@ namespace MercyMode.Lab
 			TagIO.ToStream(r.Save(), file);
 			file.Position = 0;
 			DarkRecipe again = DarkRecipe.Load(TagIO.FromStream(file));
-			string Rows(DarkPlace p) => string.Join("\n\n", p.Rooms.Values.Select(m => m.Name + "\n" + (m is ChapterMap t ? string.Join("\n", t.Rows) : "") + string.Join(",", m.Foes)
-				+ string.Join("|", m.Things.Select(t => t.Text + (t.Scenes == null ? "" : string.Join("/", t.Scenes.SelectMany(s => s.All()).SelectMany(s => s.Pages)))))));
 			DarkStory.Begin();
 			DarkPlace place = c.Build(r);
 			Note(Rows(place) == Rows(c.Build(again)), $"{name}: different after saving");
@@ -226,7 +252,8 @@ namespace MercyMode.Lab
 			}
 
 			// What each gate waits for is something that can happen
-			var flags = new HashSet<string>();
+			var flags = new HashSet<string> { "been", "last:spared", "last:beaten" };
+			flags.UnionWith(c.Maps.Select(m => "map:" + m));
 			foreach (DarkMap m in place.Rooms.Values)
 			{
 				if (m is ChapterMap t)
@@ -236,8 +263,10 @@ namespace MercyMode.Lab
 						if (who.Scenes.SelectMany(s => s.All()).Any(s => s.Fights))
 							flags.UnionWith(new[] { "beat:" + who.Key, "spared:" + who.Key });
 					}
-				flags.UnionWith(m.Things.Where(t => t.Scenes != null).SelectMany(t => t.Scenes).SelectMany(s => s.All()).Where(s => s.Sets != null).Select(s => s.Sets));
+				flags.UnionWith(m.Gadgets.SelectMany(g => new[] { g.Flag, g.Misses }));
+				flags.UnionWith(Scenes(m).SelectMany(s => DarkStory.Names(s.Sets)));
 			}
+			Note(place.Rooms.Values.SelectMany(m => m.Gadgets).GroupBy(g => g.Key).All(g => g.Count() == 1), $"{name}: two puzzles with one name");
 			foreach (DarkMap m in place.Rooms.Values)
 			{
 				Note(m.Music == null || m.Music.Ours && m.Music.Exists, $"{c.Name}, {m.Name}: no {m.Music?.File} in the mod");
@@ -258,22 +287,28 @@ namespace MercyMode.Lab
 				Note(m.Foes.Count == 0 || spots.Count > 0, $"{name}, {m.Name}: nowhere to put its enemies");
 				foreach (DarkThing t in m.Things)
 				{
-					foreach (string when in new[] { t.When, t.Gone }.Concat((t.Scenes ?? Array.Empty<DarkScene>()).Select(s => s.When)))
-						foreach (string flag in (when ?? "").Split('&', '|', '!').Where(f => f != ""))
-							Note(flags.Contains(flag), $"{name}, {m.Name}: nothing ever sets {flag}");
+					foreach (string flag in new[] { t.When, t.Gone }.SelectMany(DarkStory.Names))
+						Note(flags.Contains(flag), $"{name}, {m.Name}: nothing ever sets {flag}");
 					if (t.Kind != ThingKind.Chest)
 						foreach (string text in new[] { t.Text, t.More })
 							Fits($"{name}, {m.Name}", text, DrDraw.WriterColumns, 3);
-					foreach (DarkScene s in (t.Scenes ?? Array.Empty<DarkScene>()).SelectMany(s => s.All()))
+				}
+				foreach (DarkScene s in Scenes(m))
+				{
+					foreach (string flag in DarkStory.Names(s.When))
+						Note(flags.Contains(flag), $"{name}, {m.Name}: nothing ever sets {flag}");
+					foreach (string page in s.Pages)
+						Fits($"{name}, {m.Name}", page, DrDraw.WriterColumns, 3);
+					if (s.Ask != null)
 					{
-						foreach (string page in s.Pages)
-							Fits($"{name}, {m.Name}", page, DrDraw.WriterColumns, 3);
-						if (s.Ask != null)
-						{
-							Fits($"{name}, {m.Name}", s.Ask, DrDraw.WriterColumns, 2);
-							Fits($"{name}, {m.Name}", s.Yes, 11, 1);
-							Fits($"{name}, {m.Name}", s.No, 11, 1);
-						}
+						Fits($"{name}, {m.Name}", s.Ask, DrDraw.WriterColumns, 2);
+						Fits($"{name}, {m.Name}", s.Yes, 11, 1);
+						Fits($"{name}, {m.Name}", s.No, 11, 1);
+					}
+					foreach (DarkMove move in s.Moves)
+					{
+						Note(move.To == '\0' || m is ChapterMap t && t.All(move.To).Count > 0, $"{name}, {m.Name}: nobody can walk to '{move.To}', it isn't there");
+						Note(move.Who is "you" or "" || m is ChapterMap u && u.Cast.Any(w => w.Key == move.Who), $"{name}, {m.Name}: {move.Who} isn't here to be moved");
 					}
 				}
 			}
@@ -289,7 +324,222 @@ namespace MercyMode.Lab
 							DarkStory.Begin();
 						}
 			DarkStory.AllOpen = false;
+			foreach (ChapterMap m in place.Rooms.Values.OfType<ChapterMap>())
+				PlayPuzzles(place, m, name);
 			DarkStory.Begin();
+		}
+
+		private static IEnumerable<DarkScene> Scenes(DarkMap m) =>
+			m.Things.Where(t => t.Scenes != null).SelectMany(t => t.Scenes).Concat(m.Steps.SelectMany(s => s.scenes)).Concat(m.Gadgets.SelectMany(g => g.Scenes())).SelectMany(s => s.All());
+
+		// ---------------------------------------------------------------- playing the puzzles
+
+		/// <summary>
+		/// Every puzzle in a room played with real keys, from the first way in, one after another as they come. A gate that
+		/// waits for one opens for the next.
+		/// </summary>
+		private static void PlayPuzzles(DarkPlace place, ChapterMap m, string name)
+		{
+			if (m.Gadgets.Count == 0)
+				return;
+			bool off = DarkFoes.Off;
+			DarkFoes.Off = true;
+			DarkStory.Begin();
+			Vector2 start = m.Start != Vector2.Zero ? m.Start : m.Arrivals.OrderBy(a => a.Key, StringComparer.Ordinal).First().Value;
+			DarkWorldSystem.LabEnter(place, m, start);
+			try
+			{
+				foreach (DarkGadget g in m.Gadgets)
+				{
+					int ticks = 0;
+					foreach (PuzzleStep step in g.Solution())
+					{
+						string stuck = PlayStep(m, step, ref ticks);
+						if (stuck != null || ticks > 60 * 300)
+						{
+							Note(false, $"{name}, {m.Name}: {g.Key}: {stuck ?? "takes forever"}\n" + Picture(m));
+							return;
+						}
+					}
+					PlayTicks(3, ref ticks);
+					Note(g.Solved || !g.Solution().Any(), $"{name}, {m.Name}: {g.Key} isn't solved after its own solution\n" + Picture(m));
+				}
+			}
+			finally
+			{
+				DarkWorldSystem.ScriptKeys.Clear();
+				DarkWorldSystem.Leave();
+				DarkFoes.Off = off;
+			}
+		}
+
+		private static string Picture(ChapterMap m)
+		{
+			Point you = TileGadget.Under(DarkWorldSystem.Pos);
+			var at = m.Gadgets.OfType<PushPuzzle>().SelectMany(p => p.Now).ToHashSet();
+			return string.Join("\n", Enumerable.Range(0, m.Height).Select(y => "      " + string.Concat(Enumerable.Range(0, m.Width).Select(x => you == new Point(x, y) ? '@' : at.Contains(new(x, y)) ? 'X' : m.At(x, y)))));
+		}
+
+		private static Microsoft.Xna.Framework.Input.Keys Key(DarkWalk.Way w) => w switch
+		{
+			DarkWalk.Way.Left => Microsoft.Xna.Framework.Input.Keys.Left,
+			DarkWalk.Way.Right => Microsoft.Xna.Framework.Input.Keys.Right,
+			DarkWalk.Way.Up => Microsoft.Xna.Framework.Input.Keys.Up,
+			_ => Microsoft.Xna.Framework.Input.Keys.Down,
+		};
+
+		/// <summary>So many ticks with the same keys; whatever's being said is read (X, Z) without them.</summary>
+		private static void PlayTicks(int n, ref int ticks, params Microsoft.Xna.Framework.Input.Keys[] keys)
+		{
+			for (int i = 0; i < n; ticks++)
+			{
+				DarkWorldSystem.ScriptKeys.Clear();
+				if (DarkWorldSystem.Text != "")
+					DarkWorldSystem.ScriptKeys.Add(ticks % 2 == 0 ? Microsoft.Xna.Framework.Input.Keys.X : Microsoft.Xna.Framework.Input.Keys.Z);
+				else
+				{
+					if (!DarkStage.Active)
+						DarkWorldSystem.ScriptKeys.UnionWith(keys);
+					i++;
+				}
+				DarkWorldSystem.LabTick();
+				if (ticks > 60 * 300)
+					return;
+			}
+		}
+
+		/// <summary>One step of a solution. What went wrong, or null.</summary>
+		private static string PlayStep(ChapterMap m, PuzzleStep step, ref int ticks)
+		{
+			if (step.To is Vector2 to)
+			{
+				var path = step.Ticks == 1 ? new List<Vector2> { to } : PathTo(m, DarkWorldSystem.Pos, to);
+				if (path == null)
+					return $"no way to walk to {TileGadget.Under(to)}";
+				foreach (Vector2 p in path)
+					for (int go = 0; ; go++)
+					{
+						Vector2 d = p - DarkWorldSystem.Pos;
+						if (Math.Abs(d.X) <= 1.6f && Math.Abs(d.Y) <= 1.6f)
+							break;
+						if (go > 300)
+							return $"got stuck on the way to {TileGadget.Under(to)}";
+						// (One way at a time: that's how they'd push something, too)
+						DarkWalk.Way w = Math.Abs(d.X) > 1.6f ? d.X < 0f ? DarkWalk.Way.Left : DarkWalk.Way.Right : d.Y < 0f ? DarkWalk.Way.Up : DarkWalk.Way.Down;
+						PlayTicks(1, ref ticks, Key(w));
+					}
+				return null;
+			}
+			if (step.Way is DarkWalk.Way way)
+			{
+				PlayTicks(step.Ticks, ref ticks, Key(way));
+				if (step.Z)
+				{
+					PlayTicks(1, ref ticks, Microsoft.Xna.Framework.Input.Keys.Z);
+					PlayTicks(1, ref ticks);
+				}
+				return null;
+			}
+			PlayTicks(step.Ticks, ref ticks);
+			return null;
+		}
+
+		/// <summary>Corners of a way there, over squares half a tile wide; null if there's none.</summary>
+		private static List<Vector2> PathTo(ChapterMap m, Vector2 from, Vector2 to)
+		{
+			const float Half = DarkMap.Tile / 2f;
+			Vector2 At(Point c) => to + new Vector2(c.X, c.Y) * Half;
+			var first = new Point((int)Math.Round((from.X - to.X) / Half), (int)Math.Round((from.Y - to.Y) / Half));
+			var came = new Dictionary<Point, Point> { [first] = first };
+			var next = new Queue<Point>();
+			next.Enqueue(first);
+			while (next.TryDequeue(out Point c))
+			{
+				if (c == Point.Zero)
+				{
+					var path = new List<Vector2>();
+					for (Point p = c; p != came[p]; p = came[p])
+						path.Add(At(p));
+					path.Add(At(first));
+					path.Reverse();
+					return path;
+				}
+				foreach (Point d in new[] { new Point(1, 0), new Point(-1, 0), new Point(0, 1), new Point(0, -1) })
+				{
+					Point n = c + d;
+					// (Free there and in between)
+					if (!came.ContainsKey(n) && !m.Blocked(DarkWorldSystem.Box(At(n))) && !m.Blocked(DarkWorldSystem.Box((At(n) + At(c)) / 2f)) && m.ExitAt(DarkWorldSystem.Box(At(n))) == null)
+					{
+						came[n] = c;
+						next.Enqueue(n);
+					}
+				}
+			}
+			return null;
+		}
+
+		/// <summary>One room for each shared kind of puzzle, made up and played.</summary>
+		private static void PlaySharedPuzzles()
+		{
+			string[] hall = { "################", "################", "################", "#..............#", "#..............#", "#..............#", "#..............#", "#P.............#", "#..............#", "#..............#", "################" };
+			for (int seed = 0; seed < 12; seed++)
+			{
+				var dice = new Dice(seed, "puzzles");
+				Play("push", m => PushPuzzle.Make("push", m, dice, Start(m), Inner(m), 2, 2, 3, 9, _ => { }));
+				Play("queue", m => PushPuzzle.Make("queue", m, dice, Start(m), Inner(m), 1, 2, 2, 6, p => p.PlayerCounts = true));
+				Play("coffin", m =>
+				{
+					foreach (Point p in dice.Shuffle(Inner(m)).Take(9))
+						m.Change(p.X, p.Y, 'p');
+					return PushPuzzle.Make("coffin", m, dice, Start(m), Inner(m).Where(p => m.At(p.X, p.Y) == '.').ToList(), 1, 1, 3, 7, p => p.Slides = true);
+				}, keep: true);
+				Play("rink", m =>
+				{
+					var ice = Inner(m).Where(p => p.X is > 3 and < 13).ToList();
+					foreach (Point p in dice.Shuffle(ice).Take(9))
+						m.Change(p.X, p.Y, 'p');
+					var s = new SlickFloor("rink", ice.Where(p => m.At(p.X, p.Y) == '.')) { Map = m };
+					s.To = Inner(m).Where(p => p.X == 13 && s.Solve(Start(m), p) is { Count: > 3 }).Cast<Point?>().FirstOrDefault();
+					return s.To == null ? null : s;
+				}, keep: true);
+				Play("flip", _ => new FlipPuzzle("flip", Enumerable.Range(0, 5).Select(i => new Point(3 + i * 2, 5)), false, dice.Shuffle(Enumerable.Range(0, 5)).Take(1 + seed % 4)));
+				Play("order", _ => new OrderPuzzle("order", Enumerable.Range(0, 4).Select(i => new Point(4 + i * 2, 5)), Enumerable.Range(0, 5).Select(_ => dice.Next(4))) { Rest = seed % 2 * 90 });
+				Play("lights", _ =>
+				{
+					var beat = new Dictionary<Point, int>();
+					for (int x = 4; x < 12; x++)
+						for (int y = 3; y < 10; y++)
+							beat[new(x, y)] = -1;
+					int row = 7;
+					for (int x = 4, b = 0; x < 12; x++)
+					{
+						beat[new(x, row)] = b++ % 4;
+						if (x % 3 == 0)
+							beat[new(x, row += dice.Chance(0.5f) ? 1 : -1)] = b++ % 4;
+					}
+					return new LightPath("lights", beat, new(2, 7), new(13, 5));
+				});
+				Play("still", _ => new StillPuzzle("still", 160));
+
+				void Play(string kind, Func<ChapterMap, DarkGadget> make, bool keep = false)
+				{
+					ChapterMap m = null;
+					DarkGadget g = null;
+					for (int go = 0; go < 60 && g == null; go++)
+						g = make(m = new ChapterMap(kind, new FlatSkin("", Color.White, Color.White, Color.White), hall));
+					if (g == null)
+					{
+						Note(false, $"{kind} {seed}: couldn't make one");
+						return;
+					}
+					if (keep)
+						m = new ChapterMap(kind, m.Skin, Enumerable.Range(0, m.Height).Select(y => string.Concat(Enumerable.Range(0, m.Width).Select(x => m.At(x, y)))).ToArray());
+					m.With(g);
+					PlayPuzzles(new DarkPlace(kind, new List<DarkMap> { m }), m, $"shared {seed}");
+				}
+			}
+			static Point Start(ChapterMap m) => TileGadget.Under(m.Start);
+			static List<Point> Inner(ChapterMap m) => m.All('.').Where(p => p.X is > 2 and < 14 && p.Y is > 3 and < 9).ToList();
 		}
 	}
 }
