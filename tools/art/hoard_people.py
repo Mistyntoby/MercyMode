@@ -502,7 +502,7 @@ def _lid(p, y):
 
 
 def brimful_calm(k=0):
-    """The manager. He's all front, his hat's the lid, and one hand is always over the lock."""
+    """The manager. A small chest on top of a big one: planks, bands, a latch for a nose. He's all front, his hat's the lid, and one hand is always over the lock."""
     p = Room(130, 126)
     # far arm flung wide: all this could be yours, later
     piece(p, [(27, 33), (17, 33), (8, 38), (2, 30), (-3, 33), (5, 45), (10, 47), (18, 42), (28, 42)], VELVET, [
@@ -524,25 +524,25 @@ def brimful_calm(k=0):
     # head and lid
     y = 8 + k
     p.art(20, y, [
-        '........................kk..',
-        '.....sssssssssssssssss.kssk.',
-        '....ksssssssssssssssssksssuk',
-        '....kskkkksssskkkksssskssuuk',
-        '....kkkssksskkssskkssskkssuk',
-        '...kskgwwgkskkwwkkkssssksuk.',
-        '.kkkskgwkgkskkwkkksssssskk..',
-        'ksssskgwkgksssskkssssssuk...',
-        'kssssskggkssssssssssssuuk...',
-        'ksssssskksssssssssssssuk....',
-        'kusssssskkssssssssssssuk....',
-        '.kuusskkwwkkkkkwwkkkssuk....',
-        'wwkkkkwwwwwwwwwwwwwwkkuk.kk.',
-        'kwwwwwwwwwhkkhwwwwwwwwkkkwwk',
-        '.kkwwwwwhhkuukhhwwwwwwwwwwhk',
-        '...kkkkkkksssskkkhhhwwwwhhk.',
-        '......kussssssuukkkkhhhhkk..',
-        '.......kkuuuuuukk..kkkkk....',
-        '.........kkkkkk.............'], BR)
+        '............................',
+        '...kggkttttttttttttkghk.....',
+        '...kggkttuuutttttttkghkkkk..',
+        '...khgkttttttttttttkhhkggk..',
+        '...kggkkkkkkkkkkkkkkghkghk..',
+        '...kgkggggktttttttttkhkggk..',
+        '...kkggkkggktttkkkkkkhkhhk..',
+        '...kkgkkkkgkttkkkwwktkkkkk..',
+        '...kkgkwwkgkggkkkwwktkhk....',
+        '...khggkkggkgkkkkkkkkkhk....',
+        '...kgkggggkkgkkttuuttkhk....',
+        '...kggkkkkkkgghkttttkghk....',
+        '.kkkhgkkkkktkkkkkkkkkhhkkkk.',
+        'kwwkkkwwwwkkwwkkwwwwwkkkkwwk',
+        'kwwwwwwwwwwwwwwwwwwwwwwwwwhk',
+        '.khwwwwwwwhhkkhhwwwwwwwwwhk.',
+        '..kkhhhhhkkkkkkkkhhhhhhhkk..',
+        '...kgggggggggggggggggghk....',
+        '...kkkkkkkkkkkkkkkkkkkkk....'], BR)
     _lid(p, y - 21)
     return p
 
@@ -580,26 +580,26 @@ def brimful_riled(k=0):
         piece(p, [(x, 39), (x + 5, 39), (x + 2, 39 + h)], ('#ffffff', GOLD[1]), [([(x + 3, 38), (x + 6, 38), (x + 3, 40 + h)], GOLD[1])], soft=False)
     y = 6
     p.art(20, y, [
-        '........................kk..',
-        '.....sssssssssssssssss.kssk.',
-        '....ksssssssssssssssssksssuk',
-        '....kkkkksssssskkkkksskssuuk',
-        '....ksskkksskkkkssskssksssuk',
-        '...kskgwkkkkkkwwkksssssksuk.',
-        '.kkkskgwkgkskkkwwksssssskk..',
-        'ksssskgkkgksssskkkssssssuk..',
-        'kssssskggkssssssssssssuuk...',
-        'ksssssskksssssssssssssuk....',
-        'wwkkkkwwwkkkkkwwwwwkkksk.kk.',
-        'kwwwwwwwwwwwwwwwwwwwwwkkkwwk',
-        '.kkwwwhhkkkkkkkhhwwwwwwwwwhk',
-        '...kkkkkwwkwwkwwkkhhwwwwhhk.',
-        '......kkkkkkkkkkkkukhhhhkk..',
-        '......kuuuuuuuuukkuukkkk....',
-        '......kwwkwwkwwkkuuk........',
-        '.......kkkkkkkkkuukk........',
-        '.........kuuuuuukk..........',
-        '..........kkkkkk............'], BR)
+        '...kggkttttttttttttkghk.....',
+        '...khgkkktttttttkkkkhhkkkk..',
+        '...kgkgkkkktttkkkkttkhkggk..',
+        '...kkggggkkktkkkkkkttkkghk..',
+        '...kkgkkkgkkkkkwwkkkttkggk..',
+        '...kkgwwkgkggkkwwkktkhkhhk..',
+        '...khgggggkgkkkkkkkkkhkkkk..',
+        '...kgkkkkkkgkktttttttkhk....',
+        '...kggktttkgghkttuuukghk....',
+        '.kkkkkkkkkkkkkkkkkkkkhhkkkk.',
+        'kwwkkkwwwwkkwwkkwwwwwkkkkwwk',
+        'kwwwwwwwwwwwwwwwwwwwwwwwwwhk',
+        '.khwwwwhhhhkkkkhhhhwwwwwwhk.',
+        '..kkkkkkkkkkkkkkkkkkkhhhkk..',
+        '...kkkkkkkkkkkkkkkkkkkkk....',
+        '...kgggggggggggggggggggk....',
+        '...khhhhhhhhhhhhhhhhhhhk....',
+        '...kggkttttttttttttkghk.....',
+        '...khgkttuuutttttttkhhk.....',
+        '...kkkkkkkkkkkkkkkkkkkk.....'], BR)
     _lid(p, y - 21)
     # near arm: holding his lid down. It's the wrong one
     piece(p, [(49, 25), (59, 22), (69, 17), (74, 12), (69, 6), (60, 0), (64, -7), (74, -2), (82, 5), (85, 12), (81, 20), (71, 27), (60, 34), (53, 34)], VELVET, [

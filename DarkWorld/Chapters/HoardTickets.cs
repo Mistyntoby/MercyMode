@@ -178,7 +178,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static float Sin(float x) => (float)Math.Sin(x);
 		private static int Floor(float x) => (int)Math.Floor(x);
 
-		/// <summary>0 the plain colour, 1 the other, 2 the odd one out.</summary>
+		/// <summary>0 the plain colour, 1 the other, 2 the odd one out, -1 no floor at all.</summary>
 		private static int Squares(int a, int b, int every) => Mix(a, b) % every == 4 ? 2 : ((a + b) % 2 + 2) % 2 == 0 ? 1 : 0;
 
 		public static readonly BankFloor Lobby = new(new(126, 154, 156), new(117, 145, 149), new(108, 135, 141), new(84, 108, 118), (x, y) =>
@@ -192,8 +192,8 @@ namespace MercyMode.DarkWorld.Chapters
 			int a = Floor((x + 3f * Sin(y * 0.07f)) / 19f);
 			return Squares(a, Floor((y + (a % 2 + 2) % 2 * 5) / 11f), 23);
 		});
-		/// <summary>Boards, all the one way.</summary>
-		public static readonly BankFloor Vaults = new(new(158, 134, 106), new(149, 125, 100), new(134, 111, 94), new(104, 86, 80), (x, y) =>
+		/// <summary>Boards, all the one way, gone grey.</summary>
+		public static readonly BankFloor Vaults = new(new(112, 110, 128), new(104, 102, 121), new(90, 87, 108), new(68, 64, 86), (x, y) =>
 		{
 			float bent = y + 1.5f * Sin(x * 0.021f);
 			int row = Floor(bent / 12f), off = Mix(row, 3) * 2;
@@ -219,9 +219,13 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Rings, round somebody.</summary>
 		public static BankFloor Rings(Vector2 round) => Last with
 		{
+			Rim = Color.Transparent,
 			Pattern = (x, y) =>
 			{
 				float dx = x - round.X, dy = (y - round.Y) * 1.7f, far = (float)Math.Sqrt(dx * dx + dy * dy) + 1.5f * Sin(x * 0.05f);
+				// The last ring is where the floor stops, but for the way in
+				if (far > 244f && Math.Abs(dx) > 20f)
+					return -1;
 				return far % 58f < 1.6f ? 2 : Floor(far / 58f) % 2 == 0 ? 1 : 0;
 			},
 		};
@@ -271,7 +275,7 @@ namespace MercyMode.DarkWorld.Chapters
 			float near = worn.Count == 0 ? 999f : worn.Min(w => (w.X - x) * (w.X - x) + 2.25f * (w.Y - y) * (w.Y - y));
 			if (Math.Sqrt(near) < 13f + 3f * (float)Math.Sin(x * 0.09f + y * 0.13f))
 				return floor.Tile;
-			return floor.Pattern(x, y) switch { 0 => floor.Tile, 1 => floor.Other, _ => floor.Odd };
+			return floor.Pattern(x, y) switch { 0 => floor.Tile, 1 => floor.Other, 2 => floor.Odd, _ => Color.Transparent };
 		}
 
 		public override void Draw(ChapterMap m, Vector2 cam, Vector2 view, int age)

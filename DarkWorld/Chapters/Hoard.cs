@@ -112,17 +112,22 @@ namespace MercyMode.DarkWorld.Chapters
 			return m;
 		}
 
-		/// <summary>Who's waiting: something out of one of the real chests, or what everybody has too much of.</summary>
-		private static RoomObject Guest(DarkRecipe r, int n) => Kept(r, n) is { Label.Length: > 0 and <= 20 } k ? k : new RoomObject(new[] { "Gel", "Rope", "Torch", "StoneBlock", "Acorn", "Bottle", "Cobweb", "Mushroom" }[n % 8], ObjectFamily.Other, 1);
+		private static readonly string[] always = { "Gel", "Rope", "Bottle", "Acorn", "StoneBlock", "Cobweb", "Mushroom", "Torch" };
 
-		/// <summary>Them, in a coat, with it on their head.</summary>
+		/// <summary>Who's waiting: things out of the real chests, then the room's own, then what everybody has too much of. Nobody's there twice.</summary>
+		private static RoomObject Guest(DarkRecipe r, int n) => r.Loot.Where(l => ItemID.Search.TryGetId(l, out _)).Select(l => new RoomObject(l, ObjectFamily.Other, 1))
+			.Concat(r.Objects.Where(o => o.Id > 0)).Concat(always.Select(l => new RoomObject(l, ObjectFamily.Other, 1)))
+			.Where(o => o.Label is { Length: > 0 and <= 20 }).DistinctBy(o => o.Label).ElementAt(n);
+
+		/// <summary>Them, in a coat, with it on their head, or on their back, or in both arms.</summary>
 		private static DarkCast Queuer(DarkRecipe r, int n, Vector2 feet, DarkScene[] scenes)
 		{
 			RoomObject what = Guest(r, n);
+			string body = (n % 3) switch { 0 => CostumeBody.Dandy, 1 => CostumeBody.Warden, _ => CostumeBody.Porter };
 			return new DarkCast
 			{
-				Key = "Queue" + n, Feet = feet, Scenes = scenes,
-				Kind = new FoeKind { Key = "queue:" + what.Item, Name = "CUSTOMER", Costume = Costume.OfItem(what.Id, CostumeBody.Dandy, n), Fight = () => new SipEnemy() },
+				Key = "Queue" + n, Feet = feet, Scenes = scenes, Facing = n % 2 == 0 ? -1 : 1,
+				Kind = new FoeKind { Key = "queue:" + what.Item, Name = "CUSTOMER", Costume = Costume.OfItem(what.Id, body, n), Fight = () => new SipEnemy() },
 			};
 		}
 
@@ -189,14 +194,13 @@ namespace MercyMode.DarkWorld.Chapters
 			for (int n = 2; n <= 8; n++)
 				m.Hang(Big("Window" + n), 96f + 122f * (n - 2) + off[n - 2], 106f);
 			m.Hang(Big("Door"), 948f, 112f).Hang(Big("Board"), 948f, 50f);
-			for (int i = 0; i < 12; i++)
-				m.Hang(Big("Spot"), 159f + 61f * i, 147f);
+			m.Hang(Big("Runner"), 446f, 154f);
 			Look(m, 96f, "* (Window 2. PLEASE USE WINDOW 3.)");
-			Look(m, 221f, "* (Window 3. No sign at all.\nThe lamp's warm.)");
+			Look(m, 221f, "* (Window 3. There's a chair with\na hat on it. The hat's on duty.)");
 			Look(m, 338f, "* (Window 4. PLEASE USE WINDOW 5.)");
 			Look(m, 462f, "* (Window 5. They ran out of\nbricks, and then of interest.)");
 			Look(m, 586f, "* (Window 6. PLEASE USE WINDOW 7.)", "* (Somebody's added: DON'T.)");
-			Look(m, 703f, "* (Window 7. You can hear someone\non the other side, holding\ntheir breath.)");
+			Look(m, 703f, "* (Window 7. Stuck half way.\nSo is the broom.)");
 			Look(m, 828f, "* (Window 8. PLEASE USE WINDOW 9.\nIt's a door.)");
 			foreach (DarkCast who in people)
 				Place(m, who);
@@ -214,42 +218,44 @@ namespace MercyMode.DarkWorld.Chapters
 			bool big = r.Count(ObjectFamily.Storage) >= 4 || r.Size >= 350;
 			int wide = big ? 45 : 30;
 			Dice dice = r.Dice("hoard/vaults");
-			var rows = new string[22];
+			var rows = new string[20];
 			for (int y = 0; y < rows.Length; y++)
 			{
-				var row = Enumerable.Repeat(y is >= 5 and <= 17 ? '.' : '#', wide).ToArray();
+				var row = Enumerable.Repeat(y is >= 5 and <= 15 ? '.' : '#', wide).ToArray();
 				row[0] = row[wide - 1] = '#';
 				if (y is 10 or 11)
 					row[wide - 1] = '3';
-				if (y >= 18)
-					row[4] = row[5] = y == 21 ? '2' : '.';
+				if (y >= 16)
+					row[4] = row[5] = y == 19 ? '2' : '.';
 				if (y == 7)
 					row[wide - 4] = 'c';
-				if (y == 16)
+				if (y == 14)
 					row[wide / 2 + 2] = 'Z';
 				rows[y] = new string(row);
 			}
-			var m = new ChapterMap("vaults", new BankSkin(BankFloor.Vaults, new Vector2[] { new(100f, 430f), new(100f, 350f), new(130f, 260f), new(wide * 10f, 245f), new(wide * 20f - 10f, 220f) }) { Wander = 0.8f }, rows)
+			var m = new ChapterMap("vaults", new BankSkin(BankFloor.Vaults, new Vector2[] { new(100f, 390f), new(100f, 320f), new(130f, 236f), new(wide * 10f, 226f), new(wide * 20f - 10f, 220f) }) { Wander = 0.8f }, rows)
 				{ Lively = true, LightSize = 0.5f, LightTint = new Color(250, 226, 180) };
 			m.Way('2', "hall").Way('3', "waiting").Chests("hoard");
 			for (int i = 0; i * 300 < wide * 20; i++)
-				m.Hang(Big("Shelves" + i % 2), 150f + 300f * i, 112f);
-			for (int i = 0; i * 240 + 120 < wide * 20; i++)
-				Look(m, 120f + 240f * i, new[] { "* (Jam. The label says FOR GUESTS.)\n* (There have been no guests.)", "* (Keys. Every one of them says\nSPARE.)", "* (A crate of smaller crates.)", "* (A jar with one bean in it.)\n* (The jar next to it is labelled\nOTHER BEAN.)" }[i % 4], "", 90f);
+				m.Hang(Big("Shelves" + i % 3), 150f + 300f * i, 112f);
+			for (int i = 0; i * 240 + 60 < wide * 20; i++)
+				Look(m, 60f + 240f * i, new[] { "* (Jam. The label says FOR GUESTS.)\n* (There have been no guests.)", "* (Keys. Every one of them says\nSPARE.)", "* (A crate of smaller crates.)", "* (A jar with one bean in it.)\n* (The jar next to it is labelled\nOTHER BEAN.)" }[i % 4], "", 90f);
 			// Towers of the same thing, two rows of them, never quite where they were
-			(string art, string says, string more)[] kinds =
+			var kinds = new List<(string art, int width, string says, string more)>
 			{
-				("Dirt", "* (999 blocks of dirt.)\n* (Tagged: JUST IN CASE.)", "* (There's a second tag.)\n* (JUST IN CASE OF WHAT?)"),
-				("Wood", "* (999 logs.)\n* (Nobody's cold.)", ""),
-				("Bars", "* (998 bars. Something about that\nis bothering you.)", "* (It's bothering the bars too.)"),
+				("Dirt", 104, "* (999 blocks of dirt.)\n* (Tagged: JUST IN CASE.)", "* (There's a second tag.)\n* (JUST IN CASE OF WHAT?)"),
+				("Neat", 90, "* (999 more blocks of dirt.)", "* (Somebody stacked these with a\nruler. Look how proud they are.)"),
+				("Wood", 94, "* (999 logs, all leaning the same\nway.)", "* (They're listening to something.)"),
+				("Rolled", 116, "* (999 logs. Some have left.)", "* (They got as far as the floor.)"),
+				("Bars", 94, "* (998 bars. Something about that\nis bothering you.)", "* (It's bothering the bars too.)"),
+				("Chairs", 50, "* (999 chairs.)\n* (Nobody's allowed to sit.)", ""),
 			};
-			int n = dice.Next(3);
 			for (int row = 0; row < 2; row++)
 				for (float x = row == 0 ? 170f : 250f; x < wide * 20f - (row == 0 ? 150f : 90f); x += 205f)
 				{
-					var k = kinds[n++ % 3];
-					float at = x + dice.Between(-14, 14), foot = (row == 0 ? 192f : 318f) + dice.Between(-5, 5);
-					m.Stand(Big(k.art, k.art == "Dirt" ? 112 : 94, 15), at, foot, true, k.says, "");
+					var k = dice.Pick(kinds);
+					kinds.Remove(k);
+					m.Stand(Big(k.art, k.width, 15), x + dice.Between(-22, 22), (row == 0 ? 186f : 292f) + dice.Between(-7, 7), true, k.says, "");
 					m.Things[^1] = m.Things[^1] with { More = k.more };
 				}
 			var things = r.Objects.Where(o => o.Id > 0).ToList();
@@ -357,8 +363,8 @@ namespace MercyMode.DarkWorld.Chapters
 				"##..................##",
 				"##..................##",
 				"3...................##",
-				"3...................##",
-				"##...............S..##",
+				"3................S..##",
+				"##..................##",
 				"###############GG#####",
 				"###############..#####",
 				"###############..#####",
@@ -383,30 +389,30 @@ namespace MercyMode.DarkWorld.Chapters
 			var wheels = new FortuneLock("fortune", r.Dice("hoard/fortune"), 91.5f, 41f, 53f) { Done = new DarkScene("* (0000.)\n* (Every bolt in it goes at once.)") };
 			var m = new ChapterMap("last", new BankSkin(BankFloor.Last, new Vector2[] { new(150f, 330f), new(152f, 240f), new(200f, 180f), new(290f, 160f), new(300f, 130f) })
 				{ Rope = new Vector2(300f, 119f), Shut = Big("Bolts"), Wander = 0.8f },
-				"####################",
-				"####################",
-				"####################",
-				"####################",
-				"##############55####",
-				"##############GG####",
-				"##................##",
-				"##................##",
-				"##................##",
-				"##................##",
-				"###..............###",
-				"######...###########",
-				"######...###########",
-				"######...###########",
-				"######...###########",
-				"######444###########")
+				"######################",
+				"######################",
+				"######################",
+				"######################",
+				"##############55######",
+				"##############GG######",
+				"##..................##",
+				"##..................##",
+				"##..................##",
+				"##..................##",
+				"###................###",
+				"######...#############",
+				"######...#############",
+				"######...#############",
+				"######...#############",
+				"######444#############")
 			{ LightSize = 0.5f, LightTint = new Color(206, 226, 244) };
 			m.Way('4', "waiting").Way('5', "grand").Gate("solved:fortune|spared:Turnkey", "* (Three bolts, and no keyhole.\nJust the wheels.)");
 			m.Arrivals["5"] = new Vector2(300f, 136f);
-			m.Hang(Big("Drums"), 195f, 120f).With(wheels);
-			Look(m, 60f, "* (OUR FORTUNE, it says, under the\nlittle chest. Turn to match.)", "", 30f, 120f);
+			m.Hang(Big("Drums"), 220f, 120f).With(wheels);
+			Look(m, 60f, "* (OUR FORTUNE, it says, under the\nlittle chests. Turn to match.)", "", 30f, 120f);
 			Place(m, new DarkCast
 			{
-				Key = "Turnkey", Kind = Turnkey, When = "!beat:Turnkey", Feet = new Vector2(346f, 172f),
+				Key = "Turnkey", Kind = Turnkey, When = "!beat:Turnkey", Feet = new Vector2(360f, 170f),
 				Scenes = new[]
 				{
 					new DarkScene("* TURNKEY: I turned! All the way\nround! And I'm still HERE!", "* TURNKEY: Go on in. I've got\nother doors to see to. ALL of\nthem.") { When = "spared:Turnkey" },
@@ -427,7 +433,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			// The biggest room there is, with nothing in it
 			var m = new ChapterMap("grand", new BankSkin(BankFloor.Rings(new Vector2(260f, 236f)))
-				{ Rope = new Vector2(260f, 175f), Shut = Big("Chair", 50, 10), Wander = 0.8f, Round = 30 },
+				{ Rope = new Vector2(260f, 175f), Shut = Big("Chair", 50, 10), Wander = 0.8f },
 				"##########################",
 				"##########################",
 				"##########################",
@@ -436,14 +442,17 @@ namespace MercyMode.DarkWorld.Chapters
 				"##########################",
 				"############66############",
 				"############GG############",
+				"##......................##",
+				"#........................#",
+				"#........................#",
+				"#........................#",
+				"#........................#",
+				"#........................#",
+				"#........................#",
+				"##......................##",
 				"###....................###",
-				"##......................##",
-				"##......................##",
-				"##......................##",
-				"##......................##",
-				"###....................###",
-				"####..................####",
-				"######..............######",
+				"#####................#####",
+				"#######............#######",
 				"############..############",
 				"############..############",
 				"############..############",
@@ -453,7 +462,8 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Way('5', "last").Way('6', "fountain");
 			m.Arrivals["6"] = new Vector2(260f, 190f);
 			m.Gate(BrimfulDone, "* (His chair's in the way of the\nback door. So is he.)");
-			m.Hang(Big("Apse"), 260f, 170f);
+			m.Hang(Big("Apse"), 260f, 170f).Hang(Big("Dropped"), 371f, 283f, "");
+			m.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(361f, 274f, 20f, 12f), "* (A copper on the floor. It looks\nembarrassed.)"));
 			Look(m, 130f, "* (You look in a box. It's empty.)", "* (So is the next one.)\n* (So are all of them.)", 150f, 172f);
 			Look(m, 390f, "* (A box with a label. MY FIRST\nCOPPER.)", "* (It's not in there.)", 150f, 172f);
 			string first = Kept(r, 0)?.Label;
@@ -620,7 +630,7 @@ namespace MercyMode.DarkWorld.Chapters
 	{
 		private static readonly Color Gold = new(255, 215, 80);
 
-		protected override string Arrival => "* TURNKEY dug its teeth in!";
+		protected override string Arrival => "* TURNKEY can't look!";
 		protected override string CheckText => "* Works once. Has been very careful about it.";
 		protected override string[] Bubbles => new[] { "Not the door!", "I only work ONCE!", "Try the window!", "[tremble]Is that a lock?[/tremble]", "Use a bomb!" };
 		protected override Trouble[] Troubles => new Trouble[]
