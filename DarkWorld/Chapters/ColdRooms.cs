@@ -150,7 +150,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Look(m, 180f, 106f, 50f, "* (DELIVERIES. KNOCK, THEN STEP BACK. FURTHER. THANK YOU.)", "* (You knock, and step back. Nothing gets delivered.)");
 			m.Hang(Big("Crane"), 104f, 112f);
 			Look(m, 80f, 110f, 26f, "* (It says it lifts forty tons. It has one ice cube.)");
-			m.Behind(Big("Drift"), 170f, 118f);
+			m.Behind(Big("Drift"), 170f, 125f);
 			m.Hang(Big("Crate") with { Floats = 1.5f }, 123f, 108f);
 			m.Pools.Add((a, b) => Math.Pow((a - 123) / 17f, 2) + Math.Pow((b - 119) / 4f, 2) < 1 ? -0.45f : 0f);
 			var mine = Wrapped(r);

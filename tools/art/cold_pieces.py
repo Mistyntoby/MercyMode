@@ -159,7 +159,7 @@ def thermometer():
     p.box(8, 14, 2, 18, R); p.shape([(7, 32), (11, 32), (12, 35), (10, 37), (7, 36)], R, line=RD); p.dots(W, (8, 33))
     for y in (6, 10, 14, 18, 22, 26):
         p.box(6, y, 2 if y % 8 else 1, 1, D)
-    p.box(13, 9, 4, 1, R); return p
+    return p
 
 
 B, BD, BL = '#3f56a8', '#26316f', '#6f8bdc'     # painted steel, stronger than the rest
@@ -211,6 +211,11 @@ def drift():
     bank([(18, 24, 36), (66, 24, 24), (112, 22, 20), (160, 24, 32)], mid, rim, 2)
     for x, y, n in ((22, 40, 12), (12, 47, 9), (60, 44, 10), (72, 49, 8), (150, 42, 10), (160, 48, 9), (106, 50, 9)):
         p.box(x, y, n, 1, lit); p.box(x + 3, y + 2, n - 2, 1, lit)
+    # in front of nothing: it crumbles away underneath
+    for x in range(176):
+        e = min(x, 175 - x); foot = 60 - round(max(0, 9 - e * .16) * (.7 + .3 * math.sin(x * .9)) + (x * 7 % 5 if e < 34 else 0))
+        for y in range(max(foot, 0), 60):
+            p.p.im.putpixel((x, y), CLEAR)
     return p
 
 
@@ -231,7 +236,9 @@ def ring():
     oval(31, 15, '#5872b4'); oval(27.5, 12.6, '#c3d6f5'); oval(24.5, 10.8, '#5872b4'); oval(12, 5.4, '#c3d6f5')
     for k in range(12):
         a = math.pi * 2 * k / 12 + .26
-        p.path([(30.5 + 18 * math.cos(a), 14.5 + 8 * math.sin(a)), (30.5 + 22 * math.cos(a), 14.5 + 9.6 * math.sin(a))], '#c3d6f5' if k != 10 else R)
+        p.path([(30.5 + 18 * math.cos(a), 14.5 + 8 * math.sin(a)), (30.5 + 22 * math.cos(a), 14.5 + 9.6 * math.sin(a))], '#c3d6f5')
+    # and a needle, to say how warm
+    p.path([(38, 11), (50, 6)], R); p.path([(38, 12), (50, 7)], R); p.box(37, 11, 2, 2, RD)
     for x in (26, 32):
         p.box(x, 11, 4, 5, '#3f56a8'); p.box(x, 17, 4, 1, '#3f56a8')
     return p
