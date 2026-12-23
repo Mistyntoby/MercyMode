@@ -46,7 +46,7 @@ namespace MercyMode.DarkWorld
 		{
 			if (!Here)
 				return false;
-			Vector2 off = (feet - DarkWorldSystem.Map.Start) / new Vector2(FootW - 5f, FootH);
+			Vector2 off = (feet - DarkWorldSystem.Map.Start) / new Vector2(FootW * DarkWorldSystem.Map.LightSize - 5f, FootH * DarkWorldSystem.Map.LightSize);
 			if (off.LengthSquared() > 1f)
 				return false;
 			if (feet != DarkWorldSystem.Map.Start)
@@ -105,7 +105,7 @@ namespace MercyMode.DarkWorld
 			if (Main.GameUpdateCount % 4 == 0)
 				specks.Add(new Speck
 				{
-					Pos = DarkWorldSystem.Map.Start * 2f + new Vector2((float)(rand.NextDouble() * 2 - 1) * FootW * 2f, -(float)rand.NextDouble() * 480f),
+					Pos = DarkWorldSystem.Map.Start * 2f + new Vector2((float)(rand.NextDouble() * 2 - 1) * FootW * 2f * DarkWorldSystem.Map.LightSize, -(float)rand.NextDouble() * 480f),
 					Vel = new Vector2((float)rand.NextDouble() * 2f - 1f, -2f),
 					Alpha = 1f,
 				});
@@ -168,21 +168,21 @@ namespace MercyMode.DarkWorld
 			for (int i = 0; i < 3; i++)
 			{
 				float sway = (float)Math.Sin(Math.Sin(i / 4f + age / 20f));
-				float wide = 1f - 0.15f * i + sway * 0.05f;
+				float size = DarkWorldSystem.Map.LightSize, wide = (1f - 0.15f * i + sway * 0.05f) * size;
 				float alpha = top ? (0.4f - far + sway * 0.01f) / 3f : (0.7f - far + sway * 0.01f) / 2f;
-				if (!DrDraw.Sprite("spr_dtrans_lightpillar", top ? 1 : 0, at.X, at.Y, Color.White, new Vector2(wide, 1f), 0f, alpha))
-					Shape(at, wide, top, Color.White * alpha);
+				if (!DrDraw.Sprite("spr_dtrans_lightpillar", top ? 1 : 0, at.X, at.Y, Color.White, new Vector2(wide, top ? 1f : size), 0f, alpha))
+					Shape(at, wide, FootH * size, top, Color.White * alpha);
 			}
 		}
 
 		/// <summary>Our own, without the game's picture: an oval, or a straight pillar with the front half of one at its foot.</summary>
-		private static void Shape(Vector2 at, float wide, bool top, Color c)
+		private static void Shape(Vector2 at, float wide, float tall, bool top, Color c)
 		{
 			if (top)
 				DrDraw.Rect(at.X - FootW * wide, at.Y - Tall, FootW * wide * 2f, Tall, c);
-			for (int y = top ? 0 : -(int)FootH; y < (int)FootH; y++)
+			for (int y = top ? 0 : -(int)tall; y < (int)tall; y++)
 			{
-				float v = (y + 0.5f) / FootH, half = FootW * wide * (float)Math.Sqrt(Math.Max(0f, 1f - v * v));
+				float v = (y + 0.5f) / tall, half = FootW * wide * (float)Math.Sqrt(Math.Max(0f, 1f - v * v));
 				DrDraw.Rect(at.X - half, at.Y + y, half * 2f, 1f, c);
 			}
 		}
