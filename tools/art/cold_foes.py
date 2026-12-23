@@ -592,7 +592,7 @@ def hinge(p, x, y):
 def keepsake(f):
     p, u = Board(), f % 2
     q = f >= 2
-    lid = -2 if q else 0
+    lid = 0
 
     def ice(pts, on):
         piece(p, pts, 'i', on, smooth=False)
