@@ -16,6 +16,7 @@ class Room(Pix):
     def rect(self, x, y, w, h, col): super().rect(x + self.X, y + self.Y, w, h, col)
     def dot(self, x, y, col): super().dot(x + self.X, y + self.Y, col)
     def poly(self, pts, col): super().poly([(x + self.X, y + self.Y) for x, y in pts], col)
+    def ell(self, x, y, w, h, col): super().ell(x + self.X, y + self.Y, w, h, col)
     def line(self, pts, col, width=1): super().line([(x + self.X, y + self.Y) for x, y in pts], col, width)
 
 
@@ -76,9 +77,10 @@ def snout_calm(k=0):
     piece(p, [(20, 42), (14, 46), (7, 48), (9, 54), (17, 53), (27, 49)], NAVY, [([(20, 48), (9, 52), (9, 56), (27, 51)], NAVY[1])])
     p.art(-1, 45, ['..kkk....', '.kdkkkk..', '.kddkkkk.', 'kddkkkkk.', 'kdkkkkkk.', 'kkkkkkk..', '.kkkkk...'], SN)
     piece(p, [(24, 27), (15, 28), (7, 25), (5, 30), (13, 35), (24, 35)], NAVY, [([(24, 32), (14, 32), (5, 29), (5, 32), (14, 37), (25, 37)], NAVY[1])])
-    p.art(-1, 21 , ['.kkkkk.', 'kpprppk', 'kkkkkpk', 'kpprppk', 'krrrrrk', '.kkkkk.'], SN)
-    y = 26 + k
-    p.art(-4, y, ['...kkkk.....', '..kh..hk....', '..khkkhk....', '.kgggggggk..', '.kkkkkkkkk..', '.kgwwwgghk..', '.kwwwwwghk..', '.kgwwwgghk..', '.kggwgghhk..', '.kkkkkkkkk..', '..khhhhhk...', '...kkkkk....'], SN)
+    p.poly([(2, 23), (7, 23), (9, 31), (3, 31)], K); p.poly([(3, 24), (6, 24), (8, 30), (4, 30)], SN['g']); p.line([(6, 24), (8, 30)], SN['h'])
+    p.art(-3, 22, ['.kkkkk.', 'kpprppk', 'kkkkkpk', 'kpprppk', 'krrrrrk', '.kkkkk.'], SN)
+    y = 27 + k
+    p.art(-6, y, ['...kkkk.....', '..kh..hk....', '..khkkhk....', '.kgggggggk..', '.kkkkkkkkk..', '.kgwwwgghk..', '.kwwwwwghk..', '.kgwwwgghk..', '.kggwgghhk..', '.kkkkkkkkk..', '..khhhhhk...', '...kkkkk....'], SN)
     # near leg, planted
     piece(p, [(27, 43), (28, 51), (30, 55), (38, 55), (40, 49), (40, 42)], NAVY, [([(36, 42), (35, 56), (41, 56), (42, 42)], NAVY[1])])
     p.art(26, 54, ['....kkkkkkkk.', '...kdkkkkkkk.', '.kkddkkkkkkk.', 'kddkkkkkkkkk.', 'kkkkkkkkkkkk.'], SN)
@@ -140,12 +142,17 @@ def snout_riled(k=0):
     p.art(47, 14, ['...kkk.', '.kkpppk', 'kppkkrk', 'krrpkk.', '.kkrpk.', '..kkk..'], SN)
     # the coin, on its way
     p.art(29, -7 + 2 * k, ['..kkkkk..', '.kgggghk.', 'kgghhgghk', 'kgghhgghk', 'kgghhgghk', 'kgggggghk', '.kggghhk.', '..kkkkk..'], SN)
-    piece(p, [(16, 25), (22, 15), (33, 11), (44, 14), (50, 22), (51, 32), (45, 41), (34, 46), (23, 43), (16, 35)], NAVY, [
-        ([(52, 18), (47, 31), (36, 39), (18, 37), (24, 47), (44, 46), (56, 32)], NAVY[1]), ([(29, 12), (38, 12)], K), ([(29, 13), (38, 13)], K),
-        ([(17, 34), (28, 40), (35, 46)], NAVY[1]), ([(17, 33), (27, 39)], K), ([(27, 39), (34, 46)], K)], curved=True)
-    for x, y in ((21, 38), (26, 42), (24, 31), (30, 35), (36, 39)): p.rect(x, y, 2, 1, SN['g']); p.rect(x, y + 1, 2, 1, SN['h'])
-    # belt, across her back
-    p.poly([(47, 19), (51, 20), (42, 45), (37, 45)], K); p.poly([(48, 20), (50, 20), (41, 44), (38, 44)], SN['h'])
+    piece(p, [(16, 26), (20, 17), (28, 10), (38, 9), (48, 15), (54, 25), (53, 36), (45, 43), (34, 46), (23, 43), (16, 35)], NAVY, [
+        ([(56, 20), (49, 32), (37, 39), (18, 37), (24, 47), (44, 47), (58, 34)], NAVY[1]), ([(31, 10), (40, 10)], K), ([(31, 11), (40, 11)], K),
+        # the seam down her back, and where it's going to give
+        ([(40, 13), (45, 19)], NAVY[1]), ([(45, 19), (47, 27)], NAVY[1]), ([(41, 13), (46, 19)], NAVY[1]), ([(46, 21), (49, 23)], K), ([(46, 24), (50, 26)], K)], curved=True)
+    # the front of the coat, open where a button was
+    p.poly([(23, 41), (28, 38), (33, 42), (28, 46)], K); p.line([(27, 42), (29, 42)], SN['p'])
+    for x, y in ((20, 38), (24, 31), (30, 35), (36, 40)): p.rect(x, y, 2, 1, SN['g']); p.rect(x, y + 1, 2, 1, SN['h'])
+    p.rect(20, 49 + 2 * k, 2, 1, SN['g']); p.rect(20, 50 + 2 * k, 2, 1, SN['h'])
+    # belt, round the whole barrel of her
+    for a, b, w in ((0, K, 5), (0, SN['h'], 3)):
+        p.line([(int(x), int(y)) for x, y in curve([(52, 21), (49, 29), (45, 36), (38, 44)], 6)], b, w)
     # near arm: shoulder, elbow, two toes coming at you
     piece(p, [(28, 21), (36, 24), (34, 33), (25, 40), (13, 46), (9, 41), (20, 34), (25, 28)], NAVY, [
         ([(37, 24), (32, 31), (22, 38), (10, 43), (13, 48), (28, 42), (37, 33)], NAVY[1]), ([(26, 31), (30, 33)], K), ([(24, 33), (27, 35)], K)])
@@ -191,6 +198,11 @@ PALM = ['....kkkk.', '.kkkpppsk', 'kppkpppsk', '.kkpkpksk', '.kpskpsk.', '..kk.k
 SHOE = ['...kkkk..', '..kwwwbk.', '.kwwwwbk.', 'kwwwwwbk.', 'kbbbbbbk.', '.kkkkkk..']
 
 
+def hole(p, x, y, w, h):
+    """Cut in the glass, for a limb to come out of."""
+    p.ell(x, y, w, h, K); p.ell(x + 1, y + 1, w - 2, h - 2, GLASS[0]); p.ell(x + 2, y + 2, w - 4, h - 4, K)
+
+
 def flask(p, pts, more=()):
     """What it wears: thick glass, and itself inside."""
     piece(p, pts, GLASS, more, curved=True)
@@ -210,15 +222,17 @@ def sip_calm(k=0):
         ([(20, 27), (29, 25), (39, 27), (46, 26), (47, 33), (45, 39), (38, 44), (29, 45), (22, 40), (19, 33)], CHERRY[0]),
         ([(46, 26), (47, 34), (45, 40), (38, 45), (28, 45), (22, 40), (34, 41), (41, 36)], CHERRY[1]),
         ([(27, 20), (33, 18)], '#ffffff'), ([(26, 21), (30, 20)], '#ffffff'), ([(47, 26), (49, 32)], '#ffffff')])
-    for x, y in ((28, 27 - k), (36, 30 - k), (32, 34 + k)): p.rect(x, y, 2, 2, SI['p'])
+    for x, y in ((36, 40 - k), (44, 28 - k), (40, 38 + k)): p.rect(x, y, 2, 2, SI['p'])
     # its label, half peeled
-    p.art(33, 33, ['kkkkkkkk.', 'kooooook.', 'kokkkook.', 'kooookkk.', 'kokkkwwk.', 'koookwk..', 'kkkkkk...'], SI)
+    p.art(34, 28, ['kkkkkkkk.', 'kooooook.', 'kokkkook.', 'kooookkk.', 'kokkkwwk.', 'koookwk..', 'kkkkkk...'], SI)
     # near leg, knee under its chin
-    piece(p, [(37, 42), (29, 38), (22, 39), (20, 42), (26, 47), (27, 53), (31, 53), (31, 45), (37, 48)], TRACK, [
+    hole(p, 31, 36, 14, 15)
+    piece(p, [(39, 40), (36, 39), (29, 38), (22, 39), (20, 42), (26, 47), (27, 53), (31, 53), (31, 45), (37, 48), (41, 46), (41, 42)], TRACK, [
         ([(37, 46), (30, 43), (24, 44), (28, 48), (29, 54), (33, 54), (33, 47), (38, 50)], TRACK[1]), ([(24, 40), (36, 44)], '#ffffff')])
     p.art(21, 52, ['....kkkkk', '..kkwwwbk', '.kwwkwwbk', 'kwwwwkwbk', 'kbbbbbbbk', '.kkkkkkk.'], SI)
     # near arm, out through the side of it
-    piece(p, [(27, 28), (21, 28), (15, 36), (8, 48), (12, 50), (18, 41), (26, 35)], TRACK, [([(27, 32), (20, 37), (12, 47), (11, 52), (20, 42), (29, 35)], TRACK[1]), ([(23, 30), (17, 37)], '#ffffff'), ([(17, 37), (10, 48)], '#ffffff')])
+    hole(p, 18, 24, 14, 14)
+    piece(p, [(26, 27), (22, 28), (15, 36), (8, 48), (12, 50), (18, 41), (25, 35), (28, 31)], TRACK, [([(27, 32), (20, 37), (12, 47), (11, 52), (20, 42), (29, 35)], TRACK[1]), ([(23, 30), (17, 37)], '#ffffff'), ([(17, 37), (10, 48)], '#ffffff')])
     p.art(2, 49, PALM, SI)
     # the rim round its neck
     p.art(11, 14, ['.........kkk...', '......kkkgggk..', '....kkggwgggbk.', '...kgpppppggbk.', '..kgppppsskgbbk', '..kwgpsssskgbk.', '..kwgkssskggbk.', '...kwgkkkggbk..', '....kggggbbk...', '.....kkkkkk....'], SI)
@@ -252,20 +266,23 @@ def sip_riled(k=0):
     # far leg back, far arm up behind
     piece(p, [(34, 40), (42, 42), (51, 39), (57, 33), (60, 36), (54, 45), (43, 49), (34, 47)], TRACK, [([(35, 45), (43, 47), (53, 42), (59, 34), (62, 38), (54, 48), (42, 52), (34, 49)], TRACK[1])])
     p.art(55, 28, ['..kkkk..', '.kbwwwk.', 'kbwwwwk.', 'kbwwwk..', '.kbwwk..', '.kbwk...', '..kk....'], SI)
-    piece(p, [(36, 22), (44, 20), (50, 13), (53, 15), (48, 25), (38, 29)], TRACK, [([(38, 26), (46, 23), (52, 14), (55, 16), (49, 28), (38, 31)], TRACK[1])])
     p.art(47, 7 + k, ['.kk.kk...', 'kppkppk..', 'kppkppkk.', '.kpppkppk', '.kpppppsk', '..kpppsk.', '..kkkkk..'], SI)
     # the bottle, upright, sloshing
+    hole(p, 34, 14, 15, 17)
+    piece(p, [(38, 22), (44, 19), (50, 13), (53, 15), (48, 24), (40, 28)], TRACK, [([(38, 26), (46, 23), (52, 14), (55, 16), (49, 28), (38, 31)], TRACK[1])])
     flask(p, [(22, 18), (33, 17), (43, 23), (46, 33), (41, 43), (31, 47), (20, 44), (13, 35), (15, 24)], [
         ([(42, 20), (50, 33), (44, 47), (30, 51), (16, 46), (24, 45), (35, 42), (41, 35), (42, 27)], GLASS[1]),
         ([(16, 25), (22, 28 + k), (28, 25 - k), (35, 21), (42, 26), (43, 33), (38, 41), (30, 44), (21, 42), (16, 35)], CHERRY[0]),
         ([(41, 27), (43, 34), (38, 42), (29, 45), (21, 42), (31, 40), (37, 34)], CHERRY[1]),
         ([(18, 23), (22, 20)], '#ffffff'), ([(18, 24), (23, 20)], '#ffffff'), ([(42, 26), (44, 32)], '#ffffff')])
-    for x, y, n in ((21, 32 - k, 2), (26, 36 + k, 2), (32, 27 - k, 3), (36, 33 + k, 2), (28, 30 - k, 1), (19, 37 - k, 1)): p.rect(x, y, n, n, SI['p'])
-    p.art(26, 33, ['kkkkkkkk.', 'kooooook.', 'kokkkook.', 'kooookkk.', 'kokkkwwk.', 'koookwk..', 'kkkkkk...'], SI)
+    for x, y, n in ((26, 37 + k, 2), (31, 25 - k, 3), (38, 32 + k, 2), (33, 40 - k, 1)): p.rect(x, y, n, n, SI['p'])
+    p.art(28, 29, ['kkkkkkkk.', 'kooooook.', 'kokkkook.', 'kooookkk.', 'kokkkwwk.', 'koookwk..', 'kkkkkk...'], SI)
     # near leg first over the line, near arm out in front of it
-    piece(p, [(23, 38), (15, 38), (7, 43), (-3, 45), (-3, 49), (8, 49), (17, 46), (25, 46)], TRACK, [([(25, 43), (16, 43), (8, 47), (-3, 48), (-3, 51), (9, 52), (26, 48)], TRACK[1]), ([(18, 40), (8, 44)], '#ffffff'), ([(8, 44), (-2, 46)], '#ffffff')])
+    hole(p, 15, 34, 15, 16)
+    piece(p, [(24, 37), (15, 38), (7, 43), (-3, 45), (-3, 49), (8, 49), (17, 46), (24, 47), (27, 44), (27, 40)], TRACK, [([(25, 43), (16, 43), (8, 47), (-3, 48), (-3, 51), (9, 52), (26, 48)], TRACK[1]), ([(18, 40), (8, 44)], '#ffffff'), ([(8, 44), (-2, 46)], '#ffffff')])
     p.art(-11, 41, ['.kkkk.....', 'kwwwbk....', 'kwwwwbkk..', '.kwwwwwbk.', '.kwkwwwbk.', '..kwwwbbk.', '...kbbbk..', '....kkk...'], SI)
-    piece(p, [(23, 22), (15, 24), (8, 30), (1, 26), (-2, 29), (7, 37), (12, 35), (23, 31)], TRACK, [([(23, 28), (13, 32), (8, 34), (-1, 28), (-3, 30), (7, 40), (25, 33)], TRACK[1]), ([(20, 25), (11, 30)], '#ffffff')])
+    hole(p, 14, 18, 14, 16)
+    piece(p, [(22, 21), (15, 24), (8, 30), (1, 26), (-2, 29), (7, 37), (12, 35), (22, 31), (25, 28), (25, 24)], TRACK, [([(23, 28), (13, 32), (8, 34), (-1, 28), (-3, 30), (7, 40), (25, 33)], TRACK[1]), ([(20, 25), (11, 30)], '#ffffff')])
     p.art(-7, 20 - k, ['..kk.kk..', '.kppkppk.', 'kkppkppkk', 'ppkpppppk', 'kpppppsk.', '.kpppssk.', '..kkkkk..'], SI)
     # rim
     p.art(19, 13, ['.kkkkkkkkkkk.', 'kwgsssssssgbk', 'kgwgggggggbbk', '.kggggggbbbk.', '..kkkkkkkkk..'], SI)
@@ -302,8 +319,8 @@ def sip_riled(k=0):
 # ---------------------------------------------------------------- Turnkey
 
 COAT = ('#2f9c84', '#175550')
-KEY = ('#ffd24c', '#b46c2c')
-TU = dict(k=K, g=KEY[0], h=KEY[1], l='#fff2b4', w='#ffffff', c=COAT[0], d=COAT[1], t='#8cd0f4')
+KEY = ('#c8a04c', '#7c5434')
+TU = dict(k=K, r='#ff5a5a', g=KEY[0], h=KEY[1], l='#fbeebc', w='#ffffff', c=COAT[0], d=COAT[1], t='#8cd0f4')
 
 
 BOW = [
@@ -334,32 +351,35 @@ def turnkey_calm(k=0):
         ([(23, 24), (25, 45)], K)])
     for y in (30, 35, 40): p.rect(21, y, 2, 1, TU['g']); p.rect(21, y + 1, 2, 1, TU['h']); p.rect(28, y - 1, 2, 1, TU['g']); p.rect(28, y, 2, 1, TU['h'])
     p.art(20, 22, ['.kkk.kkk.', 'kwwwkwwwk', 'kwwkgkwwk', '.kk.k.kk.'], TU)
-    # far arm, up to his mouth
-    piece(p, [(21, 25), (14, 29), (8, 34), (9, 38), (14, 38), (22, 33)], COAT, [([(22, 30), (14, 34), (8, 36), (10, 40), (24, 36)], COAT[1])])
-    piece(p, [(8, 36), (5, 28), (6, 18), (11, 18), (11, 28), (13, 35)], COAT, [([(9, 17), (8, 28), (11, 37), (15, 36), (12, 17)], COAT[1])])
-    p.art(2, 12 + k, ['.kk.kk...', 'kggkggkk.', '.kggkgghk', 'kggggghk.', '.kkghhhk.', 'kwwwwwwk.', '.kkkkkk..'], TU)
+    # far arm up to his mouth, its elbow well out
+    piece(p, [(22, 25), (13, 27), (5, 32), (1, 37), (4, 40), (12, 37), (22, 33)], COAT, [([(23, 30), (13, 33), (4, 39), (4, 42), (14, 40), (24, 35)], COAT[1])])
+    piece(p, [(0, 37), (3, 29), (7, 19), (12, 20), (9, 30), (6, 38), (3, 40)], COAT, [([(10, 19), (7, 29), (4, 41), (8, 40), (14, 20)], COAT[1]), ([(4, 34), (7, 35)], K)])
     # neck, long
     piece(p, [(21, 14), (22, 24), (27, 25), (28, 14)], KEY, [([(20, 15), (29, 15), (29, 27), (25, 27), (25, 19), (20, 18)], KEY[1])])
     # head: the bow of the key is how he does his hair
     y = -7 + k
     p.art(9, y, BOW + [
-        '.kkhhgglgggggggggggghggghhhk..',
-        '...kkkgglkkggggkkkgghkkkkkk...',
-        '.....kgkkgggggggggkkghk.......',
-        '.....kggwwwkgggwwwkgghkk......',
-        '....kkggwwkkgggwwkkggggghk....',
-        '..kkgggkwwkkgkgwwkkgghggghk...',
-        '.kgllgggkkkgggkgkkgghhhgghk...',
-        '.kgggggghgggggggggghhkhhhk....',
-        '..kkhhhhkkkkkgggggghhkkkk.....',
-        '....kkkkwkwkwkgggghhk.........',
-        '......kkkkkkkgggghhk..........',
-        '.......kkhhhhhhhkkk...........',
-        '.........kkkkkkk..............'], TU)
-    # near arm over it, nails in his teeth
-    piece(p, [(29, 23), (35, 25), (36, 31), (28, 37), (20, 40), (17, 36), (25, 32), (28, 28)], COAT, [([(29, 29), (32, 31), (25, 35), (17, 37), (20, 42), (30, 39), (39, 32), (36, 24)], COAT[1]), ([(31, 32), (33, 35)], K)])
-    piece(p, [(17, 40), (12, 31), (12, 21), (18, 20), (18, 29), (23, 36)], COAT, [([(16, 19), (16, 30), (20, 38), (18, 42), (25, 37), (19, 19)], COAT[1])])
-    p.art(9, 13 - k, ['.kk.kk.kk..', 'kggkggkggk.', 'kggkggkgghk', '.kgggggghhk', '.kkgggghhk.', '.kkkkkkkkk.', 'kwwwwwwwwwk', '.kkkkkkkkk.'], TU)
+        '.kkhhgglgggggggggggghgghhhk..',
+        '...kkkggllllllllllgghkkkkk...',
+        '.......kggkkkgggggggghk......',
+        '.......kgkwwkkggghkkhghk.....',
+        '......kggkwkkggghkkkkghk.....',
+        '....kkglggkkhggghkkkkghk.....',
+        '..kkgllgghhhggggghkkhghk.....',
+        '.kggggggggggggggghkkhghk.....',
+        'kghhhggggggggggghkkkkghk.....',
+        '.kkkkkkgggggggggghhhhghk.....',
+        '......kgghkkkggggggggghk.....',
+        '......kkkkkkgggggggghhk......',
+        '.......kwkkhggggggghhk.......',
+        '.......kghhgggggghhkk........',
+        '........kkkkkkkkkkk..........'], TU)
+    # the nails he's got left
+    p.art(6, 13 - k, ['..kk.kk.kk.', '.kggkggkggk', '.kggkggkghk', 'kkggggggghk', 'kgkggggghk.', '.kkkkkkkkk.', '.kwwwwwwwk.', '..kkkkkkk..'], TU)
+    # near arm round his own middle, elbow out behind
+    piece(p, [(31, 23), (37, 25), (43, 31), (48, 38), (45, 41), (36, 42), (26, 43), (26, 38), (36, 37), (40, 36), (36, 32), (31, 30)], COAT, [
+        ([(31, 28), (37, 32), (42, 37), (36, 39), (25, 41), (25, 45), (46, 43), (50, 37), (44, 36)], COAT[1]), ([(41, 34), (44, 36)], K), ([(39, 38), (41, 40)], K)])
+    p.art(18, 36, ['.kkkkkkk.', 'kgglggkwk', '.kkkkggwk', 'kgggkghwk', '.kkkgghwk', '.kgghhkk.', '..kkkk...'], TU)
     # sweat
     p.art(3, -1 - k, ['..k..', '.ktk.', 'kwttk', 'kttk.', '.kk..'], TU)
     return p
@@ -368,8 +388,8 @@ def turnkey_calm(k=0):
 def turnkey_riled(k=0):
     """He's seen a lock. Stiff as a key, and pushing."""
     p = Room(100, 106)
-    # far arm at the thing that isn't there yet
-    piece(p, [(27, 21), (18, 24), (8, 21), (-2, 22), (-2, 27), (9, 27), (18, 31), (28, 29)], COAT, [([(28, 26), (18, 28), (8, 24), (-3, 25), (-3, 29), (9, 30), (18, 33), (29, 31)], COAT[1])])
+    # far arm at the thing that isn't there yet, elbow up
+    piece(p, [(28, 21), (20, 17), (12, 14), (5, 18), (-1, 22), (1, 27), (8, 23), (13, 21), (20, 26), (28, 30)], COAT, [([(28, 26), (20, 22), (13, 17), (5, 22), (0, 25), (1, 29), (9, 26), (14, 24), (20, 29), (28, 33)], COAT[1]), ([(12, 16), (13, 20)], K)])
     p.art(-10, 17 + k, ['.kkkk....', 'kgglgk...', '.kkkggkkk', 'kglgkghwk', '.kkkgghwk', 'kgggkghwk', '.kkkhhhwk', '..khhkkk.', '...kk....'], TU)
     # the shaft, dead straight, on its toes, and the teeth out behind
     piece(p, [(29, 38), (26, 48), (22, 61), (27, 62), (32, 52), (36, 40)], KEY, [([(33, 39), (30, 50), (25, 62), (28, 63), (38, 40)], KEY[1]), ([(31, 42), (27, 54)], K)])
@@ -382,28 +402,29 @@ def turnkey_riled(k=0):
     for y in (28, 33, 38): p.rect(26, y, 2, 1, TU['g']); p.rect(26, y + 1, 2, 1, TU['h']); p.rect(33, y - 1, 2, 1, TU['g']); p.rect(33, y, 2, 1, TU['h'])
     piece(p, [(30, 10), (28, 20), (34, 21), (37, 10)], KEY, [([(29, 13), (38, 13), (36, 22), (32, 22), (33, 16), (29, 16)], KEY[1])])
     p.art(26, 18, ['.kkk.kkk.', 'kwwwkwwwk', 'kwwkgkwwk', '.kk.k.kk.'], TU)
-    # near arm the same, a bit lower
-    piece(p, [(33, 21), (39, 23), (38, 30), (28, 36), (17, 34), (6, 35), (5, 30), (17, 28), (27, 29)], COAT, [([(34, 26), (28, 32), (17, 31), (5, 32), (5, 37), (18, 37), (29, 39), (41, 31), (38, 23)], COAT[1]), ([(26, 29), (28, 32)], K)])
-    p.art(-3, 27 - k, ['.kkkk....', 'kgglgk...', '.kkkggkkk', 'kglgkghwk', '.kkkgghwk', 'kgggkghwk', '.kkkhhhwk', '..khhkkk.', '...kk....'], TU)
+    # near arm with his weight behind it, elbow down
+    piece(p, [(33, 21), (39, 23), (39, 30), (32, 38), (25, 45), (21, 44), (13, 38), (6, 34), (9, 29), (16, 32), (23, 36), (28, 30)], COAT, [([(36, 24), (31, 33), (24, 40), (15, 35), (7, 32), (5, 36), (13, 41), (22, 47), (27, 46), (42, 30)], COAT[1]), ([(24, 36), (25, 40)], K), ([(27, 35), (29, 38)], K)])
+    p.art(-2, 24 - k, ['.kkkk....', 'kgglgk...', '.kkkggkkk', 'kglgkghwk', '.kkkgghwk', 'kgggkghwk', '.kkkhhhwk', '..khhkkk.', '...kk....'], TU)
     # head thrown back
     y = -12 + k
     p.art(17, y, BOW + [
-        '.kkhhgglgkkgggggggkghggghhhk..',
-        '...kkkgglgkkgggggkkgghkkkkkk..'[:30],
-        '.....kgkkkkkkggkkkkkghk.......',
-        '.....kgkwwwwkkkwwwwkghkk......',
-        '....kkgkwkkwkgkwkkwkggggk.....',
-        '..kkgggkwwwwkgkwwwwkghhgghk...',
-        '.kgllggkkkkkggkkkkkgghhhghk...',
-        '.kgggggghgggggggggghhkhhhk....',
-        '..kkhhhkkkkkkkkkkgghhkkkk.....',
-        '....kkkwwkwwkwwkwkghhk........',
-        '......kkkkkkkkkkkkghhk........',
-        '......kkhhhhhhhhkkghhk........',
-        '......kwkwwkwwkwkgghk.........',
-        '.......kkkkkkkkkghhkk.........',
-        '........kkhhhhhhkkk...........',
-        '..........kkkkkk..............'], TU)
+        '.kkhhgglgggggggggggghgghhhk..',
+        '...kkkggllllllllllgghkkkkk...',
+        '......kkkkkkgggggggghk.......',
+        '.......kwwkkkggghkkhghk......',
+        '......kgwkkggggghkkkkghk.....',
+        '....kkglgggghggghkkkkghk.....',
+        '..kkgllgghhhggggghkkhghk.....',
+        '.kggggggggggggggghkkhghk.....',
+        'kghhhggggggggggghkkkkghk.....',
+        '.kkkkkggkkkkgggggghhhghk.....',
+        '.....kkkwkwkkkggggggghhk.....',
+        '....kkwkkkkkkkkggggghhk......',
+        '....kkkkrrrkkkhgggghhk.......',
+        '....kwkwkwkkkhgggghhk........',
+        '....kkwkkkkkggggghhk.........',
+        '.....khgggggghhhkk...........',
+        '......kkkkkkkkkk.............'], TU)
     p.art(13, -7 - k, ['..k..', '.ktk.', 'kwttk', 'kttk.', '.kk..'], TU)
     p.art(46, 1 + k, ['.kk..', '.kttk', 'kwttk', '.ktk.', '..k..'], TU)
     return p
@@ -434,16 +455,26 @@ def chest(p, x, y, w, h, side):
     for i in (3, 12, 22): p.rect(x + 2 + i // 8, y + i, 2, 2, GOLD[1]); p.rect(x + w - 4 - i // 12, y + i, 2, 2, GOLD[1])
 
 
-def _lower(p):
+def _lower(p, stamp=0):
     """What holds him up, and the box itself."""
-    # legs, not up to it
-    piece(p, [(48, 64), (50, 72), (48, 80), (54, 80), (57, 72), (57, 62)], VELVET, [([(53, 62), (54, 72), (51, 81), (56, 81), (59, 60)], VELVET[1])])
-    p.art(42, 77, SPAT, BR)
-    piece(p, [(30, 64), (22, 71), (22, 80), (28, 80), (29, 74), (39, 66)], VELVET, [([(36, 64), (27, 72), (26, 81), (30, 81), (31, 75), (41, 67)], VELVET[1]), ([(23, 72), (26, 74)], K)])
-    p.art(14, 77, SPAT, BR)
+    # legs, not up to it. <stamp>: knees out, one foot coming down
+    if stamp:
+        piece(p, [(48, 64), (59, 66), (62, 72), (57, 80), (51, 80), (54, 73), (46, 70)], VELVET, [([(54, 64), (58, 72), (53, 81), (58, 81), (65, 72), (60, 64)], VELVET[1]), ([(56, 69), (59, 71)], K)])
+        p.art(45, 77, SPAT, BR)
+        piece(p, [(28, 64), (18, 63), (15, 67), (17, 75), (23, 74), (23, 70), (38, 72), (40, 64)], VELVET, [([(16, 68), (24, 68), (40, 69), (40, 75), (24, 73), (22, 76), (18, 76)], VELVET[1]), ([(18, 66), (21, 68)], K)])
+        p.art(8, 70 + stamp, SPAT, BR)
+    else:
+        piece(p, [(48, 64), (50, 72), (48, 80), (54, 80), (57, 72), (57, 62)], VELVET, [([(53, 62), (54, 72), (51, 81), (56, 81), (59, 60)], VELVET[1])])
+        p.art(42, 77, SPAT, BR)
+        piece(p, [(30, 64), (22, 71), (22, 80), (28, 80), (29, 74), (39, 66)], VELVET, [([(36, 64), (27, 72), (26, 81), (30, 81), (31, 75), (41, 67)], VELVET[1]), ([(23, 72), (26, 74)], K)])
+        p.art(14, 77, SPAT, BR)
     # coat tails behind, and the chest
     piece(p, [(58, 40), (66, 44), (70, 56), (77, 66), (68, 66), (62, 70), (56, 60)], VELVET, [([(66, 44), (66, 58), (78, 67), (62, 72), (58, 60)], VELVET[1])])
     chest(p, 19, 40, 36, 28, 11)
+    # a board somebody nailed over a hole, and the scratches from before
+    p.poly([(31, 58), (45, 55), (46, 61), (32, 64)], K); p.poly([(32, 59), (44, 56), (45, 60), (33, 63)], BR['s']); p.line([(33, 63), (45, 60)], BR['h'])
+    p.dot(34, 60, K); p.dot(43, 58, K); p.line([(36, 60), (40, 59)], BR['h'])
+    p.line([(30, 54), (34, 51)], BR['u']); p.line([(31, 56), (36, 52)], BR['u'])
 
 
 def _shoulders(p):
@@ -462,6 +493,9 @@ def _lid(p, y):
         ([(42, -6 + y), (47, -4 + y), (50, 18 + y), (44, 18 + y)], GOLD[0]), ([(47, -3 + y), (50, 18 + y)], GOLD[1]), ([(41, -4 + y), (44, 18 + y)], K), ([(48, -3 + y), (51, 17 + y)], K)])
     piece(p, [(9, 15 + y), (57, 14 + y), (59, 17 + y), (57, 20 + y), (10, 21 + y), (8, 18 + y)], GOLD, [([(8, 18 + y), (60, 17 + y), (60, 22 + y), (8, 22 + y)], GOLD[1])])
     for x in (19, 45): p.rect(x, 5 + y, 2, 2, GOLD[1]); p.rect(x, 11 + y, 2, 2, GOLD[1])
+    # a dent, and a sticker from another branch
+    p.poly([(38, -5 + y), (43, -5 + y), (41, -2 + y)], K)
+    p.art(29, y + 1, ['.kkkkkkkk.', 'kwwwwwwwwk', 'kwcwccwcwk', 'kwccwcccwk', 'kwwwwwwkkk', 'kwcccwkwk.', '.kkkkkkk..'], BR)
     p.art(27, 14 + y, ['kkkkkkk', 'kgggghk', 'kgkkghk', 'kgkkghk', 'kgggghk', '.kgghk.', '..kkk..'], BR)
 
 
@@ -515,32 +549,37 @@ def brimful_riled(k=0):
     """Somebody looked. He comes open at the rim, and there's nothing in there at all."""
     p = Room(130, 126)
     X, Y = p.X, p.Y
-    _lower(p)
-    up = -9 - k
+    _lower(p, 1 + 2 * k)
+    up = -11 - k
     # the inside, and the hinge at his back
     p.poly([(15, 41), (22, 30 + up), (64, 33 + up), (70, 36), (58, 44), (17, 44)], K)
-    p.line([(62, 30 + up), (66, 37)], GOLD[1], 2)
+    p.line([(63, 31 + up), (66, 37)], GOLD[1], 2)
+    # the back of it: bare boards, a cobweb in the corner, and that's all
+    p.poly([(28, 32 + up), (58, 33 + up), (57, 38), (26, 38)], VELVET[1])
+    p.line([(26, 35), (58, 35)], K)
+    p.art(49, 38 + up, ['wwwwwwwwk', '.w..w..ww', '..ww..w.w', '...w.w..w', '....ww.w.', '......ww.', '.......w.'], BR)
+    p.art(35, 29, ['.kkkkk.', 'ksttttk', 'kstuttk', 'kttuttk', 'kttttuk', 'ktttuuk', '.kkkkk.'], BR)
     # the key somebody left, still in the lock
     p.art(27, 41, ['kkkkkkkkkkk', 'kgggggggghk', 'kgkkkkkkghk', 'kgkhhhhkghk', 'kgkhkkhkghk', 'kggkkkkgghk', 'khggggghhhk', '.khhhhhhhk.', '..kkkkkkk..'], BR)
     p.art(20, 44, ['.kkkk......', 'kgggkkkkkk.', 'kgkgkgggggk', 'kgkgkkkkkk.', 'kgghk......', '.kkkk......'], BR)
     piece(p, [(16, 38), (55, 38), (67, 35), (67, 39), (56, 43), (17, 43)], GOLD, [([(16, 41), (56, 41), (68, 37), (68, 41), (56, 45), (16, 45)], GOLD[1])])
-    for x, h in ((18, 6), (25, 4), (32, 5), (40, 4), (48, 6)):
+    for x, h in ((18, 7), (24, 4), (50, 6)):
         piece(p, [(x, 38), (x + 2, 38 - h), (x + 5, 38)], ('#ffffff', GOLD[1]), [([(x + 3, 38 - h), (x + 6, 39), (x + 3, 39)], GOLD[1])], soft=False)
     # the top half of him, thrown back
     p.X, p.Y = X + 5, Y + up
     # far arm, over the top
-    piece(p, [(28, 27), (18, 27), (10, 22), (7, 13), (1, 15), (3, 25), (10, 33), (18, 36), (28, 36)], VELVET, [
-        ([(28, 32), (18, 32), (9, 27), (4, 14), (0, 16), (2, 27), (10, 36), (28, 39)], VELVET[1]), ([(11, 24), (8, 28)], K)])
-    piece(p, [(-1, 16), (-1, 10), (7, 8), (9, 14)], GOLD, [([(5, 7), (8, 8), (10, 15), (6, 16)], GOLD[1])])
+    piece(p, [(28, 25), (17, 28), (9, 29), (7, 22), (7, 12), (2, 12), (0, 22), (1, 34), (5, 37), (17, 37), (28, 36)], VELVET, [
+        ([(28, 31), (16, 34), (6, 33), (4, 24), (5, 11), (0, 11), (-2, 24), (0, 36), (6, 40), (28, 40)], VELVET[1]), ([(3, 31), (7, 28)], K), ([(5, 35), (9, 32)], K)])
+    piece(p, [(-1, 14), (-2, 8), (10, 7), (9, 13), (6, 16), (3, 14)], GOLD, [([(6, 6), (11, 7), (10, 14), (6, 17)], GOLD[1])])
     p.art(-6, 0, CLAWS, BR)
     _shoulders(p)
     piece(p, [(17, 34), (55, 34), (66, 31), (66, 35), (56, 39), (18, 39)], GOLD, [([(17, 37), (56, 37), (67, 33), (67, 37), (56, 41), (17, 41)], GOLD[1])])
-    for x, h in ((21, 5), (29, 6), (36, 4), (44, 6), (51, 4)):
+    for x, h in ((17, 5), (23, 7), (52, 4)):
         piece(p, [(x, 39), (x + 5, 39), (x + 2, 39 + h)], ('#ffffff', GOLD[1]), [([(x + 3, 38), (x + 6, 38), (x + 3, 40 + h)], GOLD[1])], soft=False)
     # near arm: up, elbow, and down on you
-    piece(p, [(49, 24), (57, 25), (66, 22), (72, 14), (75, 6), (81, 8), (79, 18), (73, 29), (65, 34), (54, 34)], VELVET, [
-        ([(53, 32), (64, 29), (72, 22), (78, 7), (83, 8), (80, 21), (74, 32), (64, 37), (53, 37)], VELVET[1]), ([(66, 25), (69, 28)], K)])
-    piece(p, [(72, 8), (74, 1), (83, 3), (82, 10)], GOLD, [([(80, 2), (84, 3), (83, 11), (79, 10)], GOLD[1])])
+    piece(p, [(49, 24), (57, 24), (66, 27), (73, 27), (76, 18), (77, 7), (82, 8), (82, 20), (81, 32), (78, 36), (66, 36), (54, 34)], VELVET, [
+        ([(53, 31), (66, 33), (77, 31), (79, 20), (80, 7), (84, 8), (84, 34), (79, 39), (66, 38), (53, 37)], VELVET[1]), ([(73, 27), (77, 30)], K), ([(70, 31), (74, 34)], K)])
+    piece(p, [(73, 6), (73, 0), (85, 1), (84, 8), (80, 10), (77, 8)], GOLD, [([(81, 0), (86, 1), (85, 9), (80, 11)], GOLD[1])])
     p.art(71, -8, [r[::-1] for r in CLAWS], BR)
     y = 6
     p.art(20, y, [
