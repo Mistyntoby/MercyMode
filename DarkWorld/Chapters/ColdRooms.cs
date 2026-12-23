@@ -384,20 +384,19 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("cold/run");
 			// A warm patch lies between the wind and the ice, and leaves one lane past it: some days the near one, some days the far
-			int nook = 6 + dice.Next(3), pipe = nook + 4 + dice.Next(2), ice = pipe + 7 + dice.Next(2), wide = 5 + dice.Next(3), far = ice + wide;
+			int nook = 4 + dice.Next(2), pipe = nook + 4, ice = pipe + 6, wide = 4 + dice.Next(2), far = ice + wide;
 			bool near = dice.Chance(0.5f);
-			var plan = new Plan(far + 14, 11).Fill(1, 7, far, 3).Fill(2, 6, 4, 4).Fill(nook, 4, 4, 2, 'n').Fill(nook + 1, 6, 2, 1, 'w')
-				.Fill(pipe, near ? 7 : 8, 4, 2, 'h').Fill(ice, 7, wide, 3, 'y').Fill(far, 6, 8, 4).Fill(far + 5, 7, 2, 2, 'h')
-				.Fill(far + 8, 7, 5, 2).Fill(far + 10, 7, 1, 2, 'G').Fill(0, 7, 1, 2, '5').Fill(far + 13, 7, 1, 2, '6').Set(3, 6, 'S').Set(far + 2, 6, 'E').Set(far + 8, 7, 'H');
+			var plan = new Plan(far + 13, 11).Fill(1, 7, far, 3).Fill(2, 6, 3, 4).Fill(nook, 4, 4, 2, 'n').Fill(nook + 1, 6, 2, 1, 'w')
+				.Fill(pipe, near ? 7 : 8, 4, 2, 'h').Fill(ice, 7, wide, 3, 'y').Fill(far, 6, 7, 4).Fill(far + 4, 7, 2, 2, 'h')
+				.Fill(far + 7, 7, 5, 2).Fill(far + 9, 7, 1, 2, 'G').Fill(0, 7, 1, 2, '5').Fill(far + 12, 7, 1, 2, '6').Set(2, 6, 'S').Set(far + 2, 6, 'E').Set(far + 7, 7, 'H');
 			var m = new ChapterMap("coldrun", Skin(dark, back: ColdSkin.Back.Plates), plan.Rows) { Lively = true };
 			m.Way('5', "aisle").Way('6', "quiet").Gate("beat:Halfdan|spared:Halfdan", "* (Frozen shut, round somebody.)");
 			m.Say('S', "* (There's a draught, and a drip.)\n* (You feel warm, and sorry.)");
 			m.With(new Fan("fan2", nook * T + 40f, 84f, !dark, true));
-			m.Hang(Big("Pipes"), (pipe + 2) * T, 146f).Hang(Big("Stove"), (far + 6) * T, 127f).Hang(Big("Fridge"), 82f, 126f).Hang(Big("FishRail"), (ice + wide / 2f) * T, 147f);
-			Look(m, 100f, 124f, 30f, "* (A door, with a wheel. They shut it to keep the cold in.)", "* (There's no wall. The cold went round.)");
+			m.Hang(Big("Pipes"), (pipe + 2) * T, 146f).Hang(Big("Stove"), (far + 5) * T, 127f).Hang(Big("FishRail"), (ice + wide / 2f) * T, 147f);
 			Look(m, (ice + 0.4f) * T, 144f, 20f, "* (Fish, hung up to dry a long time ago. And one mitten.)", "* (The mitten's label says: ALSO FISH.)");
-			m.Hang(Big("Caution"), (ice - 2.7f) * T, 196f);
-			Look(m, (ice - 2.7f) * T, 194f, 26f, "* (CAUTION. FLOOR MAY BE THINNER THAN IT LOOKS. SO MAY STAFF.)");
+			m.Hang(Big("Caution"), (ice - 1f) * T, 196f);
+			Look(m, (ice - 1f) * T, 194f, 26f, "* (CAUTION. FLOOR MAY BE THINNER THAN IT LOOKS. SO MAY STAFF.)");
 			Person(m, 'E', new DarkCast
 			{
 				Key = "Drifton", Kind = Drifton, When = "!beat:Drifton&!last",
@@ -429,7 +428,7 @@ namespace MercyMode.DarkWorld.Chapters
 					},
 				},
 			});
-			m.With(new WarmthPuzzle("run", new Point(far + 7, 8)) { Warm = true, Chilled = Chill(dark), Warmed = new DarkScene("* (Ninety-eight point six again.)"), Wrong = Cracked("run") });
+			m.With(new WarmthPuzzle("run", new Point(far + 6, 8)) { Warm = true, Chilled = Chill(dark), Warmed = new DarkScene("* (Ninety-eight point six again.)"), Wrong = Cracked("run") });
 			m.Foes.AddRange(RoomFoes.Pick(r, "cold/run", 1, ObjectFamily.Door));
 			return m;
 		}

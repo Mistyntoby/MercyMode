@@ -59,11 +59,11 @@ namespace MercyMode.DarkWorld.Chapters
 			Dice dice = r.Dice("cold/corridor");
 			// The doors: canteen and boiler room this side of the ice, tea on the other
 			bool swap = dice.Chance(0.5f);
-			int first = 4 + dice.Next(2), second = first + 6 + dice.Next(2), ice = second + 7 + dice.Next(2), tea = ice + 5 + dice.Next(3), end = tea + 4;
+			int first = 3 + dice.Next(2), second = first + 5 + dice.Next(2), ice = second + 5, tea = ice + 5, end = tea + 4;
 			bool high = dice.Chance(0.5f);
 			var plan = new Plan(end + 5, 10).Fill(1, 5, end + 3, 3).Fill(first, 4, 2, 1).Fill(second, 4, 2, 1).Fill(tea, 4, 2, 1)
 				.Fill(first, 3, 2, 1, swap ? '3' : '2').Fill(second, 3, 2, 1, swap ? '2' : '3').Fill(tea, 3, 2, 1, '4')
-				.Fill(ice - 4, high ? 5 : 6, 2, 2, 'n').Fill(ice, 5, 1, 3, 'w').Fill(second - 3, 7, 2, 1, 'h').Fill(end, 5, 1, 3, 'G').Fill(0, 5, 1, 3, '1').Fill(end + 4, 5, 1, 3, '5');
+				.Fill(ice - 3, high ? 5 : 6, 2, 2, 'n').Fill(ice, 5, 1, 3, 'w').Fill(second - 3, 7, 2, 1, 'h').Fill(end, 5, 1, 3, 'G').Fill(0, 5, 1, 3, '1').Fill(end + 4, 5, 1, 3, '5');
 			var m = new ChapterMap("corridor", Skin(dark, ColdSkin.Wall.Staff, back: ColdSkin.Back.Boards), plan.Rows) { Lively = true };
 			m.Way('1', "lockers").Way('2', "canteen").Way('3', "boiler").Way('4', "tea").Way('5', "laundry").Gate("solved:tea", "* (LAUNDRY. STAFF WHO HAVE HAD THEIR TEA ONLY.)");
 			m.With(new WarmthPuzzle("corridor", new Point(ice + 2, 6)) { Chilled = new DarkScene("* (There's a draught. You've gone a bit blue.)"), Warmed = new DarkScene("* (A warm patch, by a pipe. Ninety-eight point six again.)") });
@@ -184,7 +184,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("cold/laundry");
 			// The hot pipe's this side of the ice, so one goes past it or has to go back; behind it there's another, for him
-			int hot = 3 + dice.Next(2), wind = hot + 4 + dice.Next(2), ice = wind + 6, wide = 4 + dice.Next(3), far = ice + wide;
+			int hot = 3 + dice.Next(2), wind = hot + 4, ice = wind + 6, wide = 4 + dice.Next(2), far = ice + wide;
 			bool near = dice.Chance(0.5f);
 			var plan = new Plan(far + 13, 9).Fill(1, 5, far + 7, 3).Fill(hot, near ? 5 : 6, 3, 2, 'h').Fill(wind, 4, 3, 1, 'n').Fill(ice, 5, wide, 3, 'y').Fill(far + 3, 5, 2, 2, 'h')
 				.Fill(far + 8, 6, 4, 2).Fill(far + 9, 6, 1, 2, 'G').Fill(0, 6, 1, 2, '5').Fill(far + 12, 6, 1, 2, '6').Set(far + 7, 6, 'H');

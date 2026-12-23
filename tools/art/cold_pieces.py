@@ -586,17 +586,6 @@ def caution():
     p = Draw(24, 28, 1); p.shape([(3, 27), (8, 2), (15, 2), (20, 27)], G); p.path([(4, 26), (9, 3)], '#fff0d8'); p.shape([(8, 14), (11, 6), (12, 6), (15, 14)], K, line=None); p.box(11, 9, 1, 3, G); p.box(7, 18, 9, 1, GD); p.box(7, 21, 7, 1, GD); p.box(6, 25, 12, 2, GD); return p
 
 
-def fridge():
-    """The way they closed it off, once: a door as thick as the wall it hasn't got."""
-    p = Draw(48, 60, 1); p.slab(1, 1, 46, 58, B); p.box(2, 2, 44, 1, BL); p.box(2, 3, 2, 54, BL); p.box(40, 3, 6, 55, BD); p.slab(7, 7, 30, 46, L); p.box(9, 9, 2, 42, W); p.box(33, 9, 3, 43, M)
-    p.shape([(15, 29), (17, 23), (22, 21), (27, 23), (29, 29), (27, 35), (22, 37), (17, 35)], R); p.shape([(19, 29), (22, 25), (25, 29), (22, 33)], L, line=RD); p.path([(22, 19), (22, 39)], RD); p.path([(12, 29), (32, 29)], RD)
-    for y in (13, 45):
-        p.slab(36, y, 11, 5, D)
-    for x, h in ((3, 6), (9, 10), (16, 5), (27, 8), (36, 6)):
-        p.shape([(x, 0), (x + 4, 0), (x + 2, h)], W, line=None)
-    return p
-
-
 def portrait():
     """Too big for any wall. Somebody has thrown a sheet over the top half."""
     p = Draw(66, 60, 1); p.slab(2, 54, 8, 6, WD); p.slab(56, 54, 8, 6, WD); p.slab(1, 3, 64, 53, G); p.box(2, 4, 62, 1, '#fff0d8'); p.box(2, 53, 62, 2, GD); p.slab(5, 7, 56, 45, '#5d5f9c')
@@ -865,7 +854,7 @@ def poster():
     p = Draw(40, 50, 1); p.slab(17, 34, 5, 16, D); p.slab(1, 1, 38, 34, W); p.box(2, 2, 36, 7, R); p.box(6, 4, 28, 2, W); p.box(8, 14, 6, 14, B); p.box(9, 11, 4, 3, B); p.box(26, 14, 6, 14, B); p.box(27, 11, 4, 3, B); p.path([(16, 20), (24, 20)], R); p.dots(R, (17, 19), (17, 21), (23, 19), (23, 21)); p.box(14, 30, 12, 1, D); return p
 
 
-ALL = dict(Booth=booth, Nine=bignine, Bags=bags, Jar=jar, FishRail=fishrail, Caution=caution, Fridge=fridge, Portrait=portrait, Sign2=sign2, Sleigh=sleigh, Shack=shack, Boat=boat, Cottage=cottage, Judges=judges,
+ALL = dict(Booth=booth, Nine=bignine, Bags=bags, Jar=jar, FishRail=fishrail, Caution=caution, Portrait=portrait, Sign2=sign2, Sleigh=sleigh, Shack=shack, Boat=boat, Cottage=cottage, Judges=judges,
     OldPhoto=oldphoto, Ship=ship, Hatch=hatch, Teapot=teapot, Moon=moon, Tyre=tyre, Washing=washing, Poster=poster, Lift2=lifted, Pipes=pipes, Stove=stove, LightRed=lambda: light(False), LightGreen=lambda: light(True),
     Thermometer=thermometer, Door=door, Turnstile=turnstile, Sign=sign, Lamp=lamp, Heart=heart, Lift=lift, WarmBack=warmback, Curtain=curtain, Crane=crane, Drift=drift, Crate=crate, Ring=ring, CurtainLow=lambda: curtain(False),
     IceWall=icewall, Crack=crack, SaveSpot=savespot, ChestShut=lambda: chest(True), ChestOpen=lambda: chest(False), MarkOff=lambda: mark(False), MarkOn=lambda: mark(True), Heights=heights, HatStand=hatstand,
