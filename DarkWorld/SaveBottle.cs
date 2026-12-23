@@ -84,10 +84,10 @@ namespace MercyMode.DarkWorld
 		private static readonly Vector2 Foot = new(52f, 120f);
 		private static Asset<Texture2D> sheet;
 
-		private static void Draw(SpriteBatch sb, Vector2 foot, int frame, float scale)
+		private static void Draw(SpriteBatch sb, Vector2 foot, int frame, float scale, int tall = CellH)
 		{
 			sheet ??= ModContent.Request<Texture2D>("MercyMode/DarkWorld/SaveBottle", AssetRequestMode.ImmediateLoad);
-			sb.Draw(sheet.Value, foot, new Rectangle(frame % Across * CellW, frame / Across * CellH, CellW, CellH), Color.White, 0f, Foot, scale, SpriteEffects.None, 0f);
+			sb.Draw(sheet.Value, foot, new Rectangle(frame % Across * CellW, frame / Across * CellH, CellW, tall), Color.White, 0f, Foot, scale, SpriteEffects.None, 0f);
 		}
 
 		/// <summary>On two tiles of Terraria's: two pixels to one of the picture's, like everything there.</summary>
@@ -104,13 +104,43 @@ namespace MercyMode.DarkWorld
 		/// <summary>
 		/// In a Dark World: puts its light on the floor, and gives back what draws the bottle itself, for when it's its turn.
 		/// <paramref name="floor"/>: is there floor here (map pixels)? The light stops where it does.
+		/// <paramref name="glows"/>: for a room with the lights out, where what's drawn over the darkness goes.
 		/// </summary>
-		public static Action InRoom(Vector2 foot, Vector2 feet, Func<Vector2, bool> floor)
+		public static Action InRoom(Vector2 foot, Vector2 feet, Func<Vector2, bool> floor, List<Action> glows = null)
 		{
 			// On the same grid as the room's own pictures
 			foot = new Vector2((float)Math.Round(foot.X / Dot) * Dot, (float)Math.Round(foot.Y / Dot) * Dot);
 			(int frame, float light) = Of(true, (int)foot.X, (int)foot.Y).At(Main.GameUpdateCount, Vector2.DistanceSquared(foot, feet) < 50f * 50f);
 			float power = Math.Min(1.25f, 0.55f + light * 0.35f);
+			Light(foot, power, floor);
+			DrDraw.Rect(foot.X - 9f * Dot, foot.Y, 20f * Dot, Dot * 2f, Dark * 0.45f);
+			glows?.Add(() =>
+			{
+				// Round the player it's light anyway, and there its light would lie on top of them
+				float away = MathHelper.Clamp((Vector2.Distance(foot, feet) - 55f) / 25f, 0f, 1f);
+				if (away > 0f)
+					Light(foot, power * away, floor);
+				// They're in front of it: only what's higher than their head
+				bool behind = feet.Y >= foot.Y && Math.Abs(feet.X - foot.X) < 45f;
+				Still(foot, frame, behind ? feet.Y - 42f : float.MaxValue);
+			});
+			return () => Still(foot, frame, float.MaxValue);
+		}
+
+		/// <param name="until">Nothing of it below here.</param>
+		private static void Still(Vector2 foot, int frame, float until)
+		{
+			int tall = (int)Math.Min(CellH, (until - foot.Y) / (Dot / 2f) + Foot.Y);
+			if (tall <= 0)
+				return;
+			if (DrDraw.Traced != null)
+				DrDraw.Trace("bottle", foot.X, foot.Y, frame);
+			else
+				Draw(DrDraw.Sb, foot, frame, Dot / 2f, tall);
+		}
+
+		private static void Light(Vector2 foot, float power, Func<Vector2, bool> floor)
+		{
 			for (int y = -9; y <= 9; y++)
 			{
 				int from = 0, last = 0;
@@ -127,14 +157,6 @@ namespace MercyMode.DarkWorld
 					(from, last) = (x, step);
 				}
 			}
-			DrDraw.Rect(foot.X - 9f * Dot, foot.Y, 20f * Dot, Dot * 2f, Dark * 0.45f);
-			return () =>
-			{
-				if (DrDraw.Traced != null)
-					DrDraw.Trace("bottle", foot.X, foot.Y, frame);
-				else
-					Draw(DrDraw.Sb, foot, frame, Dot / 2f);
-			};
 		}
 	}
 
