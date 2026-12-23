@@ -40,8 +40,25 @@ def shaded(p, x, y, a, b, mat, by=(-1.6, -1.2), line=K):
     p.p.im.alpha_composite(q.im)
 
 
-def art(p, x, y, rows, **pal):
+def art(p, x, y, rows, /, **pal):
     p.p.art(x, y, rows, dict(k=K, w='#ffffff', **pal))
+
+
+def tint(p, *mats):
+    """The line round the outside takes the darkest tone of what it goes round. mats: (line, the tones it belongs to...)"""
+    im = p.p.im; src = im.copy(); w, h = im.size; rgb = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) + (255,); k = rgb(K)
+    of = {rgb(c): rgb(m[0]) for m in mats for c in m[1:]}
+    at = lambda x, y: src.getpixel((x, y)) if 0 <= x < w and 0 <= y < h else (0, 0, 0, 0)
+    for y in range(h):
+        for x in range(w):
+            if at(x, y)[:3] != k[:3] or not at(x, y)[3]:
+                continue
+            near = [at(x + a, y + b) for a, b in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (-1, 1), (1, -1), (-1, -1))]
+            if not any(q[3] == 0 for q in near[:4]):
+                continue
+            hits = [of[q] for q in near if q in of]
+            if hits:
+                im.putpixel((x, y), max(hits, key=hits.count))
 
 
 def silver(f):
@@ -90,61 +107,78 @@ def silver(f):
     return p
 
 
-GUARD = dict(b='#5878dc', n='#2c3468', P='#ff9cb0', d='#d0607c', g='#ffcc48', o='#94582c')
+# four steps for a big material, two or three for a small one, and the light comes from the upper left
+GUARD = {'1': '#ffd0cc', '2': '#ff9cb0', '3': '#d0607c', '4': '#8c3454', 'a': '#94b4ff', 'b': '#5878dc', 'c': '#3c50a8', 'n': '#28305c',
+         'y': '#fff0a0', 'g': '#ffcc48', 'e': '#c07c2c', 'u': '#c89058', 'o': '#94582c', 'r': '#5c3420', 'W': '#b4bce0'}
+
+CAP = [
+    '..............k....',
+    '......kkkkkkkkbk...',
+    '.....kaaabbbnbck...',
+    '.....kabygbbcnck.k.',
+    '.....kabgebbcncck2k',
+    '....kabbbbbccnnck2k',
+    '...knccnkkkkkkkk12k',
+    '...kkkkkkkkkkkkk32k']
+CALM = [
+    '....k33333333kk323k',
+    '...k21112222k2323k.',
+    '...kk12kk2kkkk3kkk.',
+    '..k12k1wk2wwkkk3kk.',
+    '.k1122kwk2wwkk33kk.',
+    'k124242k1112223 3k.',
+    'k224243k2222233 4k.',
+    '.k2233k2kkkk334k...',
+    '..k33k322223k4k....',
+    '...kk.kk4334kk.....',
+    '........kkkk.......']
+RILED = [
+    '....k33k3333kkk323k',
+    '...k211kk22kkk2323k',
+    '...kk12wkkkkww3kkk.',
+    '..k12k1wk22kkwk3k..',
+    '.k1122k1112222 33k.',
+    'k124242k2222233 4k.',
+    'k224243kkkkkkk34k..',
+    '.k2233kwkkwkk34k...',
+    '..k33k3kkkkk44k....',
+    '...kk.kk4334kk.....',
+    '........kkkk.......']
 
 
 def snout(f):
-    """Sgt. Snout: a piggy bank on duty. Slot in the back; cap, collar, jacket with a strap and a pocket, belt with the keys, trousers, boots."""
+    """Sgt. Snout: a piggy bank on duty. A big head and a round back with a coin half in; cap, collar, jacket with a strap and a pocket, belt, keys, boots."""
     riled, u = f >= 2, f % 2
-    p = Draw(28, 31); y = 1 if riled or not u else 2
-    # trousers and boots stay where they are
-    art(p, 9, 22, ['knnnnknnnnk', 'knnnnknnnnk', 'knnnk.knnnk', 'kkkkk.kkkkk', 'koook.koook', 'kooookooook', 'kkkkkkkkkkk'], **GUARD)
-    art(p, 24, 14 + y, ['.dd', '..d', '.d.'], **GUARD)
+    p = Draw(33, 35); h = 0 if riled or not u else 1
+    # short trousers and boots, and they stay where they are
+    art(p, 11, 23, ['kbccnkkccnk', 'kbcnk.kcnnk', 'kuork.korkk', 'kooorkoorrk', 'kkkkkkkkkkk'], **GUARD)
+    art(p, 23, 18 + h, ['.23', '..3', '.3.'], **GUARD)
     # what there is to guard
-    c = y + (-3 - u if riled else 0)
-    art(p, 18, 5 + c, ['.kkk.', 'kggwk', 'kgggk', 'kgggk', 'kgggk'], **GUARD)
-    art(p, 7, 9 + y, [
-        '........kkkkkkkk..',
-        '.......kbbkkkkbbk.',
-        '......kboobbbbbbnk',
-        '.....kwboobbbbbbnk',
-        '.kkkwwwboobnnnnnnk',
-        'kbbwwwbboobbngnbnk',
-        'kbbbwbbboobbbbbbnk',
-        'kbbbbbbbboobbbbnnk',
-        'kbbbbbbbboobbbbnk.',
-        'kbbbbbbbboobbbbnk.',
-        'kooooggooooooooook',
-        '.kkkkkkkkkkkkkkkk.'], **GUARD)
+    art(p, 18, 10 + h + (-3 - u if riled else 0), ['.kkk.', 'kyywk', 'kygek', 'kggek', 'kgeek'], **GUARD)
+    # a small round jacket behind a big head
+    art(p, 10, 14 + h, [
+        '......kkkkkkk.',
+        '.....kukkkkbk.',
+        '....wauobbbcnk',
+        '..kwwauoaaaabk',
+        '.kbwWauobgebck',
+        'kbacbauonnnnnk',
+        'kabcbbuobbbcnk',
+        'kabbbbborcccnk',
+        'krygeorrrrrrrk',
+        '.kkkkkkkkkkkk.'], **GUARD)
     # the keys: a ring, and the big one on it
-    k = u if riled else 0
-    art(p, 19 + k, 19 + y, ['.kggk.', 'kgkkgk', '.kggk.', '.kgkk.', '.kggk.', '.kgkk.', '.kggk.', '..kk..'], **GUARD)
-    # head
-    art(p, 1, y - 1, [
-        '......kkkkkkk.....',
-        '.....kbbbbbbbkkk..',
-        '.....kbggbbbbkPk..',
-        '....kbbggbbbnkPPk.',
-        '...kkkkkkkkkkkdPk.',
-        '....kPPPPPPPPPPdk.',
-        '....kPPPPPPPPPPdk.',
-        '.kkkkPPPPPPPPPPk..',
-        'kdPdPkPPPPPPPPPk..',
-        'kdPdPkPPPPPPPPdk..',
-        'kPPPPkPPPPPPPPdk..',
-        '.kkkkPPPPPPPPdk...',
-        '.....kkkkkkkkk....'], **GUARD)
+    art(p, 19 + (u if riled else 0), 21 + h, ['.kygk.', 'kykkek', '.kgek.', '.kgkk.', '.kgek.', '.kgkk.', '..kk..'], **GUARD)
+    # the head's the biggest thing about a pig, and it goes first: out over the chest
+    art(p, 0, 1 + h, CAP + [r.replace(' ', '') for r in (RILED if riled else CALM)], **GUARD)
+    # the near arm and the lamp: by the side, or in somebody's face
     if riled:
-        art(p, 5, y + 4, ['.k....kk..', '.kk.kkk...', '.wk.wwk...', '..........', '.kkkkkk...', '.kwkkwk...', '..........'], **GUARD)
+        art(p, 6, 19, ['.kkkkk..c.', 'k112aabbc.', '.k23bccn..', '..kkkkk...'], **GUARD)
+        art(p, 2, 19 - u, ['.kkk.', 'kyygk', 'kywek', 'kgwek', 'kgeek', 'kkkkk'], **GUARD)
     else:
-        art(p, 5, y + 4, ['..........', '.kk..kkk..', '.wk..wkk..', '.wk..wkk..', '..........', '..kkkk....', '..........'], **GUARD)
-    # the near arm, a gold cuff on it, and the lamp: by the side, or in somebody's face
-    if riled:
-        art(p, 2, 13 + y, ['......................', '......................', '......................', '.kkk.kkg..............', 'kPPPkPgg.....n........', '.kPPPPPgnnnnn.........', '..kkkkkk..............'], **GUARD)
-        art(p, 0, 16 + y - u, ['.kkk.', 'kgggk', 'kgwgk', 'kgwgk', 'kgggk', 'kkkkk'], **GUARD)
-    else:
-        art(p, 4, 12 + y, ['...............', '...............', '...............', '..............', '...kkg....n....', '..kPPg...n.....', '..kPPgnnn......', '...kkk........'], **GUARD)
-        art(p, 4, 18 + y, ['..kk..', '.kkkk.', 'kggggk', 'kgwwgk', 'kgwwgk', 'kggggk', '.kkkk.'], **GUARD)
+        art(p, 8, 19 + h, ['...kabc', '..kabc.', '.k12n..', '.k23k..'], **GUARD)
+        art(p, 6, 22 + h, ['..kk..', 'kyyygk', 'kywwgk', 'kgwwek', 'kggeek', '.kkkk.'], **GUARD)
+    tint(p, *((line, *(GUARD[c] for c in of)) for line, of in (('#4c1830', '1234'), ('#181c44', 'abcnW'), ('#54300c', 'yge'), ('#301810', 'uor'))))
     return p
 
 
