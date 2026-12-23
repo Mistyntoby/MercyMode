@@ -648,7 +648,7 @@ namespace MercyMode.DarkWorld.Chapters
 			var m = new ChapterMap("fountain", hue.Dark, Plan(18, 14, (4, 3, 13, 4, '.'), (2, 5, 15, 9, '.'), (8, 10, 9, 13, '.'), (8, 13, 9, 13, '3'),
 				(6, 4, 7, 4, 'f'), (8, 4, 9, 4, 'F'), (10, 4, 11, 4, 'f'), (4, 7, 4, 7, 'A'), (13, 6, 13, 6, 'D'), (6, 9, 6, 9, 'E'), (12, 9, 12, 9, 'H')));
 			m.Way('3', "lastdoor");
-			m.Hang(hue.Big("RibArch0"), 104f, 122f).Hang(hue.Big("RibArch1"), 256f, 122f).Hang(hue.Big("Basin"), 180f, 117f);
+			m.Hang(hue.Big("RibArch0"), 104f, 122f).Hang(hue.Big("RibArch1"), 256f, 122f).Hang(hue.Big("Basin"), 180f, 129f);
 			m.Put('A', new DarkCast
 			{
 				Key = "MoriAfter", Kind = Mori, When = "spared:Mori", Facing = 1,
