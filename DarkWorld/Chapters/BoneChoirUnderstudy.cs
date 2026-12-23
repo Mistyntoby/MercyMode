@@ -16,7 +16,7 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static List<DarkMap> Understudy(DarkRecipe r, Hue hue) => new()
 		{
-			OnStage(r, hue), Backstage(r, hue), Cupboard(r, hue), FlowerRoom(r, hue), Tuning(r, hue), Workshop(r, hue), LastDoor(r, hue, "stage"), Fountain(hue),
+			OnStage(r, hue), Backstage(r, hue), Side(r, hue, "backstage", "lost", "props", "spare"), Cupboard(r, hue), FlowerRoom(r, hue), Tuning(r, hue), Workshop(r, hue), LastDoor(r, hue, "stage"), Fountain(hue),
 		};
 
 		private static ChapterMap OnStage(DarkRecipe r, Hue hue)
@@ -98,11 +98,11 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			// Which door is whose is up to the evening
 			string[] behind = r.Dice("choir/doors").Shuffle(new List<string> { "cupboard", "flowers", "tuning" }).ToArray();
-			var boxes = new List<(int, int, int, int, char)> { (2, 6, 25, 10, '.'), (4, 7, 25, 9, 'r'), (24, 7, 27, 8, 'r'), (27, 7, 27, 8, '1'), (22, 10, 22, 10, 'S') };
+			var boxes = new List<(int, int, int, int, char)> { (2, 6, 25, 10, '.'), (4, 7, 25, 9, 'r'), (24, 7, 27, 8, 'r'), (27, 7, 27, 8, '1'), (22, 10, 22, 10, 'S'), (13, 11, 14, 12, '.'), (13, 12, 14, 12, '8') };
 			for (int i = 0; i < 3; i++)
 				boxes.AddRange(new[] { (4 + i * 7, 5, 5 + i * 7, 6, 'r'), (4 + i * 7, 4, 5 + i * 7, 4, (char)('3' + i)) });
 			var m = new ChapterMap("backstage", hue.Room, Plan(28, 13, boxes.ToArray()));
-			m.Way('1', "stage");
+			m.Way('1', "stage").Way('8', "side");
 			for (int i = 0; i < 3; i++)
 			{
 				float x = 100f + i * 140f;

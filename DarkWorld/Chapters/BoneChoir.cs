@@ -68,6 +68,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Hue hue = Paint(Skin(r));
 			List<DarkMap> rooms = r.Map switch { "understudy" => Understudy(r, hue), "procession" => Procession(r, hue), _ => LostPage(r, hue) };
+			OffNight(r, rooms);
 			foreach (DarkMap m in rooms)
 				m.Music = m.Name is "stage" or "crypt" ? performance : m.Name is "lastdoor" or "fountain" ? lastPage : rehearsal;
 			return new DarkPlace(rooms[0].Name, rooms);
@@ -80,7 +81,7 @@ namespace MercyMode.DarkWorld.Chapters
 			// Ways are numbered along the route: 1 out of the foyer, 2 out of the corridor, one more for each practice room, then 6 to 9
 			for (int i = 0; i < verses; i++)
 				rooms.Add(Verse(r, hue, i, i == 0 ? "corridor" : $"verse{i}", (char)('2' + i), i == verses - 1 ? "gallery" : $"verse{i + 2}", (char)('3' + i)));
-			rooms.AddRange(new[] { Gallery(r, hue, $"verse{verses}", (char)('2' + verses)), Dressing(r, hue), Organ(r, hue), Library(r, hue), Bar(r, hue), Stalls(r, hue), Wings(r, hue), Stage(r, hue), LastDoor(r, hue, "stage"), Fountain(hue) });
+			rooms.AddRange(new[] { Gallery(r, hue, $"verse{verses}", (char)('2' + verses)), Dressing(r, hue), Side(r, hue, "dressing", "lost", "props", "spare", "balcony"), Organ(r, hue), Library(r, hue), Bar(r, hue), Stalls(r, hue), Wings(r, hue), Stage(r, hue), LastDoor(r, hue, "stage"), Fountain(hue) });
 			return rooms;
 		}
 
@@ -319,8 +320,8 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static ChapterMap Dressing(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("dressing", hue.Room, Plan(24, 14, (2, 6, 21, 11, '.'), (5, 8, 18, 10, 'r'), (0, 8, 23, 9, 'r'), (0, 8, 0, 9, '6'), (23, 8, 23, 9, '7'), (13, 8, 13, 8, 'M')));
-			m.Way('6', "gallery").Way('7', "organ");
+			var m = new ChapterMap("dressing", hue.Room, Plan(24, 14, (2, 6, 21, 11, '.'), (5, 8, 18, 10, 'r'), (0, 8, 23, 9, 'r'), (0, 8, 0, 9, '6'), (23, 8, 23, 9, '7'), (13, 8, 13, 8, 'M'), (18, 12, 19, 13, '.'), (18, 13, 19, 13, '8')));
+			m.Way('6', "gallery").Way('7', "organ").Way('8', "side");
 			m.Stand(hue.Big("Vanity", 80, 14), 142f, 132f, true, "* (A note in the frame: SMILE.)\n* (Under it: WITH WHAT.)", "").Stand(hue.Big("Stool", 14, 8), 146f, 149f, true, "* (It's never been sat on.)", "");
 			m.Stand(hue.Big("Flowers", 20, 10), 210f, 131f, true, "* (To Mezza, from an admirer.)\n* (All the i's are dotted with\nlittle skulls.)", "").Stand(hue.Big("Flowers", 20, 10), 66f, 137f, true, "* (More flowers. The same pen.)", "");
 			m.Stand(hue.Big("Screen", 66, 10), 372f, 134f, true, "* (A gown. No room in it for\nanybody, which is a mercy.)", "");

@@ -14,7 +14,7 @@ namespace MercyMode.DarkWorld.Chapters
 	{
 		private static List<DarkMap> Procession(DarkRecipe r, Hue hue) => new()
 		{
-			Gathering(r, hue), LongHall(r, hue, 0), Chapel(r, hue), Threes(r, hue), LongHall(r, hue, 1), CryptStairs(r, hue), Crypt(r, hue), LastDoor(r, hue, "crypt"), Fountain(hue),
+			Gathering(r, hue), LongHall(r, hue, 0), Chapel(r, hue), Side(r, hue, "chapel", "lost", "props"), Threes(r, hue), LongHall(r, hue, 1), CryptStairs(r, hue), Crypt(r, hue), LastDoor(r, hue, "crypt"), Fountain(hue),
 		};
 
 		private static ChapterMap Gathering(DarkRecipe r, Hue hue)
@@ -98,8 +98,8 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Nobody asks anything of anybody in here, but her.</summary>
 		private static ChapterMap Chapel(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("chapel", hue.Room, Plan(22, 15, (2, 6, 19, 12, '.'), (0, 8, 21, 9, 'r'), (0, 8, 0, 9, '2'), (21, 8, 21, 9, '3'), (13, 7, 13, 7, 'M'), (4, 7, 4, 7, 'S')));
-			m.Way('2', "hall1").Way('3', "threes");
+			var m = new ChapterMap("chapel", hue.Room, Plan(22, 15, (2, 6, 19, 12, '.'), (0, 8, 21, 9, 'r'), (0, 8, 0, 9, '2'), (21, 8, 21, 9, '3'), (13, 7, 13, 7, 'M'), (4, 7, 4, 7, 'S'), (17, 13, 18, 14, '.'), (17, 14, 18, 14, '8')));
+			m.Way('2', "hall1").Way('3', "threes").Way('8', "side");
 			m.Say('S', "* (A candle for everyone who left before the end.)\n* (It's very bright in here.)");
 			m.Stand(hue.Big("Organ", 206, 16), 190f, 134f, true, "* (Somebody's put a black cloth on it. It's humming under the cloth.)", "");
 			foreach ((float x, float y) in new[] { (100f, 226f), (190f, 229f), (300f, 225f) })
