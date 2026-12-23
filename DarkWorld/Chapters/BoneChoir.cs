@@ -405,12 +405,13 @@ namespace MercyMode.DarkWorld.Chapters
 
 		// ---------------------------------------------------------------- who sings
 
-		// (Terraria's own sprites in costume, from the player's game, until these five are drawn)
+		private const string Art = "MercyMode/DarkWorld/Foes/BoneChoir/";
+		// (Tibias, Upright and Paige wear Terraria's own sprites, from the player's game, until they're drawn)
 		public static readonly FoeKind Tibias = new() { Key = "Tibias", Name = "TIBIAS", Tough = 1.3f, Costume = Costume.OfNpc(NPCID.AngryBones), Fight = () => new TibiasEnemy() };
 		public static readonly FoeKind Upright = new() { Key = "Upright", Name = "UPRIGHT", Tough = 1.6f, Costume = Costume.OfItem(ItemID.Piano, CostumeBody.Coat, 3), Fight = () => new UprightEnemy() };
-		public static readonly FoeKind Mezza = new() { Key = "Mezza", Name = "MEZZA MORTA", Tough = 1.5f, Strong = 1.1f, Gait = Gait.Float, Costume = Costume.OfNpc(NPCID.CursedSkull), Fight = () => new MezzaEnemy() };
+		public static readonly FoeKind Mezza = new() { Key = "Mezza", Name = "MEZZA MORTA", Tough = 1.5f, Strong = 1.1f, Gait = Gait.Float, Sprite = Art + "Mezza", Fight = () => new MezzaEnemy() };
 		public static readonly FoeKind Paige = new() { Key = "Paige", Name = "PAIGE", Tough = 1.8f, Strong = 1.1f, Costume = Costume.OfItem(ItemID.WaterBolt, CostumeBody.Cape, 1), Fight = () => new PaigeEnemy() };
-		public static readonly FoeKind Mori = new() { Key = "Mori", Name = "MAESTRO MORI", Tough = 4f, Strong = 1.2f, Gait = Gait.Float, Boss = true, Costume = Costume.OfNpc(NPCID.SkeletronHead), Fight = () => new MoriEnemy() };
+		public static readonly FoeKind Mori = new() { Key = "Mori", Name = "MAESTRO MORI", Tough = 4f, Strong = 1.2f, Gait = Gait.Float, Boss = true, Sprite = Art + "Mori", Fight = () => new MoriEnemy() };
 	}
 
 	/// <summary>Angry Bones, only it was never anger: he's a tenor.</summary>
