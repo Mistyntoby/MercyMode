@@ -306,5 +306,61 @@ namespace MercyMode.Lab
 			DarkFoes.Off = false;
 			DarkFountain.Reset();
 		}
+
+		/// <summary>
+		/// Only stills of its rooms, calm and riled, in plain iron (MERCYMODE_DEMO=hoard-look, MERCYMODE_DEMO_ROOM=lobby,hall for
+		/// some of them): short, for looking at the drawing.
+		/// </summary>
+		public static IEnumerable Look(Action<string> log)
+		{
+			Player p = Main.LocalPlayer;
+			foreach (Item worn in p.armor)
+				worn.TurnToAir();
+			p.armor[0].SetDefaults(Terraria.ID.ItemID.IronHelmet);
+			p.armor[1].SetDefaults(Terraria.ID.ItemID.IronChainmail);
+			p.armor[2].SetDefaults(Terraria.ID.ItemID.IronGreaves);
+			string[] only = (Environment.GetEnvironmentVariable("MERCYMODE_DEMO_ROOM") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);
+			int seed = int.TryParse(Environment.GetEnvironmentVariable("MERCYMODE_DEMO_SEED"), out int s) ? s : 3;
+			DarkFountain.Reset();
+			string why = DarkFountain.EnterDirectly(p, DarkThemeKind.None, DarkChapters.All.First(c => c is TheHoard), DarkRecipe.Sample(seed));
+			if (why != null)
+				log(why);
+			while (DarkFall.Active)
+				yield return null;
+			foreach (object o in Wait(100))
+				yield return o;
+			foreach (object o in Read(true))
+				yield return o;
+			DarkFoes.Off = true;
+			foreach (ChapterMap map in DarkWorldSystem.Place.Rooms.Values.OfType<ChapterMap>().ToList())
+			{
+				if (only.Length > 0 && !only.Contains(map.Name))
+					continue;
+				if (map.Skin is BankSkin { Line: { } line })
+					DarkStory.Set(line.After(0));
+				// A step of a screen at a time, from wherever there's floor closest to it
+				var floor = map.Floor(10f).Where(q => !map.Blocked(DarkWorldSystem.Box(q)) && map.ExitAt(DarkWorldSystem.Box(q)) == null).ToList();
+				int across = Math.Max(1, (int)Math.Ceiling((map.PixelW - 60f) / 400f)), down = Math.Max(1, (int)Math.Ceiling((map.PixelH - 60f) / 220f));
+				for (int i = 0; i < across * down; i++)
+				{
+					var to = new Vector2(map.PixelW * (i % across + 0.5f) / across, map.PixelH * (i / across + 0.6f) / down);
+					DarkWorldSystem.Show(map, floor.OrderBy(q => Vector2.Distance(q, to)).First());
+					foreach (bool riled in new[] { false, true })
+					{
+						foreach (DarkCast who in map.Cast)
+							who.Riled = riled;
+						foreach (object o in Wait(60))
+							yield return o;
+						foreach (object o in Snap($"look-{seed}-{map.Name}-{i}-{(riled ? "riled" : "calm")}"))
+							yield return o;
+					}
+					foreach (DarkCast who in map.Cast)
+						who.Riled = false;
+				}
+				log($"{map.Name}, {Environment.WorkingSet >> 20} MB in all");
+			}
+			DarkFoes.Off = false;
+			DarkFountain.Reset();
+		}
 	}
 }
