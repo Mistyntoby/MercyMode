@@ -55,49 +55,71 @@ namespace MercyMode.DarkWorld.Chapters
 
 		// ---------------------------------------------------------------- the rooms
 
+		private static RoomPiece Big(string name, int width = 0, int deep = 0) => new("Hoard/" + name, width, deep);
+
 		private static ChapterMap Lobby(DarkRecipe r)
 		{
-			var m = new ChapterMap("lobby", skin,
+			// The door they want is behind the counter from the first minute. Two people are waiting, out of the real chests
+			var line = new TicketLine(r.Dice("hoard/lobby"), "lobby", 2);
+			var left = new Vector2(330f, 158f);
+			var right = new Vector2(370f, 178f);
+			bool turned = r.Dice("hoard/lobby/places").Chance(0.5f);
+			var m = new ChapterMap("lobby", new BankSkin(line, new Vector2(330f, 58f), new Vector2(400f, 238f), (turned ? right : left, 46f), (turned ? left : right, 46f)),
 				"########################",
 				"########################",
 				"########################",
-				"####................####",
-				"####t.b.b.bA.b.b.b.t####",
-				"####................####",
-				"###o...rrrrrrrrrr...o###",
-				"###....rrrrrrrrrr....###",
-				"###....rrrrrrrrrr......1",
-				"###....rrrrPrrrrr......1",
-				"###....rrrrrrrrrr......1",
-				"###o...rrrrrrrrrr...o###",
-				"####................####",
-				"####..i.........p...####",
 				"########################",
-				"########################");
-			m.Way('1', "vault1");
-			m.Say('i', $"* (BANK OF BRIMFUL.)\n* ({Branch(r.Biome)})");
-			m.Say('b', "* (A drawer full of forms.)\n* (They all say DEPOSIT.)", "* (There is one WITHDRAWAL form.)\n* (It's framed.)");
-			m.Say('p', "* (A bag of coins. It flinches.)", "* (You say sorry to the bag.)");
-			int chests = r.Count(ObjectFamily.Storage);
-			m.Put('A', new DarkCast
+				"########################",
+				"##....................##",
+				"##....................##",
+				"##..............X.....##",
+				"##................Y...##",
+				"##.........P..........##",
+				"##....................##",
+				"###################GG###",
+				"###################11###");
+			m.LightSize = 0.5f;
+			m.Way('1', "vault1").Gate(line.Done, "* (A rope. You could step over it.)\n* (Nobody ever has.)");
+			m.Hang(Big("Lobby"), 240f, 112f).Hang(Big("Rug"), 247f, 186f);
+			m.Stand(Big("Seat", 78, 14), 93f, 132f, true, "* (The bag's asleep. It's saving\nthe seat for somebody.)", "");
+			m.Stand(Big("Plant", 28, 12), 68f, 212f, true, "* (A money tree. It grew one coin\nand got told to stop showing off.)", "");
+			m.Stand(Big("Rope", 84, 6), 160f, 204f, true, "* (It's a very good queue.\nIt only needs people.)", "");
+			m.Stand(Big("Machine", 26, 10), 408f, 136f, true, "* (Tickets.)", "");
+			m.Things[^1] = m.Things[^1] with { Kind = ThingKind.Talk, Scenes = line.Machine("* (It won't give you another.\nIt says you've had yours.)") };
+			m.Stand(Big("Counter", 148, 16), 240f, 140f, true, $"* (BANK OF BRIMFUL.)\n* ({Branch(r.Biome)})", "");
+
+			string[] name = { Name(r, 0), Name(r, 1) };
+			m.Put(turned ? 'Y' : 'X', Guest(r, 0), line.Scenes(0, name[0], $"{name[1]} snores. In a QUEUE.", "Oh, that's a good one.\nI can really wait with this.", "I've got years. YEARS.\nI feel so calm."));
+			m.Put(turned ? 'X' : 'Y', Guest(r, 1), line.Scenes(1, name[1], "I'm being kept for\nsomething big. And you?", $"Take it. If I get called\nI'd have to GO somewhere.", "Don't tell them where\nyou got that."));
+
+			// He's behind the counter, so they talk across it
+			var silver = new DarkCast
 			{
-				Key = "Silver", Kind = Silver, When = "!beat:Silver", Facing = 1,
+				Key = "Silver", Kind = Silver, When = "!beat:Silver", Facing = -1, Feet = new Vector2(250f, 124f),
 				Scenes = new[]
 				{
-					new DarkScene("* MR. SILVER: One copper more and we'd be a real silver.", "* MR. SILVER: But then who would I talk to?") { When = "spared:Silver" },
-					new DarkScene("* MR. SILVER: The vaults are to your right. Deposits only.") { When = "met:Silver" },
-					new DarkScene("* MR. SILVER: Welcome! I am one ordinary silver coin.", "* MR. SILVER: Not several smaller coins. Why would you ask.",
-						chests > 1 ? $"* MR. SILVER: You're the one with the {chests} chests! We love you here." : "* MR. SILVER: You keep things for later! We love that here.")
+					new DarkScene("* MR. SILVER: One copper more\nand we'd be a real silver.", "* MR. SILVER: But then who\nwould I talk to?") { When = "spared:Silver" },
+					new DarkScene("* MR. SILVER: The queue's down\nthere. Everybody loves it.") { When = line.Done },
+					new DarkScene($"* MR. SILVER: Number {line.Serving}! It's\nreally {line.Serving}! Somebody CAME!", "* MR. SILVER: Say something\nbankish. No, YOU say it.",
+						"* MR. SILVER: ...Hello. I am one\nordinary silver coin.")
 					{
-						Sets = "met:Silver",
-						Ask = "* MR. SILVER: Making a deposit?", Yes = "Withdraw", No = "Looking",
-						IfYes = new DarkScene("* MR. SILVER: A with... a WITH...\n* (His coat starts to rattle.)") { Fights = true },
-						IfNo = new DarkScene("* MR. SILVER: Wonderful. So is everything else in here."),
+						When = line.Ready, Sets = line.Done,
+						Ask = "* MR. SILVER: Putting something in?", Yes = "Taking out", No = "Looking",
+						IfYes = new DarkScene("* MR. SILVER: OUT? He said OUT.\nWho's got the legs? RUN, legs!") { Fights = true },
+						IfNo = new DarkScene("* MR. SILVER: Then you'll want\nto wait. It's down the hall."),
 					},
+					new DarkScene($"* MR. SILVER: Ticket, please.\nWe're serving number {line.Serving}.", "* MR. SILVER: We've been serving\nit for nine years.") { When = "!met:Silver", Sets = "met:Silver" },
+					new DarkScene($"* MR. SILVER: Is that a {line.Serving}? Hold it\nup to the left eye."),
 				},
-			});
+			};
+			m.Cast.Add(silver);
+			m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(222f, 137f, 56f, 8f)) { Scenes = silver.Scenes, Who = silver, When = silver.When });
 			return m;
 		}
+
+		/// <summary>Who's waiting: something out of one of the real chests, or what everybody has too much of.</summary>
+		private static RoomObject Guest(DarkRecipe r, int n) => Kept(r, n) is { Label.Length: > 0 and <= 20 } k ? k : new RoomObject(new[] { "Gel", "Rope", "Torch", "StoneBlock", "Acorn", "Bottle" }[n % 6], ObjectFamily.Other, 1);
+		private static string Name(DarkRecipe r, int n) => Guest(r, n).Label;
 
 		/// <summary>Where the room was says which branch it is.</summary>
 		private static string Branch(DarkBiome b) => b switch
