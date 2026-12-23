@@ -272,7 +272,7 @@ namespace MercyMode.DarkWorld.Chapters
 		public override void Draw(Vector2 cam, Vector2 view, int age)
 		{
 			foreach ((RoomPiece art, Vector2 feet) in under)
-				art.Draw(feet, false, tint: Tint, rose: Rose);
+				art.Draw(feet, false, tint: Tint, rose: Rose && art.Far == 0f);
 			Skin.Draw(this, cam, view, age);
 			foreach ((RoomPiece art, Vector2 feet) in behind)
 				art.Draw(feet, false, tint: Tint, rose: Rose);
@@ -294,6 +294,11 @@ namespace MercyMode.DarkWorld.Chapters
 
 		internal static void DrawSheet(Texture2D t, Vector2 feet, int frame, bool flip)
 		{
+			if (DrDraw.Traced != null)
+			{
+				DrDraw.Trace("who", feet.X, feet.Y, frame, flip);
+				return;
+			}
 			var from = new Rectangle(0, frame * (t.Height / 4), t.Width, t.Height / 4);
 			DrDraw.Sb.Draw(t, DarkWorldSystem.OnPixels(feet), from, Color.White, 0f, new Vector2(from.Width / 2f, from.Height), DarkFoe.Scale, flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
 		}

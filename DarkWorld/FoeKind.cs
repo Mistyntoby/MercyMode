@@ -7,6 +7,7 @@ using ReLogic.Content;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ModLoader;
+using MercyMode.Battle;
 
 namespace MercyMode.DarkWorld
 {
@@ -54,6 +55,11 @@ namespace MercyMode.DarkWorld
 		{
 			get
 			{
+				if (DrDraw.Traced != null)
+				{
+					DrDraw.Trace("sheet", Sprite ?? "-");
+					return null;
+				}
 				if (Costume != null)
 					return Costume.Sheet;
 				if (Npc != null)

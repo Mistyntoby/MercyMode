@@ -27,7 +27,7 @@ namespace MercyMode.DarkWorld
 		/// <summary>How big the thing can be, in drawn pixels.</summary>
 		public Point Most { get; private init; }
 
-		/// <summary>It's heavy: he has it on his back.</summary>
+		/// <summary>It's heavy: he wears it, with his head out of the top.</summary>
 		public const string Porter = "Porter";
 		/// <summary>It's wide: three of them have it on their heads.</summary>
 		public const string Crew = "Crew";
@@ -95,7 +95,7 @@ namespace MercyMode.DarkWorld
 			'A' => Scarves[scarf].light, 'a' => Scarves[scarf].dark,
 			'B' => new Color(240, 232, 255), 'b' or 'S' => new Color(185, 180, 224), 'W' or 'T' => Color.White,
 			// (Where a head would be: the darkest of the coat, and always on its way to violet, never brown and never black)
-			'H' => Color.Lerp(Coats[coat].dark, new Color(38, 24, 92), 0.7f),
+			'H' => coat == 4 ? new Color(52, 30, 100) : Color.Lerp(Coats[coat].dark, new Color(38, 24, 92), 0.7f),
 			'E' => riled ? new Color(255, 74, 94) : new Color(255, 226, 122),
 			_ => Costume.Ink,
 		};

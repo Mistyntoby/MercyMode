@@ -6,6 +6,7 @@ using Microsoft.Xna.Framework.Graphics;
 using Terraria;
 using Terraria.GameContent;
 using Terraria.ID;
+using MercyMode.Battle;
 
 namespace MercyMode.DarkWorld
 {
@@ -35,7 +36,16 @@ namespace MercyMode.DarkWorld
 		internal static readonly Color Ink = new(18, 10, 30);
 		private const int Times = 3, MostColours = 5;
 
-		public Texture2D Sheet => sheet ??= Make();
+		public Texture2D Sheet
+		{
+			get
+			{
+				if (DrDraw.Traced == null)
+					return sheet ??= Make();
+				DrDraw.Trace("sheet", "-");
+				return null;
+			}
+		}
 
 		private Texture2D Make()
 		{
