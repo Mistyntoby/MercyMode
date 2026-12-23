@@ -41,6 +41,8 @@ namespace MercyMode.DarkWorld
 		public const string Dandy = "Dandy";
 		/// <summary>For a creature, no head of its own: a coat on two legs, and a cape without any.</summary>
 		public const string Strider = "Strider", Drifter = "Drifter";
+		/// <summary>And a big round coat for one that hops, a robe with sleeves too long for one with something to hide.</summary>
+		public const string Bouncer = "Bouncer", Sleeves = "Sleeves";
 		/// <summary>What the first chapters call them.</summary>
 		public const string Coat = Dandy, Squat = Porter, Cape = Warden;
 
@@ -67,7 +69,7 @@ namespace MercyMode.DarkWorld
 					front.Add(both[1]);
 				}
 				if (!found.TryGetValue(head[0], out CostumeBody body))
-					found[head[0]] = body = new CostumeBody { OnTop = head[0] is Dandy or Strider or Drifter, Most = Room(head[0]) };
+					found[head[0]] = body = new CostumeBody { OnTop = head[0] is Dandy or Strider or Drifter or Bouncer or Sleeves, Most = Room(head[0]) };
 				body.Frames[int.Parse(head[1])] = new Frame { Back = back.ToArray(), Front = front.ToArray(), X = int.Parse(head[2]), Y = int.Parse(head[3]) };
 			}
 			return found;

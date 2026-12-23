@@ -18,16 +18,17 @@ namespace MercyMode.DarkWorld.Chapters
 		private static IEnumerable<DarkMap> Dinner(DarkRecipe r)
 		{
 			List<Thing> guests = Guests(r);
-			var stock = new Stock(r.Dice("house/stock"),
+			var stock = House(r,
 				("Clock", "* (It says half past seven.)\n* (It says it like it's your fault.)"), ("Bookcase", "* (Cookbooks. All of them say\n\"serves one\".)"),
 				("Cupboard", "* (The good plates. One's glued.)\n* (Nobody's going to tell you.)"), ("Barrel", "* (VINTAGE, it says. It's water.)\n* (It's old water.)"),
 				("Sofa", "* (Your coins are down the side.)\n* (They've kept them for you.)"), ("Coats", "* (Everybody's coat is here.)\n* (Nobody's ever left.)"),
 				("Globe", "* (Someone has circled your house.)\n* (Nothing else is on it.)"), ("Candles", "* (Five candles.)\n* (One's only pretending.)"),
 				("Dresser", "* (It's full of odd socks.)\n* (They're very happy together.)"), ("Boxes", "* (KITCHEN, it says.)\n* (There's a wall in it.)"),
-				("Stove", "* (It's warm. It's been warm\nthis whole time.)"), ("Door", "* (A door with a wall behind it.)\n* (The wall is very sorry.)"),
 				("Chest", "* (A chest to keep chests in.)"), ("Bed", "* (The guest bed.)\n* (No guest's ever been that tired.)"), ("Table", "* (A small table, for small talk.)"),
-				("Door", "* (This one's painted on.)\n* (Someone's worn the knob down.)"), ("Statue", "* (Armour. It's been told a secret.)\n* (You can tell.)"));
-			yield return FrontHall(r, violet, "dining", new[]
+				("Statue", "* (Armour. It's been told a secret.)\n* (You can tell.)"));
+			// (These two are what somebody sits next to)
+			stock.Keep("Stove", "Toaster", "Lantern");
+			yield return FrontHall(r, violet, stock, "dining", new[]
 			{
 				new DarkScene("* SETTLEY: Everyone's waiting for\nthe Owner. I haven't said a word.") { When = "spared:Settley" },
 				new DarkScene("* SETTLEY: Dinner's down the path.\nIt's always been there.", "* SETTLEY: I'd show you the way,\nbut I'm holding the hall.") { When = "met:Settley" },
@@ -38,7 +39,7 @@ namespace MercyMode.DarkWorld.Chapters
 			yield return Breakfast(r, guests, stock);
 			yield return Doors(r, guests, stock);
 			yield return Counter(r, guests[3], stock);
-			yield return Last(r, violet, "dining", '4',
+			yield return Last(r, violet, stock, "dining", '4',
 				('A', new DarkCast
 				{
 					Key = "TockAfter", Kind = Tock, When = "spared:Tock", Facing = 1,
@@ -66,9 +67,9 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 
 		/// <summary>A chair, and under the lamp a bit of light to sit in.</summary>
-		private static Action<int, Vector2> Chairs(ChapterMap m, int lamp)
+		private static Action<int, Vector2> Sittable(ChapterMap m, int lamp, Dice dice)
 		{
-			RoomPiece chair = Big("Seat", 22, 10);
+			RoomPiece[] chairs = Deck.Row(dice, "Seat", Chairs, Chairs).Select(c => Big(c, 22, 10)).ToArray();
 			return (n, feet) =>
 			{
 				if (n == lamp)
@@ -77,15 +78,15 @@ namespace MercyMode.DarkWorld.Chapters
 						float half = (float)Math.Floor(21f * (float)Math.Sqrt(1f - y * y / 132f));
 						DrDraw.Rect((float)Math.Round(feet.X) - half, (float)Math.Round(feet.Y) - 5f + y, half * 2f, 1f, new Color(255, 226, 190) * 0.42f);
 					}
-				chair.Draw(feet, false, tint: m.Tint, rose: m.Rose);
+				chairs[n % chairs.Length].Draw(feet, false, tint: m.Tint, rose: m.Rose);
 			};
 		}
 
-		private static ChapterMap Dining(DarkRecipe r, List<Thing> guests, Stock stock)
+		private static ChapterMap Dining(DarkRecipe r, List<Thing> guests, Deck stock)
 		{
 			Dice dice = r.Dice("house/dining");
 			const int Y = 8;
-			var p = new FloorPlan(30, 16).Fill(5, 6, 24, 13)
+			var p = new FloorPlan(30, 16).Fill(5, 6, 24, 11).Fill(7, 12, 22, 12)
 				.Fill(5, 0, 6, 5).Fill(5, 0, 6, 0, '1').Fill(0, 11, 4, 12).Fill(0, 11, 0, 12, '2').Fill(25, 10, 29, 11).Fill(29, 10, 29, 11, '3')
 				.Fill(23, 0, 24, 5).Fill(23, 4, 24, 4, 'G').Fill(23, 0, 24, 0, '4')
 				.Put(23, 6, 'T').Put(24, 9, 'K').Put(6, 9, 'S').Put(22, 7, 'x');
@@ -108,13 +109,13 @@ namespace MercyMode.DarkWorld.Chapters
 			things.Take(Over(stove), 131f, 50f, 75f);
 			m.Stand(Big("LongTable", 262, 28), Over(3), 219f, true, "* (Seven places. The cards say\nOWNER, FRIEND, FRIEND, FRIEND...)", "");
 			things.Take(Over(3), 219f, 284f, 60f);
-			stock.Along(m, things, 5, false, "Stove", "Table", "Bed");
+			stock.Along(m, things, "h", 4);
 
 			var table = new SeatPuzzle.Table(false, lamp, (stove, "the stove"));
 			Guest[] all = guests.Select(Seated).ToArray();
-			var home = new[] { new Point(9, 13), new Point(12, 12), new Point(16, 13), new Point(19, 12) };
+			var home = new[] { new Point(9, 12), new Point(12, 12), new Point(16, 12), new Point(19, 12) };
 			SeatPuzzle sit = SeatPuzzle.Make("table", dice, seats, home, all, table);
-			sit.DrawSeat = Chairs(m, lamp);
+			sit.DrawSeat = Sittable(m, lamp, r.Dice("house/chairs/" + m.Name));
 			sit.Come = i => DarkStory.Is(i == 3 ? Freed : "solved:breakfast");
 			sit.Needs = "solved:breakfast&sold&met:Tock";
 			string first = all[0].Name;
@@ -150,11 +151,11 @@ namespace MercyMode.DarkWorld.Chapters
 				Key = "KnocksIn", Kind = Knocks, When = "spared:Knocks",
 				Scenes = new[] { new DarkScene("* MR. KNOCKS: I'm in. I don't know\nwhat to do with my hands.", $"* {first}: Try pockets.") },
 			});
-			Finish(m, things, dice, 1);
+			Finish(m, things, dice, stock, "h", 1);
 			return m;
 		}
 
-		private static ChapterMap Breakfast(DarkRecipe r, List<Thing> guests, Stock stock)
+		private static ChapterMap Breakfast(DarkRecipe r, List<Thing> guests, Deck stock)
 		{
 			Dice dice = r.Dice("house/breakfast");
 			var p = new FloorPlan(21, 15).Fill(6, 6, 16, 12).Fill(0, 9, 5, 10).Fill(0, 9, 0, 10, '3');
@@ -166,22 +167,22 @@ namespace MercyMode.DarkWorld.Chapters
 			int stove = dice.Next(2), lamp = dice.Pick(new[] { 2, 3, 4, 5 }.Where(l => l != stove + 3).ToList());
 			var things = Clear(m, dice);
 			float by = (stove == 0 ? 9.6f : 13.3f) * DarkMap.Tile;
-			m.Stand(Big("Stove", 45, 12), by, 131f, true, "* (Toast. There's a wall of it.)", "");
-			things.Take(by, 131f, 50f, 75f);
+			m.Stand(Big("Toaster", 48, 12), by, 131f, true, "* (Toast. There's a wall of it.)", "");
+			things.Take(by, 131f, 52f, 63f);
 			m.Stand(Big("RoundTable", 62, 18), 230f, 209f, true, "* (Marmalade. It's been passed\nround so long that it's dizzy.)", "");
 			things.Take(230f, 209f, 74f, 46f);
-			stock.Along(m, things, 5, false, "Stove", "Table", "Bed");
+			stock.Along(m, things, "k", 4);
 			Guest[] three = guests.Take(3).Select(Seated).ToArray();
-			var sit = SeatPuzzle.Make("breakfast", dice, seats, new[] { new Point(6, 12), new Point(16, 7), new Point(15, 12) }, three, new SeatPuzzle.Table(true, lamp, (stove, "the stove")));
-			sit.DrawSeat = Chairs(m, lamp);
+			var sit = SeatPuzzle.Make("breakfast", dice, seats, new[] { new Point(6, 12), new Point(16, 7), new Point(15, 12) }, three, new SeatPuzzle.Table(true, lamp, (stove, "the toaster")));
+			sit.DrawSeat = Sittable(m, lamp, r.Dice("house/chairs/" + m.Name));
 			sit.Leaves = true;
 			sit.Done = new DarkScene($"* {three[0].Name}: There. NOW it's breakfast.", $"* {three[1].Name}: It's half past seven.\nIn the evening.", $"* {three[2].Name}: ...I'll get my coat.");
 			m.With(sit);
-			Finish(m, things, dice, 1, 6);
+			Finish(m, things, dice, stock, "k", 1, 6);
 			return m;
 		}
 
-		private static ChapterMap Doors(DarkRecipe r, List<Thing> guests, Stock stock)
+		private static ChapterMap Doors(DarkRecipe r, List<Thing> guests, Deck stock)
 		{
 			Dice dice = r.Dice("house/doors");
 			// Along, down and along again; where it turns is never the same
@@ -192,14 +193,15 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Lively = true;
 			m.Way('2', "dining").Way('5', "counter");
 			var things = Clear(m, dice, "K");
-			// Doors, mostly
+			// Doors, mostly, and no two of them the same
+			List<string> doors = dice.Shuffle(new[] { "Door", "SmallDoor", "BoardedDoor", "HalfDoor" });
 			float x = (turn + 5) * DarkMap.Tile;
 			for (int i = 0; i < 4 && x < (wide - 4) * DarkMap.Tile; i++, x += 40f + 8f + dice.Next(24))
 			{
-				m.Stand(Big("Door", 40, 10), x, 130f + dice.Next(4), true, new[] { "* (It opens on another door.)", "* (NO KNOCKING, it says.)\n* (There are knuckle marks.)", "", "* (There's nobody behind it.)\n* (\"Yes there is,\" says the door.)" }[i], "");
+				m.Stand(Big(doors[i], 40, 10), x, 130f + dice.Next(4), true, doors[i] switch { "SmallDoor" => "* (A very small door.)\n* (There's a very small mat.)", "BoardedDoor" => "* (NO KNOCKING, it says.)\n* (There are knuckle marks.)", "HalfDoor" => "* (There's nobody behind it.)\n* (\"Yes there is,\" say the boots.)", _ => "* (It opens on another door.)" }, "");
 				things.Take(x, 133f, 44f, 66f);
 			}
-			stock.Along(m, things, 6, false, "Door");
+			stock.Along(m, things, "h", 4);
 			m.Put('K', new DarkCast
 			{
 				Key = "Knocks", Kind = Knocks, When = "!beat:Knocks&!spared:Knocks", Facing = 1,
@@ -214,18 +216,18 @@ namespace MercyMode.DarkWorld.Chapters
 				},
 			});
 			m.Foes.AddRange(RoomFoes.Pick(r, "doors", 2, ObjectFamily.Door));
-			Finish(m, things, dice, 2, 12);
+			Finish(m, things, dice, stock, "h", 2, 12);
 			return m;
 		}
 
-		private static ChapterMap Counter(DarkRecipe r, Thing sold, Stock stock)
+		private static ChapterMap Counter(DarkRecipe r, Thing sold, Deck stock)
 		{
 			Dice dice = r.Dice("house/counter");
-			var p = new FloorPlan(19, 13).Fill(4, 5, 13, 9).Fill(6, 10, 12, 10).Fill(14, 8, 18, 9).Fill(18, 8, 18, 9, '5').Put(8, 7, 'C').Put(11, 7, 'D').Put(5, 8, 'c');
+			var p = new FloorPlan(19, 12).Fill(4, 5, 13, 8).Fill(6, 9, 12, 9).Fill(14, 7, 18, 8).Fill(18, 7, 18, 8, '5').Put(8, 7, 'C').Put(11, 7, 'D').Put(5, 8, 'c');
 			ChapterMap m = violet.Room("counter", p.Rows);
 			m.Way('5', "doors").Chests("house");
 			var things = Clear(m, dice, "C");
-			stock.Along(m, things, 6, false, "Table");
+			stock.Along(m, things, "s", 5);
 			string prize = Prize(r);
 			m.Put('C', new DarkCast
 			{
@@ -248,7 +250,7 @@ namespace MercyMode.DarkWorld.Chapters
 				Key = "Lot", Kind = new FoeKind { Key = "Lot", Name = sold.Name, Costume = Costume.OfThing(sold.Item) }, When = "!sold&!beat:Clasp&!spared:Clasp",
 				Scenes = new[] { new DarkScene($"* {sold.Name}: I've got a price on me.\nI thought it'd be higher.") },
 			});
-			Finish(m, things, dice, 2, 6);
+			Finish(m, things, dice, stock, "s", 2, 6);
 			return m;
 		}
 

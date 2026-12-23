@@ -33,8 +33,9 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			ObjectFamily.Storage or ObjectFamily.Station or ObjectFamily.Statue or ObjectFamily.Machine => CostumeBody.Porter,
 			ObjectFamily.Bed or ObjectFamily.Table or ObjectFamily.Music => CostumeBody.Crew,
-			ObjectFamily.Door or ObjectFamily.Banner or ObjectFamily.Clock => CostumeBody.Bearer,
-			ObjectFamily.Light or ObjectFamily.Book or ObjectFamily.Picture => CostumeBody.Warden,
+			// (Nothing that burns goes to the one in the hood, ever: hood, robe and torch is a picture of something else)
+			ObjectFamily.Door or ObjectFamily.Banner or ObjectFamily.Clock or ObjectFamily.Light => CostumeBody.Bearer,
+			ObjectFamily.Book or ObjectFamily.Picture => CostumeBody.Warden,
 			ObjectFamily.Seat or ObjectFamily.Water or ObjectFamily.Trap => CostumeBody.Lodger,
 			_ => CostumeBody.Dandy,
 		};
@@ -48,8 +49,22 @@ namespace MercyMode.DarkWorld.Chapters
 			return new FoeKind
 			{
 				Key = "local:" + NPCID.Search.GetName(npc), Name = LocalEnemy.NameOf(sample), Gait = part.Gait, Chase = part.Gait == Gait.Float ? 1.7f : 1.25f,
-				Lunges = part.Lunges, Costume = Costume.OfNpc(npc, part.Gait == Gait.Float ? CostumeBody.Drifter : CostumeBody.Strider, part.HasHead || sample.aiStyle == NPCAIStyleID.Caster), Fight = () => new LocalEnemy(part, sample),
+				Lunges = part.Lunges, Costume = Dressed(npc, sample, part), Fight = () => new LocalEnemy(part, sample),
 			};
+		}
+
+		private static Costume Dressed(int npc, NPC sample, LocalEnemy.Part part)
+		{
+			bool wasp = NPCID.Search.TryGetName(npc, out string name) && name.Contains("Hornet"), caster = sample.aiStyle == NPCAIStyleID.Caster;
+			// (Walkers there are most of, so they take turns)
+			string body = caster ? CostumeBody.Sleeves : part.Gait switch
+			{
+				Gait.Float => CostumeBody.Drifter,
+				Gait.Hop or Gait.Slither => CostumeBody.Bouncer,
+				_ => npc % 3 == 0 ? CostumeBody.Sleeves : CostumeBody.Strider,
+			};
+			Costume plain = Costume.OfNpc(npc, body, part.HasHead || caster);
+			return sample.aiStyle == NPCAIStyleID.Slime || wasp ? plain.With(sample.aiStyle == NPCAIStyleID.Slime, wasp) : plain;
 		}
 
 		/// <summary>
