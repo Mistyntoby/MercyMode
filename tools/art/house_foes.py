@@ -1,6 +1,5 @@
 """
 The house chapter's enemies. Each starts from something of Terraria's and ends up somebody.
-(The chair and the slime are in the final style; the other four are first drafts, waiting to be redrawn like them.)
 """
 import os, sys
 from darkart import *
@@ -14,6 +13,11 @@ GOLD = ('#ffe27a', '#f2a922', '#a4623f')
 GEL = ('#8cc8ff', '#3f8cff', '#2450c8')
 PINK = ('#ffa0c4', '#ff4f8a', '#b01e5c')
 BLACK = (INK, INK, INK)
+SKIN = ('#ffe0b8', '#ffe0b8', '#d99a78')
+ROT = ('#cbe87a', '#93bf4c', '#5a8038')
+BLUE = ('#6f8ae0', '#40539c', '#283264')
+STEEL = ('#dfe6f4', '#98a4c4', '#5c668c')
+TONGUE = ('#ff9ab4', '#ff5f86', '#b01e5c')
 SEAT = ('#ff4a5e', '#ff4a5e', '#b01e3c')
 
 
@@ -156,196 +160,196 @@ def slime(f):
     return p
 
 
-def eyes(p, x, y, gap, riled, col='#ffffff', hot='#ff4a5e'):
-    """Deltarune's look: a black face with two bright eyes."""
+# ------------------------------------------------------------------ the chest: a mimic is a lady of business. The lid's her
+# hat, the box is her gown, and nobody's allowed to notice the tongue
+def mimic(f):
+    riled, u = f >= 2, f % 2
+    p = Pix(42, 46)
+    lift = 3 if riled else 0
+    # the tongue, worn as a boa
+    layer(p, lambda q: limb(q, [(27, 19 + u), (34, 21 + u), (37, 28 - u), (35, 35 + u), (39, 39)], 4, '#ffffff', 2), TONGUE)
+    # shoes
+    for x in (12, 23):
+        layer(p, rows(x, 42, ['..aa', 'aaaa']), GOLD)
+    # her box, wider at the foot
+    layer(p, lambda q: q.poly([(13, 25 + u), (27, 25 + u), (32, 41), (8, 41)], '#ffffff'), WOOD)
+    layer(p, lambda q: q.poly([(18, 25 + u), (22, 25 + u), (23, 41), (17, 41)], '#ffffff'), STEEL)
+    layer(p, rows(7, 38, ['a' * 27, 'a' * 27]), STEEL)
+    layer(p, rows(17, 28 + u, ['aaaaaaa', 'aaaaaaa', 'aaaaaaa', 'aaaaaaa', '.aaaaa.']), GOLD)
+    p.art(19, 29 + u, ['kkk', 'kkk', '.k.'], {'k': INK})
+    # neck and face
+    layer(p, rows(13, 13 + u - lift, ['aaaaaaaaaaaaaaa'] * (12 + lift)), BLACK)
+    face = Pix(p.w, p.h)
+    face.art(13, 15 + u - lift, ['sssssssssss', 'sssssssssss', 'sssssssssss', 'sssssssssss', 'sssssssssss', '.sssssssss.', '..sssssss..', '....sss....'], {'s': '#ffe0b8'})
+    p.im.alpha_composite(face.im)
+    fy = 16 + u - lift
     if riled:
-        p.art(x, y, ['a..', 'aa.', '.aa'], {'a': hot})
-        p.art(x + gap, y, ['..a', '.aa', 'aa.'], {'a': hot})
+        p.art(14, fy, ['kk....kk', '.rk..kr.', '........', 'wwwwwwww', 'RRRRRRRR', 'w.wrrw.w'], {'k': INK, 'r': '#ff4a5e', 'R': '#b01e3c', 'w': '#ffffff'})
     else:
-        p.rect(x, y, 2, 3, col)
-        p.rect(x + gap, y, 2, 3, col)
-
-
-# ------------------------------------------------------------------ the chest: hooded, keeps everything
-def chest(f):
-    riled, up = f >= 2, f % 2
-    p = Pix(42, 44)
-    W, L, D = '#8f5a44', '#c98a62', '#5e3630'
-    M, ML, MD = '#8088a8', '#cdd6ee', '#4b5070'
-    G, GL = '#ffc93c', '#fff0a0'
-    o = (7 if riled else 5) + up * (2 if riled else 1)
-    # feet
-    for x in (10, 25):
-        p.rect(x, 39, 7, 3, MD); p.rect(x, 39, 7, 1, M)
-    # the box
-    p.rect(5, 23, 32, 16, W); p.rect(5, 23, 32, 1, L); p.rect(5, 34, 32, 5, D)
-    p.rect(9, 27, 9, 6, L); p.rect(10, 28, 8, 5, W); p.rect(24, 27, 9, 6, L); p.rect(25, 28, 8, 5, W)
-    for x in (5, 34):
-        p.rect(x, 23, 3, 16, M); p.rect(x, 23, 1, 16, ML)
-    p.rect(5, 37, 32, 2, MD)
-    # inside: the dark, and who lives in it
-    p.rect(7, 22 - o - 1, 28, o + 3, INK)
-    # the lid: a hood
-    t = 22 - o
-    p.poly([(5, t), (5, t - 7), (8, t - 12), (14, t - 15), (27, t - 15), (33, t - 12), (36, t - 7), (36, t)], W)
-    p.poly([(8, t - 7), (10, t - 11), (15, t - 13), (17, t - 13), (17, t - 3), (8, t - 3)], L)
-    p.poly([(25, t - 13), (27, t - 13), (31, t - 11), (33, t - 7), (33, t - 3), (25, t - 3)], L)
-    p.poly([(10, t - 7), (12, t - 10), (16, t - 11), (16, t - 4), (10, t - 4)], W)
-    p.poly([(26, t - 11), (30, t - 9), (32, t - 6), (32, t - 4), (26, t - 4)], W)
-    p.rect(18, t - 15, 6, 15, M); p.rect(18, t - 15, 1, 15, ML); p.rect(23, t - 15, 1, 15, MD)
-    p.rect(5, t - 2, 32, 3, M); p.rect(5, t - 2, 32, 1, ML); p.rect(5, t, 32, 1, MD)
-    # teeth when it's cross, eyes in the gap
+        p.art(14, fy, ['kkk..kkk', '.k....k.', 'p......p', '...rr...', '..rrr...'], {'k': INK, 'p': '#ff9a9a', 'r': '#ff4a5e'})
+    # the lid, with teeth for a fringe
+    t = 2 + u - lift + (1 if riled else 0)
+    t = max(1, t)
+    layer(p, rows(6, t, ['.......aaaaaaaaaaaa.......', '.....aaaaaaaaaaaaaaaa.....', '...aaaaaaaaaaaaaaaaaaaa...', '..aaaaaaaaaaaaaaaaaaaaaa..', '.aaaaaaaaaaaaaaaaaaaaaaaa.', '.aaaaaaaaaaaaaaaaaaaaaaaa.', '.aaaaaaaaaaaaaaaaaaaaaaaa.', '.aaaaaaaaaaaaaaaaaaaaaaaa.', '.aaaaaaaaaaaaaaaaaaaaaaaa.']), WOOD)
+    layer(p, rows(17, t, ['aaaa'] * 9), STEEL)
+    layer(p, rows(5, t + 9, ['a' * 28, 'a' * 28]), STEEL)
+    for x in range(7, 32, 4):
+        p.art(x, t + 11, ['ww', 'w.'], {'w': '#ffffff'})
+    # arms: one on her hip, one with a coin for you
+    layer(p, lambda q: limb(q, [(28, 27 + u), (34, 30 + u), (29, 34 + u)], 3, '#ffffff', 2), SKIN)
     if riled:
-        for x in range(8, 34, 5):
-            p.poly([(x, t + 1), (x + 3, t + 1), (x + 1, t + 4)], '#fff4dc')
-        eyes(p, 13, t + 3, 10, True, hot='#ffd23c')
-        p.rect(17, 20 + up, 9, 9, '#e0345c'); p.rect(17, 28 + up, 9, 3, '#e0345c'); p.rect(21, 21 + up, 1, 8, '#9c1c48')
-        p.ell(17, 27 + up, 9, 6, '#e0345c')
+        layer(p, lambda q: limb(q, [(13, 27 + u), (7, 28 + u), (4, 21 + u)], 3, '#ffffff', 2), SKIN)
+        layer(p, rows(1, 14 + u * 2, ['a.a.a', 'a.a.a', 'aaaaa', '.aaa.']), SKIN)
     else:
-        p.rect(12, t + 2, 3, 3 + up, '#ffd23c'); p.rect(26, t + 2, 3, 3 + up, '#ffd23c')
-        # the lock: a brooch shaped like a key's bow
-        p.rect(18, 24, 6, 7, G); p.rect(18, 24, 6, 1, GL); p.rect(20, 26, 2, 2, INK); p.rect(20, 28, 2, 2, INK)
-    # hands: coin-gold gloves
-    y = 24 - (up * 3 if riled else up)
-    p.ell(0, y, 6, 6, G); p.dot(2, y + 1, GL); p.ell(36, y, 6, 6, G); p.dot(38, y + 1, GL)
-    return p.outline(INK)
+        layer(p, lambda q: limb(q, [(13, 27 + u), (8, 31 + u), (5, 27 + u)], 3, '#ffffff', 2), SKIN)
+        layer(p, rows(2, 20 + u * 2, ['.aaa.', 'aaaaa', 'aaaaa', '.aaa.']), GOLD)
+    return p
 
 
-# ------------------------------------------------------------------ the zombie: walked so far it forgot the way home
+# ------------------------------------------------------------------ the zombie: he lived here. He's brought his own front door
+# so that he can knock
 def zombie(f):
-    riled, up = f >= 2, f % 2
-    p = Pix(40, 50)
-    S, SL, SD = '#9fc25a', '#d8ec92', '#5f8038'
-    C, CL, CD = '#6a3f86', '#9a68c0', '#3e2258'
-    R = '#d8344a'
-    H, HL = '#241c38', '#54407c'
-    b = up
-    # legs, one boot missing
-    p.rect(15, 38, 4, 8, '#7a5038'); p.rect(12 - up, 44, 8 + up, 3, '#4c2c22'); p.rect(12 - up, 44, 4, 1, '#94603c')
-    p.rect(23, 38, 4, 7, S); p.rect(21 + up, 45, 7, 2, S); p.rect(23, 38, 1, 7, SL)
-    # a long torn coat, patched with a playing card
-    p.poly([(12, 22 + b), (28, 22 + b), (32, 40), (29, 43), (27, 39), (24, 43), (20, 39), (17, 43), (14, 39), (10, 42)], C)
-    p.poly([(12, 22 + b), (15, 22 + b), (13, 40), (10, 42)], CL)
-    p.poly([(26, 23 + b), (28, 23 + b), (32, 40), (29, 43), (27, 39)], CD)
-    p.rect(19, 28 + b, 6, 8, '#fff4dc'); p.rect(20, 30 + b, 4, 3, R); p.rect(21, 33 + b, 2, 1, R); p.rect(24, 29 + b, 1, 7, '#cdb89c')
-    # collar, and the scarf it was going home in
-    p.poly([(11, 20 + b), (29, 20 + b), (27, 25 + b), (20, 27 + b), (13, 25 + b)], R); p.rect(13, 21 + b, 12, 1, '#ff7a82')
-    p.poly([(27, 22 + b), (36, 25 + b * 2), (37, 30 + b * 2), (33, 29 + b * 2), (28, 26 + b)], R)
-    # head: one ear, a hat of hair over the eyes
-    p.ell(12, 6 + b, 17, 16, S); p.rect(13, 12 + b, 14, 9, S); p.shade(23, 8, 8, 16, S, SD); p.rect(13, 12 + b, 1, 7, SL)
-    p.rect(12, 11 + b, 13, 7, INK)
+    riled, u = f >= 2, f % 2
+    p = Pix(40, 46)
+    # legs: a boot, and a bare foot
+    layer(p, rows(18, 34, ['aaaa'] * 7), BLUE)
+    layer(p, rows(26, 34, ['aaaa'] * 7), BLUE)
+    layer(p, rows(15, 41, ['..aaaaa', 'aaaaaaa']), WOOD)
+    layer(p, rows(24, 41, ['..aaaaa', 'aaaaaaa']), ROT)
+    # a good coat, once
+    layer(p, rows(15, 20 + u, ['...aaaaaaaaaa...', '..aaaaaaaaaaaa..', '.aaaaaaaaaaaaaa.', '.aaaaaaaaaaaaaa.', 'aaaaaaaaaaaaaaaa', 'aaaaaaaaaaaaaaaa', 'aaaaaaaaaaaaaaaa', 'aaaaaaaaaaaaaaaa', 'aaaaaaaaaaaaaaaa', '.aaaaaaaaaaaaaaa', '.aaaaaaaaaaaaaaa', '.aaaaaaaaaaaaaa.', '.aaaaaaaaaaaaaa.', '.aaaa.aaa.aaaaa.', '..aa...a...aa.a.'][:15 - u]), PLUM)
+    # head: long jaw, hair that has given up
+    hx = 13 if not riled else 11
+    layer(p, rows(hx, 6 + u, ['..aaaaaaaaaaa.', '.aaaaaaaaaaaaa', '.aaaaaaaaaaaaa', 'aaaaaaaaaaaaaa', 'aaaaaaaaaaaaaa', 'aaaaaaaaaaaaaa', 'aaaaaaaaaaaaaa', '.aaaaaaaaaaaaa', '.aaaaaaaaaaaa.', '.aaaaaaaaaaaa.', '..aaaaaaaaaa..', '...aaaaaaaa...']), ROT)
+    layer(p, rows(hx, 2 + u, ['.....aa..aa.....', '..aa.aaaaaa.aa..', '.aaaaaaaaaaaaaa.', 'aaaaaaaaaaaaaaaa', '.aaaaaaaaaaaaaaa', '...a.aa..aaaaaa.', '...........aaaa.', '............aaa.']), BLACK)
+    p.art(hx + 6, 4 + u, ['.vv', 'v..'], {'v': '#7a63e8'})
+    fy = 10 + u
     if riled:
-        eyes(p, 13, 13 + b, 6, True, hot='#ff4a5e')
-        p.rect(13, 18 + b, 9, 3, INK); p.art(13, 18 + b, ['w.w.w.w.w'], {'w': '#fff4dc'})
+        p.art(hx + 1, fy, ['wwww.www.', 'wrrw.wrw.', '.ww...w..', '.........', 'kkkkkkkk.', 'kwkwkwkk.', 'kkkkkkkk.'], {'w': '#ffffff', 'r': '#ff4a5e', 'k': INK})
     else:
-        p.rect(14, 13 + b, 3, 3, '#fff4dc'); p.rect(20, 14 + b, 2, 2, '#fff4dc'); p.rect(14, 14 + b, 1, 1, R)
-        p.rect(14, 19 + b, 6, 1, SD)
-    p.poly([(8, 13 + b), (9, 6 + b), (13, 2 + b), (15, 4 + b), (18, 0 + b), (21, 3 + b), (25, 1 + b), (27, 5 + b), (31, 7 + b), (30, 15 + b), (27, 10 + b), (24, 12 + b), (20, 9 + b), (16, 12 + b), (13, 9 + b)], H)
-    p.line([(12, 6 + b), (14, 4 + b)], HL); p.line([(17, 4 + b), (19, 2 + b)], HL); p.line([(24, 5 + b), (26, 4 + b)], HL)
-    # arms straight ahead, sleeves too long
-    y = 27 + b
-    p.poly([(16, y - 2), (4, y - 2), (3, y + 4), (7, y + 6), (17, y + 4)], C); p.rect(5, y - 2, 11, 1, CL); p.rect(4, y + 3, 9, 1, CD)
-    p.rect(0, y, 4, 3, S); p.dot(0, y, SL)
+        p.art(hx + 1, fy, ['wwww.kkk.', 'wkkw..k..', 'wkkw.....', '.ww......', '.........', '.kkkkk...', '......k..'], {'w': '#ffffff', 'k': INK})
+    layer(p, rows(18, 18 + u, ['aa...aa', 'aaaaaaa', 'aa...aa']), SEAT)
+    # the door, and the hand that knocks on it
     if riled:
-        p.poly([(26, y - 1), (15, y + 2 - 5 * up), (12, y + 8 - 5 * up), (16, y + 10 - 5 * up), (27, y + 5)], CL); p.rect(9, y + 4 - 5 * up, 4, 3, S)
-    return p.outline(INK)
+        layer(p, lambda q: q.poly([(1, 14 + u), (12, 19 + u), (12, 43), (1, 38)], '#ffffff'), WOOD)
+        layer(p, lambda q: q.poly([(4, 19 + u), (9, 21 + u), (9, 28), (4, 26)], '#ffffff'), WOOD)
+        layer(p, lambda q: q.poly([(4, 30), (9, 32), (9, 38), (4, 35)], '#ffffff'), WOOD)
+        for y in (21, 27):
+            layer(p, rows(11, y + u, ['aaa', 'aaa']), ROT)
+    else:
+        layer(p, rows(1, 12, ['a' * 12] * 30), WOOD)
+        for y in (15, 28):
+            layer(p, rows(3, y, ['a' * 8] * 10), WOOD)
+        layer(p, rows(10, 26, ['aa', 'aa']), GOLD)
+        k = 1 - u
+        layer(p, lambda q: limb(q, [(19, 24 + u), (17, 28 + u), (13 + k, 21 + u)], 4, '#ffffff', 3), PLUM)
+        layer(p, rows(9 + 2 * k, 16 + u, ['.aaa', 'aaaa', 'aaaa', '.aaa']), ROT)
+    return p
 
 
-# ------------------------------------------------------------------ the demon eye: a peeping lord in a cape of its own nerves
+# ------------------------------------------------------------------ the eye: the night watchman. He has never once blinked
 def eye(f):
-    riled, up = f >= 2, f % 2
-    p = Pix(46, 38)
-    R, RD, RL = '#e03048', '#8e1636', '#ff8a8a'
-    b = up
-    # nerves, streaming like a torn cape
-    for i, (y, l) in enumerate(((9, 14), (14, 18), (19, 16), (24, 12))):
-        w = 2 if (i + up) % 2 else -1
-        p.poly([(24, y + b), (24, y + 5 + b), (30, y + 4 + b + w), (26 + l, y + 2 + b - w)], R if i % 2 else RD)
-    p.poly([(24, 8 + b), (34, 10 + b), (33, 26 + b), (24, 28 + b)], R); p.line([(27, 11 + b), (33, 13 + b)], RL); p.line([(27, 22 + b), (33, 21 + b)], RL)
-    # the ball
-    p.ell(4, 5 + b, 27, 27, '#f4ecff'); p.ell(8, 9 + b, 23, 23, '#cfc0ee'); p.ell(4, 5 + b, 24, 24, '#f4ecff')
-    for a in ([(20, 9 + b), (24, 11 + b), (27, 10 + b)], [(21, 26 + b), (25, 24 + b), (28, 25 + b)], [(23, 18 + b), (27, 17 + b), (30, 19 + b)]):
-        p.line(a, R)
-    # iris: Terraria's blue and violet, a diamond pupil
-    p.ell(3, 11 + b, 14, 15, '#5a35e0'); p.ell(4, 12 + b, 11, 13, '#8f74ff'); p.ell(5, 14 + b, 8, 9, '#2f1890')
+    riled, u = f >= 2, f % 2
+    p = Pix(44, 46)
+    # the nerve he trails for a pigtail
+    layer(p, lambda q: (limb(q, [(26, 11 + u), (33, 12 + u), (38, 9 + 2 * u), (42, 11 - u)], 5, '#ffffff', 1), limb(q, [(28, 14 + u), (34, 17 + u), (39, 17 - u)], 4, '#ffffff', 1)), SEAT)
+    # shoes and a long coat
+    for x in (15, 23):
+        layer(p, rows(x, 41, ['..aaaa', 'aaaaaa']), BLACK)
+    layer(p, lambda q: q.poly([(18, 21 + u), (28, 21 + u), (32, 40), (14, 40)], '#ffffff'), BLUE)
+    p.line([(22, 25 + u), (21, 40)], INK)
+    for y in (28, 32, 36):
+        p.dot(19, y, GOLD[0])
+        p.dot(24, y, GOLD[0])
+    # the eye
+    layer(p, lambda q: q.ell(11, 3 + u, 20, 20, '#ffffff'), LIN)
+    ix = 11
+    p.ell(ix, 8 + u, 10, 11, '#2450c8')
+    p.ell(ix + 1, 9 + u, 8, 9, '#ff4a5e' if riled else '#3f8cff')
     if riled:
-        p.poly([(3, 18 + b), (8, 13 + b), (13, 18 + b), (8, 23 + b)], '#ff3c5c'); p.rect(7, 16 + b, 2, 5, INK)
-        p.poly([(2, 9 + b), (14, 3 + b), (22, 5 + b), (16, 13 + b), (4, 14 + b)], RD); p.line([(4, 13 + b), (16, 12 + b)], INK)
-        p.poly([(3, 26 + b), (16, 26 + b), (18, 31 + b), (9, 32 + b)], RD)
+        p.ell(ix + 3, 12 + u, 3, 3, INK)
     else:
-        p.poly([(5, 18 + b), (8, 15 + b), (11, 18 + b), (8, 21 + b)], INK); p.rect(6, 14 + b, 2, 2, '#ffffff')
-        p.poly([(4, 9 + b), (12, 4 + b), (24, 4 + b), (18, 9 + b), (5, 13 + b)], RD); p.line([(5, 12 + b), (17, 9 + b)], INK)
-    # a gold monocle on a chain
-    p.d.arc([2, 10 + b, 17, 26 + b], 0, 360, fill=c('#ffc93c'))
-    p.line([(15, 25 + b), (18, 31 + b), (24, 33 + b), (30, 30 + b)], '#ffc93c')
-    return p.outline(INK)
+        p.ell(ix + 2, 11 + u, 5, 5, INK)
+        p.rect(ix + 2, 11 + u, 2, 2, '#ffffff')
+    p.art(24, 11 + u, ['.r..', 'r.rr', '....', '.r..', 'r.r.'], {'r': '#ff4a5e'})
+    # a watchman's cap for a lid
+    layer(p, rows(12, 1 + u, ['...aaaaaaaaaaa..', '.aaaaaaaaaaaaaa.', 'aaaaaaaaaaaaaaaa', 'aaaaaaaaaaaaaaaa'] + (['aaaaaaaaaaaaaaaa'] if riled else [])), BLUE)
+    layer(p, rows(8, 5 + u + (1 if riled else 0), ['..' + 'a' * 13, 'a' * 14 + '.']), BLACK)
+    p.rect(17, 2 + u, 3, 2, GOLD[1])
+    layer(p, rows(17, 21 + u, ['aaaaaaaaaaa', 'aaaaaaaaaaa']), SEAT)
+    # one hand behind his back, one with the lantern
+    layer(p, lambda q: limb(q, [(27, 25 + u), (33, 28 + u), (29, 33 + u)], 4, '#ffffff', 3), BLUE)
+    ly = 15 + u if riled else 25 + u
+    layer(p, lambda q: limb(q, [(19, 25 + u), (13, 28 + u), (8, ly)], 4, '#ffffff', 3), BLUE)
+    layer(p, rows(5, ly - 2, ['.aa.', 'aaaa', 'aaaa', '.aa.']), LIN)
+    layer(p, rows(3, ly + 3, ['...aa...', '.aaaaaa.', 'aaaaaaaa', 'aaaaaaaa', 'aaaaaaaa', 'aaaaaaaa', '.aaaaaa.', 'aaaaaaaa']), GOLD)
+    p.rect(5, ly + 5, 4, 4, '#ff4a5e' if riled else '#ffffff')
+    return p
 
 
-# ------------------------------------------------------------------ the grandfather clock: runs the house, five minutes behind
+# ------------------------------------------------------------------ the clock: master of the house. He duels with his hands
 def clock(f):
-    riled, up = f >= 2, f % 2
-    p = Pix(56, 80)
-    W, L, D, DD = '#9a5c46', '#d9966a', '#643632', '#3c1e28'
-    G, GL, GD = '#ffc93c', '#fff0a0', '#b87418'
-    V, VL, VD = '#5a2bc4', '#9470ff', '#341580'
-    b = up
+    riled, u = f >= 2, f % 2
+    p = Pix(58, 66)
     # cape
-    p.poly([(14, 30 + b), (42, 30 + b), (51, 70), (45, 73), (40, 68), (34, 74), (28, 69), (22, 74), (16, 68), (11, 73), (5, 70)], V)
-    p.poly([(14, 30 + b), (18, 30 + b), (12, 70), (11, 73), (5, 70)], VL)
-    p.poly([(38, 30 + b), (42, 30 + b), (51, 70), (45, 73), (41, 68)], VD)
-    # the case: tall, narrow, a long glass front
-    p.rect(18, 32 + b, 20, 36 - b, W); p.rect(18, 32 + b, 2, 36 - b, L); p.rect(36, 32 + b, 2, 36 - b, D)
-    p.rect(21, 36 + b, 14, 28 - b, DD); p.rect(22, 37 + b, 12, 26 - b, '#141038')
-    p.line([(24, 39 + b), (24, 60)], '#2c2470'); p.line([(26, 39 + b), (26, 50)], '#2c2470')
-    # the pendulum is its heart
-    sx = (-3 if up else 3) if riled else (-2 if up else 1)
-    p.line([(28, 38 + b), (28 + sx, 53)], G)
-    p.art(25 + sx, 51, ['.rr.rr.', 'rwrrrrr', 'rrrrrrr', '.rrrrr.', '..rrr..', '...r...'], {'r': '#ff3c5c', 'w': '#ffffff'})
-    # foot, and shoes under it
-    p.rect(14, 66, 28, 4, W); p.rect(14, 66, 28, 1, L); p.rect(12, 70, 32, 4, D); p.rect(12, 70, 32, 1, W)
-    p.rect(16, 74, 9, 4, DD); p.rect(31, 74, 9, 4, DD); p.rect(15, 76, 10, 2, DD); p.rect(30, 76, 10, 2, DD); p.rect(17, 74, 4, 1, '#7a5060'); p.rect(32, 74, 4, 1, '#7a5060')
-    # shoulders: epaulettes with a tassel
-    for x in (11, 36):
-        p.rect(x, 30 + b, 9, 4, G); p.rect(x, 30 + b, 9, 1, GL)
-        for i in range(0, 9, 2):
-            p.rect(x + i, 34 + b, 1, 3, GD)
-    # head: the hood of the clock, pointed, with finials
-    p.poly([(12, 12 + b), (20, 5 + b), (28, 1 + b), (36, 5 + b), (44, 12 + b)], W); p.line([(12, 12 + b), (28, 2 + b)], L); p.line([(28, 2 + b), (44, 12 + b)], D)
-    p.rect(12, 12 + b, 32, 3, W); p.rect(12, 12 + b, 32, 1, L)
-    p.rect(14, 15 + b, 28, 16, W); p.rect(14, 15 + b, 2, 16, L); p.rect(40, 15 + b, 2, 16, D)
-    for x in (11, 41):
-        p.ell(x, 7 + b, 5, 5, G); p.dot(x + 1, 8 + b, GL)
-    p.ell(25, 5 + b, 6, 6, G); p.ell(26, 6 + b, 4, 4, '#ff3c5c'); p.dot(27, 7 + b, '#ffffff')
-    # the dial: that's the face. The hands are its moustache
-    p.ell(17, 11 + b, 22, 22, GD); p.ell(18, 12 + b, 20, 20, G); p.ell(19, 13 + b, 18, 18, '#fff4dc' if not riled else '#2a0c2c')
-    ink = INK if not riled else '#ff4a5e'
-    for x, y in ((27, 14), (28, 14), (27, 29), (28, 29), (20, 21), (20, 22), (35, 21), (35, 22)):
-        p.dot(x, y + b, ink)
     if riled:
-        p.art(22, 17 + b, ['aa...', 'aaaa.', '..aaa'], {'a': '#ff4a5e'}); p.art(29, 17 + b, ['...aa', '.aaaa', 'aaa..'], {'a': '#ff4a5e'})
-        p.line([(28, 24 + b), (21, 21 + b)], '#ffc93c', 2); p.line([(28, 24 + b), (35, 21 + b)], '#ffc93c', 2)
+        layer(p, lambda q: q.poly([(22, 26), (36, 26), (48, 36 + u), (56, 34 - u), (52, 45), (55, 54 + u), (40, 60), (20, 60)], '#ffffff'), PLUM)
     else:
-        p.rect(23, 17 + b, 2, 4, INK); p.rect(31, 17 + b, 2, 4, INK); p.rect(22, 16 + b, 4, 1, INK); p.rect(30, 16 + b, 4, 1, INK)
-        p.line([(28, 24 + b), (20, 26 + b)], INK, 2); p.line([(28, 24 + b), (34, 27 + b)], INK, 2)
-    p.ell(27, 23 + b, 3, 3, G)
-    # gloves; when it's cross the left one holds the minute hand like a sabre
+        layer(p, lambda q: q.poly([(20, 26), (39, 26), (46, 44), (47 + u, 61), (38, 59), (29, 62), (20, 59), (13 - u, 61), (14, 44)], '#ffffff'), PLUM)
+    # legs in boots
+    for x in (21, 32):
+        layer(p, rows(x, 50, ['aaaa.'] * 8), LIN)
+        layer(p, rows(x - 3, 56, ['...aaaa.', '...aaaa.', '...aaaa.', '..aaaaa.', 'aaaaaaa.', 'aaaaaaa.']), BLACK)
+        p.rect(x, 56, 4, 1, GOLD[1])
+    # the case
+    layer(p, rows(20, 27, ['a' * 19] * 22), WOOD)
+    layer(p, rows(18, 48, ['a' * 23, 'a' * 23, '.' + 'a' * 21 + '.']), WOOD)
+    layer(p, rows(24, 30, ['a' * 11] * 16), BLACK)
+    # his heart, on its string
+    s = [-2, 2, -3, 3][f]
+    p.line([(29, 29), (29 + s, 39)], GOLD[1])
+    p.art(26 + s, 38, ['rr.rr.', 'rrrrr.', 'rrrrr.', '.rrr..', '..r...'], {'r': '#ff4a5e'})
+    # epaulettes
+    for x in (14, 36):
+        layer(p, rows(x, 25, ['.aaaaaaa.', 'aaaaaaaaa', 'a.a.a.a.a']), GOLD)
+    # the head: the dial under its gable
+    layer(p, rows(18, 3, ['...........a...........', '.........aaaaa.........', '.......aaaaaaaaa.......', '.....aaaaaaaaaaaaa.....', '...aaaaaaaaaaaaaaaaa...', '.aaaaaaaaaaaaaaaaaaaaa.'] + ['..' + 'a' * 19 + '..'] * 17), WOOD)
+    for x in (17, 38):
+        layer(p, rows(x, 6, ['.aa.', 'aaaa', 'aaaa', '.aa.']), GOLD)
+    layer(p, lambda q: q.ell(20, 8, 18, 18, '#ffffff'), LIN)
+    for x, y in ((28, 9), (36, 16), (21, 16)):
+        p.rect(x, y, 2 if y == 9 else 1, 1 if y == 9 else 2, INK)
     if riled:
-        y = 38 - 3 * up
-        p.poly([(0, y - 26), (4, y - 14), (6, y), (3, y), (1, y - 13)], '#cdd6ee'); p.line([(1, y - 22), (4, y - 2)], '#ffffff'); p.rect(0, y, 9, 2, G)
-        p.rect(2, y + 2, 6, 6, '#ffffff'); p.rect(2, y + 7, 6, 1, '#b9b4e0')
-        p.rect(48, 44 + up, 6, 6, '#ffffff'); p.rect(48, 49 + up, 6, 1, '#b9b4e0')
+        p.art(22, 13, ['kk......kk.', '.kkk..kkk..', '..rk..kr...'], {'k': INK, 'r': '#ff4a5e'})
+        p.art(22, 19, ['..kkkkkkk..', '.kwkwkwkwk.', '..kkkkkkk..'], {'k': INK, 'w': '#ffffff'})
     else:
-        p.rect(5, 44 + up, 6, 6, '#ffffff'); p.rect(5, 49 + up, 6, 1, '#b9b4e0'); p.rect(45, 44 + up, 6, 6, '#ffffff'); p.rect(45, 49 + up, 6, 1, '#b9b4e0')
-    return p.outline(INK)
+        p.art(23, 13, ['kkk...kkk', '.k.....k.', '.k.....k.', '.k.....k.'], {'k': INK})
+        # a moustache at twenty past eight
+        p.art(22, 19, ['....kkk....', '..kkk.kkk..', 'kkk.....kkk', 'k.........k'], {'k': INK})
+    # arms, and the long hand he fights with
+    if riled:
+        layer(p, lambda q: limb(q, [(37, 30), (45, 28 + u), (47, 20 + u)], 5, '#ffffff', 4), PLUM)
+        layer(p, rows(45, 15 + u, ['.aaa.', 'aaaaa', 'aaaaa', '.aaa.']), LIN)
+        blade, bx, by = [(19, 30), (12, 31), (9, 28 + u)], 6, 25 + u
+        layer(p, lambda q: limb(q, blade, 5, '#ffffff', 4), PLUM)
+        layer(p, lambda q: (q.line([(1, 12 + u), (9, 27 + u)], '#ffffff', 2), q.poly([(0, 7 + u), (5, 12 + u), (3, 17 + u), (0, 15 + u)], '#ffffff')), GOLD)
+        layer(p, rows(bx, by, ['.aaa.', 'aaaaa', 'aaaaa', '.aaa.']), LIN)
+    else:
+        layer(p, lambda q: limb(q, [(37, 30), (44, 35), (40, 41)], 5, '#ffffff', 4), PLUM)
+        layer(p, rows(37, 40, ['.aaa.', 'aaaaa', 'aaaaa', '.aaa.']), LIN)
+        layer(p, lambda q: limb(q, [(20, 30), (13, 34), (10, 40 + u)], 5, '#ffffff', 4), PLUM)
+        # it's his cane till then
+        layer(p, rows(6, 39 + u, ['..aa..'] * 14 + ['aaaaaa', '.aaaa.', '..aa..'] + ['..aa..'] * (5 - u)), GOLD)
+        layer(p, rows(6, 40 + u, ['.aaaa.', 'aaaaaa', 'aaaaaa', '.aaaa.']), LIN)
+    return p
 
 
-FINAL = dict(Chair=chair, Slime=slime)
-DRAFTS = dict(Chest=chest, Zombie=zombie, Eye=eye, Clock=clock)
+ALL = dict(Chair=chair, Mimic=mimic, Slime=slime, Zombie=zombie, Eye=eye, Clock=clock)
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
-    paths = []
-    for n, fn in {**FINAL, **DRAFTS}.items():
-        paths.append(os.path.join(OUT, n + '.png'))
-        sheet([fn(i) for i in range(4)], paths[-1], 14 if n in FINAL else 20, 3 if n in FINAL else 2)
+    paths = [os.path.join(OUT, n + '.png') for n in ALL]
+    for path, draw in zip(paths, ALL.values()):
+        sheet([draw(i) for i in range(4)], path, 18)
     if len(sys.argv) > 1:
         contact(paths, sys.argv[1], 2)
