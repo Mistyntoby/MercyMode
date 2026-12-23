@@ -30,43 +30,6 @@ def tag(p, x, y):
     p.box(x, y, 6, 4, G); p.box(x + 1, y + 1, 4, 1, GD); p.box(x + 1, y + 2, 2, 1, GD)
 
 
-def rack(n):
-    """Four posts and three shelves, with one kind of thing on each."""
-    p = Draw(40, 46, 1)
-    p.box(4, 4, 32, 39, K)
-    for x in (2, 35):
-        p.slab(x, 1, 4, 44, M); p.box(x + 1, 2, 1, 42, L)
-    for i, y in enumerate((15, 28, 41)):
-        p.slab(3, y, 34, 4, L); p.box(4, y + 2, 32, 1, M)
-        kind = (n + i) % 4
-        if kind == 0:
-            for x, a in ((8, 0), (14, 1), (21, 0), (28, 1)):
-                mitten(p, x, y - 5 - a + 0, (R, L)[a], (RD, D)[a])
-        elif kind == 1:
-            for x in (7, 16, 26):
-                p.slab(x, y - 8, 8, 9, X, line=D, top=L); carrot(p, x + 2, y - 5); carrot(p, x + 5, y - 6)
-        elif kind == 2:
-            for x in (7, 17, 27):
-                tophat(p, x, y - 5)
-        else:
-            p.shape([(7, y - 1), (7, y - 6), (10, y - 8), (14, y - 6), (15, y - 1)], M); p.box(9, y - 7, 4, 1, L); p.shape([(18, y - 1), (18, y - 5), (22, y - 7), (25, y - 5), (26, y - 1)], M); p.box(20, y - 6, 4, 1, L); p.slab(28, y - 6, 7, 7, W); p.box(29, y - 3, 5, 1, L)
-    return p
-
-
-def bay(n):
-    """Posts, a rail and one low shelf: room for something from upstairs."""
-    p = Draw(40, 46, 1); p.box(4, 5, 32, 38, K); p.box(5, 41, 30, 2, X); p.slab(3, 2, 34, 4, M)
-    for x in (2, 35):
-        p.slab(x, 1, 4, 44, M); p.box(x + 1, 2, 1, 42, L)
-    p.slab(3, 41, 34, 4, L); p.box(4, 43, 32, 1, M)
-    return p
-
-
-def menu():
-    p = Draw(30, 26, 1); p.box(6, 0, 1, 6, D); p.box(23, 0, 1, 6, D); p.slab(1, 5, 28, 20, WO); p.box(3, 7, 24, 16, X)
-    p.box(5, 9, 8, 1, W); p.box(5, 11, 5, 1, L); p.box(5, 15, 10, 1, L); p.box(5, 18, 7, 1, L); p.box(4, 16, 13, 1, R); p.slab(19, 9, 6, 6, I); return p
-
-
 def paper(p, pts, strings, bend=False):
     """Pale paper, the right side in the shade, tied."""
     q = Draw(p.w, p.h, 1); q.shape(pts, L, bend=bend)
@@ -132,24 +95,6 @@ def wrap_lamp():
 def wrap_other():
     p = Draw(28, 30, 1)
     paper(p, [(4, 10), (8, 5), (12, 6), (15, 2), (19, 5), (24, 9), (25, 20), (23, 28), (4, 28), (2, 19)], [((14, 0), (13, 30)), ((1, 17), (27, 15))]); tag(p, 16, 20); p.path([(6, 11), (9, 14)], M); return p
-
-
-def conveyor():
-    """It goes from nowhere to nowhere, with a box on it."""
-    p = Draw(54, 24, 1)
-    for x in (6, 24, 42):
-        p.slab(x, 15, 5, 9, D)
-    p.slab(0, 10, 54, 7, M); p.box(2, 11, 50, 1, L)
-    for x in range(3, 52, 6):
-        p.box(x, 13, 3, 2, X)
-    p.slab(12, 1, 14, 10, L); p.box(18, 2, 2, 8, R); p.box(13, 3, 3, 1, W); p.slab(33, 4, 10, 7, W); p.box(34, 7, 8, 1, L); return p
-
-
-def pallet():
-    p = Draw(32, 26, 1); p.slab(1, 21, 30, 4, WO); p.box(4, 23, 4, 2, K); p.box(23, 23, 4, 2, K)
-    for x, y in ((2, 11), (18, 11), (10, 1)):
-        p.slab(x, y, 12, 11, I); p.box(x + 1, y + 7, 10, 3, ID); p.box(x + 2, y + 2, 3, 1, W); p.dots(W, (x + 2, y + 3))
-    return p
 
 
 def thermometer():
@@ -266,24 +211,10 @@ def lamp():
     p.shape([(6, 42), (7, 39), (10, 39), (11, 42), (16, 46), (1, 46)], M); p.path([(4, 45), (7, 42)], L); p.shape([(5, 47), (12, 47), (11, 50), (6, 50)], G, line=None); p.box(7, 47, 3, 2, '#fff0d8'); return p
 
 
-def hook():
-    """A fish, hung up to dry a long time ago."""
-    p = Draw(14, 46, 1)
-    for y in range(0, 22, 3):
-        p.box(6, y, 1, 2, D if y % 2 else X)
-    p.box(6, 21, 1, 3, L); p.shape([(3, 25), (10, 25), (7, 29), (10, 34), (9, 40), (6, 44), (3, 40), (3, 34), (6, 29)], M); p.fill([(4, 34), (6, 31), (6, 42), (4, 39)], L); p.box(6, 39, 2, 2, W); p.dots(K, (6, 40)); return p
-
-
 def heart():
     """Drawn round two blocks of ice, by somebody who wasn't going to say who."""
     p = Draw(58, 38, 1); at = [(28, 36), (12, 25), (3, 14), (4, 5), (12, 1), (22, 3), (29, 10), (36, 2), (46, 1), (54, 6), (55, 15), (46, 26), (28, 36)]
     p.path(curve(at, 8), R); return p
-
-
-def nine():
-    """Aisle nine, off a sign that hangs over it."""
-    p = Draw(20, 30, 1); p.box(5, 0, 1, 8, D); p.box(14, 0, 1, 8, D); p.slab(1, 7, 18, 22, D); p.box(2, 8, 16, 1, M)
-    p.box(7, 11, 7, 2, W); p.box(6, 12, 2, 6, W); p.box(12, 12, 2, 13, W); p.box(7, 17, 7, 2, W); p.box(7, 24, 6, 2, W); return p
 
 
 def lift():
@@ -358,22 +289,6 @@ def block(n):
         tophat(p, 4, 5)
     else:
         p.dots(K, (4, 6), (9, 6), (5, 9), (6, 9), (7, 9), (8, 9)); p.box(6, 7, 3, 1, G)
-    return p
-
-
-def square(n):
-    """One of the ones that weren't him."""
-    p = Draw(18, 30, 1); y = (0, 1, 0, 1)[n]
-    p.slab(1, 17, 16, 13, W); p.box(12, 18, 4, 11, L); p.box(2, 26, 14, 3, L); p.dots(K, (7, 20), (7, 23))
-    p.slab(3, 6 + y, 12, 12 - y, W); p.box(11, 7 + y, 3, 10 - y, L); p.dots(K, (5, 10), (9, 10)); p.box(0, 12, 5, 1, G); p.box(1, 13, 4, 1, GD)
-    if n == 0:
-        p.slab(2, 5, 14, 3, X); p.slab(4, 0, 10, 7, D); p.box(5, 4, 8, 1, R)
-    elif n == 1:
-        p.box(3, 17, 13, 2, R); p.box(12, 19, 3, 5, RD)
-    elif n == 2:
-        p.slab(4, 1, 10, 6, M); p.box(3, 5, 12, 2, L); p.box(8, 0, 3, 1, W)
-    else:
-        tag(p, 9, 21); p.box(5, 15, 6, 1, K)
     return p
 
 
@@ -460,30 +375,11 @@ def works():
 
 # ------------------------------------------------------------------ out on the pond
 
-def sledge():
-    p = Draw(40, 24, 1); p.path([(2, 13), (1, 17), (4, 22), (36, 22), (38, 20)], WO); p.path([(3, 13), (2, 17), (5, 21), (36, 21)], K); p.path([(3, 23), (35, 23)], K)
-    for x in (10, 28):
-        p.box(x, 17, 2, 5, WD)
-    p.slab(5, 14, 32, 4, WO); p.box(6, 15, 30, 1, '#c9a08f'); p.slab(10, 3, 18, 12, L); p.box(18, 4, 2, 10, R); p.box(11, 8, 16, 1, R); tag(p, 21, 9); return p
-
-
-def tent(n):
-    p = Draw(34, 32, 1); p.box(16, 0, 1, 5, WO); p.box(17, 0, 4, 2, R)
-    p.shape([(2, 30), (9, 17), (16, 4), (24, 17), (31, 30)], (M, L, M)[n]); p.fill([(16, 4), (24, 17), (31, 30), (22, 30), (18, 16)], D); p.shape([(11, 30), (16, 14), (20, 30)], K)
-    if n == 1:
-        p.fill([(13, 30), (16, 18), (18, 30)], G); p.box(14, 28, 4, 2, '#fff0d8')
-    p.path([(1, 27), (0, 31)], WO); p.path([(32, 27), (33, 31)], WO); return p
-
-
 def photoboard():
     """A board to put your face in. His side has no hole."""
     p = Draw(36, 42, 1); p.slab(4, 36, 4, 6, WD); p.slab(28, 36, 4, 6, WD); p.slab(1, 2, 34, 36, D); p.box(2, 3, 32, 1, M); p.box(3, 28, 30, 9, L)
     p.shape([(7, 34), (7, 26), (10, 23), (14, 23), (17, 26), (17, 34)], W); p.shape([(8, 22), (8, 16), (11, 14), (14, 14), (16, 17), (16, 22)], W); p.dots(K, (10, 18), (13, 18)); p.box(8, 20, 4, 1, G); p.slab(8, 7, 8, 7, X); p.box(9, 11, 6, 1, R); p.slab(6, 13, 12, 2, X)
     p.shape([(21, 34), (23, 23), (28, 23), (30, 34)], R); p.shape([(22, 20), (22, 15), (24, 13), (27, 13), (29, 15), (29, 20), (27, 22), (24, 22)], K, line=W); return p
-
-
-def busstop():
-    p = Draw(34, 38, 1); p.box(29, 6, 2, 31, D); p.slab(25, 1, 9, 9, R); p.box(27, 4, 5, 2, W); p.slab(1, 22, 23, 4, WO); p.box(2, 23, 21, 1, '#c9a08f'); p.slab(3, 26, 4, 11, D); p.slab(18, 26, 4, 11, D); p.slab(1, 14, 23, 4, WO); p.box(4, 18, 2, 4, D); p.box(19, 18, 2, 4, D); p.box(4, 21, 9, 1, W); return p
 
 
 # ------------------------------------------------------------------ where they live
@@ -493,51 +389,9 @@ def table():
     p.shape([(1, 13), (4, 7), (55, 7), (58, 13), (58, 15), (1, 15)], W); p.box(2, 13, 56, 2, L); p.box(10, 9, 39, 1, L); p.slab(29, 2, 6, 8, I); p.box(30, 3, 4, 2, M); p.box(31, 6, 2, 3, W); return p
 
 
-def frame(n):
-    """A door that's been propped open, and no wall."""
-    p = Draw(38, 46, 1); p.slab(1, 1, 36, 6, WO); p.box(2, 2, 34, 1, '#c9a08f'); p.slab(1, 5, 5, 41, WO); p.slab(32, 5, 5, 41, WO); p.box(2, 7, 1, 37, '#c9a08f')
-    p.shape([(27, 7), (32, 6), (32, 44), (27, 41)], (D, R, M)[n]); p.box(28, 24, 1, 2, G); p.slab(13, 1, 12, 5, W); p.box(15, 3, 8, 1, D); return p
-
-
-def lockers():
-    p = Draw(42, 46, 1); p.slab(1, 3, 40, 42, M)
-    for i, x in enumerate((2, 15, 28)):
-        p.slab(x, 5, 12, 37, (L, M, L)[i] if i != 1 else M); p.box(x + 1, 6, 10, 1, W if i != 1 else L)
-        for y in (10, 13):
-            p.box(x + 3, y, 6, 1, X)
-        p.box(x + 9, 23, 1, 4, X); p.box(x + 2, 30, 6, 3, G)
-    p.box(4, 1, 9, 2, W); p.box(6, 0, 5, 1, W); mitten(p, 24, 38); p.slab(3, 43, 5, 3, X); p.slab(33, 43, 5, 3, X); return p
-
-
-def boiler():
-    p = Draw(32, 46, 1); p.slab(20, 0, 7, 14, D); p.box(21, 1, 1, 12, M)
-    p.shape([(3, 40), (3, 15), (7, 10), (23, 10), (28, 15), (28, 40)], RD); p.path([(5, 14), (8, 11), (21, 11)], R); p.box(4, 16, 1, 22, R)
-    p.shape([(10, 20), (13, 17), (18, 17), (21, 20), (21, 25), (18, 28), (13, 28), (10, 25)], K, line=G); p.box(13, 24, 5, 2, R); p.box(14, 22, 3, 2, G); p.shape([(7, 31), (12, 31), (12, 36), (7, 36)], W); p.path([(9, 34), (11, 32)], R)
-    p.box(16, 33, 9, 1, R); p.box(16, 36, 9, 1, R); p.slab(4, 40, 6, 6, X); p.slab(21, 40, 6, 6, X); return p
-
-
 def dryer():
     p = Draw(28, 34, 1); p.slab(1, 2, 26, 31, W); p.box(20, 8, 6, 24, L); p.box(2, 7, 24, 1, D); p.box(4, 4, 6, 2, D); p.box(20, 4, 3, 2, R)
     p.shape([(8, 13), (12, 10), (17, 10), (21, 13), (21, 22), (17, 25), (12, 25), (8, 22)], X, line=D); mitten(p, 11, 15); mitten(p, 16, 19); p.path([(10, 14), (12, 12)], L); p.slab(3, 32, 4, 2, X); p.slab(21, 32, 4, 2, X); return p
-
-
-def bunk(n):
-    p = Draw(28, 40, 1)
-    p.shape([(3, 18), (3, 7), (7, 4), (20, 4), (24, 7), (24, 18)], D); p.path([(6, 6), (20, 6)], M); p.slab(1, 3, 4, 16, M); p.slab(23, 3, 4, 16, M)
-    p.slab(2, 13, 24, 23, L); p.shape([(6, 11), (9, 9), (18, 9), (21, 11), (21, 16), (18, 17), (9, 17), (6, 16)], W); p.box(8, 15, 11, 1, L)
-    a, b = ((R, RD), (M, D))[n]
-    p.box(3, 19, 22, 14, a); p.box(3, 19, 22, 2, W)
-    for y in (24, 29):
-        p.box(3, y, 22, 1, b)
-    p.path([(8, 21), (7, 26), (8, 32)], b); p.shape([(3, 39), (3, 33), (8, 32), (19, 32), (24, 33), (24, 39)], D); p.path([(5, 34), (22, 34)], M); p.slab(1, 30, 4, 10, M); p.slab(23, 30, 4, 10, M); return p
-
-
-def urn():
-    p = Draw(34, 38, 1); p.box(4, 30, 25, 1, D); p.slab(2, 20, 30, 4, L); p.slab(4, 24, 3, 12, D); p.slab(27, 24, 3, 12, D); p.slab(3, 30, 28, 3, M); p.box(4, 36, 3, 2, X); p.box(27, 36, 3, 2, X)
-    p.shape([(6, 19), (5, 8), (8, 4), (15, 4), (18, 8), (17, 19)], M); p.box(7, 7, 2, 10, L); p.box(9, 1, 5, 3, D); p.box(3, 14, 3, 2, D); p.box(12, 10, 3, 3, X)
-    for x in (20, 26):
-        p.slab(x, 14, 6, 6, W); p.box(x + 1, 15, 4, 1, X)
-    return p
 
 
 def flake(n):
@@ -553,11 +407,432 @@ def puff(n):
     p = Draw((5, 3)[n], (5, 3)[n], 1); m = p.w // 2; p.box(m, 0, 1, p.h, W); p.box(0, m, p.w, 1, W); return p
 
 
-ALL = dict(Conveyor=conveyor, Pallet=pallet, Thermometer=thermometer, Door=door, Turnstile=turnstile, Sign=sign, Lamp=lamp, Hook=hook, Heart=heart, Nine=nine, Lift=lift, WarmBack=warmback, Curtain=curtain, Crane=crane, Drift=drift, Crate=crate, Ring=ring, CurtainLow=lambda: curtain(False),
+# ------------------------------------------------------------------ one thing to a room, and it's in no other
+
+WL = '#c9a08f'
+
+
+def booth():
+    """Where they'd stop you, if anybody sat in it. The horn on the roof does the talking."""
+    p = Draw(56, 58, 1); p.slab(4, 20, 40, 38, B); p.box(5, 21, 2, 36, BL); p.box(38, 21, 5, 36, BD)
+    p.slab(1, 14, 46, 7, R, top=RD); p.box(2, 18, 44, 2, RD)
+    for x in (8, 20, 32):
+        p.box(x, 15, 6, 5, W)
+    p.slab(10, 25, 24, 16, K, line=L); p.box(12, 27, 20, 12, G); p.box(12, 27, 20, 3, GD); p.box(20, 32, 6, 7, GD); tophat(p, 19, 28)
+    p.slab(7, 41, 30, 4, L); p.box(12, 47, 20, 7, BD); p.box(14, 49, 16, 1, L); p.box(14, 51, 10, 1, L)
+    p.box(29, 9, 3, 6, D); p.shape([(29, 6), (34, 7), (44, 1), (46, 2), (46, 13), (44, 14), (34, 10), (29, 10)], G); p.box(43, 3, 3, 10, GD); p.box(30, 7, 12, 1, '#fff0d8')
+    # the bar that never goes up
+    p.slab(44, 34, 5, 24, D); p.shape([(45, 32), (54, 23), (55, 25), (47, 35)], W); p.fill([(49, 28), (51, 26), (53, 28), (51, 30)], R); return p
+
+
+def rack(n):
+    """Shelves, no two the same: tall, low and wide, a pair of crates, a ladder one, and one that has given up."""
+    if n == 0:
+        p = Draw(32, 62, 1); p.box(4, 4, 24, 54, K)
+        for x in (1, 27):
+            p.slab(x, 0, 4, 62, M); p.box(x + 1, 1, 1, 60, L)
+        for y in (16, 31, 46, 58):
+            p.slab(2, y, 28, 4, L)
+        for x in (6, 13, 21):
+            tophat(p, x - 1, 11)
+        for x, a in ((7, 0), (14, 1), (21, 0)):
+            mitten(p, x, 26 - a, (R, L)[a], (RD, D)[a])
+        for x in (6, 17):
+            p.slab(x, 37, 9, 10, X, line=D, top=L); carrot(p, x + 2, 40); carrot(p, x + 5, 39)
+        p.shape([(6, 57), (6, 52), (10, 50), (14, 52), (15, 57)], M); p.slab(17, 51, 9, 7, W); p.box(18, 54, 7, 1, L); return p
+    if n == 1:
+        p = Draw(58, 32, 1); p.box(3, 5, 52, 24, K); p.slab(1, 2, 56, 4, L); p.slab(1, 27, 56, 4, L); p.box(2, 29, 54, 1, M)
+        for x in (1, 28, 53):
+            p.slab(x, 3, 4, 29, M)
+        for x, h, col in ((6, 14, W), (14, 10, M), (21, 16, L)):
+            p.slab(x, 27 - h, 7, h + 1, col); p.box(x + 1, 27 - h + 4, 5, 1, R)
+        p.shape([(33, 26), (33, 19), (37, 15), (46, 15), (50, 19), (50, 26)], M); p.box(38, 16, 7, 1, L); p.box(40, 13, 3, 3, R); mitten(p, 7, -1 + 0); return p
+    if n == 2:
+        p = Draw(44, 46, 1); p.slab(2, 23, 26, 23, WO); p.box(3, 24, 24, 1, WL)
+        for y in (30, 37):
+            p.box(3, y, 24, 1, WD)
+        p.path([(4, 25), (26, 44)], WD); p.slab(20, 30, 23, 16, D); p.box(21, 31, 21, 1, M); tag(p, 32, 36)
+        p.slab(5, 8, 20, 16, M); p.box(6, 9, 18, 1, L); p.box(14, 9, 2, 14, R)
+        for x in (6, 10, 17):
+            carrot(p, x + 22, 26 - x % 3)
+        tophat(p, 10, 3); return p
+    if n == 3:
+        p = Draw(50, 56, 1); p.box(5, 13, 28, 40, K)
+        for x in (2, 32):
+            p.slab(x, 9, 4, 47, M); p.box(x + 1, 10, 1, 45, L)
+        for y in (24, 38, 52):
+            p.slab(3, y, 32, 4, L)
+        for x in (7, 14, 21, 27):
+            p.slab(x, 16 + x % 2, 5, 9 - x % 2, (I, L)[x % 2]); p.box(x + 1, 19, 3, 1, R)
+        p.shape([(7, 37), (8, 31), (13, 29), (19, 31), (20, 37)], W); p.box(24, 34, 7, 4, R); p.box(24, 34, 7, 1, W)
+        for x in (8, 17, 25):
+            mitten(p, x, 47, L if x == 17 else R, D if x == 17 else RD)
+        p.path([(36, 3), (46, 55)], WO); p.path([(37, 3), (47, 55)], WL); p.path([(29, 3), (38, 55)], WO); p.path([(30, 3), (39, 55)], WL)
+        for y in range(10, 54, 8):
+            p.box(30 + y // 6, y, 8, 2, WO)
+        return p
+    # this one tried to hold somebody up
+    p = Draw(60, 34, 1); p.shape([(2, 31), (44, 9), (47, 14), (6, 33)], M); p.path([(4, 30), (44, 10)], L); p.shape([(13, 33), (52, 21), (54, 25), (18, 33)], M); p.path([(15, 32), (52, 22)], L)
+    for a, b in (((14, 26), (24, 31)), ((26, 20), (36, 27)), ((38, 13), (48, 23))):
+        p.path([a, b], L); p.path([(a[0] + 1, a[1]), (b[0] + 1, b[1])], M)
+    mitten(p, 3, 26); mitten(p, 50, 28, L, D); tophat(p, 34, 28); carrot(p, 28, 29); p.slab(43, 27, 8, 7, W); return p
+
+
+def bay(n):
+    """Room for something from upstairs: a frame with a rail, a little roof, a pallet with a rope round it."""
+    if n == 0:
+        p = Draw(42, 52, 1); p.box(4, 6, 34, 42, K); p.slab(1, 1, 40, 6, B); p.box(2, 2, 38, 1, BL)
+        for x in (6, 16, 26):
+            p.shape([(x, 5), (x + 4, 2), (x + 7, 2), (x + 3, 5)], W, line=None)
+        for x in (1, 37):
+            p.slab(x, 6, 4, 46, M); p.box(x + 1, 7, 1, 44, L)
+    elif n == 1:
+        p = Draw(48, 54, 1); p.box(7, 14, 34, 36, X); p.shape([(1, 15), (23, 1), (24, 1), (46, 15)], D); p.path([(3, 13), (23, 2)], L); p.box(20, 8, 7, 5, G)
+        for x in (4, 40):
+            p.slab(x, 14, 4, 40, WO); p.box(x + 1, 15, 1, 38, WL)
+    else:
+        p = Draw(46, 46, 1); p.box(8, 5, 30, 38, X); p.slab(4, 1, 5, 45, D); p.slab(37, 1, 5, 45, D); p.box(3, 0, 7, 3, R); p.box(36, 0, 7, 3, R)
+    w = p.w; p.slab(2, p.h - 5, w - 4, 5, L); p.box(3, p.h - 3, w - 6, 1, M)
+    if n == 2:
+        p.path(curve([(8, 18), (23, 26), (38, 18)], 8), R); p.path(curve([(8, 19), (23, 27), (38, 19)], 8), RD)
+    return p
+
+
+def bignine():
+    """The aisle's number, taller than the aisle needs. Half the bulbs still go."""
+    p = Draw(52, 66, 1); p.slab(16, 46, 5, 20, D); p.slab(31, 46, 5, 20, D); p.path([(19, 48), (33, 62)], M); p.path([(33, 48), (19, 62)], M)
+    p.shape([(5, 40), (5, 6), (10, 1), (41, 1), (46, 6), (46, 46), (41, 50), (10, 50)], B); p.path([(6, 7), (10, 2), (41, 2)], BL); p.box(41, 7, 5, 38, BD)
+    p.shape([(15, 24), (15, 12), (20, 7), (31, 7), (36, 12), (36, 37), (31, 43), (17, 43), (17, 37), (28, 37), (30, 35), (30, 29), (20, 29)], W, line=BD)
+    p.fill([(21, 14), (23, 12), (28, 12), (30, 14), (30, 23), (23, 23), (21, 21)], BD)
+    for i, (x, y) in enumerate(((17, 13), (17, 19), (21, 9), (27, 9), (32, 12), (33, 18), (33, 24), (33, 30), (32, 36), (27, 40), (21, 40), (24, 26))):
+        p.box(x, y, 2, 2, G if i % 3 else D)
+    # a horn, for telling people off from a distance
+    p.shape([(34, 54), (39, 53), (48, 49), (48, 63), (39, 59), (34, 58)], G); p.box(46, 51, 2, 11, GD); p.box(36, 54, 9, 1, '#fff0d8'); return p
+
+
+def bags():
+    """Snow, in bags."""
+    p = Draw(48, 32, 1)
+    for x, y, col in ((17, 1, L), (3, 14, W), (29, 13, M), (16, 16, L)):
+        p.shape([(x, y + 14), (x + 1, y + 7), (x + 5, y + 4), (x + 5, y + 1), (x + 11, y + 1), (x + 10, y + 4), (x + 15, y + 7), (x + 16, y + 14)], col, bend=False); p.box(x + 5, y + 4, 6, 1, R); p.box(x + 4, y + 9, 8, 1, D); p.box(x + 4, y + 11, 5, 1, D)
+    return p
+
+
+def jar():
+    """The top shelf's: a jar, and somebody's whole winter of carrots."""
+    p = Draw(54, 68, 1); p.slab(13, 1, 28, 8, R); p.box(14, 2, 26, 1, '#f08aa0'); p.box(14, 6, 26, 1, RD)
+    p.shape([(4, 62), (4, 20), (12, 9), (41, 9), (49, 20), (49, 62), (45, 66), (8, 66)], '#38527f'); p.path([(5, 21), (12, 10), (40, 10)], I); p.box(5, 22, 1, 38, I)
+    for x, y, d in ((11, 24, 1), (21, 19, -1), (31, 25, 1), (40, 22, -1), (14, 41, -1), (26, 38, 1), (37, 43, -1)):
+        p.box(x + 1, y - 3, 2, 3, '#6f9a86'); p.box(x + 3, y - 2, 2, 2, '#6f9a86')
+        p.shape([(x, y), (x + 6, y), (x + 3 + d, y + 19)], '#f0934e', line='#9a4f3c'); p.box(x + 1, y + 1, 1, 8, G); p.box(x + 3, y + 5, 2, 1, '#9a4f3c')
+    p.slab(12, 38, 30, 15, W); p.box(15, 41, 24, 1, D); p.box(15, 44, 18, 1, D); p.box(15, 48, 24, 2, R); p.path([(45, 24), (45, 34)], W); p.path([(46, 24), (46, 30)], W); return p
+
+
+def fishrail():
+    """What's drying: no two alike, and one of them's a mitten."""
+    p = Draw(112, 60, 1); p.slab(2, 4, 4, 56, D); p.slab(106, 4, 4, 56, D); p.slab(0, 1, 112, 5, M); p.box(1, 2, 110, 1, L)
+    def fish(x, y, w, h, col, light):
+        p.box(x, 5, 1, y - 4, L); a, b = x - w // 2, x + w // 2
+        p.shape([(a, y), (b, y), (x + 1, y + 4), (b, y + 9), (b, y + h - 6), (x + 1, y + h), (x - 1, y + h), (a, y + h - 6), (a, y + 9), (x - 1, y + 4)], col); p.fill([(a, y + 9), (x - 1, y + 6), (x - 1, y + h - 1), (a, y + h - 6)], light)
+        p.box(x + 1, y + h - 6, 2, 2, W); p.box(x + 1, y + h - 5, 1, 1, K); p.box(a, y + h // 2 + 2, w - 1, 1, D)
+    fish(17, 13, 12, 34, M, L); fish(36, 9, 7, 19, '#d98a9c', '#eec0c8'); fish(54, 17, 17, 38, B, BL); p.box(74, 5, 1, 12, L); mitten(p, 72, 16); p.box(72, 21, 6, 2, W); fish(92, 11, 9, 27, I, W); return p
+
+
+def caution():
+    p = Draw(24, 28, 1); p.shape([(3, 27), (8, 2), (15, 2), (20, 27)], G); p.path([(4, 26), (9, 3)], '#fff0d8'); p.shape([(8, 14), (11, 6), (12, 6), (15, 14)], K, line=None); p.box(11, 9, 1, 3, G); p.box(7, 18, 9, 1, GD); p.box(7, 21, 7, 1, GD); p.box(6, 25, 12, 2, GD); return p
+
+
+def fridge():
+    """The way they closed it off, once: a door as thick as the wall it hasn't got."""
+    p = Draw(48, 60, 1); p.slab(1, 1, 46, 58, B); p.box(2, 2, 44, 1, BL); p.box(2, 3, 2, 54, BL); p.box(40, 3, 6, 55, BD); p.slab(7, 7, 30, 46, L); p.box(9, 9, 2, 42, W); p.box(33, 9, 3, 43, M)
+    p.shape([(15, 29), (17, 23), (22, 21), (27, 23), (29, 29), (27, 35), (22, 37), (17, 35)], R); p.shape([(19, 29), (22, 25), (25, 29), (22, 33)], L, line=RD); p.path([(22, 19), (22, 39)], RD); p.path([(12, 29), (32, 29)], RD)
+    for y in (13, 45):
+        p.slab(36, y, 11, 5, D)
+    for x, h in ((3, 6), (9, 10), (16, 5), (27, 8), (36, 6)):
+        p.shape([(x, 0), (x + 4, 0), (x + 2, h)], W, line=None)
+    return p
+
+
+def portrait():
+    """Too big for any wall. Somebody has thrown a sheet over the top half."""
+    p = Draw(66, 60, 1); p.slab(2, 54, 8, 6, WD); p.slab(56, 54, 8, 6, WD); p.slab(1, 3, 64, 53, G); p.box(2, 4, 62, 1, '#fff0d8'); p.box(2, 53, 62, 2, GD); p.slab(5, 7, 56, 45, '#5d5f9c')
+    p.box(6, 42, 54, 9, L); p.shape([(13, 47), (11, 38), (14, 30), (23, 28), (30, 32), (32, 40), (29, 47)], W); p.box(20, 35, 2, 2, X); p.box(20, 40, 2, 2, X); p.shape([(39, 48), (42, 28), (51, 28), (55, 48)], R); p.box(40, 44, 14, 3, '#f0a8b8')
+    p.path([(30, 36), (35, 39), (41, 34)], W); p.path([(30, 37), (35, 40), (41, 35)], RD); p.box(33, 37, 4, 4, R)
+    p.shape([(3, 2), (62, 2), (64, 20), (57, 31), (50, 25), (43, 30), (35, 23), (27, 29), (18, 24), (10, 31), (1, 22)], M); p.path([(5, 3), (60, 3)], L)
+    for x in (12, 26, 41, 54):
+        p.path([(x, 5), (x - 2, 22)], D)
+    return p
+
+
+def sign2():
+    """The other sign: the same two people, and nothing between them."""
+    p = Draw(34, 34, 1); p.slab(8, 20, 4, 14, D); p.slab(22, 20, 4, 14, D); p.slab(1, 2, 32, 19, L); p.box(2, 19, 30, 1, M)
+    for x in (11, 17):
+        p.box(x + 1, 6, 3, 3, X); p.box(x, 10, 6, 7, X)
+    p.box(16, 12, 2, 2, R); return p
+
+
+def square(n):
+    """The ones that weren't him: what comes out of a bucket, with a head on it."""
+    w, h, b = ((22, 32, 13), (18, 38, 16), (26, 28, 12), (20, 24, 9))[n]
+    p = Draw(w, h, 1); c = w // 2 - 1
+    p.shape([(1, h - 1), (3, h - b - 1), (w - 4, h - b - 1), (w - 2, h - 1)], W); p.fill([(c + 3, h - b), (w - 5, h - b), (w - 3, h - 2), (c + 4, h - 2)], L); p.box(2, h - 4, w - 4, 1, L); p.box(3, h - b, w - 7, 1, L); p.dots(K, (c - 2, h - b + 4), (c - 2, h - b + 8))
+    y = h - b - 12; r = (6, 5, 7, 6)[n]
+    p.shape([(c - r, y + 7), (c - r + 1, y + 3), (c - 2, y + 1), (c + 2, y + 1), (c + r - 1, y + 3), (c + r, y + 7), (c + r - 2, y + 11), (c - r + 2, y + 11)], W); p.fill([(c + 2, y + 2), (c + r - 1, y + 4), (c + r, y + 7), (c + r - 2, y + 10), (c + 2, y + 10)], L)
+    p.dots(K, (c - 3, y + 5), (c, y + 5)); p.box(c - r - 2, y + 7, 5, 1, G); p.box(c - r - 1, y + 8, 4, 1, GD)
+    if n == 0:
+        p.slab(c - 6, y - 1, 13, 3, X); p.slab(c - 4, y - 7, 9, 7, D); p.box(c - 3, y - 2, 7, 1, R)
+    elif n == 1:
+        p.box(c - 5, y + 11, 11, 2, R); p.box(c + 3, y + 13, 3, 7, RD); p.path([(c - 3, y + 1), (c - 5, y - 5)], WO); p.path([(c - 4, y - 2), (c - 7, y - 3)], WO); p.path([(c + 2, y + 1), (c + 4, y - 5)], WO)
+    elif n == 2:
+        p.shape([(c - 5, y + 1), (c - 4, y - 3), (c, y - 5), (c + 4, y - 3), (c + 5, y + 1)], R); p.box(c - 6, y + 1, 13, 2, W); p.box(c - 1, y - 6, 3, 2, W)
+    else:
+        tag(p, c + 1, h - 7)
+    return p
+
+
+def pine(n):
+    """Firs, a long way back, with the snow still on them. One's a stump somebody's fond of."""
+    p = Draw((50, 40, 58)[n], (84, 64, 70)[n], 1); c = p.w // 2; F, FD = '#2f4f74', '#213a5a'
+    p.box(c - 2, p.h - 10, 5, 10, X); tiers = ((4, 18, 32, 48, 72), (3, 17, 34, 55), (6, 24, 58))[n]; half = ((8, 13, 18, 23), (8, 13, 18), (16, 27))[n]
+    for i in range(len(half) - 1, -1, -1):
+        a, b, r = max(0, tiers[i] - 4), tiers[i + 1], half[i]
+        p.fill([(c, a), (c + r, b), (c + r - 5, b + 3), (c, b), (c - r + 5, b + 3), (c - r, b)], F); p.fill([(c + 1, a + 2), (c + r, b), (c + r - 5, b + 3), (c + 3, b)], FD)
+        p.fill([(c, a), (c - r + 2, b - 3), (c - r // 2, b - 6), (c - 1, a + 8)], '#6f8fb4')
+    return p
+
+
+def sleigh():
+    """The delivery itself: it's bigger than the hill."""
+    p = Draw(84, 58, 1); p.path(curve([(3, 38), (1, 46), (8, 54), (30, 55), (74, 55), (80, 50)], 8), G); p.path(curve([(4, 38), (2, 46), (9, 55), (30, 56), (74, 56), (81, 50)], 8), GD)
+    for x in (18, 40, 62):
+        p.box(x, 46, 3, 9, D)
+    p.slab(24, 12, 22, 24, L); p.box(34, 13, 2, 22, R); p.box(25, 22, 20, 2, R); p.slab(42, 4, 18, 32, M); p.box(43, 5, 16, 1, L); p.box(50, 5, 2, 30, G); p.slab(56, 18, 18, 18, W); p.box(57, 26, 16, 2, R); tag(p, 28, 28)
+    p.shape([(30, 13), (32, 8), (35, 12), (38, 8), (40, 13)], R, line=RD)
+    p.shape([(6, 30), (4, 22), (10, 20), (16, 32), (70, 32), (74, 22), (80, 21), (79, 40), (72, 47), (14, 47), (8, 42)], R); p.path([(10, 21), (17, 33), (70, 33)], '#f08aa0'); p.box(14, 43, 58, 3, RD); p.box(20, 38, 46, 1, G); return p
+
+
+def coaster(n):
+    """What people come down the hill on: a sledge, a tyre, a tea tray, half a door, and one that didn't stop."""
+    if n == 0:
+        p = Draw(30, 36, 1); p.shape([(5, 34), (3, 8), (8, 2), (20, 2), (25, 8), (23, 34)], WO); p.path([(4, 9), (9, 3), (20, 3)], WL)
+        for x in (10, 14, 18):
+            p.box(x, 6, 1, 26, WD)
+        p.box(5, 12, 19, 2, R); p.box(6, 27, 17, 2, R); return p
+    if n == 1:
+        p = Draw(32, 32, 1); at = [(16 + 14 * math.cos(a * .26), 16 + 14 * math.sin(a * .26)) for a in range(24)]; p.shape(at, D); p.path(at[12:19], M); p.shape([(16 + 6 * math.cos(a * .52), 16 + 6 * math.sin(a * .52)) for a in range(12)], K); p.box(3, 15, 6, 3, R); p.box(23, 15, 6, 3, R); p.box(14, 2, 4, 6, W); return p
+    if n == 2:
+        p = Draw(40, 20, 1); p.shape([(1, 10), (6, 3), (33, 3), (38, 10), (33, 17), (6, 17)], G); p.shape([(6, 10), (9, 6), (30, 6), (33, 10), (30, 14), (9, 14)], '#fff0d8', line=GD); p.slab(16, 5, 8, 8, W); p.box(18, 7, 4, 2, R); return p
+    if n == 3:
+        p = Draw(24, 42, 1); p.shape([(3, 40), (6, 2), (19, 1), (21, 41)], B); p.path([(4, 38), (7, 3), (18, 2)], BL); p.slab(9, 8, 8, 11, BD); p.slab(9, 24, 8, 11, BD); p.box(17, 21, 2, 3, G); return p
+    p = Draw(48, 26, 1); p.shape([(2, 25), (5, 15), (14, 8), (30, 7), (41, 14), (46, 25)], W); p.fill([(24, 24), (30, 8), (40, 14), (45, 24)], L); p.path([(12, 10), (6, 0)], WO); p.path([(20, 8), (18, 0)], WO); p.path([(13, 10), (7, 0)], WL); p.box(6, 4, 14, 2, R); p.box(31, 2, 4, 8, D); p.box(29, 1, 8, 2, R); return p
+
+
+def light(on):
+    """A traffic light a good deal taller than any traffic."""
+    p = Draw(34, 82, 1); p.slab(13, 40, 7, 42, D); p.box(14, 41, 2, 40, M); p.slab(8, 76, 17, 6, X); p.slab(4, 3, 25, 41, BD); p.box(5, 4, 23, 1, B); p.box(5, 5, 2, 38, B)
+    for y, col, dim in ((7, R, '#4a2744'), (25, '#8fe0a8', '#21484a')):
+        lit = (col == R) != on
+        for j in range(-8, 9):
+            for i in range(-8, 9):
+                if i * i + j * j <= 66: p.box(16 + i, y + 7 + j, 1, 1, K if i * i + j * j > 50 else col if lit else dim)
+        # one stands, the other one still stands
+        p.box(14, y + 3, 3, 3, W if lit else BD); p.box(13, y + 7, 5, 5, W if lit else BD)
+    p.shape([(2, 4), (7, 0), (26, 0), (31, 4)], W); return p
+
+
+def shack():
+    """For fishing. It says so, at arm's length."""
+    p = Draw(52, 58, 1); p.slab(6, 20, 38, 38, WO); p.box(7, 21, 36, 1, WL)
+    for x in (14, 22, 30, 38):
+        p.box(x, 22, 1, 35, WD)
+    p.shape([(1, 22), (22, 3), (28, 3), (49, 22), (45, 25), (5, 25)], W); p.fill([(28, 4), (48, 22), (44, 24), (26, 24)], L); p.slab(33, 0, 6, 12, D)
+    p.slab(11, 32, 14, 26, WD); p.box(21, 45, 2, 2, G); p.slab(29, 32, 11, 10, G); p.box(34, 33, 1, 8, WD); p.box(30, 36, 9, 1, WD); p.slab(27, 46, 15, 7, L); p.path([(30, 49), (37, 49)], D); p.box(38, 48, 2, 3, D); return p
+
+
+def boat():
+    p = Draw(66, 34, 1); p.path([(36, 14), (60, 1)], WO); p.path([(36, 15), (60, 2)], WL); p.slab(58, 0, 6, 5, WL)
+    p.shape([(2, 11), (9, 15), (52, 15), (62, 9), (57, 25), (50, 31), (13, 31), (6, 24)], R); p.path([(3, 12), (9, 16), (52, 16), (61, 10)], '#f08aa0'); p.box(9, 21, 48, 2, W); p.fill([(9, 26), (54, 26), (50, 30), (13, 30)], RD); p.box(17, 12, 6, 4, WO); p.box(40, 12, 6, 4, WO)
+    p.fill([(1, 33), (6, 28), (14, 31), (24, 28), (36, 31), (47, 28), (57, 31), (64, 33)], I); p.path([(6, 28), (14, 31), (24, 28), (36, 31), (47, 28), (57, 31)], W); return p
+
+
+def cottage():
+    """Hers. There's a light on."""
+    p = Draw(60, 62, 1); p.slab(41, 4, 8, 20, RD); p.box(40, 3, 10, 3, W); p.slab(7, 28, 45, 33, '#b07a96'); p.box(8, 29, 43, 1, '#d8a6b8'); p.box(42, 30, 9, 30, '#8c5a7c')
+    p.shape([(1, 31), (20, 9), (39, 9), (58, 31), (54, 35), (47, 32), (40, 36), (31, 32), (22, 36), (13, 32), (5, 35)], W); p.fill([(37, 10), (57, 31), (47, 31), (32, 10)], L)
+    p.shape([(23, 60), (23, 45), (26, 41), (32, 41), (35, 45), (35, 60)], R); p.box(32, 51, 2, 2, G); p.slab(11, 41, 10, 10, G); p.box(15, 42, 2, 8, WD); p.slab(38, 41, 10, 10, G); p.box(42, 42, 2, 8, WD); p.box(12, 42, 3, 3, '#fff0d8'); p.box(39, 42, 3, 3, '#fff0d8'); return p
+
+
+def judges():
+    """Three snowmen who gave it a nine, a nine, and three feet."""
+    p = Draw(88, 44, 1); p.slab(1, 28, 86, 16, B); p.box(2, 29, 84, 1, BL)
+    for x in range(6, 84, 12):
+        p.shape([(x, 30), (x + 5, 38), (x + 10, 30)], R if x // 12 % 2 else W, line=None)
+    for i, (x, y) in enumerate(((14, 14), (42, 10), (70, 15))):
+        p.shape([(x - 8, 28), (x - 7, y + 4), (x - 3, y), (x + 4, y), (x + 8, y + 4), (x + 9, 28)], W); p.box(x + 4, y + 4, 4, 24 - y, L); p.dots(K, (x - 3, y + 5), (x + 1, y + 5)); p.box(x - 4, y + 7, 5, 1, G)
+        if i == 0: tophat(p, x - 3, y - 5)
+        if i == 1: p.shape([(x - 5, y + 1), (x, y - 6), (x + 6, y + 1)], R); p.box(x - 5, y + 1, 12, 2, W)
+        if i == 2: p.path([(x - 3, y), (x - 7, y - 8)], WO); p.path([(x + 4, y), (x + 8, y - 8)], WO)
+        q = x + 6; p.slab(q, y + 7, 11, 11, G); p.box(q + 4, y + 9, 3, 1, X); p.box(q + 6, y + 9, 1, 7, X)
+        if i < 2: p.box(q + 3, y + 9, 1, 4, X); p.box(q + 4, y + 12, 2, 1, X)
+        else: p.box(q + 4, y + 12, 3, 1, X); p.box(q + 4, y + 15, 3, 1, X)
+    return p
+
+
+def oldphoto():
+    """A picture on an easel, and it's older than it looks."""
+    p = Draw(42, 56, 1); p.path([(12, 30), (5, 54)], WO); p.path([(13, 30), (6, 54)], WL); p.path([(29, 30), (36, 54)], WO); p.path([(28, 30), (35, 54)], WL); p.box(6, 41, 30, 2, WO)
+    p.slab(3, 2, 36, 40, W); p.slab(6, 5, 30, 29, '#c9a08f'); p.box(7, 27, 28, 6, '#ecd9c4')
+    p.shape([(11, 30), (10, 25), (13, 21), (21, 21), (24, 25), (23, 30)], W, line=WD); p.shape([(12, 21), (11, 17), (14, 14), (20, 14), (22, 17), (21, 21)], W, line=WD); p.box(14, 17, 1, 1, K); p.box(17, 17, 1, 1, K); p.box(10, 18, 5, 1, G); p.box(12, 13, 10, 2, WD); p.box(14, 7, 6, 6, WD); p.box(12, 21, 10, 2, R)
+    p.box(26, 13, 8, 17, WD); p.box(27, 14, 6, 3, W); p.box(10, 36, 18, 1, D); return p
+
+
+def tent(n):
+    """A tent, a round one, and one with a stove in it."""
+    if n == 0:
+        p = Draw(44, 40, 1); p.box(21, 0, 1, 6, WO); p.box(22, 0, 5, 3, R); p.shape([(2, 38), (12, 20), (21, 4), (31, 20), (41, 38)], M); p.fill([(21, 5), (31, 20), (40, 37), (28, 37), (23, 18)], D); p.path([(3, 37), (12, 20), (20, 6)], L); p.shape([(14, 38), (21, 17), (27, 38)], K); p.path([(3, 34), (0, 39)], WO); p.path([(40, 34), (43, 39)], WO); return p
+    if n == 1:
+        p = Draw(48, 34, 1); p.shape([(2, 32), (3, 20), (8, 10), (17, 3), (28, 3), (37, 10), (42, 20), (43, 32)], L); p.fill([(28, 4), (36, 10), (41, 20), (42, 31), (32, 31), (31, 15)], M)
+        for a in (((3, 20), (42, 20)), ((8, 11), (37, 11)), ((15, 20), (15, 11)), ((32, 20), (32, 11)), ((22, 11), (22, 3)), ((9, 31), (9, 20)), ((37, 31), (37, 20))):
+            p.path(list(a), M)
+        p.shape([(13, 33), (13, 22), (18, 16), (26, 16), (31, 22), (31, 33)], W); p.shape([(17, 33), (17, 24), (20, 20), (25, 20), (28, 24), (28, 33)], G); p.box(18, 29, 9, 4, '#fff0d8'); return p
+    p = Draw(42, 62, 1)
+    for a in ((12, 0), (18, 0), (27, 1)):
+        p.path([(20, 14), a], WO)
+    p.slab(31, 14, 5, 26, D); p.box(30, 12, 7, 3, M)
+    p.shape([(3, 60), (18, 11), (22, 11), (38, 60)], R); p.fill([(22, 12), (37, 59), (27, 59), (21, 24)], RD); p.path([(12, 32), (29, 32)], W); p.path([(12, 33), (29, 33)], W); p.path([(7, 48), (33, 48)], G); p.shape([(14, 60), (20, 38), (25, 60)], K); return p
+
+
+def ship():
+    """He came in this. It's still nine hundred years ago, in there."""
+    p = Draw(150, 92, 1); H, HD, HL = '#5b4f7e', '#3d3560', '#8a7cab'
+    p.slab(66, 6, 5, 58, H); p.slab(38, 9, 62, 4, HL)
+    p.shape([(41, 13), (97, 13), (101, 30), (98, 47), (84, 44), (69, 48), (54, 44), (41, 47), (37, 30)], '#8fa3cf')
+    for x in (47, 62, 77, 91):
+        p.fill([(x, 14), (x + 7, 14), (x + 9, 30), (x + 7, 44), (x, 45), (x + 1, 30)], '#a8566f')
+    # the front of it looks back at you
+    p.shape([(8, 60), (13, 46), (13, 32), (9, 26), (2, 27), (1, 22), (8, 16), (16, 15), (23, 21), (25, 34), (24, 50), (32, 60)], H); p.path([(9, 17), (16, 16), (22, 21), (24, 34)], HL); p.box(10, 20, 3, 3, G); p.path([(16, 15), (20, 9), (24, 10)], HL); p.path([(2, 25), (9, 25)], HD)
+    p.shape([(122, 60), (130, 47), (132, 32), (127, 24), (131, 18), (138, 20), (142, 30), (140, 48), (134, 62)], H)
+    p.shape([(5, 58), (24, 63), (118, 63), (137, 57), (131, 76), (118, 89), (30, 89), (14, 76)], H); p.path([(6, 59), (24, 64), (118, 64), (136, 58)], HL); p.path([(11, 70), (28, 74), (118, 74), (133, 69)], HD); p.path([(17, 79), (30, 82), (118, 82), (127, 79)], HD)
+    for i, x in enumerate((36, 53, 70, 87, 104)):
+        q = [(x + 7 * math.cos(a * .45), 65 + 7 * math.sin(a * .45)) for a in range(14)]; p.shape(q, (R, G, M, R, D)[i]); p.box(x - 1, 64, 3, 3, W)
+    for x, y, h in ((44, 13, 8), (58, 13, 5), (82, 13, 10), (94, 13, 6), (22, 63, 7), (62, 74, 6), (110, 64, 9)):
+        p.fill([(x, y), (x + 4, y), (x + 2, y + h)], W)
+    return p
+
+
+def lockers():
+    """One each, and one that's breathing."""
+    p = Draw(74, 58, 1); tall = (44, 44, 52, 38, 44); x = 1
+    for i, (w, col, light) in enumerate(((13, L, W), (13, M, L), (16, R, '#f08aa0'), (15, L, W), (14, M, L))):
+        h = tall[i]; y = 56 - h; p.slab(x, y, w + 1, h, col); p.box(x + 1, y + 1, w - 1, 1, light); p.box(x + 1, y + 1, 1, h - 2, light)
+        if i == 2:
+            p.slab(x + 2, y + 5, w - 3, h - 9, K); p.box(x + 5, y + 14, 2, 2, W); p.box(x + 9, y + 14, 2, 2, W); p.box(x + 6, y + 18, 4, 3, '#ff8fb0'); p.shape([(x + w - 1, y + 3), (x + w + 5, y + 6), (x + w + 5, y + h - 1), (x + w - 1, y + h - 4)], RD)
+        else:
+            for a in (5, 8):
+                p.box(x + 3, y + a, w - 5, 1, X)
+            p.box(x + w - 3, y + 20, 1, 4, X); p.slab(x + 2, y + 13, w - 5, 5, G)
+        p.slab(x + 2, 54, 4, 4, X); x += w
+    p.slab(42, 11, 11, 8, WO); p.box(3, 9, 9, 3, W); p.box(5, 8, 5, 1, W); mitten(p, 16, 46); return p
+
+
+def hatch():
+    """Where dinner would come out: a counter, a shutter, and today's menu over it."""
+    p = Draw(76, 62, 1); p.slab(3, 20, 70, 42, WO); p.box(4, 21, 68, 1, WL); p.slab(9, 24, 58, 20, K); p.box(10, 25, 56, 7, L); p.box(10, 27, 56, 1, M); p.box(10, 30, 56, 1, M); p.box(10, 32, 56, 1, D)
+    p.slab(1, 42, 74, 6, W); p.box(2, 45, 72, 2, L)
+    for x in (9, 27, 45, 62):
+        p.slab(x, 49, 9, 11, WD)
+    p.box(12, 38, 12, 1, M); p.shape([(13, 42), (14, 36), (19, 34), (24, 36), (25, 42)], M); p.box(18, 32, 3, 3, G); p.slab(31, 36, 7, 7, I); p.slab(40, 36, 7, 7, I); p.slab(35, 31, 7, 7, I); p.slab(56, 33, 5, 10, R); p.box(57, 31, 3, 3, W)
+    p.slab(14, 1, 46, 18, X, line=WO); p.box(18, 4, 14, 1, W); p.box(18, 7, 10, 1, L); p.box(18, 11, 18, 1, L); p.box(18, 14, 13, 1, L); p.box(17, 12, 21, 1, R); p.slab(46, 5, 9, 9, I); return p
+
+
+def boiler():
+    """It hasn't been on for years, and it takes up the whole room about it."""
+    p = Draw(82, 78, 1); p.slab(56, 1, 10, 30, D); p.box(57, 2, 2, 28, M); p.slab(54, 0, 14, 5, M)
+    p.path([(12, 30), (12, 12), (40, 12)], M)
+    p.slab(8, 12, 7, 60, D); p.box(9, 13, 2, 58, M); p.slab(8, 8, 32, 7, D); p.box(9, 9, 30, 2, M); p.slab(33, 8, 7, 12, D); p.box(34, 9, 2, 10, M); p.slab(66, 46, 14, 7, D); p.slab(74, 46, 7, 28, D); p.box(75, 47, 2, 26, M)
+    p.shape([(20, 70), (20, 26), (27, 17), (60, 17), (67, 26), (67, 70)], RD); p.path([(21, 27), (28, 18), (59, 18)], '#f08aa0'); p.box(21, 28, 3, 41, R); p.box(20, 32, 47, 2, X); p.box(20, 60, 47, 2, X)
+    p.shape([(33, 46), (33, 39), (37, 35), (49, 35), (53, 39), (53, 52), (49, 56), (37, 56), (33, 52)], K, line=G)
+    for x in (37, 42, 47):
+        p.box(x, 38, 2, 16, D)
+    for x in (27, 59):
+        p.shape([(x - 4, 26), (x, 22), (x + 4, 26), (x, 30)], W); p.path([(x, 26), (x + 2, 24)], R)
+    p.slab(24, 69, 9, 9, X); p.slab(54, 69, 9, 9, X); p.slab(1, 32, 21, 6, R); p.box(9, 30, 4, 10, RD); p.shape([(38, 77), (38, 73), (42, 71), (52, 71), (55, 73), (55, 77)], M); p.box(42, 72, 9, 1, L); return p
+
+
+def teapot():
+    """Tea at four. It'd do four hundred."""
+    p = Draw(92, 64, 1); p.slab(14, 56, 62, 7, WO); p.box(15, 57, 60, 1, WL); p.slab(18, 61, 5, 3, WD); p.slab(67, 61, 5, 3, WD)
+    p.shape([(68, 40), (76, 34), (79, 20), (88, 15), (90, 19), (85, 24), (83, 38), (72, 50)], L); p.limb([(20, 26), (6, 24), (5, 40), (20, 46)], 5, 5, (L, M))
+    p.shape([(17, 50), (14, 38), (18, 24), (28, 16), (60, 16), (70, 24), (74, 38), (71, 50), (62, 56), (26, 56)], W); p.fill([(60, 17), (69, 24), (73, 38), (70, 50), (62, 55), (52, 55), (62, 40)], L)
+    p.shape([(26, 17), (30, 10), (58, 10), (62, 17)], R); p.shape([(40, 10), (40, 5), (43, 3), (46, 3), (49, 5), (49, 10)], G); p.box(20, 30, 44, 3, R)
+    for x in (24, 36, 48, 60):
+        p.shape([(x, 40), (x + 3, 37), (x + 6, 40), (x + 3, 46)], M, line=None)
+    p.box(21, 24, 2, 5, W); return p
+
+
+def bunk(n):
+    """Their own beds: one made, one slept in, one that's a hammock."""
+    if n == 2:
+        p = Draw(56, 44, 1); p.slab(2, 2, 4, 42, WO); p.slab(50, 2, 4, 42, WO); p.path([(5, 7), (12, 17)], W); p.path([(50, 7), (43, 17)], W)
+        p.shape([(8, 14), (16, 24), (28, 28), (40, 24), (48, 14), (47, 26), (39, 35), (28, 38), (17, 35), (9, 26)], G); p.path([(9, 26), (17, 34), (28, 37), (39, 34), (47, 26)], GD); p.shape([(12, 17), (17, 13), (24, 17), (23, 23), (16, 22)], W); p.path([(28, 28), (28, 37)], GD); return p
+    p = Draw(34, 50, 1); a, b, s = ((R, RD, '#f0a8b8'), (B, BD, BL))[n]
+    p.shape([(2, 24), (2, 9), (8, 3), (13, 5), (16, 1), (20, 5), (25, 3), (31, 9), (31, 24)], (WO, D)[n]); p.path([(3, 10), (8, 4)], (WL, M)[n])
+    p.slab(2, 16, 30, 29, W); p.shape([(7, 14), (10, 11), (23, 11), (26, 14), (26, 20), (23, 22), (10, 22), (7, 20)], W); p.box(10, 20, 14, 1, L)
+    if n == 0:
+        p.slab(2, 25, 30, 20, a); p.box(3, 26, 28, 2, s); p.box(3, 33, 28, 2, W); p.box(3, 39, 28, 2, b); p.box(12, 27, 2, 17, b); p.box(21, 27, 2, 17, b)
+    else:
+        p.shape([(2, 44), (2, 31), (9, 28), (15, 32), (22, 26), (31, 24), (31, 44)], a); p.path([(3, 31), (9, 29), (15, 33), (22, 27), (30, 25)], s); p.path([(12, 34), (10, 43)], b); p.path([(23, 30), (21, 43)], b); p.box(27, 12, 3, 3, R)
+    p.shape([(2, 49), (2, 42), (31, 42), (31, 49)], (WO, D)[n]); p.path([(3, 43), (30, 43)], (WL, M)[n]); return p
+
+
+def moon():
+    """A night light. It's the only moon they've got."""
+    p = Draw(34, 50, 1)
+    for y in range(0, 14, 3):
+        p.box(17, y, 1, 2, D)
+    p.shape([(20, 14), (11, 18), (6, 27), (8, 38), (16, 46), (26, 46), (31, 42), (22, 40), (17, 33), (17, 24), (22, 17), (27, 15)], G); p.path([(19, 15), (12, 19), (7, 27)], '#fff0d8'); p.box(12, 27, 2, 1, WD); p.box(11, 28, 1, 1, WD); p.box(14, 28, 1, 1, WD); p.fill([(29, 24), (30, 27), (33, 27), (31, 29), (32, 32), (29, 30), (26, 32), (27, 29), (25, 27), (28, 27)], '#fff0d8'); return p
+
+
+def washing():
+    """The whole staff's washing, pegged three feet apart where there was room."""
+    p = Draw(128, 60, 1); p.slab(1, 2, 5, 58, WO); p.slab(122, 2, 5, 58, WO); p.path(curve([(4, 6), (64, 12), (123, 6)], 10), W)
+    p.shape([(11, 9), (15, 8), (18, 11), (22, 11), (25, 8), (29, 9), (33, 18), (28, 20), (27, 16), (27, 33), (28, 52), (22, 52), (20, 36), (18, 52), (12, 52), (13, 33), (13, 16), (12, 20), (7, 18)], R); p.box(20, 14, 1, 19, RD); p.dots(W, (20, 15), (20, 20), (20, 25), (20, 30)); p.box(13, 49, 5, 3, W); p.box(23, 49, 5, 3, W)
+    p.shape([(39, 10), (47, 10), (47, 27), (44, 33), (37, 33), (36, 28), (40, 25)], G); p.box(40, 11, 7, 3, W); p.shape([(51, 11), (59, 11), (59, 25), (55, 30), (49, 30), (48, 26), (51, 23)], M); p.box(52, 12, 7, 3, W)
+    p.shape([(64, 11), (92, 9), (93, 44), (87, 41), (78, 45), (70, 42), (63, 44)], W); p.path([(72, 12), (71, 41)], L); p.path([(84, 11), (85, 40)], L); p.slab(74, 22, 9, 9, L); p.box(76, 25, 5, 1, R)
+    p.shape([(98, 9), (117, 7), (116, 17), (99, 18)], B); p.box(100, 11, 15, 2, BL); p.shape([(103, 18), (106, 18), (107, 44), (102, 44)], B); mitten(p, 111, 18, L, D)
+    for x, y in ((14, 6), (26, 6), (41, 8), (45, 8), (53, 9), (57, 9), (66, 9), (90, 7), (100, 6), (115, 5)):
+        p.box(x, y, 1, 4, WL)
+    return p
+
+
+def frame(n):
+    """Doors, propped open, and no wall: a square one, a round-topped one and one with a porthole."""
+    if n == 1:
+        p = Draw(44, 58, 1); p.shape([(1, 57), (1, 20), (6, 8), (15, 2), (27, 2), (36, 8), (41, 20), (41, 57)], WO); p.path([(2, 20), (7, 9), (15, 3), (27, 3)], WL)
+        for y in range(8, 58):
+            for x in range(7, 36):
+                if ((x - 21) / 14.5) ** 2 + (max(0, 22 - y) / 14.5) ** 2 <= 1: p.p.im.putpixel((x, y), CLEAR)
+        p.shape([(29, 14), (35, 21), (35, 55), (29, 51)], R); p.box(30, 33, 1, 3, G); p.box(18, 3, 7, 4, W); return p
+    p = Draw(44, 56, 1); a, b = ((WO, WL), None, (M, L))[n]
+    p.slab(1, 2, 42, 7, a); p.box(2, 3, 40, 1, b); p.slab(1, 7, 6, 49, a); p.slab(37, 7, 6, 49, a); p.box(2, 9, 1, 45, b)
+    p.shape([(30, 9), (37, 8), (37, 54), (30, 50)], (B, 0, G)[n]); p.box(31, 30, 1, 3, W)
+    if n == 0: p.slab(12, 0, 18, 7, W); p.box(15, 3, 12, 1, D); p.box(32, 14, 3, 10, BD); p.box(32, 36, 3, 9, BD)
+    else: p.shape([(31, 19), (34, 16), (36, 19), (36, 24), (34, 27), (31, 24)], I); p.shape([(17, 4), (17, 0), (26, 0), (26, 4), (24, 7), (19, 7)], R)
+    return p
+
+
+def poster():
+    p = Draw(40, 50, 1); p.slab(17, 34, 5, 16, D); p.slab(1, 1, 38, 34, W); p.box(2, 2, 36, 7, R); p.box(6, 4, 28, 2, W); p.box(8, 14, 6, 14, B); p.box(9, 11, 4, 3, B); p.box(26, 14, 6, 14, B); p.box(27, 11, 4, 3, B); p.path([(16, 20), (24, 20)], R); p.dots(R, (17, 19), (17, 21), (23, 19), (23, 21)); p.box(14, 30, 12, 1, D); return p
+
+
+ALL = dict(Booth=booth, Nine=bignine, Bags=bags, Jar=jar, FishRail=fishrail, Caution=caution, Fridge=fridge, Portrait=portrait, Sign2=sign2, Sleigh=sleigh, Shack=shack, Boat=boat, Cottage=cottage, Judges=judges,
+    OldPhoto=oldphoto, Ship=ship, Hatch=hatch, Teapot=teapot, Moon=moon, Washing=washing, Poster=poster, LightRed=lambda: light(False), LightGreen=lambda: light(True),
+    Thermometer=thermometer, Door=door, Turnstile=turnstile, Sign=sign, Lamp=lamp, Heart=heart, Lift=lift, WarmBack=warmback, Curtain=curtain, Crane=crane, Drift=drift, Crate=crate, Ring=ring, CurtainLow=lambda: curtain(False),
     IceWall=icewall, Crack=crack, SaveSpot=savespot, ChestShut=lambda: chest(True), ChestOpen=lambda: chest(False), MarkOff=lambda: mark(False), MarkOn=lambda: mark(True), Heights=heights, HatStand=hatstand,
-    Dresser=dresser, Armchair=armchair, Bucket=bucket, Works=works, Sledge=sledge, PhotoBoard=photoboard, BusStop=busstop, Table=table, Lockers=lockers, Boiler=boiler, Dryer=dryer, Urn=urn, Menu=menu,
+    Dresser=dresser, Armchair=armchair, Bucket=bucket, Works=works, PhotoBoard=photoboard, Table=table, Lockers=lockers, Boiler=boiler, Dryer=dryer,
     WrapSeat=wrap_seat, WrapTable=wrap_table, WrapBed=wrap_bed, WrapClock=wrap_clock, WrapChest=wrap_chest, WrapBooks=wrap_books, WrapLamp=wrap_lamp, WrapOther=wrap_other)
-for name, f, n in (('Rack', rack, 3), ('Bay', bay, 3), ('Block', block, 4), ('Square', square, 4), ('Bit', bit, 7), ('Fan', fan, 3), ('Tent', tent, 3), ('Bunk', bunk, 2), ('Frame', frame, 3), ('Far', flake, 3), ('Puff', puff, 2)):
+for name, f, n in (('Rack', rack, 5), ('Bay', bay, 3), ('Block', block, 4), ('Square', square, 4), ('Bit', bit, 7), ('Fan', fan, 3), ('Tent', tent, 3), ('Bunk', bunk, 3), ('Pine', pine, 3), ('Coaster', coaster, 5), ('Frame', frame, 3), ('Far', flake, 3), ('Puff', puff, 2)):
     for i in range(n):
         ALL[f'{name}{i}'] = lambda f=f, i=i: f(i)
 
@@ -565,7 +840,7 @@ for name, f, n in (('Rack', rack, 3), ('Bay', bay, 3), ('Block', block, 4), ('Sq
 if __name__ == '__main__':
     art = {n: f().p.im for n, f in ALL.items()}
     if len(sys.argv) > 1:
-        o = Image.new('RGBA', (330, 700), (10, 12, 24, 255)); x = y = 4; tall = 0
+        o = Image.new('RGBA', (330, 1100), (10, 12, 24, 255)); x = y = 4; tall = 0
         for n, im in sorted(art.items(), key=lambda a: -a[1].height):
             if x + im.width > 326:
                 x, y, tall = 4, y + tall + 5, 0
