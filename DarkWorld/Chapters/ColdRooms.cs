@@ -101,7 +101,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Dock(DarkRecipe r, bool dark)
 		{
 			Dice dice = r.Dice("cold/dock");
-			var plan = new Plan(24, 12).Fill(3, 5, 16, 1).Fill(3, 6, 17, 2).Fill(3, 8, 18, 2).Fill(10, 10, 2, 1).Fill(10, 11, 2, 1, '1').Set(18, 8, 'P').Set(13, 6, 'A');
+			var plan = new Plan(24, 12).Fill(3, 5, 16, 1).Fill(3, 6, 17, 2).Fill(3, 8, 18, 2).Fill(10, 10, 2, 1).Fill(10, 11, 2, 1, '1').Set(14, 8, 'P').Set(17, 7, 'A');
 			var m = new ChapterMap("dock", Skin(dark), plan.Rows) { LightSize = 0.5f, LightTint = new Color(196, 226, 255) };
 			m.Way('1', "turnstile");
 			m.Hang(Big("Roller"), 166f, 107f);
@@ -111,10 +111,10 @@ namespace MercyMode.DarkWorld.Chapters
 			if (mine.Count > 0)
 			{
 				var (what, art) = dice.Pick(mine);
-				m.Hang(Big(art), 322f, 112f);
-				Look(m, 322f, 106f, 40f, Label(what), "* (It's yours. You keep your hands in your pockets.)");
+				m.Hang(Big(art), 300f, 113f);
+				Look(m, 300f, 106f, 40f, Label(what), "* (It's yours. You keep your hands in your pockets.)");
 			}
-			m.Hang(Big("Hook"), 270f + dice.Next(12), 78f).Hang(Big("Lamp"), 60f, 62f);
+			m.Hang(Big("Lamp"), 60f, 62f);
 			m.Stand(Big("Pallet", 64, 14), 84f, 119f, true, "* (Ice blocks, three feet apart. Nearly.)", "");
 			m.Stand(Big("Thermometer", 26, 10), 238f, 117f, true, "* (It goes up to TOASTY. Under that somebody has drawn a skull.)", "");
 			m.Stand(Big("Conveyor", 126, 16), 128f, 189f, true, "* (HEAVY, it says. You try it.)\n* (You decide to respect it.)", "");
@@ -148,16 +148,16 @@ namespace MercyMode.DarkWorld.Chapters
 			// A row of marks up to the bars; some days it starts further back
 			int first = 4 + dice.Next(3), row = 7;
 			var marks = new[] { new Point(first, row), new Point(first + 3, row), new Point(first + 6, row) };
-			var plan = new Plan(24, 12).Fill(1, 7, 2, 2).Fill(3, 5, 14, 5).Fill(17, 6, 3, 3).Fill(17, 1, 2, 5).Fill(0, 7, 1, 2, '1').Fill(17, 0, 2, 1, '2').Fill(17, 4, 2, 1, 'G').Fill(2, 7, 1, 2, 'e').Set(16, 6, 'A');
+			var plan = new Plan(24, 12).Fill(1, 7, 2, 2).Fill(3, 5, 14, 5).Fill(17, 6, 5, 3).Fill(17, 1, 2, 5).Fill(0, 7, 1, 2, '1').Fill(17, 0, 2, 1, '2').Fill(17, 4, 2, 1, 'G').Fill(2, 7, 1, 2, 'e').Set(20, 7, 'A');
 			foreach (Point p in marks)
 				plan.Set(p.X, p.Y, 'm');
 			var m = new ChapterMap("turnstile", Skin(dark), plan.Rows);
 			m.Way('1', "dock").Way('2', "racks").Gate("solved:queue", "* (It won't turn. There's a GAP in the queue, it says.)");
-			m.Hang(Big("Turnstile"), 360f, 121f).Hang(Big("Sign"), 240f, 74f).Hang(Big("Lamp"), 88f, 70f);
-			Look(m, 240f, 104f, 30f, "* (PLEASE QUEUE. NOT LIKE THAT.)", "* (One mark each. It doesn't say who has to be somebody.)");
+			m.Hang(Big("Turnstile"), 306f, 113f).Hang(Big("Sign"), 232f, 74f).Hang(Big("Lamp"), 88f, 70f);
+			Look(m, 232f, 104f, 30f, "* (PLEASE QUEUE. NOT LIKE THAT.)", "* (One mark each. It doesn't say who has to be somebody.)");
 			m.Hang(Big("Rack" + dice.Next(3)), 150f, 109f);
 			Look(m, 150f, 106f, 40f, "* (Left mittens, mostly. They're very well behaved.)");
-			Air(m, dice, 100f, 200f, (55f, 200f), (195f, 285f), (320f, 400f));
+			Air(m, dice, 100f, 200f, (55f, 200f), (190f, 385f));
 			m.Put('A', new DarkCast
 			{
 				Key = "TagsbyQueue", Kind = Tagsby, When = "!beat:Tagsby",
@@ -398,15 +398,18 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Quiet(DarkRecipe r, bool dark)
 		{
 			// (Nothing in here is up to the dice. It's always the same)
-			var plan = new Plan(23, 12).Fill(1, 7, 3, 2).Fill(4, 5, 15, 5).Fill(14, 10, 2, 1).Fill(0, 7, 1, 2, '6').Fill(14, 11, 2, 1, '7').Fill(2, 7, 1, 2, 'e').Set(4, 6, 'A');
+			var plan = new Plan(25, 12).Fill(1, 7, 3, 2).Fill(4, 5, 17, 5).Fill(16, 10, 2, 1).Fill(0, 7, 1, 2, '6').Fill(16, 11, 2, 1, '7').Fill(2, 7, 1, 2, 'e').Set(19, 9, 'A');
 			var m = new ChapterMap("quiet", Skin(dark, ColdSkin.Wall.Paper), plan.Rows);
 			m.Way('6', "coldrun").Way('7', "queue");
-			m.Hang(Big("Heights"), 174f, 109f);
-			Look(m, 160f, 106f, 18f, "* (Pencil marks. Heights. They go up all winter.)", "* (Then one very low, by the skirting board. It says: STILL COUNTS.)");
-			m.Stand(Big("HatStand", 30, 10), 122f, 116f, true, "* (A hat on a stand. It's been brushed today.)", "").Stand(Big("Dresser", 62, 14), 242f, 117f, true, "* (The good carrots. She's kept the receipt.)", "");
-			m.Stand(Big("Armchair", 48, 18), 340f, 152f, true, "* (It faces the bucket.)", "");
-			m.Hang(Big("Lamp"), 300f, 70f).Hang(Big("Flake1"), 66f, 48f).Hang(Big("Flake0"), 404f, 66f).Hang(Big("Flake2"), 32f, 96f).Hang(Big("Flake2"), 424f, 150f).Hang(Big("Flake1"), 90f, 224f).Hang(Big("Icicles0"), 60f, 30f);
-			m.Stand(Big("Bucket", 42, 14), 262f, 172f, true, "* (LUMPKIN. DO NOT SPILL. DO NOT DRINK. DO NOT STIR.)", "");
+			m.Hang(Big("Heights"), 156f, 109f);
+			Look(m, 136f, 106f, 22f, "* (Pencil marks, up the frame. Heights. They go up all winter.)", "* (Then one very low, in red. It says: STILL COUNTS.)");
+			m.Stand(Big("HatStand", 30, 10), 106f, 116f, true, "* (A hat on a stand. It's been brushed today.)", "").Stand(Big("Dresser", 62, 14), 288f, 117f, true, "* (The good carrots. She's kept the receipt.)", "");
+			m.Stand(Big("Armchair", 50, 18), 348f, 158f, true, "* (It faces the bucket.)", "");
+			if (!dark)
+				m.Hang(Big("Pool"), 216f, 194f);
+			// Snow in the dark outside, never on the wallpaper
+			m.Hang(Big("Lamp"), 216f, 84f).Hang(Big("Flake2"), 452f, 150f).Hang(Big("Flake1"), 90f, 224f).Hang(Big("Flake0"), 470f, 196f).Hang(Big("Icicles0"), 60f, 30f);
+			m.Stand(Big("Bucket", 42, 14), 216f, 186f, true, "* (LUMPKIN. DO NOT SPILL. DO NOT DRINK. DO NOT STIR.)", "");
 			m.Put('A', new DarkCast { Key = "TagsbyHers", Kind = Tagsby, When = "!beat:Tagsby", Facing = 1, Scenes = new[] { new DarkScene("* TAGSBY: Quickly. Don't look at anything. I never do.", "* TAGSBY: I never look at the hat. It's a very good HAT.") } });
 			m.Step('e', null,
 				new DarkScene("* TAGSBY: The corridor's iced shut. You'll have to go through HERS.", "* TAGSBY: Quickly. Don't look at anything. I never do.") { When = "!hers&!beat:Tagsby", Sets = "hers" },
