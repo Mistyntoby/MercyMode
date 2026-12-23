@@ -1,0 +1,514 @@
+"""
+The big things in Bone Choir's rooms, in the player's own pixels (1.5 map pixels each, saved at 3x):
+DarkWorld/Tiles/BoneChoir/<Blue, Green, Pink>/*.png. Drawn in blue; the other two Dungeons are the same with the cold
+colours turned. What's wine red or bone stays.
+  python3 -B tools/art/bone_choir_things.py [preview.png [Name,Name]]
+"""
+import math, os, sys
+from darkart import *
+from look_test import Draw
+from bone_choir_rooms import turned, HUES, OUT
+W, L, M, D, X, K = '#e4ebff', '#93a9ee', '#6079cc', '#3c4f96', '#252f66', '#0e1128'
+R, RM, RD = '#cf5a78', '#9a3654', '#652040'
+# (Plush: next to the wall's own colour, and it turns with it. Wine red is for doors and curtains, one a room.)
+P, PM, PD = '#a99bec', '#7f70cf', '#544a9c'
+G, GD = '#e8bd78', '#96683f'
+B, BS = '#f2e8d2', '#b3a08e'
+
+
+def skull(p, x, y, s=0):
+    """Nine wide; s=1: seven."""
+    w = 7 if s else 9
+    p.shape([(x + 1, y + 5), (x, y + 3), (x + 1, y + 1), (x + w - 2, y + 1), (x + w - 1, y + 3), (x + w - 2, y + 5), (x + w - 3, y + 7), (x + 2, y + 7)], B, line=K)
+    e = 1 if s else 2
+    p.box(x + 2, y + 3, e, 2, K); p.box(x + w - 2 - e, y + 3, e, 2, K); p.dots(K, (x + 3, y + 7), (x + w - 4, y + 7)); p.dots(BS, (x + w - 2, y + 4))
+
+
+def stagedoor(open_):
+    """Two padded leaves in a frame with somebody over it."""
+    p = Draw(50, 54, 1)
+    p.shape([(1, 53), (1, 16), (6, 9), (14, 5), (35, 5), (43, 9), (48, 16), (48, 53)], M, line=K, top=X)
+    p.path([(3, 52), (3, 17), (8, 11), (15, 7), (34, 7), (41, 11)], L)
+    p.shape([(7, 53), (7, 19), (11, 14), (17, 11), (32, 11), (38, 14), (42, 19), (42, 53)], K if open_ else RM, line=K)
+    if open_:
+        p.fill([(17, 53), (20, 24), (29, 24), (32, 53)], '#1a1430'); p.fill([(20, 53), (22, 34), (27, 34), (29, 53)], '#33233f')
+        p.shape([(7, 53), (7, 18), (12, 14), (12, 51)], RM, line=K); p.shape([(42, 53), (42, 18), (37, 14), (37, 51)], RD, line=K)
+    else:
+        p.fill([(25, 12), (32, 12), (38, 15), (41, 19), (41, 52), (25, 52)], RD); p.box(24, 11, 1, 42, K)
+        for y in range(18, 50, 7):
+            for x in (12, 18): p.dots(G, (x + (y // 7 % 2) * 2, y))
+            for x in (29, 35): p.dots(GD, (x + (y // 7 % 2) * 2, y))
+        for x0 in (9, 27): p.path([(x0 + 1, 20), (x0 + 12, 20)], R if x0 < 20 else RM)
+        p.box(20, 31, 2, 7, G); p.box(27, 31, 2, 7, GD)
+    skull(p, 20, 0); return p
+
+
+def sidedoor(open_):
+    p = Draw(28, 44, 1)
+    p.shape([(1, 43), (1, 11), (5, 6), (10, 4), (17, 4), (22, 6), (26, 11), (26, 43)], M, line=K, top=X); p.path([(3, 42), (3, 12), (6, 8), (11, 6), (16, 6)], L)
+    p.shape([(6, 43), (6, 14), (9, 10), (18, 10), (21, 14), (21, 43)], K if open_ else D, line=K)
+    if open_:
+        p.fill([(10, 43), (12, 24), (15, 24), (18, 43)], '#2a2040'); p.shape([(6, 43), (6, 13), (9, 11), (9, 41)], D, line=K)
+    else:
+        p.shape([(9, 15), (18, 15), (18, 24), (9, 24)], X, line=None); p.box(13, 15, 1, 10, D); p.shape([(9, 28), (18, 28), (18, 39), (9, 39)], M, line=None); p.dots(G, (19, 27), (19, 28))
+    return p
+
+
+def cloakroom():
+    """Forty coats and nobody to fetch them. One hanger has got more than a coat on it."""
+    p = Draw(50, 44, 1)
+    p.box(3, 9, 44, 24, '#10142e')
+    p.path([(2, 8), (47, 8)], L); p.path([(2, 9), (47, 9)], D); p.shape([(1, 5), (3, 5), (3, 33), (1, 33)], M); p.shape([(46, 5), (48, 5), (48, 33), (46, 33)], M)
+    for x, w, h, a, b in ((5, 8, 21, RM, RD), (12, 7, 17, D, X), (27, 9, 22, M, D), (35, 8, 18, PM, PD)):
+        p.path([(x + w // 2, 9), (x + w // 2, 11)], G); p.shape([(x + w // 2 - 1, 11), (x + w // 2 + 1, 11), (x + w, 14), (x + w, 11 + h), (x, 11 + h), (x, 14)], a, line=K); p.fill([(x + w // 2 + 1, 13), (x + w, 15), (x + w, 10 + h), (x + w // 2 + 1, 10 + h)], b)
+    # the ribs
+    p.path([(22, 9), (22, 11)], G); p.path([(18, 13), (22, 11), (26, 13)], B); p.box(22, 13, 1, 13, BS)
+    for i, w in enumerate((4, 4, 4, 3)): p.box(22 - w, 15 + i * 3, w * 2 + 1, 1, B); p.dots(BS, (22 - w, 16 + i * 3), (22 + w, 16 + i * 3))
+    p.slab(0, 29, 50, 4, L); p.box(1, 31, 48, 1, M); p.slab(2, 32, 46, 12, M); p.box(3, 33, 44, 1, X)
+    for x in (5, 20, 35): p.slab(x, 35, 11, 7, D, line=X)
+    p.shape([(31, 28), (32, 25), (35, 24), (38, 25), (39, 28)], G, line=K); p.box(35, 22, 1, 2, GD); p.slab(9, 26, 9, 4, W)
+    return p
+
+
+def settee():
+    """Plush. Two feet stick out from under it."""
+    p = Draw(44, 27, 1)
+    p.shape([(3, 18), (4, 9), (9, 5), (16, 6), (22, 3), (28, 6), (35, 5), (40, 9), (41, 18)], PM, line=K, top=K); p.path([(5, 9), (9, 7), (16, 8), (22, 5), (28, 8), (35, 7), (39, 10)], G)
+    for x in (12, 22, 32): p.dots(PD, (x, 12), (x - 5, 15), (x + 5, 15))
+    p.shape([(5, 16), (39, 16), (39, 21), (5, 21)], P, line=K); p.box(6, 20, 33, 1, PM)
+    p.shape([(1, 22), (0, 13), (3, 11), (6, 13), (6, 22)], PM, line=K); p.shape([(38, 22), (38, 13), (41, 11), (43, 13), (43, 22)], PD, line=K); p.path([(2, 13), (4, 12)], P)
+    p.box(3, 22, 38, 2, GD); p.box(4, 24, 2, 3, G); p.box(38, 24, 2, 3, GD)
+    p.shape([(16, 26), (17, 23), (20, 24), (20, 26)], K, line=None); p.shape([(23, 26), (24, 23), (27, 24), (27, 26)], K, line=None); p.dots(B, (18, 23), (25, 23))
+    return p
+
+
+def chandelier():
+    p = Draw(48, 30, 1)
+    p.path([(24, 0), (24, 12)], D); p.dots(L, (24, 1), (24, 4), (24, 7))
+    for side in (-1, 1):
+        p.path([(24, 22), (24 + side * 8, 24), (24 + side * 13, 21), (24 + side * 13, 17)], M, bend=True); p.path([(24, 19), (24 + side * 12, 21), (24 + side * 20, 18), (24 + side * 21, 13)], L, bend=True)
+        for x, y in ((13, 16), (21, 12)):
+            cx = 24 + side * x; p.box(cx - 2, y, 5, 1, L); p.box(cx - 1, y - 4, 2, 4, B); p.box(cx, y - 6, 1, 2, G); p.dots('#fff3d0', (cx, y - 6))
+    p.shape([(21, 13), (27, 13), (28, 18), (26, 24), (22, 24), (20, 18)], M, line=K, top=X); p.path([(22, 14), (22, 21)], L); p.dots(L, (24, 26), (24, 28), (11, 24), (37, 24))
+    return p
+
+
+def poster():
+    p = Draw(18, 23, 1)
+    p.shape([(1, 1), (16, 2), (16, 21), (11, 20), (1, 21)], '#d8cfe6', line=K); skull(p, 4, 4); p.box(4, 14, 9, 1, RM); p.box(4, 16, 7, 1, M); p.box(4, 18, 5, 1, M); p.path([(14, 3), (3, 12)], R)
+    return p
+
+
+def far():
+    """The house, empty: only the tops of the seats, row over row, and only just."""
+    p = Draw(320, 190, 1)
+    for i, (y, w, col) in enumerate(((44, 14, '#0e1226'), (60, 16, '#1a2044'), (80, 19, '#273060'), (103, 22, '#303a72'), (129, 25, '#242c5a'), (158, 28, '#131731'))):
+        x = -(i % 2) * w / 2
+        while x < 330:
+            m = x + w / 2; r = w * .42
+            p.path([(m - r, y + w * .55), (m - r, y + 3), (m - r + 1, y + 1), (m - r + 3, y), (m + r - 3, y), (m + r - 1, y + 1), (m + r, y + 3), (m + r, y + w * .55)], col); x += w
+    return p
+
+
+def rug():
+    """In front of the stage door, worn where the queue was."""
+    p = Draw(74, 24, 1)
+    p.shape([(1, 1), (72, 1), (72, 22), (1, 22)], PD, line=D); p.path([(4, 3), (69, 3), (69, 20), (4, 20), (4, 3)], PM)
+    p.shape([(33, 7), (40, 7), (43, 10), (41, 14), (39, 16), (34, 16), (32, 14), (30, 10)], PM, line=None); p.box(33, 10, 2, 3, PD); p.box(38, 10, 2, 3, PD); p.box(35, 15, 1, 2, PD); p.box(38, 15, 1, 2, PD)
+    for d in (-1, 1): p.path([(36 + d * 11, 14), (36 + d * 18, 9), (36 + d * 25, 9)], PM); p.path([(36 + d * 11, 15), (36 + d * 19, 12), (36 + d * 23, 12)], PM)
+    return p
+
+
+def alcove(who):
+    """A niche with one of the choir in it: a hood with a songbook, nobody (a hat on a stool), or somebody asleep on their feet."""
+    p = Draw(30, 44, 1)
+    p.shape([(1, 43), (1, 14), (4, 8), (9, 4), (20, 4), (25, 8), (28, 14), (28, 43)], M, line=K, top=X); p.path([(3, 42), (3, 15), (6, 9), (10, 6), (19, 6)], L)
+    p.fill([(6, 43), (6, 16), (9, 11), (12, 9), (17, 9), (20, 11), (23, 16), (23, 43)], K)
+    if who == 0:
+        p.shape([(9, 42), (10, 24), (12, 18), (14, 15), (16, 18), (18, 24), (20, 42)], PM, line=None); p.fill([(16, 18), (18, 24), (20, 42), (16, 42)], PD); p.box(13, 19, 3, 4, K); p.dots(G, (13, 21), (15, 21))
+        p.shape([(9, 28), (14, 29), (19, 28), (19, 33), (14, 34), (9, 33)], B, line=K); p.box(14, 29, 1, 5, BS)
+    elif who == 1:
+        p.slab(9, 36, 12, 3, L); p.box(10, 39, 2, 4, M); p.box(18, 39, 2, 4, M); p.box(9, 35, 12, 1, P); p.box(11, 30, 8, 5, D); p.box(11, 33, 8, 1, P)
+    else:
+        skull(p, 11, 15, 1); p.box(14, 23, 1, 10, BS)
+        for i, w in enumerate((4, 4, 3)): p.box(14 - w, 24 + i * 3, w * 2 + 1, 1, B)
+        p.box(12, 33, 5, 2, B); p.box(12, 35, 1, 7, B); p.box(16, 35, 1, 7, BS); p.box(11, 42, 2, 1, B); p.box(16, 42, 2, 1, BS)
+        p.path([(9, 24), (9, 29), (12, 32)], B); p.path([(19, 24), (19, 29), (17, 32)], BS)
+    return p
+
+
+def bar():
+    p = Draw(72, 27, 1)
+    p.shape([(3, 26), (3, 11), (68, 11), (68, 26)], PM, line=K)
+    for x in range(8, 60, 11): p.path([(x, 13), (x + 5, 18), (x, 23)], PD); p.path([(x + 5, 18), (x + 10, 13)], PD); p.path([(x + 5, 18), (x + 10, 23)], PD); p.dots(G, (x + 5, 18))
+    p.box(4, 25, 64, 1, GD); p.slab(0, 7, 72, 5, L); p.box(1, 10, 70, 1, M)
+    # an empty glass, a card, a bowl of teeth
+    p.box(12, 2, 4, 3, W); p.box(13, 5, 2, 2, L); p.slab(28, 3, 10, 5, B); p.box(30, 5, 5, 1, PM); p.shape([(50, 5), (58, 5), (56, 8), (52, 8)], M, line=K); p.box(51, 3, 6, 2, B); p.dots(K, (53, 4), (55, 4))
+    return p
+
+
+def barback():
+    p = Draw(68, 32, 1)
+    p.shape([(1, 1), (66, 1), (66, 30), (1, 30)], M, line=K, top=X); p.box(4, 4, 60, 24, '#10142e'); p.box(3, 15, 62, 2, L); p.box(3, 28, 62, 2, L); p.path([(2, 2), (65, 2)], L)
+    for i, x in enumerate((6, 12, 24, 41, 47, 58)):
+        h = 5 + i * 5 % 4; col = (PM, L, G, P, M, L)[i]; p.box(x, 15 - h, 4, h, col); p.box(x + 1, 13 - h, 2, 2, col); p.box(x, 12, 4, 1, W)
+    for i, x in enumerate((7, 19, 26, 39, 53, 59)):
+        h = 5 + i * 3 % 4; col = (L, G, M, PM, L, P)[i]; p.box(x, 28 - h, 4, h, col); p.box(x + 1, 26 - h, 2, 2, col)
+    for x, y in ((16, 7), (50, 7), (11, 20), (45, 20)): skull(p, x, y, 1)
+    return p
+
+
+def bigpipe(n, sings):
+    """A pipe with a mouth. It knows one note."""
+    h = (22, 30, 38)[n]; p = Draw(20, 42, 1); y = 41 - h
+    p.slab(1, 36, 18, 6, D, top=X); p.box(3, 37, 14, 1, M)
+    p.shape([(5, 36), (5, y + 3), (14, y + 3), (14, 36)], L if sings else M, line=K); p.box(6, y + 4, 2, 32 - y, W if sings else L); p.box(13, y + 4, 2, 32 - y, M if sings else D)
+    p.shape([(4, y + 4), (4, y + 1), (15, y + 1), (15, y + 4)], L, line=K); p.box(7, y + 2, 6, 1, K)
+    if sings:
+        p.fill([(6, 25), (13, 25), (12, 32), (7, 32)], K); p.box(8, 30, 4, 2, R); p.box(7, 25, 6, 1, B)
+    else:
+        p.fill([(6, 27), (13, 27), (11, 31), (8, 31)], K)
+    return p
+
+
+def candles():
+    p = Draw(18, 28, 1)
+    for x, y in ((3, 10), (8, 6), (14, 11)): p.box(x - 1, y - 2, 4, 6, K); p.box(x, y - 1, 2, 5, B); p.box(x, y - 4, 1, 3, G); p.dots('#fff3d0', (x, y - 3))
+    p.shape([(2, 13), (15, 13), (13, 16), (10, 17), (7, 17), (4, 16)], M, line=K); p.path([(3, 13), (14, 13)], L)
+    p.box(7, 17, 4, 8, K); p.box(8, 17, 2, 8, L); p.shape([(4, 26), (6, 24), (11, 24), (13, 26)], M, line=K)
+    return p
+
+
+def case(open_):
+    p = Draw(24, 20, 1)
+    if open_:
+        p.shape([(2, 10), (3, 4), (8, 2), (12, 4), (16, 2), (20, 4), (21, 10)], PM, line=K, top=X); p.path([(5, 8), (18, 8)], PD)
+    p.shape([(1, 18), (1, 11), (22, 11), (22, 18)], M, line=K); p.box(2, 11, 20, 1, L)
+    if open_: p.box(3, 11, 18, 3, K)
+    else: p.shape([(2, 11), (3, 8), (8, 7), (12, 8), (16, 7), (20, 8), (21, 11)], L, line=K); p.box(10, 4, 4, 1, K); p.dots(K, (9, 5), (14, 5))
+    p.box(6, 13, 2, 2, G); p.box(16, 13, 2, 2, G)
+    return p
+
+
+def closet(n):
+    """The practice rooms' doors: somebody's in, nobody's to come in, and one that didn't survive the high C."""
+    p = Draw(28, 43, 1); t = n
+    p.shape([(1, 42), (1, 3), (25, 1 + t), (26, 42)], M, line=K, top=X); p.path([(3, 41), (3, 5), (23, 3 + t)], L)
+    if n < 2:
+        p.shape([(6, 42), (6, 7), (22, 6 + t), (22, 42)], D, line=K); p.shape([(9, 27), (19, 27), (19, 38), (9, 38)], X, line=None); p.box(20, 25, 2, 2, G)
+    if n == 0:
+        p.slab(8, 9, 12, 14, G, line=K); p.fill([(10, 21), (11, 16), (13, 14), (15, 14), (17, 16), (18, 21)], K); p.dots(G, (13, 17), (15, 17))
+    elif n == 1:
+        p.shape([(9, 13), (18, 11), (19, 21), (10, 22)], B, line=K); p.path([(11, 15), (16, 14)], RM); p.path([(11, 18), (17, 17)], RM); p.box(8, 41, 13, 1, G)
+    else:
+        p.fill([(6, 42), (6, 7), (22, 7), (22, 42)], K); p.shape([(10, 41), (13, 12), (23, 15), (21, 42)], D, line=K, top=M); p.shape([(14, 18), (20, 19), (19, 27), (13, 26)], X, line=None); p.box(12, 28, 2, 2, G)
+    return p
+
+
+def crate():
+    """Tuning forks, all in one crate, all humming."""
+    p = Draw(24, 24, 1)
+    for x, y in ((3, 3), (10, 0), (17, 3)):
+        p.box(x, y, 1, 6, W); p.box(x + 4, y, 1, 6, L); p.box(x, y + 6, 5, 1, W); p.box(x + 2, y + 7, 1, 5, L)
+    p.slab(1, 10, 22, 14, M); p.box(2, 11, 20, 2, L); p.box(2, 17, 20, 1, X); p.box(4, 13, 2, 10, D); p.box(18, 13, 2, 10, D); p.box(9, 15, 6, 5, B); p.dots(K, (11, 17), (12, 18))
+    return p
+
+
+def desk():
+    p = Draw(46, 32, 1)
+    p.shape([(3, 31), (3, 17), (42, 17), (42, 31)], D, line=K); p.box(13, 24, 20, 8, K); p.slab(5, 19, 8, 6, M, line=X); p.slab(33, 19, 8, 6, M, line=X); p.dots(G, (9, 22), (37, 22))
+    p.slab(0, 13, 46, 5, L); p.box(1, 16, 44, 1, M)
+    for i, (x, w, col) in enumerate(((3, 12, PM), (4, 11, M), (3, 10, G))): p.slab(x, 10 - i * 3, w, 4, col); p.box(x + w - 3, 11 - i * 3, 2, 2, B)
+    p.shape([(20, 12), (28, 11), (28, 14), (20, 15)], B, line=K)
+    p.box(38, 8, 1, 5, G); p.shape([(34, 7), (36, 1), (41, 1), (43, 7)], P, line=K); p.path([(35, 7), (42, 7)], G); p.box(36, 13, 5, 1, GD)
+    return p
+
+
+def drape(right):
+    p = Draw(32, 56, 1)
+    p.shape([(0, 0), (30, 0), (28, 12), (22, 25), (15, 33), (18, 42), (19, 54), (0, 54)], RM, line=K)
+    p.fill([(24, 1), (29, 1), (27, 12), (21, 25), (15, 32), (20, 16)], RD)
+    for x0, x1, x2, col in ((5, 4, 5, RD), (12, 8, 10, RD), (2, 2, 2, R), (16, 11, 14, R)): p.path([(x0, 1), (x0, 12), (x1, 33)], col); p.path([(x1, 36), (x2, 53)], col)
+    p.slab(0, 32, 18, 4, G); p.box(1, 34, 15, 1, GD); p.shape([(16, 36), (18, 36), (19, 43), (15, 43)], G, line=K); p.box(16, 41, 3, 2, GD)
+    if right: p.p.im = p.p.im.transpose(0)
+    return p
+
+
+def flowers():
+    p = Draw(22, 30, 1)
+    for x in (7, 11, 15): p.path([(x, 8), (11, 18)], '#3a7a6a')
+    for x, y, a, b in ((4, 8, R, RD), (11, 4, B, BS), (17, 8, R, RD), (7, 13, B, BS), (14, 13, RM, RD)):
+        p.shape([(x - 2, y - 2), (x + 2, y - 2), (x + 3, y), (x + 2, y + 2), (x - 2, y + 2), (x - 3, y)], a, line=K); p.path([(x - 1, y), (x + 1, y)], b); p.dots(b, (x + 1, y - 1))
+    p.shape([(8, 17), (14, 17), (17, 22), (15, 28), (7, 28), (5, 22)], L, line=K); p.fill([(13, 17), (17, 22), (15, 28), (12, 28)], M); p.shape([(13, 19), (20, 18), (20, 22), (13, 23)], B, line=K)
+    return p
+
+
+def footlights():
+    p = Draw(64, 8, 1)
+    p.box(0, 5, 64, 3, D); p.box(0, 5, 64, 1, M)
+    for i, x in enumerate(range(3, 58, 11)): p.shape([(x, 5), (x, 2), (x + 2, 1), (x + 5, 1), (x + 7, 2), (x + 7, 5)], M, line=K); p.box(x + 2, 3, 4, 2, D if i == 3 else G)
+    return p
+
+
+def ladder():
+    p = Draw(20, 46, 1)
+    for i in range(7):
+        y = 5 + i * 6
+        if i != 3: p.box(9 - i, y, 9, 1, L); p.box(9 - i, y + 1, 9, 1, D)
+    for a, b, col in (((3, 45), (9, 0), L), ((12, 45), (18, 0), M)): p.path([a, b], col); p.path([(a[0] - 1, a[1]), (b[0] - 1, b[1])], K); p.path([(a[0] + 1, a[1]), (b[0] + 1, b[1])], col)
+    p.path([(2, 24), (6, 22), (5, 30)], R); return p
+
+
+def lamp(on):
+    p = Draw(11, 18, 1)
+    p.box(5, 0, 1, 4, M); p.shape([(3, 4), (7, 4), (9, 7), (9, 12), (7, 15), (3, 15), (1, 12), (1, 7)], M if on else X, line=K, top=K); p.box(3, 7, 5, 6, G if on else '#10142e')
+    if on: p.fill([(5, 8), (6, 10), (5, 12), (4, 10)], '#fff3d0')
+    p.box(4, 16, 3, 1, D); return p
+
+
+def lastdoor(open_):
+    """A face, asleep. Its mouth is where the keyhole would be."""
+    p = Draw(60, 56, 1)
+    p.shape([(1, 55), (1, 24), (5, 14), (13, 6), (24, 2), (35, 2), (46, 6), (54, 14), (58, 24), (58, 55)], M, line=K, top=X); p.path([(3, 54), (3, 25), (7, 15), (14, 8), (24, 4), (34, 4)], L)
+    p.shape([(10, 55), (10, 26), (14, 18), (20, 12), (26, 10), (33, 10), (39, 12), (45, 18), (49, 26), (49, 55)], K if open_ else D, line=K)
+    for y in (26, 29, 43, 46): p.box(0, y, 9, 1, B); p.box(51, y, 9, 1, BS)
+    if open_: p.fill([(20, 55), (25, 34), (34, 34), (39, 55)], '#1c1634'); p.fill([(24, 55), (28, 42), (31, 42), (35, 55)], '#33233f')
+    else:
+        for x in (15, 34): p.shape([(x, 27), (x + 2, 23), (x + 8, 23), (x + 10, 27), (x + 8, 30), (x + 2, 30)], M, line=X); p.path([(x, 28), (x + 3, 30), (x + 7, 30), (x + 10, 28)], K)
+        p.fill([(29, 32), (31, 36), (28, 36)], X); p.path([(17, 43), (20, 42), (39, 42), (42, 43)], K)
+        for i, x in enumerate(range(20, 40, 4)): p.box(x, 40, 3, 5, K if i == 2 else L)
+        p.path([(22, 50), (37, 50)], X)
+    return p
+
+
+def lectern():
+    p = Draw(20, 26, 1)
+    p.box(8, 13, 4, 10, K); p.box(9, 13, 2, 10, L); p.shape([(4, 25), (8, 22), (11, 22), (15, 25)], M, line=K)
+    p.shape([(1, 3), (9, 4), (17, 2), (18, 11), (10, 13), (2, 12)], B, line=K); p.path([(9, 4), (10, 12)], BS)
+    for y in (6, 9): p.path([(3, y), (7, y)], M); p.path([(12, y), (16, y - 1)], M)
+    p.path([(2, 13), (10, 14), (18, 12)], L); return p
+
+
+def minipipe(n):
+    h = (7, 11, 15)[n]; p = Draw(9, 17, 1)
+    p.shape([(2, 15), (2, 16 - h), (6, 16 - h), (6, 15)], L, line=K); p.box(5, 17 - h, 2, h - 2, M); p.box(1, 16 - h, 7, 1, W); p.box(3, 12, 3, 2, K); return p
+
+
+def moon():
+    """The one in the wings, off its hook."""
+    p = Draw(30, 46, 1)
+    p.path([(8, 0), (8, 14)], D); p.path([(20, 0), (20, 14)], D)
+    p.shape([(8, 13), (16, 12), (24, 18), (26, 27), (22, 37), (13, 42), (4, 40), (1, 36), (8, 36), (14, 30), (14, 22)], B, line=K); p.fill([(20, 15), (24, 18), (26, 27), (22, 37), (13, 42), (18, 34), (21, 26)], BS)
+    p.path([(16, 22), (18, 22)], K); p.path([(14, 33), (17, 32)], K); return p
+
+
+def note():
+    p = Draw(6, 8, 1); p.box(1, 5, 3, 2, B); p.box(3, 1, 1, 5, B); p.dots(B, (4, 1), (4, 2)); return p
+
+
+def organ():
+    p = Draw(100, 52, 1)
+    hs = (22, 27, 31, 35, 37, 34, 30, 27, 30, 34, 37, 35, 31, 27, 22)
+    for i, h in enumerate(hs):
+        x = 5 + i * 6; y = 40 - h
+        p.shape([(x, 40), (x, y + 2), (x + 4, y + 2), (x + 4, 40)], M, line=K); p.box(x + 1, y + 3, 1, 37 - y, L); p.shape([(x, y + 2), (x, y), (x + 4, y), (x + 4, y + 2)], L, line=K); p.box(x + 1, y + 1, 3, 1, K)
+        p.fill([(x + 1, 29 + i % 2 * 2), (x + 4, 29 + i % 2 * 2), (x + 3, 33 + i % 2 * 2), (x + 2, 33 + i % 2 * 2)], K)
+    for x0, x1, y in ((3, 36, 23), (33, 66, 20), (63, 96, 23)):
+        p.box(x0, y, x1 - x0, 4, K); p.box(x0 + 1, y + 1, x1 - x0 - 2, 2, B)
+        for x in (x0, x1 - 3): p.box(x, y - 1, 3, 2, B); p.box(x, y + 3, 3, 2, B)
+    p.slab(0, 38, 100, 14, D); p.box(1, 39, 98, 1, M); p.slab(28, 41, 44, 6, K, line=X); p.box(30, 42, 40, 3, B)
+    for i, x in enumerate(range(33, 69, 4)):
+        if i % 7 not in (2, 6): p.box(x, 42, 1, 2, K)
+    for x in (8, 78): p.slab(x, 42, 14, 7, X, line=K); p.box(x + 5, 45, 4, 1, G)
+    for x in (24, 75): p.box(x, 33, 2, 5, B); p.box(x, 31, 1, 2, G)
+    return p
+
+
+def pages():
+    p = Draw(20, 18, 1)
+    for x, y, w, col in ((2, 13, 15, PM), (3, 10, 14, B), (1, 7, 15, M)): p.slab(x, y, w + 1, 5, col); p.box(x + w - 3, y + 1, 2, 3, B)
+    p.shape([(3, 5), (11, 1), (17, 4), (9, 8)], B, line=K); p.path([(7, 5), (11, 3)], M); return p
+
+
+def pipe():
+    p = Draw(16, 32, 1)
+    p.shape([(3, 30), (3, 4), (12, 4), (12, 30)], M, line=K); p.box(4, 5, 2, 25, L); p.box(11, 5, 2, 25, D); p.shape([(2, 4), (2, 1), (13, 1), (13, 4)], L, line=K); p.box(5, 2, 6, 1, K)
+    p.fill([(4, 17), (11, 17), (9, 22), (6, 22)], K); p.path([(3, 26), (12, 26), (15, 23)], R); return p
+
+
+def portrait(n):
+    """The conductor, whoever it was that year."""
+    w, h = ((22, 28), (28, 20), (18, 23))[n]; p = Draw(w, h, 1)
+    p.slab(0, 0, w, h, G if n != 2 else GD); p.box(1, h - 2, w - 2, 1, GD); p.slab(3, 3, w - 6, h - 6, X, line=K)
+    if n == 0:
+        p.fill([(5, 23), (7, 18), (14, 18), (16, 23)], K); p.box(10, 19, 2, 3, B); skull(p, 6, 8); p.path([(6, 9), (8, 7), (14, 7), (15, 10)], W)
+    elif n == 1:
+        p.fill([(4, 15), (7, 12), (20, 12), (23, 15)], K); skull(p, 9, 4); p.path([(9, 5), (11, 3), (16, 3), (18, 6)], W); p.path([(20, 12), (23, 5)], B)
+    else:
+        p.box(4, 4, 10, 15, D); p.path([(4, 4), (13, 18)], X); p.path([(13, 4), (4, 18)], X); p.slab(5, 9, 8, 5, B, line=K); p.box(7, 11, 4, 1, RM)
+    return p
+
+
+def rail():
+    p = Draw(80, 16, 1)
+    for x in range(4, 80, 10): p.shape([(x, 3), (x + 2, 3), (x + 1, 6), (x + 3, 10), (x + 2, 13), (x, 13), (x - 1, 10), (x + 1, 6)], M, line=K); p.dots(L, (x, 10), (x, 5))
+    p.box(0, 0, 80, 4, K); p.box(0, 1, 80, 1, L); p.box(0, 2, 80, 1, M); p.box(0, 13, 80, 3, K); p.box(0, 14, 80, 1, M)
+    return p
+
+
+def ribs(down):
+    p = Draw(16, 20, 1)
+    if down: p.box(2, 17, 11, 2, K); p.box(3, 17, 9, 1, BS); return p
+    p.shape([(6, 18), (6, 3), (9, 3), (9, 18)], BS, line=K)
+    for y in (4, 8, 12):
+        p.path([(7, y), (3, y), (1, y + 2), (2, y + 4)], K); p.path([(8, y), (12, y), (14, y + 2), (13, y + 4)], K)
+        p.path([(7, y - 1), (3, y - 1), (1, y + 1), (2, y + 3)], B); p.path([(8, y - 1), (12, y - 1), (14, y + 1), (13, y + 3)], B)
+    p.box(4, 18, 8, 1, B); return p
+
+
+def sandbag():
+    p = Draw(18, 38, 1)
+    p.path([(8, 0), (8, 18)], M); p.path([(9, 0), (9, 18)], X)
+    p.shape([(6, 17), (11, 17), (10, 20), (15, 23), (16, 31), (14, 36), (3, 36), (1, 31), (2, 23), (7, 20)], BS, line=K); p.fill([(11, 21), (15, 23), (16, 31), (14, 36), (10, 36), (13, 29)], '#7d6d68'); p.box(7, 20, 4, 1, K); p.box(5, 27, 6, 5, B); p.box(6, 28, 4, 1, K); p.box(6, 30, 2, 1, K); return p
+
+
+def screen():
+    p = Draw(44, 36, 1)
+    for i, (x, t) in enumerate(((1, 5), (15, 3), (29, 5))):
+        p.shape([(x, 34), (x, t + 2), (x + 4, t), (x + 9, t), (x + 13, t + 2), (x + 13, 34)], (M, D, M)[i], line=K); p.shape([(x + 3, 30), (x + 3, t + 5), (x + 10, t + 5), (x + 10, 30)], PD, line=None); p.path([(x + 1, 33), (x + 1, t + 3)], L)
+    # her gown, over the top of it
+    p.shape([(16, 1), (24, 1), (26, 6), (24, 10), (27, 20), (20, 22), (13, 20), (17, 10), (15, 6)], '#9a4ee6', line=K); p.fill([(22, 2), (24, 1), (26, 6), (24, 10), (27, 20), (21, 21)], '#5a2a9c'); p.dots(G, (18, 13), (20, 17), (17, 18))
+    return p
+
+
+def seats3():
+    p = Draw(50, 18, 1)
+    for i in range(3):
+        x = 3 + i * 15; p.shape([(x, 14), (x, 4), (x + 2, 1), (x + 11, 1), (x + 13, 4), (x + 13, 14)], PM, line=K); p.fill([(x + 9, 2), (x + 11, 1), (x + 13, 4), (x + 13, 14), (x + 10, 14)], PD); p.path([(x + 3, 3), (x + 8, 3)], P)
+        p.box(x + 4, 7, 5, 3, G if i == 1 else PD); p.box(x + 1, 12, 12, 1, PD)
+    for x in (0, 15, 30, 45): p.slab(x, 7, 5, 11, M); p.box(x + 1, 8, 3, 1, L)
+    return p
+
+
+def shelves(n):
+    p = Draw(46, 42, 1)
+    p.shape([(1, 41), (1, 4), (44, 4), (44, 41)], M, line=K); p.box(4, 7, 38, 32, '#10142e'); p.slab(0, 1, 46, 5, L); p.box(1, 4, 44, 1, M)
+    for row, y in enumerate((17, 28, 39)):
+        p.box(3, y, 40, 2, M); p.box(3, y, 40, 1, L); x = 4; i = row * 5 + n * 3
+        while x < 40:
+            i += 1; q = i * 7 % 11
+            if q == 3:
+                if x < 33: skull(p, x, y - 8, 1)
+                x += 8; continue
+            if q == 5: x += 4; continue
+            w = 3 + (q % 3 == 0); h = 6 + q % 4
+            if x + w > 41: break
+            col, dk = ((PM, PD), (L, M), (G, GD), (M, D))[q % 4]
+            p.box(x, y - h, w, h, col); p.box(x + w - 1, y - h, 1, h, dk); p.box(x, y - h + 2, w - 1, 1, B if q % 2 else dk); x += w
+    p.box(3, 41, 40, 1, X); return p
+
+
+def sign():
+    p = Draw(54, 28, 1)
+    p.path([(8, 0), (8, 5)], D); p.path([(45, 0), (45, 5)], D); p.slab(0, 4, 54, 24, G); p.box(1, 26, 52, 1, GD); p.slab(3, 7, 48, 18, X, line=K)
+    for x in (18, 34): p.path([(x, 14), (x + 2, 16), (x, 18)], L)
+    return p
+
+
+def singer(n):
+    """n: 0 and 1 with its mouth open, 2 shut."""
+    p = Draw(18, 23, 1); o = (4, 3, 0)[n]; y = (0, 1, 5)[n]; lip = y + 11 - (2 if o else 0)
+    p.slab(2, 17, 14, 6, D, top=X); p.box(4, 18, 10, 1, M)
+    if o: p.shape([(4, 13), (13, 13), (13, 15), (11, 17), (6, 17), (4, 15)], BS, line=K); p.box(5, y + 9, 8, 6 - y, K); p.box(6, 15, 6, 1, B)
+    p.shape([(2, y + 7), (2, y + 3), (4, y + 1), (12, y + 1), (15, y + 3), (15, y + 7), (13, y + 9), (12, lip), (5, lip), (4, y + 9)], B, line=K); p.fill([(13, y + 2), (15, y + 3), (15, y + 7), (13, y + 9)], BS)
+    if o:
+        p.box(4, y + 4, 3, 4, K); p.box(10, y + 4, 3, 4, K); p.dots(G, (5, y + 6), (11, y + 6))
+        for x in (6, 9, 12): p.dots(K, (x, y + 9))
+    else:
+        p.path([(4, y + 6), (6, y + 6)], K); p.path([(10, y + 6), (12, y + 6)], K); p.path([(5, y + 10), (12, y + 10)], K)
+    p.dots(K, (8, y + 7)); return p
+
+
+def stool():
+    p = Draw(14, 13, 1); p.box(2, 6, 1, 6, M); p.box(11, 6, 1, 6, D); p.box(6, 6, 2, 5, D); p.path([(3, 9), (10, 9)], D); p.shape([(1, 6), (0, 4), (2, 2), (11, 2), (13, 4), (12, 6)], PM, line=K); p.path([(3, 2), (9, 2)], P); return p
+
+
+def vanity():
+    p = Draw(44, 46, 1)
+    p.shape([(8, 30), (8, 9), (12, 3), (18, 1), (25, 1), (31, 3), (35, 9), (35, 30)], G, line=K); p.shape([(12, 28), (12, 10), (15, 6), (19, 4), (24, 4), (28, 6), (31, 10), (31, 28)], X, line=K); p.path([(15, 14), (20, 8)], M); p.path([(16, 18), (24, 9)], M)
+    for x, y in ((9, 13), (9, 20), (34, 13), (34, 20), (14, 4), (29, 4)): p.box(x, y, 2, 2, '#fff3d0')
+    p.shape([(25, 18), (31, 17), (31, 23), (26, 24)], B, line=K)
+    p.shape([(3, 45), (3, 32), (40, 32), (40, 45)], D, line=K); p.box(15, 36, 14, 10, K); p.slab(5, 34, 10, 6, M, line=X); p.slab(29, 34, 10, 6, M, line=X); p.dots(G, (10, 37), (34, 37)); p.slab(0, 28, 44, 5, L); p.box(1, 31, 42, 1, M)
+    p.box(6, 24, 3, 4, P); p.box(7, 22, 1, 2, G); p.box(12, 26, 4, 2, PM); p.shape([(17, 28), (18, 25), (21, 25), (22, 28)], '#9a4ee6', line=K); return p
+
+
+def coffin():
+    """Velvet, and a metronome lying on it. It hasn't stopped."""
+    p = Draw(44, 28, 1)
+    p.shape([(1, 26), (0, 14), (43, 14), (42, 26)], M, line=K); p.box(2, 15, 40, 1, L); p.path([(3, 24), (40, 24)], X)
+    for x in (8, 21, 34): p.box(x, 18, 3, 2, G); p.box(x, 20, 3, 1, GD)
+    p.shape([(2, 14), (4, 8), (39, 8), (41, 14)], RM, line=K); p.path([(5, 9), (38, 9)], R)
+    p.shape([(16, 12), (20, 1), (23, 1), (27, 12)], G, line=K); p.fill([(20, 3), (23, 3), (25, 10), (18, 10)], K); p.path([(22, 10), (25, 1)], B); p.box(24, 3, 2, 2, B); p.box(17, 11, 10, 1, GD); return p
+
+
+def bearers():
+    """Two of them and a box, coming through."""
+    p = Draw(50, 36, 1)
+    for x in (6, 37):
+        p.box(x + 1, 28, 2, 6, B); p.box(x + 6, 28, 2, 6, BS); p.box(x - 1, 33, 4, 2, K); p.box(x + 4, 33, 4, 2, K); p.shape([(x - 1, 29), (x, 20), (x + 8, 20), (x + 9, 29)], X, line=K); p.box(x + 4, 22, 1, 6, G)
+        skull(p, x, 11)
+    p.shape([(1, 11), (3, 3), (46, 3), (48, 11)], M, line=K); p.path([(4, 4), (45, 4)], L); p.box(2, 10, 46, 1, X)
+    for x in (12, 24, 35): p.box(x, 7, 3, 2, G)
+    return p
+
+
+def poster1():
+    p = Draw(24, 19, 1); p.shape([(1, 2), (22, 1), (22, 17), (12, 16), (1, 17)], '#d8cfe6', line=K); skull(p, 3, 4, 1); p.box(12, 5, 8, 1, '#9a4ee6'); p.box(12, 8, 6, 1, M); p.box(12, 11, 7, 1, M); return p
+
+
+def barman(f):
+    """Behind the bar since before there was one. Polishing."""
+    p = Draw(28, 30, 1); y = f % 2
+    p.shape([(4, 29), (5, 18 + y), (9, 15 + y), (18, 15 + y), (22, 18 + y), (23, 29)], X, line=K); p.fill([(10, 16 + y), (17, 16 + y), (15, 29), (12, 29)], B); p.shape([(10, 16 + y), (13, 17 + y), (17, 16 + y), (17, 19 + y), (13, 18 + y), (10, 19 + y)], RM, line=K)
+    p.shape([(7, 11 + y), (7, 5 + y), (9, 3 + y), (17, 3 + y), (19, 5 + y), (19, 11 + y), (17, 14 + y), (9, 14 + y)], B, line=K); p.fill([(17, 3 + y), (19, 5 + y), (19, 11 + y), (17, 13 + y)], BS)
+    p.box(8, 6 + y, 3, 3, K); p.box(13, 6 + y, 3, 3, K); p.dots(K, (11, 10 + y), (9, 12 + y), (11, 12 + y), (13, 12 + y), (15, 12 + y)); p.path([(8, 4 + y), (11, 2 + y), (17, 2 + y)], L)
+    p.shape([(9, 25), (9, 21), (14, 21), (13, 25)], W, line=K); p.limb([(21, 20 + y), (21, 25), (15, 24 - y)], 3, 2.6, (D, X)); p.shape([(12, 23 - y), (15, 22 - y), (16, 25 - y), (13, 25 - y)], B, line=K); p.limb([(6, 20 + y), (6, 25), (9, 24)], 3, 2.6, (D, X)); return p
+
+
+def side(*ps):
+    """Several of a kind in one picture."""
+    two = Pix(sum(q.p.w for q in ps), ps[0].p.h); x = 0
+    for q in ps: two.paste(q.p, x); x += q.p.w
+    s = Draw(1, 1, 1); s.p = two; return s
+
+
+DOORS = dict(StageDoor=stagedoor, SideDoor=sidedoor, LastDoor=lastdoor)
+PIECES = dict(Cloakroom=cloakroom, Settee=settee, Chandelier=chandelier, Poster0=poster, Poster1=poster1, Far=far, Rug=rug, Bar=bar, BarBack=barback, Candles=candles, Crate=crate, Desk=desk, DrapeLeft=lambda: drape(0), DrapeRight=lambda: drape(1),
+              Flowers=flowers, Footlights=footlights, Ladder=ladder, Lectern=lectern, Moon=moon, Note=note, Organ=organ, Pages=pages, Pipe=pipe, Rail=rail, Sandbag=sandbag, Screen=screen, Seats3=seats3, Sign=sign, Stool=stool, Vanity=vanity,
+              Coffin=coffin, Bearers=bearers, Case=lambda: side(case(0), case(1)), Lamp=lambda: side(lamp(0), lamp(1)), Ribs=lambda: side(ribs(0), ribs(1)), MiniPipes=lambda: side(*map(minipipe, range(3))), Singers=lambda: side(*map(singer, range(3))))
+for n in range(3):
+    PIECES.update({f'Alcove{n}': lambda n=n: alcove(n), f'BigPipe{n}': lambda n=n: side(bigpipe(n, 0), bigpipe(n, 1)), f'Closet{n}': lambda n=n: closet(n), f'Portrait{n}': lambda n=n: portrait(n)})
+for n in range(2): PIECES[f'Shelves{n}'] = lambda n=n: shelves(n)
+
+
+def make():
+    art = {}
+    for n, f in DOORS.items():
+        a, b = f(False).p, f(True).p; two = Pix(a.w * 2, a.h); two.paste(a); two.paste(b, a.w); art[n] = two
+    for n, f in PIECES.items(): art[n] = f().p
+    return art
+
+
+if __name__ == '__main__':
+    art = make()
+    for hue, by in HUES.items():
+        for n, p in art.items(): turned(p.im, by).resize((p.w * 3, p.h * 3), 0).save(f'{OUT}/{hue}/{n}.png')
+    # (He's drawn like the people, four under each other, and in one colour)
+    four = Image.new('RGBA', (28, 120)); [four.paste(barman(f).p.im, (0, f * 30)) for f in range(4)]; four.resize((84, 360), 0).save(f'{OUT}/Blue/Barman.png'); art['Barman'] = barman(0).p
+    if len(sys.argv) > 1:
+        out = Image.new('RGBA', (240, 330), c('#4d4a70')); x = y = 3; tall = 0
+        for n in (sys.argv[2].split(',') if len(sys.argv) > 2 else [n for n in art if n != 'Far']):
+            im = art[n].im
+            if x + im.width > 238: x, y, tall = 3, y + tall + 4, 0
+            out.alpha_composite(im, (x, y)); x += im.width + 4; tall = max(tall, im.height)
+        out.resize((1440, 1980), 0).save(sys.argv[1])

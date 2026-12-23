@@ -32,7 +32,7 @@ namespace MercyMode.DarkWorld.Chapters
 		public override IEnumerable<PuzzleStep> Solution() => Array.Empty<PuzzleStep>();
 	}
 
-	/// <summary>A picture with several in a row, one pixel to a map pixel.</summary>
+	/// <summary>A picture with several in a row.</summary>
 	public sealed record Strip(string Path, int Of)
 	{
 		private Asset<Texture2D> sheet;
@@ -92,7 +92,7 @@ namespace MercyMode.DarkWorld.Chapters
 			{
 				art.Draw(feet, quiet ? 2 : (age / 12 + i) % 2);
 				if (!quiet)
-					note.Draw(feet + new Vector2(11f + (float)Math.Sin(age * 0.05f + i) * 2f, -42f - (age + i * 17) % 60 / 8f), 0);
+					note.Draw(feet + new Vector2(12f + (float)Math.Sin(age * 0.05f + i) * 2f, -34f - (age + i * 17) % 60 / 8f), 0);
 			};
 		}
 
@@ -315,7 +315,7 @@ namespace MercyMode.DarkWorld.Chapters
 	public sealed class RingingFork : TileGadget
 	{
 		/// <summary>How far it carries, in map pixels.</summary>
-		public const float Far = 185f;
+		public const float Far = 165f;
 		private const float Near = 30f;
 		private readonly Point fork;
 		private readonly Vector2 door;

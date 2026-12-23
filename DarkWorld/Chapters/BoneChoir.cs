@@ -69,6 +69,8 @@ namespace MercyMode.DarkWorld.Chapters
 			Hue hue = Paint(Skin(r));
 			List<DarkMap> rooms = r.Map switch { "understudy" => Understudy(r, hue), "procession" => Procession(r, hue), _ => LostPage(r, hue) };
 			OffNight(r, rooms);
+			foreach (ChapterMap m in rooms.OfType<ChapterMap>())
+				House(m, hue);
 			foreach (DarkMap m in rooms)
 				m.Music = m.Name is "stage" or "crypt" ? performance : m.Name is "lastdoor" or "fountain" ? lastPage : rehearsal;
 			return new DarkPlace(rooms[0].Name, rooms);
@@ -90,47 +92,45 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>A Dungeon's colour: which pictures, and a wall to go with them.</summary>
 		internal sealed record Hue(string Name, Color Light, TheatreSkin Room, TheatreSkin Dark)
 		{
-			public RoomPiece Big(string piece, int width = 0, int deep = 0) => new($"BoneChoir/{Name}/{piece}", width, deep);
+			public RoomPiece Big(string piece, int width = 0, int deep = 0) => new($"BoneChoir/{Name}/{piece}", width, deep) { Single = true };
+			/// <summary>Shut and open, beside each other in one picture.</summary>
+			public RoomPiece Door(string piece, int width) => new($"BoneChoir/{Name}/{piece}", width, 1);
+			/// <summary>One that hangs from nothing, and drifts.</summary>
+			public RoomPiece Adrift(string piece) => new($"BoneChoir/{Name}/{piece}") { Floats = 1.5f };
 		}
 
 		private static Hue NewHue(string name, Color light, params uint[] wall) => new(name, light, new TheatreSkin(name, wall), new TheatreSkin(name, wall, true));
-		private static readonly Hue blueHue = NewHue("Blue", new Color(196, 200, 255), 0x1B2450, 0x222D60, 0x5A72BD, 0x34447F, 0x232E63, 0x151C40, 0x3D4F92, 0x2B3973, 0x5C5880, 0x4C496D, 0x666290),
-			greenHue = NewHue("Green", new Color(190, 240, 220), 0x224139, 0x2B4E44, 0x60A38C, 0x3E695B, 0x2C5147, 0x1B342D, 0x487969, 0x355E52, 0x5C6A68, 0x4C5957, 0x677673),
-			pinkHue = NewHue("Pink", new Color(255, 200, 226), 0x442249, 0x512A58, 0xA167B0, 0x6B3E75, 0x542B5B, 0x361B3A, 0x7C4887, 0x61346A, 0x6B5A78, 0x5A4B67, 0x776586);
+		private static readonly Hue blueHue = NewHue("Blue", new Color(196, 200, 255), 0x33439A, 0x3B4CA8, 0x7F97E2, 0x27357C, 0x2D3B8A, 0x27357C, 0x1D2860, 0x6F8BD6, 0x6A85D0),
+			greenHue = NewHue("Green", new Color(190, 240, 220), 0x427D6E, 0x4A8979, 0x81C8AF, 0x336457, 0x3A7062, 0x336457, 0x274D43, 0x63AD95, 0x5EA68E),
+			pinkHue = NewHue("Pink", new Color(255, 200, 226), 0x83408D, 0x90499A, 0xC68CD5, 0x693271, 0x76397E, 0x693271, 0x512657, 0xB97CC6, 0xB276C0);
 		private static Hue Paint(TileSkin s) => s == green ? greenHue : s == pink ? pinkHue : blueHue;
 
 		/// <summary>The foyer of a theatre where everybody's coat is still in the cloakroom, because the show never ended.</summary>
 		private static ChapterMap Foyer(DarkRecipe r, Hue hue)
 		{
 			var m = new ChapterMap("foyer", hue.Room,
-				"##############################",
-				"##############################",
-				"##############################",
-				"##############################",
-				"#############r88r#############",
-				"#############rrrr#############",
-				"##...........rGGr...........##",
-				"##...........rrrr...........##",
-				"##..rrrrrrArrrrrrrrrrrrrrr..##",
-				"##rrrrrrrrrrrrrrPrrrrrrrrrrrr1",
-				"##rrrrrrrrrrrrrrrrrrrrrrrrrrr1",
-				"##..rrrrrrrrrrrrrrrrrrrrrr..##",
-				"##..rrrr....................##",
-				"#####rr#######################",
-				"#####rr#######################",
-				"#####77#######################") { LightSize = 0.5f, LightTint = hue.Light };
+				"##################",
+				"##################",
+				"##################",
+				"##################",
+				"########88########",
+				"########rr########",
+				"###.....GG.....###",
+				"###rrrrrrrrrrrr###",
+				"###rrrrrPrrrrrrrr1",
+				"###rrrrrrrrrArrrr1",
+				"#####rr###########",
+				"#####77###########") { LightSize = 0.5f, LightTint = hue.Light };
 			m.Way('1', "corridor").Way('7', "bar").Way('8', "stalls");
 			// (Back out of the stage door: in front of it)
-			m.Arrivals["8"] = new Vector2(300f, 162f);
+			m.Arrivals["8"] = new Vector2(180f, 158f);
 			m.Gate(GotPage, "* (Locked. Behind it, forty people\nare singing the same line.)");
-			m.Hang(hue.Big("Staves1"), 330f, 300f).Hang(hue.Big("Staves2"), 44f, 322f).Hang(hue.Big("Fold"), 507f, 240f);
-			m.Hang(hue.Big("Chandelier"), 196f, 92f).Hang(hue.Big("Poster0"), 470f, 76f).Hang(hue.Big("Poster1"), 527f, 60f);
-			m.With(new StageDoor("stagedoor", hue.Big("StageDoor", 116, 1), new Vector2(300f, 141f), GotPage));
+			m.Hang(hue.Adrift("Chandelier"), 180f, 37f).Hang(hue.Big("Poster0"), 239f, 82f).Hang(hue.Big("Rug"), 180f, 182f);
+			m.With(new StageDoor("stagedoor", hue.Door("StageDoor", 75), new Vector2(180f, 122f), GotPage));
 			string mine = r.Objects.FirstOrDefault(o => o.Family is not (ObjectFamily.Door or ObjectFamily.Trap) && o.Label is { Length: > 0 and <= 16 })?.Label;
-			m.Stand(hue.Big("Cloakroom", 120, 22), 106f, 149f, true, "* (Every coat is still here.)\n" + (mine != null ? $"* (So is your {mine}.)" : "* (Nobody ever left early.)"), "");
-			m.Stand(hue.Big("Booth", 50, 14), 398f, 150f, true, "* (TONIGHT: THE ANTHEM.)\n* (The date's been painted over.\nIt's a thick sign.)", "");
-			m.Stand(hue.Big("Settee", 80, 16), 476f, 155f, true, "* (Programmes. The last page is\nmissing from every one.)", "");
-			m.Stand(hue.Big("Palm", 32, 12), 540f, 158f, true, "* (A palm. You water it.)\n* (It rattles.)", "");
+			m.Stand(hue.Big("Cloakroom", 75, 12), 99f, 130f, true, "* (Every coat is still here.)\n" + (mine != null ? $"* (So is your {mine}.)" : "* (Nobody ever left early.)"), "");
+			Look(m, 239f, "* (TONIGHT: THE ANTHEM.)\n* (The date's been painted over.)");
+			m.Stand(hue.Big("Settee", 62, 10), 265f, 133f, true, "* (Programmes. The last page is\nmissing from every one.)", "");
 			m.Put('A', new DarkCast
 			{
 				// Once they've got the page he's on the stage, if he's a friend
@@ -156,6 +156,25 @@ namespace MercyMode.DarkWorld.Chapters
 			});
 			return m;
 		}
+
+		/// <summary>What all of it stands in: the house, empty, row over row until it's too dark to count them.</summary>
+		private static ChapterMap House(ChapterMap m, Hue hue)
+		{
+			var far = new RoomPiece($"BoneChoir/{hue.Name}/Far") { Single = true, Far = 0.25f };
+			const float Wide = 480f;
+			int n = 1 + (int)Math.Ceiling(m.Width * DarkMap.Tile / Wide);
+			for (float bottom = 262f; bottom < m.Height * DarkMap.Tile + 285f; bottom += 285f)
+				for (int i = 0; i < n; i++)
+					m.Behind(far, m.Width * DarkMap.Tile / 2f + (i - (n - 1) / 2f) * Wide, bottom);
+			return m;
+		}
+
+		/// <summary>A lamp's worth of light on the floor.</summary>
+		private static void Pool(ChapterMap m, float x, float y, float wide, float high, float strong = 0.16f) => m.Pools.Add((px, py) =>
+		{
+			float dx = (px - x) / wide, dy = (py - y) / high, d = dx * dx + dy * dy;
+			return d < 0.6f ? strong : d < 1f ? strong / 2f : 0f;
+		});
 
 		/// <summary>Rows out of boxes, later ones over earlier ones: from and to in tiles, and the letter.</summary>
 		private static string[] Plan(int wide, int high, params (int x0, int y0, int x1, int y1, char c)[] boxes)
@@ -183,24 +202,22 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>The first three of the front row, and a gate that waits for quiet. Everybody else has a niche in the wall.</summary>
 		private static ChapterMap Corridor(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("corridor", hue.Room, Plan(50, 14, (2, 6, 47, 11, '.'), (2, 7, 47, 10, 'r'), (0, 8, 49, 9, 'r'), (0, 8, 0, 9, '1'), (49, 8, 49, 9, '2'))) { Lively = true };
+			var m = new ChapterMap("corridor", hue.Room, Plan(28, 13, (2, 6, 25, 9, '.'), (0, 7, 27, 8, 'r'), (0, 7, 0, 8, '1'), (27, 7, 27, 8, '2'))) { Lively = true };
 			m.Way('1', "foyer").Way('2', "verse1");
 			Dice dice = r.Dice("choir/corridor");
-			int gone = dice.Next(3) + 7, n = 0;
-			for (float x = 84f; x < 920f; x += 76f)
+			int gone = dice.Next(3) + 3, n = 0;
+			// (Where the three stand there's only wall behind them)
+			foreach (float x in new[] { 66f, 124f, 372f, 430f, 488f })
 			{
-				// (Where the three stand there's only wall behind them)
-				if (x is > 330f and < 610f)
-					continue;
 				n++;
 				m.Hang(hue.Big("Alcove" + (n == gone ? 1 : n % 2 == 0 ? 2 : 0)), x, 121f);
 				if (n == gone)
 					Look(m, x, "* (An empty niche. There's\na hat on the stool.)");
-				else if (n == 2)
+				else if (n == 1)
 					Look(m, x, "* (Asleep. It's breathing in.\nIt's been breathing in a while.)");
 			}
-			m.Stand(hue.Big("Candles", 14, 8), 356f, 133f, true, "* (Wax. It's stopped\nhalfway down.)", "").Stand(hue.Big("Candles", 14, 8), 536f, 131f, true, "* (Two candles and a stump.)", "");
-			m.With(new QuietRow("threeskulls", Line(6, 20, 22, 24), Some(dice, 3, 1), hue)).With(new BoneGate("threegate", hue, Enumerable.Range(6, 6).Select(y => new Point(29, y)), "solved:threeskulls"));
+			m.Stand(hue.Big("Candles", 18, 8), 176f, 131f, true, "* (Wax. It's stopped\nhalfway down.)", "");
+			m.With(new QuietRow("threeskulls", Line(6, 11, 13, 15), Some(dice, 3, 1), hue)).With(new BoneGate("threegate", hue, Enumerable.Range(6, 4).Select(y => new Point(20, y)), "solved:threeskulls"));
 			return m;
 		}
 
@@ -230,7 +247,7 @@ namespace MercyMode.DarkWorld.Chapters
 			{
 				// Practice rooms first; then they've dug on by themselves
 				Shape = i == 0 ? RoomMaker.Style.Hall : i == 1 ? RoomMaker.Style.Walk : RoomMaker.Style.Cave,
-				Width = 28 + 4 * Math.Min(3, r.Size / 180), Height = 18 + i * 2, West = west.ToString(), East = east.ToString(),
+				Width = 24 + 2 * Math.Min(3, r.Size / 180), Height = 15 + i * 2, West = west.ToString(), East = east.ToString(),
 				Holds = (i == 0 ? "U" : i == 1 ? "S" : "") + "c", Clutter = r.Has(ObjectFamily.Book) ? "obbpBt" : "obpBt", Lots = 4 + i, Carpet = i == 0,
 			};
 			string[] rows = maker.Make(r, "choir/" + name);
@@ -297,35 +314,35 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Up above the stage. He's down there, practising, and there are five on the rail between here and the dressing rooms.</summary>
 		private static ChapterMap Gallery(DarkRecipe r, Hue hue, string back, char west)
 		{
-			var m = new ChapterMap("gallery", hue.Room, Plan(48, 21, (2, 6, 45, 11, '.'), (2, 7, 45, 10, 'r'), (0, 8, 47, 9, 'r'), (0, 8, 0, 9, west), (47, 8, 47, 9, '6'))) { Lively = true };
+			var m = new ChapterMap("gallery", hue.Room, Plan(28, 18, (2, 6, 25, 9, '.'), (0, 7, 27, 8, 'r'), (0, 7, 0, 8, west), (27, 7, 27, 8, '6'))) { Lively = true };
 			m.Way(west, back).Way('6', "dressing");
 			Dice dice = r.Dice("choir/gallery");
 			// The same man, every time
-			(string art, float x, float bottom)[] wall = { ("Portrait0", 92f, 78f), ("Portrait1", 176f, 66f), ("Portrait2", 252f, 73f), ("Portrait1", 512f, 70f), ("Portrait0", 604f, 76f), ("Portrait2", 684f, 64f), ("Portrait0", 784f, 79f), ("Portrait1", 862f, 65f) };
+			(string art, float x, float bottom)[] wall = { ("Portrait0", 74f, 88f), ("Portrait1", 128f, 78f), ("Portrait2", 340f, 84f), ("Portrait1", 412f, 80f), ("Portrait0", 480f, 88f) };
 			foreach ((string art, float x, float bottom) in wall)
 				m.Hang(hue.Big(art), x, bottom);
-			Look(m, 92f, "* (THE FIRST CONDUCTOR.)");
-			Look(m, 604f, "* (THE SECOND CONDUCTOR.)\n* (Same wig.)");
-			Look(m, 784f, "* (THE THIRD CONDUCTOR.)\n* (They've stopped changing\nthe frame.)");
-			Look(m, 684f, "* (Turned to the wall. On the\nback: \"MY GOOD SIDE.\")");
-			for (int i = 0; i < 7; i++)
-				m.Stand(hue.Big("Rail", 122, 5), 101f + i * 119f, 241f, true, i == 2 ? "* (A long way down.)\n* (Someone's waving a stick at\nnobody.)" : "* (The rail. Knuckles, mostly.)", "");
+			Look(m, 74f, "* (THE FIRST CONDUCTOR.)");
+			Look(m, 128f, "* (THE SECOND CONDUCTOR.)\n* (Same wig.)");
+			Look(m, 480f, "* (THE THIRD CONDUCTOR.)\n* (They've stopped changing\nthe frame.)");
+			Look(m, 340f, "* (Turned to the wall. On the\nback: \"MY GOOD SIDE.\")");
+			for (int i = 0; i < 4; i++)
+				m.Stand(hue.Big("Rail", 118, 5), 100f + i * 120f, 203f, true, i == 2 ? "* (A long way down.)\n* (Someone's waving a stick at\nnobody.)" : "* (The rail. Knuckles, mostly.)", "");
 			// What's down there: the stage, and him
-			m.Hang(hue.Big("Moon"), 430f, 340f).Hang(hue.Big("Footlights"), 330f, 412f).Hang(hue.Big("Staves0"), 640f, 350f);
-			m.Cast.Add(new DarkCast { Key = "MoriBelow", Kind = Mori, When = "!beat:Mori&!spared:Mori", Feet = new Vector2(330f, 396f) });
-			m.With(new QuietRow("fiveskulls", Line(6, 14, 16, 18, 20, 26), Some(dice, 4, 2), hue)).With(new BoneGate("fivegate", hue, Enumerable.Range(6, 6).Select(y => new Point(23, y)), "solved:fiveskulls"));
+			m.Hang(hue.Adrift("Moon"), 372f, 300f).Hang(hue.Big("Footlights"), 280f, 342f);
+			m.Cast.Add(new DarkCast { Key = "MoriBelow", Kind = Mori, When = "!beat:Mori&!spared:Mori", Feet = new Vector2(280f, 332f) });
+			m.With(new QuietRow("fiveskulls", Line(6, 8, 10, 12, 14, 20), Some(dice, 4, 2), hue)).With(new BoneGate("fivegate", hue, Enumerable.Range(6, 4).Select(y => new Point(17, y)), "solved:fiveskulls"));
 			m.Foes.AddRange(RoomFoes.Pick(r, "gallery", 2, ObjectFamily.Door));
 			return m;
 		}
 
 		private static ChapterMap Dressing(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("dressing", hue.Room, Plan(24, 14, (2, 6, 21, 11, '.'), (5, 8, 18, 10, 'r'), (0, 8, 23, 9, 'r'), (0, 8, 0, 9, '6'), (23, 8, 23, 9, '7'), (13, 8, 13, 8, 'M'), (18, 12, 19, 13, '.'), (18, 13, 19, 13, '8')));
+			var m = new ChapterMap("dressing", hue.Room, Plan(15, 13, (2, 6, 12, 9, '.'), (0, 7, 14, 8, 'r'), (0, 7, 0, 8, '6'), (14, 7, 14, 8, '7'), (8, 8, 8, 8, 'M'), (10, 10, 11, 12, '.'), (10, 12, 11, 12, '8')));
 			m.Way('6', "gallery").Way('7', "organ").Way('8', "side");
-			m.Stand(hue.Big("Vanity", 80, 14), 142f, 132f, true, "* (A note in the frame: SMILE.)\n* (Under it: WITH WHAT.)", "").Stand(hue.Big("Stool", 14, 8), 146f, 149f, true, "* (It's never been sat on.)", "");
-			m.Stand(hue.Big("Flowers", 20, 10), 210f, 131f, true, "* (To Mezza, from an admirer.)\n* (All the i's are dotted with\nlittle skulls.)", "").Stand(hue.Big("Flowers", 20, 10), 66f, 137f, true, "* (More flowers. The same pen.)", "");
-			m.Stand(hue.Big("Screen", 66, 10), 372f, 134f, true, "* (A gown. No room in it for\nanybody, which is a mercy.)", "");
-			m.Hang(hue.Big("Poster1"), 252f, 66f);
+			m.Stand(hue.Big("Vanity", 64, 10), 80f, 130f, true, "* (A note in the frame: SMILE.)\n* (Under it: WITH WHAT.)", "");
+			m.Stand(hue.Big("Flowers", 20, 8), 136f, 130f, true, "* (To Mezza, from an admirer.)\n* (All the i's are dotted with\nlittle skulls.)", "").Stand(hue.Big("Flowers", 20, 8), 56f, 196f, true, "* (More flowers. The same pen.)", "");
+			m.Stand(hue.Big("Screen", 62, 10), 216f, 131f, true, "* (A gown. No room in it for\nanybody, which is a mercy.)", "");
+			m.Hang(hue.Big("Poster1"), 136f, 76f);
 			m.Put('M', new DarkCast
 			{
 				Key = "Mezza", Kind = Mezza, When = "!beat:Mezza&!spared:Mezza|spared:Mezza&!beat:Paige&!spared:Paige",
@@ -349,19 +366,19 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Three pipes, to be played in the order the board shows. The board is pipes too: short, tall, middle.</summary>
 		private static ChapterMap Organ(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("organ", hue.Room, Plan(34, 14, (2, 6, 31, 11, '.'), (2, 8, 29, 10, 'r'), (0, 8, 2, 9, 'r'), (0, 8, 0, 9, '7'), (28, 6, 29, 8, 'r'), (28, 4, 29, 4, '8'), (28, 5, 29, 5, 'r'), (28, 6, 29, 6, 'G')));
+			var m = new ChapterMap("organ", hue.Room, Plan(21, 13, (2, 6, 18, 9, '.'), (0, 7, 18, 8, 'r'), (0, 7, 0, 8, '7'), (17, 4, 18, 4, '8'), (17, 5, 18, 5, 'r'), (17, 6, 18, 6, 'G')));
 			m.Way('7', "dressing").Way('8', "library");
-			m.Arrivals["8"] = new Vector2(580f, 158f);
+			m.Arrivals["8"] = new Vector2(360f, 158f);
 			m.Gate("solved:organ", "* (There's no handle. Only a\nkeyhole in the shape of a tune.)");
-			m.With(new StageDoor("organdoor", hue.Big("SideDoor", 64, 1), new Vector2(580f, 122f), "solved:organ"));
-			m.Stand(hue.Big("Organ", 206, 16), 176f, 135f, true, "* (Every pipe is a throat.)\n* (It'd rather not talk about it.)", "");
+			m.With(new StageDoor("organdoor", hue.Door("SideDoor", 42), new Vector2(360f, 122f), "solved:organ"));
+			m.Stand(hue.Big("Organ", 146, 12), 118f, 131f, true, "* (Every pipe is a throat.)\n* (It'd rather not talk about it.)", "");
 			Dice dice = r.Dice("choir/organ");
 			List<int> standing = dice.Shuffle(new List<int> { 0, 1, 2 }), order = dice.Shuffle(new List<int> { 0, 1, 2 });
 			// The board, over them
-			m.Hang(hue.Big("Sign"), 430f, 76f);
+			m.Hang(hue.Big("Sign"), 270f, 74f);
 			var small = new Strip($"BoneChoir/{hue.Name}/MiniPipes", 3);
 			var big = Enumerable.Range(0, 3).Select(n => new Strip($"BoneChoir/{hue.Name}/BigPipe{n}", 2)).ToArray();
-			m.With(new OrganPuzzle("organ", Line(6, 18, 21, 24), order.Select(o => standing.IndexOf(o)), order.ToArray(), small, new Vector2(430f, 72f))
+			m.With(new OrganPuzzle("organ", Line(6, 11, 13, 15), order.Select(o => standing.IndexOf(o)), order.ToArray(), small, new Vector2(270f, 69f))
 			{
 				DrawOne = (i, feet, lit) => big[standing[i]].Draw(feet, lit ? 1 : 0),
 				Done = new DarkScene("* (Behind the wall, forty\nskeletons join in.)"),
@@ -376,15 +393,13 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static ChapterMap Library(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("library", hue.Room, Plan(34, 21, (2, 6, 31, 17, '.'), (5, 9, 28, 11, 'r'), (5, 9, 7, 17, 'r'), (26, 9, 28, 17, 'r'), (6, 18, 7, 20, 'r'), (26, 18, 27, 20, 'r'), (6, 20, 7, 20, '8'), (26, 20, 27, 20, '9'), (19, 9, 19, 9, 'C')));
+			var m = new ChapterMap("library", hue.Room, Plan(17, 13, (2, 6, 14, 10, '.'), (3, 7, 13, 8, 'r'), (3, 7, 4, 12, 'r'), (12, 7, 13, 12, 'r'), (3, 12, 4, 12, '8'), (12, 12, 13, 12, '9'), (10, 8, 10, 8, 'C')));
 			m.Way('8', "organ").Way('9', "bar");
 			int books = r.Count(ObjectFamily.Book);
 			string all = books > 0 ? "* (One of them is yours.)\n* (It's been taken out 112 times.)" : "* (All of them are about somebody\nwho gets to the end.)";
-			m.Stand(hue.Big("Shelves0", 70, 14), 84f, 134f, true, all, "").Stand(hue.Big("Shelves1", 70, 14), 156f, 132f, true, "* (\"The Organ For Beginners\".)\n* (Every page is torn out but\nthe photo.)", "")
-				.Stand(hue.Big("Shelves0", 70, 14), 268f, 135f, true, "* (\"Rests And How To Avoid Them\",\nby M. Mori.)", "").Stand(hue.Big("Shelves1", 70, 14), 454f, 133f, true, "* (A shelf of last pages.)\n* (Other people's.)", "").Stand(hue.Big("Shelves0", 70, 14), 584f, 134f, true, "* (Hymns, by weight.)", "");
-			m.Stand(hue.Big("Ladder", 26, 10), 212f, 140f, true, "* (There's a rung missing.)\n* (It's in use as a bookmark.)", "");
-			m.Stand(hue.Big("Shelves1", 70, 16), 236f, 328f, true, "* (\"Quiet: A History\". It's very\nthin.)", "").Stand(hue.Big("Shelves0", 70, 16), 440f, 331f, true, "* (Cookbooks. For whom?)", "");
-			m.Stand(hue.Big("Desk", 80, 18), 322f, 196f, true, "* (A stamp on a chain: SHHH.)", "");
+			m.Stand(hue.Big("Shelves0", 67, 10), 76f, 130f, true, all, "").Stand(hue.Big("Shelves1", 67, 10), 146f, 131f, true, "* (\"The Organ For Beginners\".)\n* (Every page is torn out but\nthe photo.)", "").Stand(hue.Big("Shelves0", 67, 10), 262f, 130f, true, "* (\"Rests And How To Avoid Them\",\nby M. Mori.)", "");
+			m.Stand(hue.Big("Ladder", 22, 8), 206f, 134f, true, "* (There's a rung missing.)\n* (It's in use as a bookmark.)", "");
+			m.Stand(hue.Big("Desk", 66, 12), 164f, 192f, true, "* (A stamp on a chain: SHHH.)", "");
 			// What she marks her place with comes out of the real chest
 			string mark = r.Loot.Select(n => ItemID.Search.TryGetId(n, out int id) ? Lang.GetItemNameValue(id) : "").FirstOrDefault(n => n.Length is > 0 and <= 20);
 			m.Put('C', new DarkCast
@@ -414,12 +429,12 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Where nothing's asked of anybody. He's been open for the interval since before there was one.</summary>
 		private static ChapterMap Bar(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("bar", hue.Room, Plan(24, 14, (2, 6, 21, 11, '.'), (4, 8, 19, 10, 'r'), (19, 9, 23, 10, 'r'), (23, 9, 23, 10, '9'), (4, 5, 5, 8, 'r'), (4, 4, 5, 4, '7')));
+			var m = new ChapterMap("bar", hue.Room, Plan(15, 13, (2, 6, 12, 10, '.'), (3, 8, 14, 9, 'r'), (14, 8, 14, 9, '9'), (3, 5, 4, 8, 'r'), (3, 4, 4, 4, '7')));
 			m.Way('9', "library").Way('7', "foyer");
-			m.Arrivals["7"] = new Vector2(100f, 158f);
-			m.With(new StageDoor("bardoor", hue.Big("SideDoor", 64, 1), new Vector2(100f, 122f), null));
-			m.Hang(hue.Big("BarBack"), 262f, 112f).Hang(hue.Big("Portrait2"), 400f, 74f);
-			var who = new DarkCast { Key = "Barman", Kind = Barman, Feet = new Vector2(262f, 130f) };
+			m.Arrivals["7"] = new Vector2(80f, 158f);
+			m.With(new StageDoor("bardoor", hue.Door("SideDoor", 42), new Vector2(80f, 122f), null));
+			m.Hang(hue.Big("BarBack"), 186f, 98f);
+			var who = new DarkCast { Key = "Barman", Kind = Barman, Feet = new Vector2(186f, 131f) };
 			who.Scenes = new[]
 			{
 				new DarkScene("* BARMAN: If you're off to see\nhim, tell him it's my round.") { When = "waited&spared:Paige|waited&beat:Paige" },
@@ -432,12 +447,12 @@ namespace MercyMode.DarkWorld.Chapters
 				},
 			};
 			m.Cast.Add(who);
-			m.Stand(hue.Big("Bar", 144, 26), 262f, 151f, true, "* (A glass, polished to a point.)", "");
+			m.Stand(hue.Big("Bar", 104, 22), 186f, 146f, true, "* (A glass, polished to a point.)", "");
 			// (Z over the counter is Z at him)
 			m.Things.RemoveAt(m.Things.Count - 1);
-			m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(212f, 128f, 100f, 27f)) { Scenes = who.Scenes, Who = who });
-			m.Stand(hue.Big("Stool", 14, 8), 176f, 169f, true, "* (Dust, in the shape of nobody.)", "").Stand(hue.Big("Stool", 14, 8), 352f, 171f, true, "* (RESERVED.)", "");
-			m.Stand(hue.Big("Settee", 80, 16), 398f, 146f, true, "* (For the interval.)", "");
+			m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(140f, 124f, 92f, 27f)) { Scenes = who.Scenes, Who = who });
+			m.Stand(hue.Big("Stool", 18, 8), 150f, 162f, true, "* (Dust, in the shape of nobody.)", "").Stand(hue.Big("Stool", 18, 8), 222f, 164f, true, "* (RESERVED.)", "");
+			m.Stand(hue.Big("Settee", 62, 10), 78f, 216f, true, "* (For the interval.)", "");
 			return m;
 		}
 
@@ -448,15 +463,15 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("choir/stalls");
 			int seat = new[] { 0, 3, 6 }[dice.Next(3)];
-			var places = Enumerable.Range(0, 7).Select(i => 10 + i * 2).ToList();
-			var m = new ChapterMap("stalls", hue.Room, Plan(42, 24, (2, 6, 39, 20, '.'), (3, 8, 38, 10, 'r'), (18, 8, 21, 20, 'r'), (18, 21, 21, 23, 'r'), (18, 23, 21, 23, '8'),
-				(33, 6, 34, 8, 'r'), (33, 4, 34, 4, '9'), (33, 5, 34, 5, 'r'), (33, 6, 34, 6, 'G'), (places[seat], 7, places[seat], 7, 'T'), (30, 11, 30, 11, 'Q')));
+			var places = Enumerable.Range(0, 7).Select(i => 4 + i * 2).ToList();
+			var m = new ChapterMap("stalls", hue.Room, Plan(23, 17, (2, 6, 20, 13, '.'), (2, 7, 20, 8, 'r'), (10, 7, 11, 16, 'r'), (10, 16, 11, 16, '8'),
+				(19, 4, 20, 4, '9'), (19, 5, 20, 5, 'r'), (19, 6, 20, 6, 'G'), (places[seat], 7, places[seat], 7, 'T'), (16, 9, 16, 9, 'Q')));
 			m.Way('8', "foyer").Way('9', "wings");
-			m.Arrivals["9"] = new Vector2(680f, 158f);
+			m.Arrivals["9"] = new Vector2(400f, 158f);
 			m.Gate(Hushed, "* (TO THE WINGS. QUIET PLEASE.)");
-			m.With(new StageDoor("wingsdoor", hue.Big("SideDoor", 64, 1), new Vector2(680f, 122f), Hushed));
+			m.With(new StageDoor("wingsdoor", hue.Door("SideDoor", 42), new Vector2(400f, 122f), Hushed));
 			// The stage, with the curtain in the way
-			m.Hang(hue.Big("DrapeLeft"), 74f, 121f).Hang(hue.Big("DrapeRight"), 600f, 121f).Hang(hue.Big("Footlights"), 240f, 122f).Hang(hue.Big("Footlights"), 430f, 122f);
+			m.Hang(hue.Big("DrapeLeft"), 64f, 121f).Hang(hue.Big("DrapeRight"), 352f, 121f).Hang(hue.Big("Footlights"), 144f, 121f).Hang(hue.Big("Footlights"), 260f, 121f);
 			m.With(new QuietRow("frontrow", Line(6, places.Where((_, i) => i != seat).ToArray()), Some(dice, 6, 3), hue));
 			var tibias = new DarkCast
 			{
@@ -470,12 +485,12 @@ namespace MercyMode.DarkWorld.Chapters
 			};
 			m.Put('T', tibias);
 			// Seats, in rows that aren't quite, with an aisle
-			for (int row = 0; row < 4; row++)
-				foreach ((float x, int i) in new[] { (104f, 0), (182f, 1), (270f, 2), (510f, 3), (590f, 4), (668f, 5) })
+			for (int row = 0; row < 2; row++)
+				foreach ((float x, int i) in new[] { (80f, 0), (157f, 1), (283f, 2), (360f, 3) })
 				{
-					if (row == 0 && i is 4 || row == 2 && i == 1)
+					if (row == 0 && i == 2)
 						continue;
-					m.Stand(hue.Big("Seats3", 74, 12), x + (row % 2) * 9f, 256f + row * 46f + i % 3, true, ((row * 7 + i) % 5) switch
+					m.Stand(hue.Big("Seats3", 72, 9), x + (row % 2) * 3f, 226f + row * 40f + i % 2, true, ((row * 7 + i) % 5) switch
 					{
 						0 => "* (Dust. Someone wrote ENCORE\nin it.)", 1 => "* (Row F. All of them are row F.)", 2 => "* (Folded up. It bites.)", 3 => "* (There's a programme on it.\nIt's still warm.)", _ => "* (Nobody's ever sat here.)\n* (It's the best seat.)",
 					}, "");
@@ -487,11 +502,11 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Behind it all: ropes, sandbags, the moon. A place to breathe in.</summary>
 		private static ChapterMap Wings(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("wings", hue.Dark, Plan(24, 14, (3, 5, 20, 10, '.'), (9, 11, 10, 13, '.'), (9, 13, 10, 13, '9'), (19, 7, 23, 8, '.'), (23, 7, 23, 8, '1'), (13, 7, 13, 7, 'S'), (6, 7, 6, 7, 'V')));
+			var m = new ChapterMap("wings", hue.Dark, Plan(16, 13, (3, 5, 12, 9, '.'), (7, 10, 8, 12, '.'), (7, 12, 8, 12, '9'), (12, 7, 15, 8, '.'), (15, 7, 15, 8, '1'), (9, 7, 9, 7, 'S'), (5, 7, 5, 7, 'V')));
 			m.Way('9', "stalls").Way('1', "stage");
-			m.Hang(hue.Big("Sandbag"), 92f, 74f).Hang(hue.Big("Sandbag"), 306f, 88f).Hang(hue.Big("Moon"), 214f, 84f).Hang(hue.Big("Sandbag"), 346f, 58f).Hang(hue.Big("DrapeRight"), 392f, 128f);
+			m.Hang(hue.Big("Sandbag"), 72f, 70f).Hang(hue.Adrift("Moon"), 156f, 82f).Hang(hue.Big("Sandbag"), 232f, 60f).Hang(hue.Big("DrapeRight"), 270f, 118f);
 			m.Say('S', "* (Behind the curtain, someone\ncounts to four.)\n* (They never say five.)");
-			m.Stand(hue.Big("Crate", 26, 12), 78f, 119f, true, "* (Props. A crown, a pistol, a\nthunderstorm.)", "").Stand(hue.Big("Pipe", 16, 10), 160f, 116f, true, "* (It's humming, to itself.)", "").Stand(hue.Big("Lectern", 16, 8), 330f, 118f, true, "* (The running order.)\n* (1. The Anthem.)\n* (2. See 1.)", "");
+			m.Stand(hue.Big("Crate", 32, 10), 84f, 114f, true, "* (Props. A crown, a pistol, a\nthunderstorm.)", "").Stand(hue.Big("Pipe", 18, 8), 124f, 112f, true, "* (It's humming, to itself.)", "").Stand(hue.Big("Lectern", 22, 8), 206f, 113f, true, "* (The running order.)\n* (1. The Anthem.)\n* (2. See 1.)", "");
 			m.Put('V', new DarkCast
 			{
 				Key = "MezzaWings", Kind = Mezza, When = "spared:Mezza", Facing = 1, Scenes = new[] { new DarkScene("* MEZZA MORTA: He's shaking. I\nhave never seen him shake.", "* MEZZA MORTA: I didn't think\nthere was enough of him.") },
@@ -501,14 +516,15 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static ChapterMap Stage(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("stage", hue.Room, Plan(34, 18, (2, 6, 31, 13, '.'), (0, 9, 2, 10, '.'), (0, 9, 0, 10, '1'), (28, 4, 29, 4, '2'), (28, 5, 29, 5, '.'), (28, 6, 29, 6, 'G'), (16, 8, 16, 8, 'A'), (5, 7, 5, 7, 'H'), (23, 7, 23, 7, 'J')));
+			var m = new ChapterMap("stage", hue.Room, Plan(20, 14, (2, 6, 17, 10, '.'), (0, 8, 2, 9, '.'), (0, 8, 0, 9, '1'), (15, 4, 16, 4, '2'), (15, 5, 16, 5, '.'), (15, 6, 16, 6, 'G'), (10, 8, 10, 8, 'A'), (4, 7, 4, 7, 'H'), (14, 9, 14, 9, 'J')));
 			m.Way('1', "wings").Way('2', "lastdoor");
-			m.Arrivals["2"] = new Vector2(580f, 158f);
+			m.Arrivals["2"] = new Vector2(320f, 158f);
 			m.Gate(MoriDone, "* (The way out.)\n* (A baton taps behind you.)");
-			m.With(new StageDoor("lastway", hue.Big("SideDoor", 64, 1), new Vector2(580f, 122f), MoriDone));
-			m.Hang(hue.Big("DrapeLeft"), 74f, 124f).Hang(hue.Big("DrapeRight"), 518f, 124f).Hang(hue.Big("Moon"), 236f, 92f).Hang(hue.Big("Chandelier"), 400f, 92f);
-			m.Hang(hue.Big("Footlights"), 160f, 279f).Hang(hue.Big("Footlights"), 345f, 279f).Hang(hue.Big("Footlights"), 530f, 279f);
-			m.Stand(hue.Big("Lectern", 16, 8), 292f, 178f, true, "* (Page one. The corner is worn\nround.)", "");
+			m.With(new StageDoor("lastway", hue.Door("SideDoor", 42), new Vector2(320f, 122f), MoriDone));
+			m.Hang(hue.Big("DrapeLeft"), 64f, 122f).Hang(hue.Big("DrapeRight"), 272f, 122f).Hang(hue.Adrift("Moon"), 168f, 70f);
+			m.Hang(hue.Big("Footlights"), 100f, 219f).Hang(hue.Big("Footlights"), 200f, 219f).Hang(hue.Big("Footlights"), 300f, 219f);
+			Pool(m, 210f, 176f, 74f, 24f);
+			m.Stand(hue.Big("Lectern", 22, 8), 150f, 184f, true, "* (Page one. The corner is worn\nround.)", "");
 			m.Put('H', new DarkCast { Key = "TibiasStage", Kind = Tibias, When = "spared:Tibias", Facing = 1, Scenes = new[] { new DarkScene("* TIBIAS: (whispering) I'M GOING\nTO BE SO QUIET.") } });
 			m.Put('J', new DarkCast { Key = "UprightStage", Kind = Upright, When = "spared:Upright", Scenes = new[] { new DarkScene("* UPRIGHT: Four bars. Then a rest.\nI'm told that's the hard part.") } });
 			m.Put('A', new DarkCast
@@ -541,8 +557,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Way('2', back).Way('3', "fountain");
 			m.Arrivals["3"] = new Vector2(220f, 178f);
 			m.Gate("solved:lastdoor", "* (It's asleep. It would like\nto stay that way.)");
-			m.With(new StageDoor("lastleaf", hue.Big("LastDoor", 92, 1), new Vector2(220f, 160f), "solved:lastdoor"));
-			m.Hang(hue.Big("Staves1"), 60f, 110f).Hang(hue.Big("Staves2"), 392f, 190f);
+			m.With(new StageDoor("lastleaf", hue.Door("LastDoor", 88), new Vector2(220f, 160f), "solved:lastdoor"));
 			DarkScene Lean(string who, string says) => new("* " + says) { When = "spared:" + who };
 			var lamps = new Strip($"BoneChoir/{hue.Name}/Lamp", 2);
 			m.With(new RestDoor("lastdoor", lamps, new Vector2(220f, 42f))
@@ -558,10 +573,9 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static ChapterMap Fountain(Hue hue)
 		{
-			var m = new ChapterMap("fountain", hue.Dark, Plan(24, 17, (6, 3, 17, 4, '.'), (3, 5, 20, 12, '.'), (9, 6, 14, 12, 'r'), (11, 13, 12, 16, 'r'), (11, 16, 12, 16, '3'),
+			var m = new ChapterMap("fountain", hue.Dark, Plan(24, 17, (6, 3, 17, 4, '.'), (4, 5, 19, 11, '.'), (9, 6, 14, 12, 'r'), (11, 13, 12, 16, 'r'), (11, 16, 12, 16, '3'),
 				(9, 4, 10, 4, 'f'), (11, 4, 12, 4, 'F'), (13, 4, 14, 4, 'f'), (6, 7, 6, 7, 'A'), (17, 7, 17, 7, 'D'), (5, 10, 5, 10, 'E'), (18, 10, 18, 10, 'H')));
 			m.Way('3', "lastdoor");
-			m.Hang(hue.Big("Staves0"), 84f, 60f).Hang(hue.Big("Staves2"), 430f, 110f);
 			m.Put('A', new DarkCast
 			{
 				Key = "MoriAfter", Kind = Mori, When = "spared:Mori", Facing = 1,
@@ -719,32 +733,37 @@ namespace MercyMode.DarkWorld.Chapters
 	}
 
 	/// <summary>
-	/// A theatre from behind the ropes: a papered wall with panels and a rail, dark boards ('.') and on them a wine red carpet
-	/// ('r', ways out, and marks that lie on it) with a woven border. The Dungeon's colour is in the wall, never in the carpet.
-	/// Everything follows from the rows. (tools/art/bone_choir_look.py draws the same, to look at rooms without the game.)
+	/// A theatre by its colours: one pale floor with a weave you only see when you look for it, and behind it a papered wall
+	/// with panels and a rail, darker, in the same colour. The Dungeon says which. The corners are round, and there's nothing
+	/// where there's no room, so what's behind it shows. All of it in the player's own pixels.
+	/// (tools/art/bone_choir_look.py draws the same, to look at rooms without the game.)
 	/// </summary>
 	public sealed class TheatreSkin : TileSkin
 	{
 		private const int T = DarkMap.Tile;
-		/// <summary>From the floor up to where the wall ends.</summary>
-		public const int WallTall = 108;
-		private static readonly Color edge = new(44, 12, 28), trim = new(187, 132, 112), trimDark = new(132, 80, 79), band = new(86, 27, 53), knot = new(138, 63, 86), line = new(150, 71, 95), fill = new(122, 42, 70), fleck = new(109, 36, 62);
-		private static readonly string[] crown = { "..#..", ".###.", "#.#.#", "#####", ".#.#." }, note = { "..##", "..#.", "###.", "##.." }, bone = { "#..#", "####", "#..#" };
+		/// <summary>A pixel of the player's, in map pixels.</summary>
+		public const float Grain = 1.5f;
+		/// <summary>From the floor up to where the wall ends, in the player's pixels.</summary>
+		private const int WallTall = 50;
+		private static readonly Color warm = new(255, 244, 226);
+		private static readonly string[] crown = { ".#.#.", "#####", ".###." };
+		/// <summary>How much of a round corner is missing, row by row.</summary>
+		private static readonly int[] corner = { 4, 2, 1, 1 };
 
-		private readonly Color paper, print, rail, railDark, panel, groove, lip, skirt, board, seam, boardLight;
+		private readonly Color paper, print, rail, railDark, panel, groove, skirt, floor, weave;
 		private readonly bool bare;
 		private readonly RoomPiece cases;
 		private Texture2D drawn;
 		private ChapterMap of;
 		private int version;
 
-		/// <param name="wall">Paper, its print, rail, dark rail, panel, groove, lip, skirting, boards, their seams, a light one.</param>
+		/// <param name="wall">Paper, its print, rail, dark rail, panel, groove, skirting, the floor, the weave in it.</param>
 		/// <param name="bare">Without a wall behind it: a way through the dark.</param>
 		public TheatreSkin(string hue, uint[] wall, bool bare = false) : base("MercyMode/DarkWorld/Tiles/BoneChoir")
 		{
 			cases = new($"BoneChoir/{hue}/Case", 1, 1);
 			Color Of(int i) => new((int)(wall[i] >> 16 & 255), (int)(wall[i] >> 8 & 255), (int)(wall[i] & 255));
-			(paper, print, rail, railDark, panel, groove, lip, skirt, board, seam, boardLight) = (Of(0), Of(1), Of(2), Of(3), Of(4), Of(5), Of(6), Of(7), Of(8), Of(9), Of(10));
+			(paper, print, rail, railDark, panel, groove, skirt, floor, weave) = (Of(0), Of(1), Of(2), Of(3), Of(4), Of(5), Of(6), Of(7), Of(8));
 			this.bare = bare;
 		}
 
@@ -753,11 +772,12 @@ namespace MercyMode.DarkWorld.Chapters
 			if (drawn == null || of != m || version != m.Version || drawn.IsDisposed)
 			{
 				drawn?.Dispose();
-				drawn = new Texture2D(Main.graphics.GraphicsDevice, m.Width * T, m.Height * T);
-				drawn.SetData(Paint(m));
+				Color[] px = Paint(m, out int w, out int h);
+				drawn = new Texture2D(Main.graphics.GraphicsDevice, w, h);
+				drawn.SetData(px);
 				(of, version) = (m, m.Version);
 			}
-			DrDraw.Sb.Draw(drawn, Vector2.Zero, Color.White);
+			DrDraw.Sb.Draw(drawn, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, Grain, SpriteEffects.None, 0f);
 			foreach (Point p in m.All('S'))
 				TextMap.DrawStar(p.X * T + T / 2f, p.Y * T + T / 2f, age);
 			// (What's worth keeping down here is in a violin case)
@@ -767,17 +787,8 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override void DrawOver(ChapterMap m, Vector2 player) { }
 
-		private static bool Floor(ChapterMap m, int x, int y) => m.At(Math.Clamp(x, 0, m.Width - 1), Math.Clamp(y, 0, m.Height - 1)) != '#';
-
-		/// <summary>Carpet, and what lies on it (at its corner it still has two neighbours).</summary>
-		private static bool Rug(ChapterMap m, int x, int y)
-		{
-			char At(int a, int b) => m.At(Math.Clamp(a, 0, m.Width - 1), Math.Clamp(b, 0, m.Height - 1));
-			bool Plain(char c) => c == 'r' || char.IsDigit(c);
-			return Plain(At(x, y)) || At(x, y) is not ('#' or '.') && new[] { At(x - 1, y), At(x + 1, y), At(x, y - 1), At(x, y + 1) }.Count(Plain) > 1;
-		}
-
-		private static int Mix(int a, int b) => (a * 7349 + b * 9151 + a * b * 31) % 997;
+		private static char At(ChapterMap m, int x, int y) => m.At(Math.Clamp(x, 0, m.Width - 1), Math.Clamp(y, 0, m.Height - 1));
+		private static bool Floor(ChapterMap m, int x, int y) => At(m, x, y) != '#';
 
 		/// <summary>Where the floor starts under each column, in tiles, or -1. A doorway four wide or less goes by what's beside it: its door covers it.</summary>
 		private static int[] Foots(ChapterMap m)
@@ -799,77 +810,77 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>The row the floor starts at under the wall, or -1.</summary>
 		public static int Foot(ChapterMap m, int x) => Foots(m)[x];
 
-		private Color[] Paint(ChapterMap m)
+		private Color[] Paint(ChapterMap m, out int w, out int h)
 		{
-			int w = m.Width * T, h = m.Height * T;
+			(w, h) = ((int)Math.Ceiling(m.Width * T / Grain), (int)Math.Ceiling(m.Height * T / Grain));
 			var paint = new Color[w * h];
+			static int Tile(int v) => (int)((v + 0.5f) * Grain) / T;
 			int[] foot = Foots(m);
 			for (int x = 0; x < w && !bare; x++)
 			{
-				int c = x / T, f = foot[c] * T, o = Math.Min(c == 0 || foot[c - 1] != foot[c] ? x % T : T, c == m.Width - 1 || foot[c + 1] != foot[c] ? T - 1 - x % T : T);
-				for (int y = Math.Max(0, f - WallTall); y < f; y++)
-					paint[y * w + x] = o < 6 ? o == 1 ? rail : o is 0 or 5 ? groove : railDark : Wall(x, f - 1 - y);
+				int c = Math.Min(m.Width - 1, Tile(x)), a = c, b = c;
+				if (foot[c] < 0)
+					continue;
+				while (a > 0 && foot[a - 1] == foot[c])
+					a--;
+				while (b < m.Width - 1 && foot[b + 1] == foot[c])
+					b++;
+				// (A way out at the side has no wall over it)
+				if (b - a < 3 && (a == 0 || b == m.Width - 1))
+					continue;
+				int left = (int)(a * T / Grain), right = (int)((b + 1) * T / Grain), f = (int)(foot[c] * T / Grain + 0.5f), tall = Tall(x, left, right);
+				for (int y = Math.Max(0, f - tall); y < f; y++)
+					paint[y * w + x] = Wall(x, x - left, f - 1 - y);
 			}
-			// How far in from the carpet's edge
-			var deep = new byte[w * h];
-			for (int y = 0; y < h; y++)
-				for (int x = 0; x < w; x++)
-					deep[y * w + x] = (byte)(Rug(m, x / T, y / T) ? 11 : 0);
-			byte D(int x, int y) => deep[Math.Clamp(y, 0, h - 1) * w + Math.Clamp(x, 0, w - 1)];
-			for (int y = 0; y < h; y++)
-				for (int x = 0; x < w; x++)
-					deep[y * w + x] = (byte)Math.Min(D(x, y), 1 + Math.Min(Math.Min(D(x - 1, y - 1), D(x, y - 1)), Math.Min(D(x + 1, y - 1), D(x - 1, y))));
-			for (int y = h - 1; y >= 0; y--)
-				for (int x = w - 1; x >= 0; x--)
-					deep[y * w + x] = (byte)Math.Min(D(x, y), 1 + Math.Min(Math.Min(D(x - 1, y + 1), D(x, y + 1)), Math.Min(D(x + 1, y + 1), D(x + 1, y))));
+			// (A corner's round where there's nothing on either side of it, and no wall over it)
+			bool Out(int a, int b) => !Floor(m, a, b) && !(!bare && b < m.Height - 1 && foot[Math.Clamp(a, 0, m.Width - 1)] == b + 1);
+			bool Cut(int x, int y)
+			{
+				int a = Tile(x), b = Tile(y);
+				static int From(int tile) => (int)(tile * T / Grain + 0.5f);
+				(int left, int right, int up, int down) = (x - From(a), From(a + 1) - 1 - x, y - From(b), From(b + 1) - 1 - y);
+				foreach ((int i, int across) in new[] { (-1, left), (1, right) })
+					foreach ((int j, int along) in new[] { (-1, up), (1, down) })
+						if (along >= 0 && along < corner.Length && across < corner[along] && Out(a + i, b) && Out(a, b + j))
+							return true;
+				return false;
+			}
 			for (int y = 0; y < h; y++)
 				for (int x = 0; x < w; x++)
 				{
-					int d = D(x, y);
-					if (d > 0)
-						paint[y * w + x] = d switch
-						{
-							1 => edge, 2 => trim, 3 => trimDark, 9 => line, > 9 => Pile(x, y),
-							_ => Knot(D(x, y + d) == 0 || D(x, y - d) == 0 ? x : y, d) ? knot : band,
-						};
-					else if (Floor(m, x / T, y / T))
-						paint[y * w + x] = y + 4 >= h || Floor(m, x / T, (y + 4) / T) ? Board(x, y) : Floor(m, x / T, (y + 1) / T) ? skirt : groove;
+					if (!Floor(m, Tile(x), Tile(y)) || Cut(x, y))
+						continue;
+					Color at = (x + y) % 18 < 2 || (x - y + 18 * h) % 18 < 2 ? weave : floor;
+					// A lamp's light, or where something would stand
+					foreach (Func<int, int, float> pool in m.Pools)
+						if (pool((int)((x + 0.5f) * Grain), (int)((y + 0.5f) * Grain)) is var s && s != 0f)
+							at = s > 0f ? Color.Lerp(at, warm, s) : new Color((int)(at.R * (1f + s)), (int)(at.G * (1f + s)), (int)(at.B * (1f + s)));
+					paint[y * w + x] = at;
 				}
 			return paint;
 		}
 
-		private Color Wall(int x, int up)
+		/// <summary>How far up the wall goes there. Round at one end; at the other the corner never came: it runs out into the dark.</summary>
+		private static int Tall(int x, int left, int right)
 		{
-			if (up < 4)
-				return up < 3 ? skirt : lip;
-			if (up < 34)
-			{
-				int q = x % 44, v = up - 4;
-				if (q < 2 || q is 5 or 38 && v is >= 5 and <= 24 || v is 5 or 24 && q is >= 5 and <= 38)
-					return groove;
-				return q == 39 && v is >= 5 and <= 24 || v == 4 && q is >= 5 and <= 39 ? lip : panel;
-			}
-			if (up < 43)
-				return up switch { 34 => railDark, < 37 or 42 => rail, _ => x / 3 % 3 == 2 ? groove : railDark };
-			if (up >= WallTall - 5)
-				return up == WallTall - 3 ? rail : railDark;
-			int row = (up - 46 + 26) / 26 - 1, gx = (x + (row % 2 != 0 ? 17 : 0)) % 34, gy = (up - 46 + 26) % 26;
-			return 25 - gy is >= 0 and < 5 && gx < 5 && crown[25 - gy][gx] == '#' || x % 17 == 9 && gy is >= 3 and <= 5 ? print : paper;
+			const int Gone = 40;
+			int wide = right - left, end = Math.Round(wide * Grain / T) % 2 != 0 ? x - left : right - 1 - x, round = Math.Min(end, wide - 1 - end);
+			if (wide > 100 && end < Gone)
+				return WallTall - (int)((Gone - end) * (Gone - end) / 50f + 0.5f) - x / 3 * 7 % 5 / 3;
+			return WallTall - (round < corner.Length ? corner[round] : 0);
 		}
 
-		private static bool Knot(int along, int d) => along % 12 + Math.Abs(d - 6) <= 2 || along % 12 - Math.Abs(d - 6) >= 10;
-
-		private static Color Pile(int x, int y)
+		private Color Wall(int x, int along, int up)
 		{
-			int q = Mix(x / 31 + 3, y / 27 + 1), i = x % 31 - q % 19, j = y % 27 - q % 17;
-			string[] what = q % 2 == 1 ? note : bone;
-			return q % 5 < 2 && j >= 0 && j < what.Length && i is >= 0 and < 4 && what[j][i] == '#' ? fleck : fill;
-		}
-
-		private Color Board(int x, int y)
-		{
-			int row = y / 9, long_ = 97 + row * 7 % 31, at = x + Mix(row, 5) % 120;
-			return y % 9 == 8 || at % long_ == 0 ? seam : y % 9 == 0 && Mix(at / long_, row) % 3 == 0 ? boardLight : board;
+			int q = along % 28;
+			if (up < 2)
+				return skirt;
+			if (up < 16)
+				return q == 0 || q is 4 or 24 && up is >= 5 and <= 13 || up is 5 or 13 && q is >= 4 and <= 24 ? groove : panel;
+			if (up < 20)
+				return up == 18 ? rail : railDark;
+			int row = (up - 20) / 13, gx = (x + (row % 2 != 0 ? 9 : 0)) % 18, gy = (up - 20) % 13 - 5;
+			return gy is >= 0 and < 3 && gx < 5 && crown[2 - gy][gx] == '#' ? print : paper;
 		}
 	}
 }

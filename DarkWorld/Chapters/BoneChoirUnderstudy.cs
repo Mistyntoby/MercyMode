@@ -21,18 +21,20 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static ChapterMap OnStage(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("stage", hue.Room, Plan(27, 14, (2, 6, 24, 11, '.'), (0, 8, 2, 9, '.'), (0, 8, 0, 9, '1'), (22, 4, 23, 4, '2'), (22, 5, 23, 5, '.'), (22, 6, 23, 6, 'G'),
-				(14, 9, 14, 9, 'P'), (17, 7, 17, 7, 'A'), (9, 10, 9, 10, 'C'), (4, 7, 4, 7, 'H'), (20, 9, 20, 9, 'J'), (7, 7, 7, 7, 'V')));
+			var m = new ChapterMap("stage", hue.Room, Plan(20, 14, (2, 6, 17, 10, '.'), (0, 8, 2, 9, '.'), (0, 8, 0, 9, '1'), (15, 4, 16, 4, '2'), (15, 5, 16, 5, '.'), (15, 6, 16, 6, 'G'),
+				(10, 10, 10, 10, 'P'), (12, 8, 12, 8, 'A'), (5, 10, 5, 10, 'C'), (3, 7, 3, 7, 'H'), (15, 9, 15, 9, 'J'), (6, 7, 6, 7, 'V')));
 			m.Way('1', "backstage").Way('2', "lastdoor");
-			m.Arrivals["2"] = new Vector2(460f, 158f);
+			m.Arrivals["2"] = new Vector2(320f, 158f);
 			m.Arrivals["1"] += new Vector2(20f, 0f);
 			m.Gate(MoriDone, "* (The way out.)\n* (He's got the key on his baton.)");
-			m.With(new StageDoor("lastway", hue.Big("SideDoor", 64, 1), new Vector2(460f, 122f), MoriDone));
-			m.Hang(hue.Big("DrapeLeft"), 74f, 124f).Hang(hue.Big("DrapeRight"), 392f, 124f).Hang(hue.Big("Footlights"), 160f, 239f).Hang(hue.Big("Footlights"), 370f, 239f);
+			m.With(new StageDoor("lastway", hue.Door("SideDoor", 42), new Vector2(320f, 122f), MoriDone));
+			m.Hang(hue.Big("DrapeLeft"), 64f, 122f).Hang(hue.Big("DrapeRight"), 272f, 122f).Hang(hue.Adrift("Moon"), 168f, 70f);
+			m.Hang(hue.Big("Footlights"), 100f, 219f).Hang(hue.Big("Footlights"), 200f, 219f).Hang(hue.Big("Footlights"), 300f, 219f);
+			Pool(m, 200f, 170f, 74f, 24f);
 			Dice dice = r.Dice("choir/lines");
 			int Beats(int from, int to) => dice.Between(from, to + 1) * 20;
-			var lectern = new Point(12, 7);
-			m.Stand(hue.Big("Lectern", 16, 8), 250f, 157f, true, "", "");
+			var lectern = new Point(9, 7);
+			m.Stand(hue.Big("Lectern", 22, 8), 190f, 157f, true, "", "");
 			var mori = new DarkCast
 			{
 				Key = "Mori", Kind = Mori, When = Gone("Mori"),
@@ -98,24 +100,25 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			// Which door is whose is up to the evening
 			string[] behind = r.Dice("choir/doors").Shuffle(new List<string> { "cupboard", "flowers", "tuning" }).ToArray();
-			var boxes = new List<(int, int, int, int, char)> { (2, 6, 25, 10, '.'), (4, 7, 25, 9, 'r'), (24, 7, 27, 8, 'r'), (27, 7, 27, 8, '1'), (22, 10, 22, 10, 'S'), (13, 11, 14, 12, '.'), (13, 12, 14, 12, '8') };
+			var boxes = new List<(int, int, int, int, char)> { (2, 6, 17, 9, '.'), (3, 7, 19, 8, 'r'), (19, 7, 19, 8, '1'), (15, 9, 15, 9, 'S'), (6, 10, 7, 12, '.'), (6, 12, 7, 12, '8') };
 			for (int i = 0; i < 3; i++)
-				boxes.AddRange(new[] { (4 + i * 7, 5, 5 + i * 7, 6, 'r'), (4 + i * 7, 4, 5 + i * 7, 4, (char)('3' + i)) });
-			var m = new ChapterMap("backstage", hue.Room, Plan(28, 13, boxes.ToArray()));
+				boxes.AddRange(new[] { (3 + i * 5, 5, 4 + i * 5, 6, 'r'), (3 + i * 5, 4, 4 + i * 5, 4, (char)('3' + i)) });
+			var m = new ChapterMap("backstage", hue.Room, Plan(20, 13, boxes.ToArray()));
 			m.Way('1', "stage").Way('8', "side");
 			for (int i = 0; i < 3; i++)
 			{
-				float x = 100f + i * 140f;
+				float x = 80f + i * 100f;
 				m.Way((char)('3' + i), behind[i]);
 				m.Arrivals[((char)('3' + i)).ToString()] = new Vector2(x, 158f);
-				m.With(new StageDoor("door" + i, hue.Big("SideDoor", 64, 1), new Vector2(x, 122f), null));
+				m.With(new StageDoor("door" + i, hue.Door("SideDoor", 42), new Vector2(x, 122f), null));
 				string plate = behind[i] switch
 				{
 					"cupboard" => "* (A star, cut out of a cereal box: MR. TIBIAS. SOLO ARTIST.)", "flowers" => "* (GO AWAY.)\n* (Under it, smaller: KNOCK.)", _ => "* (WORKSHOP. NO TUNERS. This means YOU, whoever you are.)",
 				};
 				Look(m, x + 46f, plate);
-				m.Hang(hue.Big(behind[i] == "flowers" ? "Poster1" : "Poster0"), x + 58f, 72f);
+				m.Hang(hue.Big(behind[i] == "flowers" ? "Poster1" : "Poster0"), x + 48f, 84f);
 			}
+			m.Hang(hue.Adrift("Chandelier"), 180f, 34f);
 			m.Say('S', "* (Somewhere the song starts again, from the top.)");
 			return m;
 		}
@@ -126,9 +129,9 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Cupboard(DarkRecipe r, Hue hue)
 		{
 			char out_ = DoorOf(r, "cupboard");
-			var m = new ChapterMap("cupboard", hue.Room, Plan(11, 14, (2, 6, 8, 10, '.'), (4, 11, 5, 13, '.'), (4, 13, 5, 13, out_), (6, 8, 6, 8, 'T')));
+			var m = new ChapterMap("cupboard", hue.Room, Plan(11, 13, (2, 6, 8, 9, '.'), (4, 10, 5, 12, '.'), (4, 12, 5, 12, out_), (6, 8, 6, 8, 'T')));
 			m.Way(out_, "backstage");
-			m.Stand(hue.Big("Crate", 26, 12), 60f, 134f, true, "* (Mops. He's put a little hat on one of them.)", "").Stand(hue.Big("Stool", 14, 8), 166f, 134f, true, "* (A bucket, upside down. There's a cushion on it.)", "").Hang(hue.Big("Poster0"), 110f, 78f);
+			m.Stand(hue.Big("Crate", 32, 10), 62f, 131f, true, "* (Mops. He's put a little hat on one of them.)", "").Stand(hue.Big("Stool", 18, 8), 164f, 131f, true, "* (A bucket, upside down. There's a cushion on it.)", "").Hang(hue.Big("Poster0"), 110f, 86f);
 			Look(m, 110f, "* (SOLD OUT, it says. Somebody's crossed out the SOLD.)");
 			m.Put('T', new DarkCast
 			{
@@ -149,11 +152,11 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap FlowerRoom(DarkRecipe r, Hue hue)
 		{
 			char out_ = DoorOf(r, "flowers");
-			var m = new ChapterMap("flowers", hue.Room, Plan(18, 14, (2, 6, 15, 10, '.'), (5, 8, 12, 9, 'r'), (8, 8, 9, 13, 'r'), (8, 13, 9, 13, out_), (11, 8, 11, 8, 'M')));
+			var m = new ChapterMap("flowers", hue.Room, Plan(14, 13, (2, 6, 11, 9, '.'), (4, 7, 9, 8, 'r'), (6, 7, 7, 12, 'r'), (6, 12, 7, 12, out_), (9, 8, 9, 8, 'M')));
 			m.Way(out_, "backstage");
-			m.Stand(hue.Big("Vanity", 80, 14), 176f, 132f, true, "* (The mirror's covered with cards.)\n* (All in one hand.)", "");
-			foreach ((float x, float y, string text) in new[] { (62f, 134f, "* (\"To the ONLY mezzo.\")"), (100f, 140f, "* (\"To M., from her greatest fan.\")\n* (It's still wet.)"), (252f, 133f, "* (\"Come back! Yours, the crowd.\")"), (290f, 138f, "* (No card.)\n* (It's the only real one.)"), (74f, 204f, "* (Paper. She folds them herself.)") })
-				m.Stand(hue.Big("Flowers", 20, 10), x, y, true, text, "");
+			m.Stand(hue.Big("Vanity", 64, 10), 136f, 131f, true, "* (The mirror's covered with cards.)\n* (All in one hand.)", "");
+			foreach ((float x, float y, string text) in new[] { (56f, 131f, "* (\"To the ONLY mezzo.\")"), (86f, 135f, "* (\"To M., from her greatest fan.\")\n* (It's still wet.)"), (188f, 132f, "* (\"Come back! Yours, the crowd.\")"), (222f, 135f, "* (No card.)\n* (It's the only real one.)"), (60f, 194f, "* (Paper. She folds them herself.)") })
+				m.Stand(hue.Big("Flowers", 20, 8), x, y, true, text, "");
 			m.Put('M', new DarkCast
 			{
 				Key = "Mezza", Kind = Mezza, When = Gone("Mezza"),
@@ -177,15 +180,15 @@ namespace MercyMode.DarkWorld.Chapters
 			Dice dice = r.Dice("choir/hums");
 			// Three things that hum, by turns up at the wall and down at the edge; from one to the next is as far as it carries
 			bool up = dice.Next(2) == 0;
-			var hums = Enumerable.Range(0, 3).Select(i => new Vector2(184f + i * 100f + dice.Next(9), i % 2 == 0 == up ? 137f : 214f)).ToArray();
-			var m = new ChapterMap("tuning", hue.Room, Plan(28, 14, (2, 6, 25, 11, '.'), (3, 8, 24, 9, 'r'), (4, 11, 5, 13, '.'), (4, 13, 5, 13, in_), (23, 4, 24, 4, '6'), (23, 5, 24, 5, '.'), (23, 6, 24, 6, 'G')));
+			var hums = Enumerable.Range(0, 3).Select(i => new Vector2(154f + i * 80f + dice.Next(9), i % 2 == 0 == up ? 134f : 194f)).ToArray();
+			var m = new ChapterMap("tuning", hue.Room, Plan(23, 14, (2, 6, 20, 10, '.'), (3, 8, 19, 9, 'r'), (4, 10, 5, 13, '.'), (4, 13, 5, 13, in_), (18, 4, 19, 4, '6'), (18, 5, 19, 5, '.'), (18, 6, 19, 6, 'G')));
 			m.Way(in_, "backstage").Way('6', "workshop");
-			m.Arrivals["6"] = new Vector2(480f, 158f);
+			m.Arrivals["6"] = new Vector2(380f, 158f);
 			m.Gate("solved:fork", "* (It's locked with a note.)\n* (An A, by the look of it.)");
-			m.With(new StageDoor("forkdoor", hue.Big("SideDoor", 64, 1), new Vector2(480f, 122f), "solved:fork"));
+			m.With(new StageDoor("forkdoor", hue.Door("SideDoor", 42), new Vector2(380f, 122f), "solved:fork"));
 			for (int i = 0; i < 3; i++)
 				m.Stand(hue.Big(i == 1 ? "Crate" : "Pipe", i == 1 ? 26 : 16, 10), hums[i].X, hums[i].Y, true, i == 1 ? "* (Forks. They're all humming an A.)\n* (They won't be moved.)" : "* (A pipe. It hums to itself. It's an A.)", "");
-			m.With(new RingingFork("fork", new Point(4, 6), hums, new Vector2(480f, 158f), hue)
+			m.With(new RingingFork("fork", new Point(4, 6), hums, new Vector2(380f, 158f), hue)
 			{
 				Done = new DarkScene("* (The door hums it back.)"),
 				Wrong = new[]
@@ -200,13 +203,13 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static ChapterMap Workshop(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("workshop", hue.Room, Plan(18, 14, (2, 6, 15, 10, '.'), (8, 11, 9, 13, '.'), (8, 13, 9, 13, '6'), (11, 7, 11, 7, 'U')));
+			var m = new ChapterMap("workshop", hue.Room, Plan(14, 13, (2, 6, 11, 9, '.'), (6, 10, 7, 12, '.'), (6, 12, 7, 12, '6'), (9, 8, 9, 8, 'U')));
 			m.Way('6', "tuning");
-			m.Stand(hue.Big("Desk", 80, 18), 84f, 138f, true, "* (Felt, wire, and a very small pair of shoes.)", "").Stand(hue.Big("Crate", 26, 12), 292f, 133f, true, "* (Teeth. No, keys. No.)", "").Stand(hue.Big("Lectern", 16, 8), 170f, 157f, true, "", "");
-			m.Hang(hue.Big("Portrait1"), 176f, 70f);
+			m.Stand(hue.Big("Desk", 66, 12), 78f, 131f, true, "* (Felt, wire, and a very small pair of shoes.)", "").Stand(hue.Big("Crate", 32, 10), 222f, 131f, true, "* (Teeth. No, keys. No.)", "").Stand(hue.Big("Lectern", 22, 8), 150f, 157f, true, "", "");
+			m.Hang(hue.Big("Portrait1"), 150f, 84f);
 			Dice dice = r.Dice("choir/hands");
 			int a = dice.Between(4, 6), b = a + dice.Between(3, 5), c = dice.Between(5, 7), d = c + dice.Between(2, 4);
-			m.With(new PageTurn("twohands", new Point(8, 7), hue, new[] { a * 20, b * 20 }, new[] { d * 20, c * 20 })
+			m.With(new PageTurn("twohands", new Point(7, 7), hue, new[] { a * 20, b * 20 }, new[] { d * 20, c * 20 })
 			{
 				When = "tuned",
 				Done = new DarkScene("* UPRIGHT: Hm. That was almost competent.", "* UPRIGHT: He's stopped, you know. The little man. I think he's listening."),
