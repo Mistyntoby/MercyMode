@@ -332,7 +332,7 @@ namespace MercyMode.DarkWorld.Chapters
 			{
 				float far = top.Out(x, y);
 				// A line round it just inside the rim, and one down each side of a way out
-				return far is > 0.885f and < 0.915f && top.Way?.Invoke(x, y) != true || far > 1f && !(top.On(x - 2, y) && top.On(x + 2, y)) ? floor.Odd
+				return far is > 0.885f and < 0.915f && top.Way?.Invoke(x, y) != true || far > 1f && !((x < 2 || top.On(x - 2, y)) && (x + 2 >= m.PixelW || top.On(x + 2, y))) ? floor.Odd
 					: floor.Shows && floor.Pattern(x, y) == 2 ? Color.Lerp(floor.Tile, floor.Odd, 0.45f) : floor.Tile;
 			}
 			float near = worn.Count == 0 ? 999f : worn.Min(w => (w.X - x) * (w.X - x) + 2.25f * (w.Y - y) * (w.Y - y));
@@ -350,6 +350,8 @@ namespace MercyMode.DarkWorld.Chapters
 				m.Actors.Add((Rope.Y, () => Shut.Draw(Rope, false)));
 			if (Light is Vector2 light)
 				m.Actors.Add((light.Y, () => round.Draw(light + new Vector2(0f, 19f), false)));
+			foreach (Point p in m.All('S'))
+				m.DrawSave(p.X, p.Y);
 			foreach (DarkThing t in m.Things)
 				if (t.Kind == ThingKind.Chest)
 				{

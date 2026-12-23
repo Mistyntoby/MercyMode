@@ -236,7 +236,8 @@ namespace MercyMode.DarkWorld.Chapters
 			for (int i = 0; i < at.Length; i++)
 			{
 				string here = "coin:" + i;
-				float side = i == 4 ? -24f : 24f;
+				// (Upstairs in front of the door, clear of the levers on both sides of it)
+				float side = i is 1 or 3 ? 0f : i == 4 ? -24f : 24f;
 				m.Stand(Own("Copper" + i, 18, 6), at[i].X + side, at[i].Y + 13.5f, true, "", "");
 				m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(at[i].X + side - 12f, at[i].Y - 1.5f, 24f, 18f))
 				{

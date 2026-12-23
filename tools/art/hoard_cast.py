@@ -154,7 +154,7 @@ def snout(f):
     art(p, 11, 26, ['kbccnkkccnk', 'kbcnk.kcnnk', 'kuork.korkk', 'kooorkoorrk', 'kkkkkkkkkkk'], **GUARD)
     art(p, 23, 19 + h, ['.23', '..3', '.3.'], **GUARD)
     # what there is to guard
-    art(p, 18, 10 + h + (-1 - u if riled else 0), ['.kkk.', 'kyywk', 'kygek', 'kggek', 'kgeek'], **GUARD)
+    art(p, 18, 10 + h - (u if riled else 0), ['.kkk.', 'kyywk', 'kygek', 'kggek', 'kgeek'], **GUARD)
     # a round back behind a big head, and a belly under it
     art(p, 9, 14 + h, [
         '.......kkkkkk..',

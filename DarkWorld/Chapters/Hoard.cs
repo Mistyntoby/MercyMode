@@ -64,7 +64,7 @@ namespace MercyMode.DarkWorld.Chapters
 				Queuer(r, 1, turned ? new Vector2(253.5f, 151.5f) : new Vector2(292.5f, 147f), line.Scenes(1, name[1], "I'm being kept for something big. And you?", "Take it. If I got called I'd have to GO somewhere.", "Don't tell them where you got that.")),
 			};
 			var top = new CoinTop(new Vector2(210f, 147f), 124f, 54f, Way: (x, y) => x is >= 234 and < 286 && y >= 147);
-			var skin = new BankSkin(BankFloor.Lobby, top, new Color(132, 170, 160)) { Line = line, People = people, Board = new Vector2(240f, 48f), Rope = new Vector2(260f, 205.5f), Shut = Own("Barrier") };
+			var skin = new BankSkin(BankFloor.Lobby, top, new Color(132, 170, 160)) { Line = line, People = people, Board = new Vector2(219f, 36f), Rope = new Vector2(260f, 205.5f), Shut = Own("Barrier") };
 			var m = new ChapterMap("lobby", skin,
 				"#####################",
 				"#####################",
@@ -83,7 +83,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Arrivals["1"] = new Vector2(260f, 190f);
 			// There's no wall. The vault door stands there anyway, and the money goes up further than anybody's looked
 			m.Behind(Own("FarLobby", far: 0.12f), 210f, 262.5f).Behind(Own("Column0", far: 0.12f, sways: 1.5f), 96f, 181.5f).Behind(Own("Column1", far: 0.12f, sways: 1.5f), 355.5f, 199.5f);
-			m.Behind(Own("Vault"), 139.5f, 109.5f).Behind(Own("Serving"), 240f, 63f);
+			m.Behind(Own("Vault"), 139.5f, 109.5f).Behind(Own("Serving"), 219f, 51f);
 			m.Hang(Own("Crest"), 201f, 178.5f, "* (You're all standing on a coin.\nThis side's trodden flat.)");
 			m.Stand(Own("Plant", 27, 9), 156f, 181.5f, true, "* (A money tree. It grew one coin\nand got told to stop showing off.)", "");
 			m.Stand(Own("Rope", 75, 6), 273f, 168f, true, "* (It's a very good queue.\nIt only needs to move.)", "");
@@ -379,9 +379,9 @@ namespace MercyMode.DarkWorld.Chapters
 				"#####################",
 				"#####################",
 				"#####################",
-				"####.............####",
+				"####S............####",
 				"3................####",
-				"3.............S..####",
+				"3................####",
 				"####.............####",
 				"###############GG####",
 				"###############44####")

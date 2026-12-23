@@ -288,7 +288,7 @@ def logs(rolled):
         for i in range(n + (2 if rolled and j == 0 else 0)):
             end(2 + i * 10 + j * 5, 32 - j * 9)
     if rolled:
-        end(52, 37); tag(p, 26, 20)
+        end(52, 37); tag(p, 21, 17)
     else:
         tag(p, 45, 20)
     return p
@@ -636,7 +636,7 @@ def boot():
 
 
 def cup():
-    p = Draw(50, 38)
+    p = Draw(50, 39)
     p.oval(34, 11, 14, 16, V1); p.oval(37, 14, 7, 10, '#000000')
     p.shape([(3, 7), (40, 7), (38, 27), (32, 33), (11, 33), (5, 27)], PAPER); p.fill([(30, 9), (39, 9), (37, 27), (31, 32), (26, 32)], '#d0b890'); p.oval(3, 2, 38, 9, V1); p.oval(5, 3, 34, 6, V3, line=None)
     p.path([(4, 16), (39, 16)], '#c06050'); p.path([(5, 18), (38, 18)], '#c06050'); p.path([(17, 11), (20, 15), (18, 21), (22, 26)], V3); p.oval(0, 31, 44, 7, V2); p.oval(3, 31, 38, 4, PAPER, line=None)
@@ -654,7 +654,7 @@ def spool():
 def clock():
     """It went off years ago. Nobody's come."""
     p = Draw(40, 46)
-    for x in (6, 28): p.path([(x + 3, 38), (x if x < 20 else x + 6, 44)], K); p.slab(x, 38, 6, 7, V3)
+    for x in (6, 28): p.slab(x, 38, 6, 7, V3)
     for x in (4, 23): p.oval(x, 3, 13, 9, V0)
     p.box(18, 1, 4, 8, V2); p.box(15, 0, 10, 3, V1)
     p.oval(2, 8, 36, 34, V1); p.oval(6, 12, 28, 26, PAPER)
@@ -709,10 +709,10 @@ def glove_at(p, x, y, a, wool, z=1.0):
 
 def heap():
     p = Draw(176, 62); q = random.Random(6)
-    p.shape([(14, 60), (34, 40), (60, 26), (90, 20), (120, 26), (142, 40), (158, 60)], M3, line=None)
+    p.shape([(38, 60), (46, 42), (62, 28), (90, 20), (120, 26), (142, 40), (158, 60)], M3, line=None)
     for y in range(20, 62, 9):
         half = 84 * (min(1, max(.12, (y - 8) / 44)) ** .6)
-        x = max(20, 88 - half + 8)
+        x = max(38, 88 - half + 8)
         while x < 88 + half - 6:
             glove_at(p, x, y + q.randrange(-3, 4), q.uniform(-2.8, .3), WOOL[q.randrange(4)], .8); x += q.randrange(11, 17)
     return p
