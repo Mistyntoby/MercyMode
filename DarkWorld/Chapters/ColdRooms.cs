@@ -17,12 +17,12 @@ namespace MercyMode.DarkWorld.Chapters
 		private const string BossDone = "beat:Keepsake|spared:Keepsake";
 		private const string Hurt = "beat:Tagsby|beat:Flinka|beat:Drifton|beat:Halfdan";
 
-		private static readonly Dictionary<(ColdSkin.Wall, bool, float), ColdSkin> skins = new();
+		private static readonly Dictionary<(ColdSkin.Wall, bool, float, int), ColdSkin> skins = new();
 
-		private static ColdSkin Skin(bool dark, ColdSkin.Wall wall = ColdSkin.Wall.Panels, float glow = float.MaxValue)
+		private static ColdSkin Skin(bool dark, ColdSkin.Wall wall = ColdSkin.Wall.Panels, float glow = float.MaxValue, int slabs = 0)
 		{
-			if (!skins.TryGetValue((wall, dark, glow), out ColdSkin s))
-				skins[(wall, dark, glow)] = s = new ColdSkin(wall, dark) { Glow = glow };
+			if (!skins.TryGetValue((wall, dark, glow, slabs), out ColdSkin s))
+				skins[(wall, dark, glow, slabs)] = s = new ColdSkin(wall, dark) { Glow = glow, Slabs = slabs };
 			return s;
 		}
 
@@ -142,23 +142,20 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("cold/dock");
 			var plan = new Plan(17, 10).Fill(3, 5, 11, 3).Fill(8, 8, 2, 1).Fill(8, 9, 2, 1, '1').Set(8, 7, 'P').Set(11, 7, 'A');
-			var m = new ChapterMap("dock", Skin(dark), plan.Rows) { LightSize = 0.5f, LightTint = new Color(196, 226, 255) };
+			var m = new ChapterMap("dock", Skin(dark, slabs: 60), plan.Rows) { LightSize = 0.5f, LightTint = new Color(196, 226, 255) };
 			m.Way('1', "turnstile");
-			// Only the door: there's no wall it could be in
-			m.Hang(Big("Door"), 144f, 107f);
-			Light(m, 144f, 112f, 34f, 18f);
-			Look(m, 144f, 104f, 46f, "* (DELIVERIES. KNOCK, THEN STEP BACK. FURTHER. THANK YOU.)", "* (You knock, and step back. Nothing gets delivered.)");
+			// Only the door: there's no wall it could be in. In front of it, a place to stand and be measured
+			m.Hang(Big("Ring"), 180f, 157f).Hang(Big("Door"), 180f, 109f);
+			Light(m, 180f, 110f, 48f, 15f);
+			Look(m, 180f, 106f, 50f, "* (DELIVERIES. KNOCK, THEN STEP BACK. FURTHER. THANK YOU.)", "* (You knock, and step back. Nothing gets delivered.)");
+			m.Hang(Big("Crane"), 104f, 112f);
+			Look(m, 80f, 110f, 26f, "* (It says it lifts forty tons. It has one ice cube.)");
+			m.Behind(Big("Drift"), 170f, 118f);
+			m.Hang(Big("Crate") with { Floats = 1.5f }, 123f, 108f);
+			m.Pools.Add((a, b) => Math.Pow((a - 123) / 17f, 2) + Math.Pow((b - 119) / 4f, 2) < 1 ? -0.45f : 0f);
 			var mine = Wrapped(r);
-			// The last of theirs to come in; it's still standing where it was put down
-			if (mine.Count > 0)
-			{
-				var (what, art) = dice.Pick(mine);
-				Adrift(m, art, 194f, 112f);
-				Look(m, 194f, 106f, 34f, Label(what), "* (It's yours. You keep your hands in your pockets.)");
-			}
-			m.Stand(Big("Pallet", 46, 12), 92f, 118f, true, "* (Ice blocks, three feet apart. Nearly.)", "");
+			Look(m, 126f, 112f, 30f, mine.Count > 0 ? Label(dice.Pick(mine).what) : "* (There's something in the ice. It's hard to say what.)", mine.Count > 0 ? "* (It's yours. It's in there somewhere.)" : "");
 			m.Stand(Big("Thermometer", 22, 10), 262f, 116f, true, "* (It goes up to TOASTY. Under that somebody has drawn a skull.)", "");
-			m.Stand(Big("Conveyor", 78, 12), 108f, 157f, true, "* (HEAVY, it says. You try it.)\n* (You decide to respect it.)", "");
 			Person(m, 'A', new DarkCast { Key = "Tagsby", Kind = Tagsby, When = "!beat:Tagsby&!inside", Scenes = Measured() });
 			return m;
 		}

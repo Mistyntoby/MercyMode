@@ -162,13 +162,78 @@ def thermometer():
     p.box(13, 9, 4, 1, R); return p
 
 
+B, BD, BL = '#3f56a8', '#26316f', '#6f8bdc'     # painted steel, stronger than the rest
+
+
 def door():
     """The delivery door. There's nothing round it, and nothing behind it but light."""
-    p = Draw(34, 46, 1)
-    p.slab(1, 2, 32, 44, D); p.box(2, 3, 30, 1, M); p.box(5, 7, 24, 38, K); p.fill([(5, 7), (28, 7), (28, 28), (5, 28)], M)
-    for y in range(9, 28, 4):
-        p.box(5, y, 24, 1, D); p.box(5, y + 1, 24, 1, L)
-    p.box(5, 28, 24, 2, X); p.box(5, 30, 24, 15, G); p.box(5, 30, 24, 3, GD); p.box(7, 41, 20, 4, '#fff0d8'); p.slab(15, 23, 5, 4, L); p.slab(9, 0, 16, 5, W); p.box(11, 2, 5, 1, R); p.box(18, 2, 4, 1, R)
+    p = Draw(44, 50, 1)
+    p.slab(1, 8, 42, 42, B); p.box(2, 9, 2, 40, BL); p.box(37, 9, 5, 40, BD); p.box(6, 14, 31, 35, K)
+    p.fill([(7, 14), (35, 14), (35, 30), (7, 30)], L)
+    for y in (18, 22, 26):
+        p.box(7, y, 29, 1, M)
+    p.box(7, 29, 29, 2, D); p.slab(18, 25, 7, 4, R); p.box(7, 32, 29, 17, G); p.box(7, 32, 29, 3, GD); p.box(10, 42, 23, 7, '#fff0d8')
+    # an awning, for the weather there isn't
+    p.shape([(4, 1), (39, 1), (43, 9), (0, 9)], W)
+    for a in (0, 2, 4):
+        p.fill([(4 + a * 7, 1), (10 + a * 7, 1), (7 + a * 7.2, 9), (a * 7.2, 9)], R)
+    for a in range(6):
+        p.box(1 + a * 7, 9, 6, 2, (R, W)[a % 2]); p.box(2 + a * 7, 11, 4, 1, (RD, L)[a % 2])
+    return p
+
+
+def crane():
+    """It has only ever had the one job, and it takes it very seriously."""
+    p = Draw(50, 50, 1); p.slab(1, 43, 18, 7, BD); p.box(2, 44, 16, 1, B)
+    p.slab(6, 8, 8, 36, B)
+    for y in range(11, 42, 8):
+        p.path([(7, y), (12, y + 6)], BD); p.path([(12, y), (7, y + 6)], BD)
+    p.slab(2, 3, 47, 7, B); p.box(3, 4, 45, 1, BL)
+    for x in range(16, 47, 8):
+        p.fill([(x + 3, 5), (x + 6, 5), (x + 3, 8), (x, 8)], W)
+    p.slab(9, 14, 13, 13, B); p.box(11, 16, 9, 6, G); p.box(11, 16, 4, 3, '#fff0d8'); p.box(10, 24, 11, 2, R)
+    p.box(38, 10, 1, 13, L); p.box(37, 9, 3, 2, K); return p
+
+
+def drift():
+    """What has blown up against the back of the dock, where there'd be a wall. Things have been lost in it."""
+    p = Draw(164, 50, 1); far, mid, lit, rim = '#2b3a72', '#3b4f8f', '#526bae', '#86a2d8'
+    def bank(hills, col, top, thick):
+        for x in range(164):
+            e = min(1, min(x, 163 - x) / 22); y = 50 - (max(h * math.exp(-((x - at) / w) ** 2) for at, w, h in hills) + .7 * math.sin(x * .5)) * e * (2 - e)
+            if 50 - y > 3:
+                p.box(x, round(y), 1, 50 - round(y), col); p.box(x, round(y), 1, thick, top)
+    bank([(44, 34, 44), (112, 30, 38), (76, 60, 26)], far, mid, 2)
+    # a skip, a lamp post and a mast, up to their necks
+    p.slab(118, 18, 24, 26, mid, line='#1b2550'); p.box(118, 20, 24, 2, lit)
+    for x in (122, 130, 138):
+        p.path([(x, 25), (x, 42)], far)
+    bank([(14, 22, 27), (64, 24, 22), (104, 22, 17), (148, 26, 24)], mid, rim, 2)
+    for x, y, n in ((22, 38, 12), (58, 35, 10), (70, 40, 8), (138, 36, 10), (98, 41, 9)):
+        p.box(x, y, n, 1, lit); p.box(x + 3, y + 2, n - 2, 1, lit)
+    return p
+
+
+def crate():
+    """One of theirs, in so much ice it could be anything."""
+    p = Draw(24, 24, 1); p.box(11, 0, 1, 4, L); p.path([(11, 3), (5, 6)], L); p.path([(11, 3), (18, 6)], L)
+    p.slab(2, 6, 20, 18, I); p.box(17, 7, 4, 16, ID); p.box(3, 20, 18, 3, ID); p.fill([(6, 19), (7, 12), (10, 10), (13, 13), (15, 19)], ID); p.path([(5, 9), (5, 14)], W); p.box(3, 7, 18, 1, W); p.box(3, 15, 18, 2, R); p.slab(12, 13, 7, 6, G); p.box(14, 15, 3, 1, GD); return p
+
+
+def ring():
+    """Painted on the floor: stand here, and don't move, and nobody within three feet."""
+    p = Draw(62, 30, 1)
+    def oval(a, b, col):
+        for y in range(30):
+            for x in range(62):
+                if ((x - 30.5) / a) ** 2 + ((y - 14.5) / b) ** 2 <= 1:
+                    p.p.im.putpixel((x, y), c(col))
+    oval(31, 15, '#5872b4'); oval(27.5, 12.6, '#c3d6f5'); oval(24.5, 10.8, '#5872b4'); oval(12, 5.4, '#c3d6f5')
+    for k in range(12):
+        a = math.pi * 2 * k / 12 + .26
+        p.path([(30.5 + 18 * math.cos(a), 14.5 + 8 * math.sin(a)), (30.5 + 22 * math.cos(a), 14.5 + 9.6 * math.sin(a))], '#c3d6f5' if k != 10 else R)
+    for x in (26, 32):
+        p.box(x, 11, 4, 5, '#3f56a8'); p.box(x, 17, 4, 1, '#3f56a8')
     return p
 
 
@@ -481,7 +546,7 @@ def puff(n):
     p = Draw((5, 3)[n], (5, 3)[n], 1); m = p.w // 2; p.box(m, 0, 1, p.h, W); p.box(0, m, p.w, 1, W); return p
 
 
-ALL = dict(Conveyor=conveyor, Pallet=pallet, Thermometer=thermometer, Door=door, Turnstile=turnstile, Sign=sign, Lamp=lamp, Hook=hook, Heart=heart, Nine=nine, Lift=lift, WarmBack=warmback, Curtain=curtain, CurtainLow=lambda: curtain(False),
+ALL = dict(Conveyor=conveyor, Pallet=pallet, Thermometer=thermometer, Door=door, Turnstile=turnstile, Sign=sign, Lamp=lamp, Hook=hook, Heart=heart, Nine=nine, Lift=lift, WarmBack=warmback, Curtain=curtain, Crane=crane, Drift=drift, Crate=crate, Ring=ring, CurtainLow=lambda: curtain(False),
     IceWall=icewall, Crack=crack, SaveSpot=savespot, ChestShut=lambda: chest(True), ChestOpen=lambda: chest(False), MarkOff=lambda: mark(False), MarkOn=lambda: mark(True), Heights=heights, HatStand=hatstand,
     Dresser=dresser, Armchair=armchair, Bucket=bucket, Works=works, Sledge=sledge, PhotoBoard=photoboard, BusStop=busstop, Table=table, Lockers=lockers, Boiler=boiler, Dryer=dryer, Urn=urn, Menu=menu,
     WrapSeat=wrap_seat, WrapTable=wrap_table, WrapBed=wrap_bed, WrapClock=wrap_clock, WrapChest=wrap_chest, WrapBooks=wrap_books, WrapLamp=wrap_lamp, WrapOther=wrap_other)

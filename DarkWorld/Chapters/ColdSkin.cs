@@ -33,6 +33,9 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>From here on something's shining, brighter with every step.</summary>
 		public float Glow { get; init; } = float.MaxValue;
 
+		/// <summary>Laid in slabs as wide as this, in map pixels. 0: nobody laid it.</summary>
+		public int Slabs { get; init; }
+
 		private static Texture2D night;
 		private Texture2D[] drawn;
 		private ChapterMap of;
@@ -251,6 +254,15 @@ namespace MercyMode.DarkWorld.Chapters
 			}
 			int step = Math.Clamp(1 + (int)Math.Floor(Math.Max(-9999f, mx - Glow + (my - 130f) * 0.5f) / 58f), 0, 3);
 			Color Warm(Color a) => step > 0 ? Color.Lerp(a, Hex(0xe8b7c8), step * 0.16f) : a;
+			if (Slabs > 0)
+			{
+				// Every other row half a slab along, and here and there a gap in the line where it has filled up
+				int wide = (int)(Slabs / Grain), tall = wide * 2 / 5, row = y / tall, along = x + row % 2 * wide / 2;
+				if ((y % tall == 0 || along % wide == 0) && Luck(x / 7, y / 7) > 0.18f)
+					return Warm(scuff);
+				if (Luck(along / wide, row + 60) > 0.7f)
+					return Warm(Color.Lerp(floor, scuff, 0.45f));
+			}
 			// The odd dent
 			int cx = x / 23, cy = y / 17;
 			int ox = x - cx * 23 - (int)(Luck(cx, cy) * 14), oy = y - cy * 17 - (int)(Luck(cy, cx + 9) * 14);

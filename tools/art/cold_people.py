@@ -22,37 +22,25 @@ B, BD = '#f4e4c0', '#ab8c74'           # bone
 
 
 def tagsby(f):
-    """The penguin at the gate: a cap that's too big, and a thermometer as tall as he is."""
+    """The penguin at the gate, about as tall as a visitor. The cap was made for somebody bigger."""
     riled, u = f >= 2, f % 2
-    p = Draw(30, 37, 1); y = 0 if riled else u; hx = -1 if riled else 0
-    # tail and feet
-    p.shape([(21, 30), (26, 33), (27, 35), (20, 34)], ND)
-    p.shape([(9, 34), (12, 33), (14, 35), (8, 35)], O); p.shape([(17, 34), (20, 33), (21, 35), (15, 35)], O)
-    # back, belly
-    p.shape([(11, 15 + y), (17, 14 + y), (21, 18 + y), (23, 25), (22, 31), (18, 33), (11, 33), (8, 29), (8, 21 + y)], N)
-    p.fill([(19, 17 + y), (21, 18 + y), (23, 25), (22, 31), (18, 33), (17, 32), (20, 27), (20, 21 + y)], ND)
-    p.fill([(10, 18 + y), (13, 17 + y), (15, 22 + y), (15, 28), (13, 32), (10, 32), (8, 28), (8, 21 + y)], W); p.fill([(14, 26), (15, 28), (13, 32), (10, 32), (12, 30)], S)
-    # head
-    p.shape([(8 + hx, 14 + y), (8 + hx, 9 + y), (18 + hx, 8 + y), (20 + hx, 11 + y), (19 + hx, 16 + y), (15 + hx, 18 + y), (10 + hx, 17 + y)], N)
-    p.fill([(18 + hx, 9 + y), (20 + hx, 11 + y), (19 + hx, 16 + y), (15 + hx, 18 + y), (17 + hx, 14 + y)], ND)
-    p.fill([(8 + hx, 10 + y), (13 + hx, 10 + y), (14 + hx, 13 + y), (12 + hx, 16 + y), (9 + hx, 16 + y), (8 + hx, 14 + y)], W)
-    p.dots(S, (12 + hx, 15 + y), (11 + hx, 16 + y))
+    p = Draw(23, 30, 1); y = 0 if riled else u
+    p.box(6, 28, 5, 2, O); p.box(13, 28, 5, 2, O)
+    p.shape([(8, 13 + y), (14, 13 + y), (18, 18), (18, 25), (16, 28), (8, 28), (6, 24), (6, 17)], N)
+    p.fill([(7, 15 + y), (11, 14 + y), (11, 22), (10, 27), (8, 27), (6, 24), (6, 18)], W)
+    p.path([(16, 14 + y), (10, 23)], T); p.box(8, 23, 9, 1, T)
+    p.slab(12, 22, 6, 5, T); p.box(13, 23, 4, 1, O)
+    p.shape([(7, 13 + y), (7, 7 + y), (16, 7 + y), (17, 11 + y), (14, 14 + y)], N); p.fill([(7, 8 + y), (12, 8 + y), (12, 12 + y), (10, 13 + y), (7, 13 + y)], W)
+    p.shape([(7, 6 + y), (8, 2 + y), (15, 1 + y), (19, 3 + y), (17, 6 + y)], R); p.box(5, 6 + y, 10, 2, RD); p.box(10, 3 + y, 2, 2, O); p.box(8, 14 + y, 7, 2, R)
     if riled:
-        p.box(9 + hx, 11, 5, 5, W); p.path([(9 + hx, 13), (12 + hx, 11)], K); p.box(10 + hx, 13, 2, 2, K)
-        p.shape([(3 + hx, 12), (8 + hx, 11), (8 + hx, 13)], O); p.shape([(5 + hx, 17), (8 + hx, 15), (9 + hx, 17)], O); p.box(6 + hx, 14, 3, 2, RD)
+        p.path([(8, 9), (11, 8)], K); p.box(9, 10, 2, 2, K)
+        p.box(2, 10, 5, 1, O); p.box(3, 13, 4, 1, O); p.box(4, 11, 3, 2, RD)
+        p.slab(1, 18 + u, 11, 3, W); p.box(3, 19 + u, 7, 1, R); p.shape([(0, 18 + u), (2, 17 + u), (3, 19 + u), (2, 21 + u), (0, 20 + u)], R)
+        p.limb([(15, 17), (13, 21), (10, 20 + u)], 3, 3, (N, N))
     else:
-        p.box(9, 11 + y, 5, 5, W); p.box(9, 12 + y, 4, 1, K); p.box(10, 13 + y, 2, 1, K)
-        p.shape([(3, 14 + y), (8, 12 + y), (9, 15 + y), (5, 15 + y)], O); p.dots(OD, (6, 15 + y), (7, 15 + y), (8, 15 + y))
-    # the cap: soft on top, and a hard peak
-    p.shape([(7 + hx, 6 + y), (8 + hx, 3 + y), (13 + hx, 1 + y), (20 + hx, 2 + y), (22 + hx, 4 + y), (19 + hx, 8 + y), (8 + hx, 8 + y)], R); p.fill([(18 + hx, 3 + y), (22 + hx, 4 + y), (19 + hx, 8 + y), (14 + hx, 8 + y)], RD)
-    p.box(8 + hx, 7 + y, 11, 1, RD); p.shape([(4 + hx, 9 + y), (6 + hx, 8 + y), (13 + hx, 8 + y), (12 + hx, 9 + y)], RD); p.box(10 + hx, 4 + y, 2, 2, O)
-    # the thermometer: stood in front of him, or held out at you
-    if riled:
-        p.shape([(3, 21 + u), (16, 24 + u), (16, 26 + u), (3, 23 + u)], W); p.path([(4, 22 + u), (12, 24 + u)], R); p.shape([(0, 20 + u), (2, 19 + u), (4, 21 + u), (3, 24 + u), (0, 23 + u)], R); p.dots(W, (1, 21 + u))
-        p.limb([(18, 20), (16, 25), (12, 25 + u)], 5, 4, (N, ND), line=K)
-    else:
-        p.slab(1, 9, 4, 24, W); p.box(3, 10, 1, 21, S); p.box(2, 17 - u, 1, 14 + u, R); p.shape([(1, 31), (4, 31), (5, 33), (4, 35), (1, 35), (0, 33)], R); p.dots(W, (1, 32)); p.dots(K, (3, 13), (3, 16), (3, 19))
-        p.limb([(18, 20 + y), (15, 25 + y), (7, 24 + y)], 5, 4, (N, ND), line=K); p.box(4, 23 + y, 2, 2, ND)
+        p.box(8, 9 + y, 4, 1, K); p.box(9, 10 + y, 2, 1, K); p.shape([(3, 12 + y), (7, 10 + y), (7, 12 + y)], O, line=OD)
+        p.slab(1, 12, 3, 14, W); p.box(2, 18 - u, 1, 8 + u, R); p.shape([(1, 26), (3, 26), (4, 28), (1, 28)], R)
+        p.limb([(15, 17 + y), (12, 21 + y), (5, 20 + y)], 3, 3, (N, N))
     return p
 
 
