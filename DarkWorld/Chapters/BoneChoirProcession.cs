@@ -56,7 +56,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Way(i == 0 ? '1' : '4', i == 0 ? "gathering" : "threes").Way(i == 0 ? '2' : '5', i == 0 ? "chapel" : "steps");
 			int gone = dice.Next(4);
 			for (int k = 0; k < 9; k++)
-				m.Hang(hue.Big(i == 0 ? "Alcove" + new[] { 2, 3, 6, 5, 4, 0, 3, 1, 6 }[(k + gone) % 9] : "Portrait" + (k + gone) % 9), 72f + k * 72f, i == 0 ? 121f : 82f + k * 5 % 9);
+				m.Hang(hue.Big(i == 0 ? "Alcove" + new[] { 2, 3, 6, 5, 4, 0, 7, 1, 8 }[(k + gone) % 9] : "Portrait" + (k + gone) % 9), 72f + k * 72f, i == 0 ? 121f : 82f + k * 5 % 9);
 			// Her way: over to another row now and then
 			int row = dice.Next(2) == 0 ? 6 : 8;
 			var corners = new List<Point> { new(5, row) };

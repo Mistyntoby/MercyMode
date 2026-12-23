@@ -178,6 +178,14 @@ def alcove(who):
         p.shape([(9, 28), (14, 29), (19, 28), (19, 33), (14, 34), (9, 33)], B, line=K); p.box(14, 29, 1, 5, BS)
     elif who == 1:
         p.slab(9, 36, 12, 3, L); p.box(10, 39, 2, 4, M); p.box(18, 39, 2, 4, M); p.box(9, 35, 12, 1, P); p.box(11, 30, 8, 5, D); p.box(11, 33, 8, 1, P)
+    elif who == 7:
+        # drawn its curtain; the feet still show
+        p.fill([(7, 38), (7, 16), (10, 11), (19, 11), (22, 16), (22, 38)], RM); p.fill([(18, 11), (22, 16), (22, 38), (18, 38)], RD)
+        for x in (10, 14): p.path([(x, 13), (x, 37)], RD); p.path([(x + 1, 14), (x + 1, 36)], R)
+        p.box(7, 13, 16, 1, G); p.box(11, 38, 1, 4, B); p.box(16, 38, 1, 4, BS); p.box(9, 42, 3, 1, B); p.box(16, 42, 3, 1, BS)
+    elif who == 8:
+        # sat down in there, with its knees up and its chin on them
+        skull(p, 10, 25); p.path([(9, 42), (9, 35), (13, 41)], B); p.path([(20, 42), (20, 35), (16, 41)], BS); p.path([(8, 36), (14, 34), (21, 36)], B); p.box(7, 42, 4, 1, B); p.box(19, 42, 4, 1, BS)
     elif who == 5:
         # gone, and it's left its shoes
         for x in (9, 16): p.shape([(x, 42), (x, 39), (x + 2, 38), (x + 2, 40), (x + 4, 41), (x + 4, 42)], RM, line=None); p.dots(R, (x, 39))
@@ -875,7 +883,7 @@ PIECES = dict(Column0=lambda: column(0), Column1=lambda: column(1), Ropes=ropes,
               Coffin=coffin, LostShelf=lostshelf, Suitcases=suitcases, Spotlight=spotlight, Metronome=metronome, Table=table, Mops=mops, BigFork=bigfork, Banner=banner, Washing=washing, GreatPortrait=greatportrait, Bench=bench, Bearers=bearers, Case=lambda: side(case(0), case(1)), Lamp=lambda: side(lamp(0), lamp(1)), Ribs=lambda: side(ribs(0), ribs(1)), MiniPipes=lambda: side(*map(minipipe, range(3))), Singers=lambda: side(*map(singer, range(18))))
 for n in range(3):
     PIECES.update({f'Wreath{n}': lambda n=n: wreath(n), f'BigPipe{n}': lambda n=n: side(bigpipe(n, 0), bigpipe(n, 1)), f'Closet{n}': lambda n=n: closet(n)})
-for name, fn, many in (('Alcove', alcove, 7), ('Portrait', portrait, 9), ('Rail', rail, 5), ('Flowers', flowers, 5), ('Stool', stool, 2), ('Candles', candles, 2), ('Pipe', pipe, 3), ('BoxChair', boxchair, 2), ('Lectern', lectern, 3)):
+for name, fn, many in (('Alcove', alcove, 9), ('Portrait', portrait, 9), ('Rail', rail, 5), ('Flowers', flowers, 5), ('Stool', stool, 2), ('Candles', candles, 2), ('Pipe', pipe, 3), ('BoxChair', boxchair, 2), ('Lectern', lectern, 3)):
     for n in range(many): PIECES[f'{name}{n}'] = lambda n=n, fn=fn: fn(n)
 for n in range(len(ROWS)): PIECES[f'Row{n}'] = lambda n=n: seats(n)
 for n in range(2): PIECES[f'Shelves{n}'] = lambda n=n: shelves(n)
