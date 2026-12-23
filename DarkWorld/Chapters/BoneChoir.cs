@@ -99,10 +99,10 @@ namespace MercyMode.DarkWorld.Chapters
 				"###########################");
 			m.Way('1', "verse1").Way('7', "library").Way('8', "stage");
 			m.Gate(GotPage, "* (Locked. It won't open without the last page.)");
-			m.Say('i', "* (TONIGHT: THE ANTHEM.)\n* (ONE NIGHT ONLY!)", "* (...and every night before that.)");
-			m.Say('p', "* (A spare organ pipe.)\n* (It hums if you do.)");
+			m.Say('i', "* (TONIGHT: THE ANTHEM.)\n* (ONE NIGHT ONLY!)", "* (The date has been painted over. It's a thick sign.)");
+			m.Say('p', "* (A spare organ pipe.)");
 			m.Say('b', "* (Programmes. The last page is missing from every one.)");
-			m.Put('Z', r.Objects.FirstOrDefault(o => o.Family is not (ObjectFamily.Door or ObjectFamily.Trap) && o.Id > 0), new DarkScene("* (Yours, from upstairs.)\n* (There's a cloakroom ticket on it.)"));
+			m.Put('Z', r.Objects.FirstOrDefault(o => o.Family is not (ObjectFamily.Door or ObjectFamily.Trap) && o.Id > 0), new DarkScene("* (This is yours. Somebody has checked it into the cloakroom.)"));
 			m.Put('A', new DarkCast
 			{
 				// Once they've got the page he's on the stage, if he's a friend
@@ -116,8 +116,8 @@ namespace MercyMode.DarkWorld.Chapters
 						IfYes = new DarkScene("* TIBIAS: That's MY note! There is ONE tenor!") { Fights = true },
 					},
 					new DarkScene("* TIBIAS: TICKETS! ...Sorry. Tenor. It all comes out LOUD.",
-						"* TIBIAS: We sing the Anthem tonight! Like last night! And the four hundred years before!",
-						"* TIBIAS: Only we can't finish. The last page is lost. So it's back to the top! FOREVER!")
+						"* TIBIAS: We sing the Anthem tonight! Like last night! Like EVERY night!",
+						"* TIBIAS: We can't finish it! The last page is lost! So it's back to the top!")
 					{
 						Sets = "met:Tibias",
 						Ask = "* TIBIAS: What are you, then?", Yes = "A tenor", No = "Audience",
@@ -143,10 +143,10 @@ namespace MercyMode.DarkWorld.Chapters
 			};
 			var m = new ChapterMap(name, skin, maker.Make(r, "choir/" + name)) { Lively = true };
 			m.Way(west, back).Way(east, next);
-			m.Say('B', "* (A crate of tuning forks.)", "* (They're all humming the same note. It's flat.)");
-			m.Say('b', "* (Sheet music. Page one, copied four hundred times.)");
-			m.Say('p', "* (Organ pipes. Something's breathing in there.)", "* (It's only air.) (Probably.)");
-			m.Say('S', "* (They're still singing. You've started to know the words.)");
+			m.Say('B', "* (A crate of tuning forks, all humming the same note.)");
+			m.Say('b', "* (Sheet music. It's page one, and page one, and page one.)");
+			m.Say('p', "* (Organ pipes. You hear somebody in there breathe in.)");
+			m.Say('S', "* (They're still singing. You notice that you know the words.)");
 			m.Chests("choir");
 			Dice dice = r.Dice("choir/props" + i);
 			var things = r.Objects.Where(o => o.Id > 0).ToList();
@@ -155,13 +155,13 @@ namespace MercyMode.DarkWorld.Chapters
 				RoomObject o = dice.Pick(things);
 				m.Put('Z', o, new DarkScene(o.Family switch
 				{
-					ObjectFamily.Seat => "* (One of your seats. Reserved for the understudy.)",
-					ObjectFamily.Light => "* (Your light. It's trying to be a spotlight.)",
+					ObjectFamily.Seat => "* (One of your seats, with a card on it: UNDERSTUDY.)",
+					ObjectFamily.Light => "* (Your light. It follows you around the room, a little late.)",
 					ObjectFamily.Clock => "* (Your clock. They sing along to the ticking.)",
-					ObjectFamily.Bed => "* (Your bed.) (Forty skeletons look at it every night.)",
-					ObjectFamily.Statue => "* (Your statue. It mouths the words. It doesn't know them.)",
+					ObjectFamily.Bed => "* (Your bed. There's a queue, and nobody dares to go first.)",
+					ObjectFamily.Statue => "* (Your statue is mouthing the words. They're the wrong ones.)",
 					ObjectFamily.Book => "* (Your books. Someone wrote \"LOUDER\" in all the margins.)",
-					_ => "* (This is from upstairs.)\n* (It's humming the bass line.)",
+					_ => "* (This is from your room. It has been given the bass line.)",
 				}));
 			}
 			if (i == 0)
@@ -232,8 +232,8 @@ namespace MercyMode.DarkWorld.Chapters
 			}.Select(s => s.Replace('1', west)).ToArray());
 			m.Way(west, back).Way('6', "library");
 			m.Gate("note3", "* (There's no handle. Only a keyhole in the shape of a tune.)");
-			m.Say('b', "* (\"The Organ For Beginners\".)\n* (Somebody has cried on it.)");
-			m.Say('S', "* (The wall behind you hums.)\n* (You hum back.)");
+			m.Say('b', "* (\"The Organ For Beginners\", with every page torn out but the photo.)");
+			m.Say('S', "* (The wall behind you hums. You hum back, to be polite.)");
 			Dice dice = r.Dice("choir/organ");
 			List<string> standing = dice.Shuffle(pitch), order = dice.Shuffle(pitch);
 			m.Say('i', $"* (THE ANTHEM, FIRST BAR:)\n* ({string.Join(", then ", order)}.)");
@@ -302,7 +302,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Vector2 page = m.Mark('C');
 			m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(page.X - 8f, page.Y - 12f, 16f, 12f))
 			{
-				When = "beat:Paige", Scenes = new[] { new DarkScene("* (A page, face down on the carpet.)", "* (One bar. One sign in it.)\n* (It's a rest.)") },
+				When = "beat:Paige", Scenes = new[] { new DarkScene("* (A page, face down on the carpet.)", "* (There's one bar on it, and one sign in the bar. A rest.)") },
 			});
 			return m;
 		}
@@ -331,7 +331,7 @@ namespace MercyMode.DarkWorld.Chapters
 			RoomObject seat = r.First(ObjectFamily.Seat);
 			if (seat != null)
 				foreach (char c in "QUVW".Take(Math.Clamp(seat.Count, 1, 4)))
-					m.Put(c, seat, new DarkScene(c == 'Q' ? "* (Your own seat, in the front row.)\n* (It's still warm. How?)" : "* (An empty seat. There's four hundred years of dust on it.)"));
+					m.Put(c, seat, new DarkScene(c == 'Q' ? "* (Your own seat, in the front row. It's warm.)" : "* (An empty seat. There's a programme on it, and a lot of dust.)"));
 			m.Put('H', new DarkCast { Key = "TibiasStage", Kind = Tibias, When = "spared:Tibias", Facing = 1, Scenes = new[] { new DarkScene("* TIBIAS: (whispering) IS THIS QUIET ENOUGH?") } });
 			m.Put('J', new DarkCast { Key = "MezzaStage", Kind = Mezza, When = "spared:Mezza", Scenes = new[] { new DarkScene("* MEZZA MORTA: He's shaking. I have never seen him shake.") } });
 			m.Put('A', new DarkCast
@@ -345,7 +345,8 @@ namespace MercyMode.DarkWorld.Chapters
 						Then = new DarkScene { Ask = "* (Hold up the last page?)", Yes = "Hold it up", No = "Not yet", IfYes = new DarkScene { Fights = true } },
 					},
 					new DarkScene("* MAESTRO MORI: Late. Sit. We'll take it from the... what is that. Who gave you that.",
-						"* MAESTRO MORI: Do you know what a rest IS? They lie down. They don't get up again.",
+						"* MAESTRO MORI: Do you know what a rest IS? They lie down.",
+						"* MAESTRO MORI: Four hundred years without a break, and they'd simply lie down.",
 						r.IsIn(DarkBiome.Dungeon) ? "* MAESTRO MORI: Every night the old man at the gate sends me someone." : "* MAESTRO MORI: Every night someone falls in and hears us.",
 						"* MAESTRO MORI: Every night they leave before the end. So there IS no end.", "* MAESTRO MORI: Eyes on me! Everyone! FROM THE TOP!")
 					{
@@ -388,7 +389,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Vector2 baton = m.Mark('A');
 			m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(baton.X - 8f, baton.Y - 12f, 16f, 12f))
 			{
-				When = "beat:Mori", Scenes = new[] { new DarkScene("* (A baton, snapped in two.)", "* (Nobody's counting. Nobody's singing. It isn't the same as a rest.)") },
+				When = "beat:Mori", Scenes = new[] { new DarkScene("* (A baton, snapped in two.)", "* (Forty skeletons are waiting for somebody to pick it up.)") },
 			});
 			m.Put('D', After("Tibias", Tibias, -1, "* TIBIAS: (quietly) We finished. I've never been quiet before. How do I sound?", "* TIBIAS: Somebody has to count us in. ...Anybody?"));
 			m.Put('E', After("Mezza", Mezza, 1, "* MEZZA MORTA: I held that rest longer than anyone. Write that down.", "* MEZZA MORTA: I can still hear him counting."));

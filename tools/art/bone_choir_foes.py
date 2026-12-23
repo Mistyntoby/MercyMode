@@ -382,7 +382,9 @@ def paige(cross, u):
     skirt(p, y)
     # a bodice with a spine down it, and its lacing
     piece(p, [(16, 26 + y), (25, 25 + y), (27, 32 + y), (26, 38 + y), (17, 38 + y), (18, 32 + y)], H, [([(22, 24 + y), (28, 24 + y), (28, 39 + y), (21, 39 + y)], h)], smooth=False)
-    art(p, 16, 28 + y, ['G.G', '.G.', 'G.G', '.G.', 'G.G', '.G.'])
+    if cross:
+        piece(p, [(15, 25 + y), (27, 25 + y), (26, 31 + y), (25, 37 + y), (16, 37 + y), (16, 31 + y)], C, [([(23, 24 + y), (29, 24 + y), (28, 39 + y), (22, 39 + y)], c_), ([(18, 24 + y), (24, 24 + y), (21, 31 + y)], P)], smooth=False)
+    art(p, 19 if cross else 16, 28 + y + (3 if cross else 0), ['G.G', '.G.', 'G.G', '.G.', 'G.G', '.G.'])
     art(p, 15, 35 + y, ['kkkkkkkkkkkkk', 'kGcGcGcGcGcGk', 'kkkkkkkkkkkkk'])
     if not cross:
         # shut, down her back like a beetle's
@@ -404,14 +406,14 @@ def paige(cross, u):
     lace = ['.kkkkkk.', 'kPqPPqPk', '.kqPkqk.']
     if cross:
         # one arm forward, and what was in that hand is on its way to you
-        piece(p, [(19, 25 + y), (12, 28 + y), (4, 29 + y), (-5, 24 + y), (-9, 28 + y), (-3, 35 + y), (4, 38 + y), (13, 37 + y), (20, 34 + y)], H, [([(20, 31 + y), (12, 33 + y), (3, 33 + y), (-9, 27 + y), (-9, 31 + y), (3, 40 + y), (20, 38 + y)], h), ('l', [(4, 29 + y), (3, 32 + y)], K)], soft=(H, h))
+        piece(p, [(18, 25 + y), (13, 26 + y), (5, 28 + y), (-3, 25 + y), (-8, 25 + y), (-8, 29 + y), (-2, 31 + y), (5, 33 + y), (12, 32 + y), (18, 31 + y)], H, [([(18, 29 + y), (12, 30 + y), (5, 31 + y), (-9, 27 + y), (-9, 31 + y), (5, 35 + y), (18, 34 + y)], h), ('l', [(4, 28 + y), (4, 30 + y)], K)], soft=(H, h))
         art(p, -14, 22 + y, ['..kkk...', '.kPqPkk.', 'kqPkPqPk', '.kPqkPk.', '..kPqk..', '...kk...'])
         art(p, -23, 17 + y, ['.kk.........', 'kPPkkkk.....', '.kPPPPPkk...', 'kkkkPPPPPk..', 'PPPPkPPPPqk.', 'kkkkPPPPqqk.', '.kPPPkPqqk..', 'kPPkkPPqk...', '.kk..kkk....'])
         art(p, -33 - 2 * u, 9 + y, ['...kkkkkk......', '..kCCCCCCkkk...', '.kCPPCCCcccckk.', 'kCPPCCCCccckCCk', 'kCPCCCCcccckkk.', 'kCCCCCccccckCk.', '.kCCCccccckk.k.', '..kkkccckk.....', '.....kkk.......'])
         # the other has hold of her cover, by the edge
-        piece(p, [(23, 25 + y), (30, 26 + y), (37, 31 + y), (43, 23 + y), (47, 17 + y), (51, 20 + y), (48, 28 + y), (41, 38 + y), (34, 39 + y), (26, 36 + y), (22, 33 + y)], H, [([(24, 32 + y), (34, 35 + y), (41, 31 + y), (49, 19 + y), (53, 21 + y), (49, 30 + y), (42, 40 + y), (33, 41 + y), (22, 38 + y)], h), ('l', [(37, 31 + y), (39, 34 + y)], K)], soft=(H, h))
-        art(p, 45, 14 + y, lace)
-        art(p, 47, 5 + 2 * u, ['.kkkkkk..', 'kPPkPPPk.', '.kkkPPPqk', 'kPPkPPPqk', '.kkkPPqqk', 'kPPkPPqk.', '.kkkPqqk.', '..kPPqk..', '..kPqk...'])
+        piece(p, [(24, 25 + y), (29, 27 + y), (35, 31 + y), (43, 25 + y), (50, 18 + y), (54, 21 + y), (47, 29 + y), (39, 36 + y), (33, 36 + y), (27, 33 + y), (23, 31 + y)], H, [([(24, 30 + y), (33, 33 + y), (39, 32 + y), (52, 19 + y), (56, 21 + y), (47, 31 + y), (39, 38 + y), (32, 38 + y), (22, 34 + y)], h), ('l', [(35, 31 + y), (36, 33 + y)], K)], soft=(H, h))
+        art(p, 49, 15 + y, lace)
+        art(p, 50, 6 + 2 * u, ['.kkkkkk..', 'kPPkPPPk.', '.kkkPPPqk', 'kPPkPPPqk', '.kkkPPqqk', 'kPPkPPqk.', '.kkkPqqk.', '..kPPqk..', '..kPqk...'])
     else:
         # shhh. The arm comes round from her shoulder, under the edge of the cape
         piece(p, [(22, 24 + y), (26, 28 + y), (22, 36 + y), (15, 41 + y), (9, 38 + y), (3, 31 + y), (8, 29 + y), (12, 34 + y), (16, 31 + y), (18, 26 + y)], H, [([(27, 28 + y), (24, 37 + y), (15, 43 + y), (8, 40 + y), (3, 33 + y), (10, 36 + y), (14, 38 + y), (20, 33 + y)], h), ('l', [(12, 34 + y), (13, 37 + y)], K)], soft=(H, h))
