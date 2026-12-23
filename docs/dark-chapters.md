@@ -49,6 +49,22 @@ public sealed class SunkenBar : DarkChapter
 Capitals that mean nothing else are marks for `Put`. Walls over a floor need two rows (their face), and everything solid
 needs a tile of floor beside it to press Z from.
 
+**How a room looks.** `FlatSkin` is the skin for rooms: a plain floor of one colour in the black, no walls. The rows only say
+roughly where the floor is; its edge is drawn as one bending line through them, a map pixel at a time, so no grid shows.
+Override `Texel` for a quiet pattern. What makes it a room is `RoomPiece`: pictures at one pixel to a map pixel, at any
+pixel position. `Stand` puts a big one on the floor (it blocks, and is drawn by its foot), `Hang` one on the wall or flat on
+the floor, `Sketch` only the lines of one that isn't there. `EmptyHouse.FrontHall` and `tools/art/house_things.py` are the ones to
+copy. What got it past the judge:
+- One family of colour and a second soft one; one or two small warm spots in the whole room. The floor is greyer than
+  everything on it. `LightTint` gives the light they came down in the room's colour, `LightSize` its size; keep the
+  furniture out of its way.
+- Two tones to a material: light on top surfaces, dark in front. A shadow is one hard shape. No gradients.
+- Every big piece has two small things on it, under it or leaning on it, and at least five of them stand in a room.
+- Lines, cloth and sky wobble a little (`wob`); furniture and rugs are clean. Two of the same thing never match.
+- Nothing hung touches anything else hung. Nothing of what's behind the floor lies over it. Six pixels of floor under every
+  foot. Whoever stands there gets a spot with nothing behind them.
+- Pieces stand 2 to 7 pixels out of line, some touching, some with a gap.
+
 `RoomMaker` makes rows nobody drew: `Hall`, `Cave` or `Walk`, with its ways out and the letters it has to hold. Everything
 is in reach or it draws again. **Mix them**: rooms where the story happens by hand, the way between them made.
 
@@ -62,6 +78,42 @@ What makes a chapter one:
 - One idea out of Terraria that one can say in a sentence, and something its people want.
 - Three to five characters, one of them the boss, who can all be spared, and an ending that knows whether they were.
 - Jokes in the lines, short. People say "you", nobody explains the lore.
+
+More than flags: `Sets = "met&!angry&touches+1"` sets one, takes one away and counts. `When = "touches>=5"` asks a number, and
+`{touches}` in a line prints it. From the start there's `map:<name>`, `been` (this chapter isn't new to them), `last:spared` and `last:beaten`.
+
+**People can move.** `Moves` play before a scene's words, while nobody can walk: `DarkMove.Walk("Tock", 'b')` (in a straight line to a mark, so
+put one at each corner), `Walk("you", 'c')`, `Turn("Tock", 1)`, `Wait(30)`, `Play("bell")`. `Then` chains another scene. Several people talk in one
+scene just by their names in the lines; `DarkTalk.SetVoice("TOCK", -0.4f)` gives a name its own pitch.
+`map.Step('x', who, scenes)` starts one when they walk over those marks: give it a flag that stops it.
+
+## Puzzles
+
+`map.With(gadget)`. A gadget has a key, and leaves the flag `solved:Key`: `Gate("solved:table", ...)`. `Done` is the scene that plays then,
+`Wrong` the ones for a mistake (`missed:Key` counts those: `When = "missed:pipes>=3"` is when somebody gives it away). All of it goes back
+to the start when they walk in again, so nothing gets stuck. In `Chapters/Puzzles.cs`:
+
+| | |
+|---|---|
+| `PushPuzzle` | things pushed a tile at a time onto marks; `Slides` until stopped, `Pit` to fill, `PlayerCounts` as one of them, or your own `Goal`. `PushPuzzle.Make` draws lots until the shortest solution is between so many pushes. |
+| `SlickFloor` | tiles they slide over until something stops them; `Solve` gives the fewest slides from one tile to another, `Bump` says what they hit |
+| `FlipPuzzle` | Z flips one and the ones beside it |
+| `OrderPuzzle` | pressed in an order; with `Rest`, then left alone for a while |
+| `LightPath` | tiles lit on the beat; on a dark one they're walked back |
+| `StillPuzzle` | opens when they stand still |
+
+They think in tiles and draw nothing: `DrawBlock`, `DrawMark`, `DrawOne`, `DrawTile` are yours. For one of your own, write a `TileGadget` in your chapter's
+file (`Holds` moves the player itself, `Blocks` is in the way, `Press` is Z); `map.Change(x, y, c)` turns a tile into another letter until they walk in
+again. `Solution()` has to say how it's solved from any point: **the lab plays every puzzle in every room with real keys**, on 40 seeds.
+
+One puzzle leads a map: plain, then harder, then turned round. One other at most.
+
+## Different every time
+
+A new fountain is a new recipe, also in the same room (`r.Seed` has the fountain's number in it). `Maps` names a chapter's maps, `r.Map` is the
+one it is this time, never the one that room had last. Two maps differ in shape, order and what you do in them, not only in
+furniture. `Build` branches on `r.Map`; scenes can ask `map:<name>`. An open fountain keeps its map. The lab makes seven fountains in a row in one room
+and compares.
 
 ## Music
 
@@ -94,14 +146,15 @@ The owner's rules: enemies are based on Terraria's sprites with Deltarune's idea
 are about Terraria. In practice:
 
 - Not a face on furniture: somebody the object turned into. An odd silhouette and a pose; arms and legs one can read.
-- Low resolution: a drawn pixel is 1.5 map pixels, three tones to a material (light, middle, dark) and a dark outline.
-  Interest comes from the shape, not from more shading.
+- One drawn pixel is one map pixel, saved at 2x. 35 to 55 wide and 40 to 60 high, a boss up to 105 by 130. Six to nine colours, two
+  tones to a material, no bare patch over 6 by 6, and hard edges everywhere.
+- Limbs grow out of the body: one outline round the whole figure, none across a shoulder or a hip. Near arm in front of the
+  body, far arm behind, darker. Hands are big.
 - Floors are calm. The room is background.
 - `tools/art/darkart.py` has the tools. Look at the result at the game's scale next to a player before it's done.
 - No sheet of your own? `Costume.OfItem(ItemID.X, CostumeBody.Porter)` carries it, `Dandy` wears it as a hat, `Warden` holds it;
   `Costume.OfNpc(NPCID.X)` puts a creature's head on a body, `headOnly: false` all of it, `CostumeBody.Drifter` if it flies. Fine for
   the crowd, and for named characters until they have a sheet. `MERCYMODE_DEMO=costumes` makes a picture of everything that comes out.
-- The bar for named ones: `tools/art/house_foes.py`. Side-on, bent by the object they were, under 18 colours, saved at 3x.
 - **Never** put Deltarune's or Terraria's own files in the repo or the mod, or trace them. (`Costume` dresses up Terraria's
   sprites from the player's own game, while it runs.)
 

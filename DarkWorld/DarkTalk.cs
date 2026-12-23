@@ -20,6 +20,25 @@ namespace MercyMode.DarkWorld
 		/// <summary>Who's talking, if it's someone from the story.</summary>
 		internal static DarkCast With { get; private set; }
 
+		internal static void Begin(DarkCast who) => With = who;
+
+		private static readonly Dictionary<string, float> voices = new();
+
+		/// <summary>How high somebody talks. Not settled anywhere: it comes out of their name, never right on the narrator's.</summary>
+		public static float Voice(string name)
+		{
+			if (voices.TryGetValue(name, out float v))
+				return v;
+			uint h = 2166136261;
+			foreach (char c in name)
+				h = (h ^ c) * 16777619;
+			int step = (int)(h >> 7) % 8;
+			return (step - 4 + (step >= 4 ? 1 : 0)) * 0.08f;
+		}
+
+		/// <summary>A deep one, or a squeaky one: -1 is an octave down, 1 an octave up.</summary>
+		public static void SetVoice(string name, float pitch) => voices[name] = pitch;
+
 		/// <summary>How often each thing's been looked at this visit.</summary>
 		private static readonly Dictionary<DarkThing, int> looked = new();
 

@@ -24,6 +24,19 @@ namespace MercyMode.DarkWorld.Chapters
 		public abstract string Arrival(DarkRecipe r);
 
 		/// <summary>
+		/// Its maps: different ways the same place can be, each with its own rooms in its own order. A fountain gets one of
+		/// them (<see cref="DarkRecipe.Map"/>), never the one that room had the last time. The names are saved in worlds.
+		/// </summary>
+		public virtual string[] Maps => new[] { "" };
+
+		/// <summary>The map for a new fountain.</summary>
+		public string Choose(DarkRecipe r)
+		{
+			var left = Maps.Where(m => Maps.Length == 1 || r.LastChapter != FullName || m != r.LastMap).ToList();
+			return r.Dice("map").Pick(left);
+		}
+
+		/// <summary>
 		/// Its rooms. The same recipe has to give the same rooms every time, so luck comes from <see cref="DarkRecipe.Dice"/>
 		/// and nothing is looked up in the world: it's all in the recipe.
 		/// </summary>
@@ -55,24 +68,27 @@ namespace MercyMode.DarkWorld.Chapters
 
 		/// <summary>Within this much of the best score, a chapter is in the draw.</summary>
 		private const float Close = 3f;
+		private const float Again = 2f;
 
 		/// <summary>The chapter for a room; null when none of them wants it.</summary>
 		public static DarkChapter For(DarkRecipe r)
 		{
 			// (By name, not in the order they loaded in: that may change)
-			var scored = all.Select(c => (c, score: c.Score(r))).Where(x => x.score > 0f).OrderBy(x => x.c.Name, StringComparer.Ordinal).ToList();
+			// The one this room had the last time stands back a little, for whoever else wants it
+			var scored = all.Select(c => (c, score: c.Score(r) - (c.FullName == r.LastChapter ? Again : 0f))).Where(x => x.score > 0f).OrderBy(x => x.c.Name, StringComparer.Ordinal).ToList();
 			if (scored.Count == 0)
-				return null;
+				return all.FirstOrDefault(c => c.FullName == r.LastChapter);
 			float best = scored.Max(x => x.score);
 			return r.Dice("chapter").Pick(scored.Where(x => x.score >= best - Close).ToList()).c;
 		}
 
 		/// <summary>A new fountain: which chapter it opens, with its story at the beginning.</summary>
-		public static void Begin(DarkRecipe r)
+		public static void Begin(DarkRecipe r, Microsoft.Xna.Framework.Point at)
 		{
 			// The computer lab is still Cyber World, for whoever has the real one
 			DarkChapter c = r.Theme == DarkThemeKind.Cyber && CyberWorld.Place != null ? null : For(r);
 			Go(c, r, new HashSet<string>());
+			DarkHistory.Add(at, c?.FullName ?? "", r.Map);
 		}
 
 		/// <summary>Straight into one (the test command, the lab), or back into one that was left open.</summary>
@@ -80,7 +96,9 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Now = r == null ? null : c;
 			Recipe = r;
-			DarkStory.Begin(flags);
+			if (Now != null && !Now.Maps.Contains(r.Map))
+				r.Map = Now.Choose(r);
+			DarkStory.Begin(flags, Now == null ? null : r.Given(Now));
 		}
 
 		/// <summary>By the name it's saved under; null if its mod is gone.</summary>

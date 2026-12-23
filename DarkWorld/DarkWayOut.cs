@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using MercyMode.Battle;
+using MercyMode.Deltarune;
 using Terraria;
 using Terraria.ID;
 
@@ -28,6 +29,9 @@ namespace MercyMode.DarkWorld
 		private const int StepTicks = 22;
 		/// <summary>Half the pillar's foot, and how far the pillar goes up from the middle of it.</summary>
 		private const float FootW = 50f, FootH = 17.5f, Tall = 224f;
+		/// <summary>The pillar ends this much inside the light on the floor; and where in its picture it stops being straight.</summary>
+		private const float Inside = 0.92f;
+		private const int Straight = 208;
 
 		private struct Speck
 		{
@@ -46,7 +50,7 @@ namespace MercyMode.DarkWorld
 		{
 			if (!Here)
 				return false;
-			Vector2 off = (feet - DarkWorldSystem.Map.Start) / new Vector2(FootW - 5f, FootH);
+			Vector2 off = (feet - DarkWorldSystem.Map.Start) / new Vector2(FootW * DarkWorldSystem.Map.LightSize - 5f, FootH * DarkWorldSystem.Map.LightSize);
 			if (off.LengthSquared() > 1f)
 				return false;
 			if (feet != DarkWorldSystem.Map.Start)
@@ -105,7 +109,7 @@ namespace MercyMode.DarkWorld
 			if (Main.GameUpdateCount % 4 == 0)
 				specks.Add(new Speck
 				{
-					Pos = DarkWorldSystem.Map.Start * 2f + new Vector2((float)(rand.NextDouble() * 2 - 1) * FootW * 2f, -(float)rand.NextDouble() * 480f),
+					Pos = DarkWorldSystem.Map.Start * 2f + new Vector2((float)(rand.NextDouble() * 2 - 1) * FootW * 2f * DarkWorldSystem.Map.LightSize, -(float)rand.NextDouble() * 480f),
 					Vel = new Vector2((float)rand.NextDouble() * 2f - 1f, -2f),
 					Alpha = 1f,
 				});
@@ -154,7 +158,7 @@ namespace MercyMode.DarkWorld
 				return;
 			Pillar(age, top: true);
 			foreach (Speck s in specks)
-				DrDraw.Rect(s.Pos.X / 2f, s.Pos.Y / 2f, 1f, 1f, Color.White * s.Alpha);
+				DrDraw.Rect(s.Pos.X / 2f, s.Pos.Y / 2f, 1f, 1f, DarkWorldSystem.Map.LightTint * s.Alpha);
 			float white = White;
 			if (white > 0f)
 				DrDraw.Additive(() => DrDraw.Rect(-10000f, -10000f, 20000f, 20000f, Color.White * Math.Min(1f, white)));
@@ -164,25 +168,36 @@ namespace MercyMode.DarkWorld
 		private static void Pillar(int age, bool top)
 		{
 			Vector2 at = DarkWorldSystem.Map.Start;
+			Color tint = DarkWorldSystem.Map.LightTint;
 			float far = Rising ? 0f : Math.Clamp((Vector2.Distance(at, DarkWorldSystem.Pos) * 2f - 30f) / 1500f, 0f, 0.3f);
 			for (int i = 0; i < 3; i++)
 			{
 				float sway = (float)Math.Sin(Math.Sin(i / 4f + age / 20f));
-				float wide = 1f - 0.15f * i + sway * 0.05f;
+				float size = DarkWorldSystem.Map.LightSize, wide = (1f - 0.15f * i + sway * 0.05f) * size;
 				float alpha = top ? (0.4f - far + sway * 0.01f) / 3f : (0.7f - far + sway * 0.01f) / 2f;
-				if (!DrDraw.Sprite("spr_dtrans_lightpillar", top ? 1 : 0, at.X, at.Y, Color.White, new Vector2(wide, 1f), 0f, alpha))
-					Shape(at, wide, top, Color.White * alpha);
+				if (DeltaruneAssets.Sprite("spr_dtrans_lightpillar") is not DrSprite s)
+					Shape(at, wide, FootH * size * (top ? Inside : 1f), top, tint * alpha);
+				else if (!top)
+					DrDraw.Sprite("spr_dtrans_lightpillar", 0, at.X, at.Y, tint, new Vector2(wide, size), 0f, alpha);
+				else
+				{
+					// The straight part goes up as far as ever; only its round foot is as flat as the light it stands in
+					Texture2D t = s.Frame(1);
+					float foot = size * Inside, above = 224f - Straight, joint = at.Y - above * foot;
+					DrDraw.Sb.Draw(t, new Vector2(at.X, joint), new Rectangle(0, 0, t.Width, Straight), tint * alpha, 0f, new Vector2(s.Origin.X, Straight), new Vector2(wide, (joint - at.Y + Tall) / Straight), SpriteEffects.None, 0f);
+					DrDraw.Sb.Draw(t, new Vector2(at.X, joint), new Rectangle(0, Straight, t.Width, t.Height - Straight), tint * alpha, 0f, new Vector2(s.Origin.X, 0f), new Vector2(wide, foot), SpriteEffects.None, 0f);
+				}
 			}
 		}
 
 		/// <summary>Our own, without the game's picture: an oval, or a straight pillar with the front half of one at its foot.</summary>
-		private static void Shape(Vector2 at, float wide, bool top, Color c)
+		private static void Shape(Vector2 at, float wide, float tall, bool top, Color c)
 		{
 			if (top)
 				DrDraw.Rect(at.X - FootW * wide, at.Y - Tall, FootW * wide * 2f, Tall, c);
-			for (int y = top ? 0 : -(int)FootH; y < (int)FootH; y++)
+			for (int y = top ? 0 : -(int)tall; y < (int)tall; y++)
 			{
-				float v = (y + 0.5f) / FootH, half = FootW * wide * (float)Math.Sqrt(Math.Max(0f, 1f - v * v));
+				float v = (y + 0.5f) / tall, half = FootW * wide * (float)Math.Sqrt(Math.Max(0f, 1f - v * v));
 				DrDraw.Rect(at.X - half, at.Y + y, half * 2f, 1f, c);
 			}
 		}

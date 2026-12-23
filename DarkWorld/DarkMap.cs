@@ -34,6 +34,10 @@ namespace MercyMode.DarkWorld
 		public float PixelW, PixelH;
 		/// <summary>Where the feet land on falling in.</summary>
 		public Vector2 Start;
+		/// <summary>How wide the light back up is there: 1 is a real one's size, less in a small room.</summary>
+		public float LightSize = 1f;
+		/// <summary>Its colour: what the room is, only lighter.</summary>
+		public Color LightTint = Color.White;
 		public readonly List<DarkThing> Things = new();
 		public readonly List<DarkExit> Exits = new();
 		/// <summary>Where the feet are after coming in through an exit, by its key.</summary>
@@ -46,6 +50,24 @@ namespace MercyMode.DarkWorld
 		public readonly List<FoeKind> Foes = new();
 		/// <summary>Has small life in it (<see cref="DarkBits"/>).</summary>
 		public bool Lively;
+		/// <summary>What there is to work out in here (<see cref="DarkGadget"/>).</summary>
+		public readonly List<DarkGadget> Gadgets = new();
+		/// <summary>Places that start a scene when they're walked onto: the first that applies, so give it a flag that stops it.</summary>
+		public readonly List<(RectangleF box, DarkScene[] scenes, DarkCast who)> Steps = new();
+
+		public void Add(DarkGadget g)
+		{
+			g.Map = this;
+			Gadgets.Add(g);
+		}
+
+		/// <summary>The player has just walked in: everything's back the way it was, but for what's been solved.</summary>
+		public virtual void ComeIn()
+		{
+			foreach (DarkGadget g in Gadgets)
+				g.Enter();
+		}
+
 		/// <summary>Whoever else is in the room this frame, by their feet's height: drawn in between the rest of it.</summary>
 		public readonly List<(float y, Action draw)> Actors = new();
 

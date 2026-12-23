@@ -25,7 +25,11 @@ namespace MercyMode.DarkWorld.Chapters
 		public readonly List<DarkCast> Cast = new();
 		private readonly List<(Costume what, Vector2 feet, RectangleF box)> props = new();
 		private readonly List<(float x, float bottom, float width)> fountains = new();
+		private readonly List<(RoomPiece art, Vector2 feet)> behind = new();
+		private readonly List<(RoomPiece art, Vector2 feet, bool lines, RectangleF box)> pieces = new();
+		private readonly List<(RoomPiece art, Vector2 feet, float floor)> sketches = new();
 		private string gate;
+		private char[,] live;
 
 		public ChapterMap(string name, TileSkin skin, params string[] rows)
 		{
@@ -36,6 +40,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Width = rows.Max(r => r.Length);
 			PixelW = Width * Tile;
 			PixelH = Height * Tile;
+			Restore();
 			foreach (Point p in All('P'))
 				Start = Foot(p);
 			for (int y = 0; y < Height; y++)
@@ -51,7 +56,35 @@ namespace MercyMode.DarkWorld.Chapters
 
 		// ---------------------------------------------------------------- what's in it
 
-		public char At(int x, int y) => y < 0 || y >= Height || x < 0 || x >= Rows[y].Length ? '#' : Rows[y][x];
+		public char At(int x, int y) => y < 0 || y >= Height || x < 0 || x >= Rows[y].Length ? '#' : live[x, y];
+
+		private void Restore()
+		{
+			Version++;
+			live = new char[Width, Height];
+			for (int y = 0; y < Height; y++)
+				for (int x = 0; x < Width; x++)
+					live[x, y] = x < Rows[y].Length ? Rows[y][x] : '#';
+		}
+
+		/// <summary>Makes a tile something else until the room is walked into again: ice that breaks, a wall that opens.</summary>
+		public void Change(int x, int y, char to)
+		{
+			live[x, y] = to;
+			Version++;
+		}
+
+		/// <summary>Counts up with every tile that changed.</summary>
+		public int Version { get; private set; }
+
+		public override void ComeIn()
+		{
+			Restore();
+			base.ComeIn();
+		}
+
+		/// <summary>The middle of the floor of a tile, for feet to stand on.</summary>
+		public static Vector2 Middle(Point p) => new(p.X * Tile + Tile / 2f, p.Y * Tile + Tile / 2f + DarkWalk.BoxH / 2f);
 		private static RectangleF Square(Point p) => new(p.X * Tile, p.Y * Tile, Tile, Tile);
 		private static Vector2 Foot(Point p) => new(p.X * Tile + Tile / 2f, p.Y * Tile + Tile - 2f);
 
@@ -133,6 +166,21 @@ namespace MercyMode.DarkWorld.Chapters
 			return this;
 		}
 
+		/// <summary>A scene that starts when they step on any of these marks.</summary>
+		public ChapterMap Step(char mark, DarkCast who, params DarkScene[] scenes)
+		{
+			foreach (Point p in All(mark))
+				Steps.Add((Square(p), scenes, who));
+			return this;
+		}
+
+		/// <summary>Something to work out.</summary>
+		public ChapterMap With(DarkGadget g)
+		{
+			Add(g);
+			return this;
+		}
+
 		/// <summary>Something out of the real room, standing on a mark, big. Nothing if the recipe hasn't got one.</summary>
 		public ChapterMap Put(char mark, RoomObject what, params DarkScene[] scenes)
 		{
@@ -146,13 +194,45 @@ namespace MercyMode.DarkWorld.Chapters
 			return this;
 		}
 
+		/// <summary>Something flat, under everyone or up behind the room: a rug, a window. By the middle of its foot, in map pixels.</summary>
+		public ChapterMap Hang(RoomPiece art, float x, float bottom, string text = "")
+		{
+			behind.Add((art, new Vector2(x, bottom)));
+			if (text != "")
+				Things.Add(new DarkThing(ThingKind.Look, new RectangleF(x - 12f, bottom - 30f, 24f, 14f), text));
+			return this;
+		}
+
+		/// <summary>A big thing that isn't there: only its lines, on the black, down to where the floor starts.</summary>
+		public ChapterMap Sketch(RoomPiece art, float x, float bottom, float floor, string text)
+		{
+			sketches.Add((art, new Vector2(x, bottom), floor));
+			Things.Add(new DarkThing(ThingKind.Look, new RectangleF(x - art.Width / 2f, floor - 4f, art.Width, 14f), text));
+			return this;
+		}
+
+		/// <summary>
+		/// A big piece of furniture, by the middle of its foot, in map pixels. <paramref name="owned"/>: the real room has one;
+		/// otherwise there's only the lines of where it would go.
+		/// </summary>
+		public ChapterMap Stand(RoomPiece art, float x, float bottom, bool owned, string text, string without)
+		{
+			var box = new RectangleF(x - art.Width / 2f, bottom - art.Deep, art.Width, art.Deep);
+			pieces.Add((art, new Vector2(x, bottom), !owned, box));
+			Things.Add(new DarkThing(ThingKind.Look, new RectangleF(box.X, box.Y - 2f, box.W, box.H + 4f), owned ? text : without));
+			return this;
+		}
+
 		// ---------------------------------------------------------------- walls
 
 		public bool GateOpen => gate == null || DarkStory.AllOpen || DarkStory.Is(gate);
 
 		private bool Solid(char c) => c is '#' or 'o' or 'B' or 'b' or 'p' or 't' or 'c' or 'i' or 'S' or 'F' or 'f' || c == 'G' && !GateOpen;
 
-		public override bool Blocked(RectangleF r)
+		public override bool Blocked(RectangleF r) => Fixed(r) || Gadgets.Any(g => g.Blocks(r));
+
+		/// <summary>In the way of somebody's feet, and not out of a puzzle.</summary>
+		public bool Fixed(RectangleF r)
 		{
 			int x0 = (int)Math.Floor(r.X / Tile), x1 = (int)Math.Floor((r.X + r.W - 0.001f) / Tile);
 			int y0 = (int)Math.Floor(r.Y / Tile), y1 = (int)Math.Floor((r.Y + r.H - 0.001f) / Tile);
@@ -161,6 +241,9 @@ namespace MercyMode.DarkWorld.Chapters
 					if (Solid(At(x, y)))
 						return true;
 			foreach (var p in props)
+				if (p.box.Touches(r))
+					return true;
+			foreach (var p in pieces)
 				if (p.box.Touches(r))
 					return true;
 			foreach (DarkCast c in Cast)
@@ -174,11 +257,19 @@ namespace MercyMode.DarkWorld.Chapters
 		public override void Draw(Vector2 cam, Vector2 view, int age)
 		{
 			Skin.Draw(this, cam, view, age);
+			foreach ((RoomPiece art, Vector2 feet) in behind)
+				art.Draw(feet, false);
+			foreach ((RoomPiece art, Vector2 feet, float floor) in sketches)
+				art.Draw(feet, true, floor);
+			foreach (DarkGadget g in Gadgets)
+				g.Draw(age);
+			foreach (var p in pieces)
+				Actors.Add((p.feet.Y, () => p.art.Draw(p.feet, p.lines)));
 			foreach ((float x, float bottom, float w) in fountains)
 				TextMap.DrawFountain(x, bottom, w, age);
 			foreach (DarkCast c in Cast)
 				if (c.Here && !DarkFoes.InBattle(c))
-					Actors.Add((c.Feet.Y, () => DrawSheet(c.Kind.Sheet, c.Feet, age / 18 % 2, c.Facing > 0)));
+					Actors.Add((c.Feet.Y, () => DrawSheet(c.Kind.Sheet, c.Feet, age / (c.Walking ? 7 : 18) % 2, c.Facing > 0)));
 			foreach (var p in props)
 				Actors.Add((p.feet.Y, () => DrawSheet(p.what.Sheet, p.feet, 0, false)));
 			DrawActors(float.MinValue, DarkWorldSystem.Feet.Y);
@@ -187,7 +278,6 @@ namespace MercyMode.DarkWorld.Chapters
 		private static void DrawSheet(Texture2D t, Vector2 feet, int frame, bool flip)
 		{
 			var from = new Rectangle(0, frame * (t.Height / 4), t.Width, t.Height / 4);
-			DrDraw.Rect(feet.X - from.Width * 0.16f, feet.Y - 1.5f, from.Width * 0.32f, 3f, Color.Black * 0.5f);
 			DrDraw.Sb.Draw(t, DarkWorldSystem.OnPixels(feet), from, Color.White, 0f, new Vector2(from.Width / 2f, from.Height), DarkFoe.Scale, flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
 		}
 
@@ -202,6 +292,8 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			DrawActors(player.Y, float.MaxValue);
 			Skin.DrawOver(this, player);
+			foreach (DarkGadget g in Gadgets)
+				g.DrawOver(player, age);
 		}
 	}
 
@@ -209,7 +301,7 @@ namespace MercyMode.DarkWorld.Chapters
 	/// A chapter's tiles: one picture, laid out the way tools/art/house_tiles.py says. What isn't in the picture can't be
 	/// different from chapter to chapter, so rooms can be drawn before their art is done, with another chapter's.
 	/// </summary>
-	public sealed class TileSkin
+	public class TileSkin
 	{
 		private const int Cell = DarkMap.Tile, Texel = 2;
 		private readonly string path;
@@ -224,7 +316,7 @@ namespace MercyMode.DarkWorld.Chapters
 				Color.White, 0f, Vector2.Zero, 1f / Texel, SpriteEffects.None, 0f);
 		}
 
-		public void Draw(ChapterMap m, Vector2 cam, Vector2 view, int age)
+		public virtual void Draw(ChapterMap m, Vector2 cam, Vector2 view, int age)
 		{
 			int x0 = (int)(cam.X / Cell) - 1, x1 = (int)((cam.X + view.X) / Cell) + 1, y0 = (int)(cam.Y / Cell) - 1, y1 = (int)((cam.Y + view.Y) / Cell) + 2;
 			for (int y = y0; y <= y1; y++)
@@ -322,7 +414,7 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static int Mod(int a, int b) => (a % b + b) % b;
 
-		public void DrawOver(ChapterMap m, Vector2 player)
+		public virtual void DrawOver(ChapterMap m, Vector2 player)
 		{
 			int tx = (int)(player.X / Cell), ty = (int)(player.Y / Cell);
 			for (int y = ty; y <= ty + 2; y++)
