@@ -16,6 +16,8 @@ namespace MercyMode.DarkWorld
 		public readonly string Key;
 		/// <summary>Plays when it's solved, and when it's done wrong (the first that applies; {misses:Key} style counts are up to the scene).</summary>
 		public DarkScene Done;
+		/// <summary>Whoever says it, if it ends in a fight.</summary>
+		public DarkCast DoneBy;
 		public DarkScene[] Wrong = Array.Empty<DarkScene>();
 
 		/// <summary>What has to have happened elsewhere before it can be done, as flags; for whoever plays it by itself (the lab).</summary>
@@ -34,7 +36,7 @@ namespace MercyMode.DarkWorld
 				return;
 			DarkStory.Set(Flag);
 			DarkFountain.Sound(sound, Terraria.ID.SoundID.Item29, Terraria.Main.LocalPlayer.Center);
-			DarkStory.Play(Done);
+			DarkStory.Play(Done, DoneBy);
 		}
 
 		protected void Miss(string sound = "error")

@@ -1,0 +1,239 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.Xna.Framework;
+using MercyMode.Battle;
+
+namespace MercyMode.DarkWorld.Chapters
+{
+	/// <summary>
+	/// The Other Side: a pink house with a glass down the middle and the player's reflection in the other half. Lady Clasp has
+	/// found it in the mirror, where they leave it every day, and she's selling it to somebody who'll stay at home.
+	/// </summary>
+	public sealed partial class EmptyHouse
+	{
+		private static IEnumerable<DarkMap> OtherSide(DarkRecipe r)
+		{
+			var stock = new Stock(r.Dice("house/stock"),
+				("Clock", "* (LOT 1. A clock. It's right\ntwice a day, and smug about it.)"), ("Bookcase", "* (LOT 2. Books. Slightly read.)"), ("Cupboard", "* (LOT 3. Plates, one careful\nowner, one careless one.)"),
+				("Sofa", "* (LOT 4. A sofa. It remembers\nyou. It isn't saying how.)"), ("Barrel", "* (LOT 5. A barrel. What's in it\nis lot 5b.)"), ("Coats", "* (LOT 6. Coats. The pockets are\nsold separately.)"),
+				("Globe", "* (LOT 7. The world.)\n* (Some wear.)"), ("Candles", "* (LOT 8. Five candles, or ten,\nif you count the mirror.)"), ("Dresser", "* (NOT FOR SALE. It's where she\nfinds them.)"),
+				("Boxes", "* (SOLD, it says. SOLD, SOLD.)\n* (Nobody's come to collect.)"), ("Stove", "* (LOT 11. Warm. Runs on soup.)"), ("Door", "* (LOT 12. A door.)\n* (Viewing from one side only.)"),
+				("Chest", "* (STAFF ONLY.)"), ("Bed", "* (LOT 14. A bed. Slept in, but\nnever for very long.)"), ("Table", "* (LOT 15. Laid for two. One of\nthem was the mirror.)"), ("Statue", "* (LOT 16. Armour. It's bidding.)"));
+			yield return FrontHall(r, rose, "glass1", new[]
+			{
+				new DarkScene("* SETTLEY: I've announced you both.\nOnly one of you said thank you.") { When = "spared:Settley" },
+				new DarkScene("* SETTLEY: The auction's through the\nglass rooms. Do keep together.") { When = "met:Settley" },
+				Which(new DarkScene("* SETTLEY: You again. And you,\nagain.", "* SETTLEY: You'd better hurry.\nOne of you is lot nine.") { When = "been" }),
+				Which(new DarkScene("* SETTLEY: Good evening. And good\nevening to the other one.", "* SETTLEY: Madam's holding an\nauction. Things keep going missing.", "* SETTLEY: Then they come back with\na number on.")),
+			});
+			yield return Glass(r, 1);
+			yield return Backwards(r, stock);
+			yield return Glass(r, 2);
+			yield return Vanity(r, stock);
+			yield return Glass(r, 3);
+			yield return BackStairs(r, rose, "glass3", '5', "auction", '6', "* (There are voices up there.)\n* (They're doing numbers.)", "* (You feel hard to put a price on.)");
+			yield return Bidding(r, stock);
+			ChapterMap end = Last(r, rose, "auction", '7', ('A', new DarkCast
+			{
+				Key = "SettleyAfter", Kind = Settley, When = "spared:Settley", Facing = 1,
+				Scenes = new[] { new DarkScene("* SETTLEY: The Owner, leaving! And\nthe Owner, staying!", "* SETTLEY: ...Would one of you hold\nthe door for the other?") },
+			}));
+			end.With(new EchoGadget("echo", 240f, null));
+			yield return end;
+		}
+
+		private static DarkScene Which(DarkScene hello)
+		{
+			hello.Sets = "met:Settley";
+			hello.Ask = "* Which of you is he announcing?";
+			(hello.Yes, hello.No) = ("Me", "The other");
+			hello.IfYes = new DarkScene("* SETTLEY: That's what the other\none said. There's only one way.") { Fights = true };
+			hello.IfNo = new DarkScene("* SETTLEY: I thought so. You do\nlook like the copy.");
+			return hello;
+		}
+
+		private static readonly RoomPiece glass = Big("Glass"), mine = Big("Feet0"), its = Big("Feet1");
+
+		/// <summary>
+		/// A room and its other half. Plain: a mark each, and a few things in the way. Harder: taller, with more in the way over
+		/// there. Turned round: it has stopped copying, and does the opposite.
+		/// </summary>
+		private static ChapterMap Glass(DarkRecipe r, int which)
+		{
+			Dice dice = r.Dice("house/glass" + which);
+			bool last = which == 3;
+			int half = last ? 9 : 7, wide = 5 + half * 2 + 2, x0 = 2, x1 = x0 + half - 1, y0 = 5, y1 = which switch { 1 => 12, 2 => 22, _ => 13 };
+			float middle = wide * DarkMap.Tile / 2f;
+			var from = which switch { 1 => new Point(3, 6), 2 => new Point(5, 21), _ => new Point(6, 9) };
+			for (int go = 0; go < 60; go++)
+			{
+				var p = new FloorPlan(wide, y1 + 5).Fill(x0, y0, x1, y1).Fill(wide - 1 - x1, y0, wide - 1 - x0, y1);
+				if (which == 1)
+					p.Fill(3, 0, 4, y0).Fill(3, 0, 4, 0, '1').Fill(6, y1 + 1, 7, y1 + 4).Fill(6, y1 + 1, 7, y1 + 1, 'G').Fill(6, y1 + 4, 7, y1 + 4, '2');
+				else if (which == 2)
+					p.Fill(4, y1 + 1, 5, y1 + 4).Fill(4, y1 + 4, 5, y1 + 4, '3').Fill(5, 0, 6, y0).Fill(5, y0 - 1, 6, y0 - 1, 'G').Fill(5, 0, 6, 0, '4').Fill(0, 15, x0, 16).Fill(0, 15, 0, 16, '8');
+				else
+					p.Fill(5, y1 + 1, 6, y1 + 4).Fill(5, y1 + 4, 6, y1 + 4, '4').Fill(3, 0, 4, y0).Fill(3, y0 - 1, 4, y0 - 1, 'G').Fill(3, 0, 4, 0, '5').Fill(wide - 1 - x0, 8, wide - 1, 9);
+				// Different furniture over there: that's all there is to it
+				var plan = p.Rows.Select(l => l.ToCharArray()).ToArray();
+				int here = which == 2 ? 4 : 2, there = which switch { 1 => 3, 2 => 7, _ => 4 };
+				for (int side = 0; side < 2; side++)
+					for (int i = 0; i < (side == 0 ? here : there); i++)
+					{
+						char c = "BbtpB"[dice.Next(5)];
+						int w = c == 'B' ? 2 : 1, x = (side == 0 ? x0 : wide - 1 - x1) + dice.Next(half - w + 1), y = dice.Between(y0 + 1, y1 - 1);
+						bool free = which != 2 || x > 5 || y is < 13 or > 18;
+						for (int dx = -1; dx <= w; dx++)
+							for (int dy = -1; dy <= 1; dy++)
+								free &= plan[y + dy][x + dx] is '.' or '#' && !(Math.Abs(x + dx - from.X) < 1 && Math.Abs(y + dy - from.Y) < 1);
+						for (int dx = 0; free && dx < w; dx++)
+							plan[y][x + dx] = c;
+					}
+				ChapterMap m = rose.Room("glass" + which, plan.Select(l => new string(l)).ToArray());
+				// (Shut before the puzzle's made: or there'd be ways to do it that go through the gate)
+				m.Gate("solved:glass" + which, "* (It only opens for two.)");
+				GlassPuzzle g = GlassPuzzle.Make("glass" + which, m, dice, middle, from, which switch { 1 => 6, 2 => 14, _ => 9 }, which switch { 1 => 14, 2 => 40, _ => 30 }, last);
+				if (g == null)
+					continue;
+				g.DrawMark = (at, other, on) => (other ? its : mine).Draw(new Vector2(at.X * DarkMap.Tile + 10f, at.Y * DarkMap.Tile + 18f), false, tint: Color.White * (on ? 1f : 0.75f));
+				m.With(g);
+				if (which == 1)
+					m.Way('1', "hall").Way('2', "backwards");
+				else if (which == 2)
+					m.Way('3', "backwards").Way('4', "glass3").Way('8', "vanity");
+				else
+				{
+					m.Way('4', "glass2").Way('5', "steps");
+					g.Leaves = new Point(wide - 1, 8);
+					g.Done = new DarkScene("* (It looks at you.)", "* (Then it goes out by its own door,\nand you don't.)");
+				}
+				var things = Clear(m, dice);
+				for (int bottom = (y1 + 1) * DarkMap.Tile + 14; bottom > y0 * DarkMap.Tile; bottom -= 236)
+					m.Hang(glass, middle, bottom);
+				things.Take(middle, m.PixelH, 40f, m.PixelH);
+				// The same thing on both sides, as far as the glass knows
+				(string art, int w0, int deep, int tall)[] pairs = { ("Dresser", 50, 14, 88), ("Bookcase", 52, 14, 84), ("Statue", 38, 14, 100), ("Coats", 38, 12, 88), ("Door", 50, 12, 92) };
+				float spot = (which == 1 ? 7f : which == 2 ? 3.4f : 7.5f) * DarkMap.Tile;
+				var pair = dice.Pick(pairs);
+				foreach (float x in new[] { spot, wide * DarkMap.Tile - spot })
+				{
+					m.Hang(Big(pair.art), x, y0 * DarkMap.Tile - 3f);
+					things.Take(x, y0 * DarkMap.Tile - 3f, pair.w0 + 4f, pair.tall);
+				}
+				Finish(m, things, dice, 1, 9);
+				return m;
+			}
+			throw new InvalidOperationException($"no glass room {which} for {r.Seed}");
+		}
+
+		private static ChapterMap Backwards(DarkRecipe r, Stock stock)
+		{
+			Dice dice = r.Dice("house/backwards");
+			int wide = 34 + Math.Min(6, r.Size / 90), dip = dice.Between(12, 14), a = dice.Between(9, 12), b = wide - dice.Between(10, 13);
+			var p = new FloorPlan(wide, dip + 5).Fill(4, 0, 5, 7).Fill(4, 0, 5, 0, '2').Fill(3, 6, a + 2, 8).Fill(a, 6, a + 2, dip + 2).Fill(a, dip, b + 2, dip + 2).Fill(b, 6, b + 2, dip + 2).Fill(b, 6, wide - 4, 8).Fill(wide - 6, 0, wide - 5, 7).Fill(wide - 6, 0, wide - 5, 0, '3')
+				.Put((a + b) / 2 + 1, dip + 1, 'K');
+			ChapterMap m = rose.Room("backwards", p.Rows);
+			m.Lively = true;
+			m.Way('2', "glass1").Way('3', "glass2");
+			var things = Clear(m, dice, "K");
+			stock.Along(m, things, 7);
+			m.Put('K', new DarkCast
+			{
+				Key = "Knocks", Kind = Knocks, When = "!beat:Knocks&!spared:Knocks", Facing = 1,
+				Scenes = new[]
+				{
+					new DarkScene("* MR. KNOCKS: Who's there?", "* MR. KNOCKS: No, wait. In here\nthat's MY line.")
+					{
+						Ask = "* (He's standing inside his door.)", Yes = "Knock knock", No = "...",
+						IfYes = new DarkScene("* MR. KNOCKS: COME IN! Oh, I've\nALWAYS wanted to say it! COME IN!") { Fights = true },
+						IfNo = new DarkScene("* MR. KNOCKS: Take your time. I'm\nthe one at home. It's marvellous."),
+					},
+				},
+			});
+			m.Foes.AddRange(RoomFoes.Pick(r, "backwards", 2 + (r.Size > 300 ? 1 : 0)));
+			Finish(m, things, dice, 2, 12);
+			return m;
+		}
+
+		private static ChapterMap Vanity(DarkRecipe r, Stock stock)
+		{
+			Dice dice = r.Dice("house/vanity");
+			var p = new FloorPlan(20, 15).Fill(3, 5, 14, 11).Fill(14, 8, 19, 9).Fill(19, 8, 19, 9, '8').Put(6, 7, 'U').Put(4, 10, 'c');
+			ChapterMap m = rose.Room("vanity", p.Rows);
+			m.Way('8', "glass2").Chests("house");
+			var things = Clear(m, dice);
+			m.Stand(Big("Dresser", 50, 14), 128f, 112f, true, "* (LOT 10. One watchman.)\n* (He'd want to know.)", "");
+			things.Take(128f, 112f, 54f, 88f);
+			stock.Along(m, things, 6, false, "Dresser");
+			m.Put('U', new DarkCast
+			{
+				Key = "Unblink", Kind = Unblink, When = "!beat:Unblink",
+				Scenes = new[]
+				{
+					new DarkScene("* UNBLINK: We agreed on a draw.\nHe suggested it.") { When = "spared:Unblink" },
+					new DarkScene("* UNBLINK: Don't interrupt. He's\nabout to blink.", "* UNBLINK: Nine days I've had my\neye on him. He's GOOD.")
+					{
+						Ask = "* (It's a mirror.)", Yes = "Tell him", No = "Let him be",
+						IfYes = new DarkScene("* UNBLINK: That's ME? Then who's\nbeen watching the HOUSE?!") { Fights = true },
+						IfNo = new DarkScene("* UNBLINK: He moved! No. No, that\nwas me."),
+					},
+				},
+			});
+			Finish(m, things, dice, 1, 6);
+			return m;
+		}
+
+		private static ChapterMap Bidding(DarkRecipe r, Stock stock)
+		{
+			Dice dice = r.Dice("house/auction");
+			var p = new FloorPlan(31, 21).Fill(3, 6, 27, 14).Fill(5, 15, 25, 16).Fill(8, 16, 9, 20).Fill(8, 20, 9, 20, '6').Fill(22, 0, 23, 5).Fill(22, 5, 23, 5, 'G').Fill(22, 0, 23, 0, '7')
+				.Put(15, 8, 'C').Put(19, 13, 'K').Put(12, 9, 'D');
+			// The public: chairs, and one of them's taken
+			for (int x = 8; x <= 21; x++)
+				for (int y = 11; y <= 13; y += 2)
+					if (x != 19 && dice.Chance(0.36f) && p.Rows[y][x - 1] != 'b' && p.Rows[y][x - 1] != 'K' && p.Rows[y][x + 1] != 'K')
+						p.Put(x, y, 'b');
+			ChapterMap m = rose.Room("auction", p.Rows);
+			m.Way('6', "steps").Way('7', "fountain");
+			m.Gate("beat:Auction|spared:Auction", "* (THIS WAY OUT, LOT 13.)");
+			var things = Clear(m, dice, "CKD");
+			m.Stand(Big("Easel", 42, 12), 354f, 182f, true, "* (LOT 9. It's a drawing of you.)\n* (She's got your nose right.)", "");
+			things.Take(354f, 182f, 46f, 76f);
+			stock.Along(m, things, 7, false, "Dresser");
+			m.Put('C', new DarkCast
+			{
+				Key = "Auction", Kind = Auction, When = "!beat:Auction&!spared:Auction",
+				Scenes = new[]
+				{
+					new DarkScene { When = "met:Auction", Ask = "* Object?", Yes = "Object!", No = "Not yet", IfYes = new DarkScene("* LADY CLASP: Then BID, darling. I\ntake everything.") { Fights = true }, IfNo = new DarkScene("* LADY CLASP: Going. Going. ...\nIs nobody going to STOP me?") },
+					Sale("* LADY CLASP: Four doorknobs from\nthe back! From the empty chair!", "beat:Knocks"),
+					Sale("* MR. KNOCKS: Four doorknobs.", null),
+				},
+			});
+			m.Put('D', new DarkCast
+			{
+				Key = "ClaspAfter", Kind = Auction, When = "spared:Auction",
+				Scenes = new[] { new DarkScene("* LADY CLASP: Take it, then. It\nnever fetched a thing.", "* LADY CLASP: It only ever wanted\nto know where you go.") },
+			});
+			m.Put('K', new DarkCast
+			{
+				Key = "KnocksBids", Kind = Knocks, When = "!beat:Knocks",
+				Scenes = new[]
+				{
+					new DarkScene("* MR. KNOCKS: I can't stay. I've\nfour doorknobs and nothing on them.") { When = "beat:Auction|spared:Auction" },
+					new DarkScene("* MR. KNOCKS: I'd have given it a\ngood home. Mine. When I get one."),
+				},
+			});
+			Finish(m, things, dice, 1, 9);
+			return m;
+		}
+
+		private static DarkScene Sale(string bid, string when) => new("* LADY CLASP: Lot nine! One\nreflection, hardly used!", bid, "* LADY CLASP: You leave it in the\nmirror, darling. Every single day.", "* LADY CLASP: SOLD! Unless\nsomebody objects.")
+		{
+			When = when, Sets = "met:Auction", Ask = "* Object?", Yes = "Object!", No = "Let it go",
+			IfYes = new DarkScene("* LADY CLASP: Then BID, darling. I\ntake everything.") { Fights = true },
+			IfNo = new DarkScene("* LADY CLASP: Going. Going. ...\nIs nobody going to STOP me?"),
+		};
+	}
+}

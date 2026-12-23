@@ -24,6 +24,10 @@ namespace MercyMode.DarkWorld.Chapters
 		public readonly TileSkin Skin;
 		/// <summary>The light its furniture is in: the same pieces make a dark house, or a pink one.</summary>
 		public Color Tint = Color.White;
+		/// <summary>Its furniture has red where it had blue, and blue where it had red.</summary>
+		public bool Rose;
+		/// <summary>Light that lies on the floor: how much of it at a map pixel, 0 to 1, or less than nothing for a shadow.</summary>
+		public readonly List<Func<int, int, float>> Pools = new();
 		public readonly List<DarkCast> Cast = new();
 		private readonly List<(Costume what, Vector2 feet, RectangleF box)> props = new();
 		private readonly List<(float x, float bottom, float width)> fountains = new();
@@ -229,7 +233,8 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			var box = new RectangleF(x - art.Width / 2f, bottom - art.Deep, art.Width, art.Deep);
 			pieces.Add((art, new Vector2(x, bottom), !owned, box));
-			Things.Add(new DarkThing(ThingKind.Look, new RectangleF(box.X, box.Y - 2f, box.W, box.H + 4f), owned ? text : without));
+			if ((owned ? text : without) != "")
+				Things.Add(new DarkThing(ThingKind.Look, new RectangleF(box.X, box.Y - 2f, box.W, box.H + 4f), owned ? text : without));
 			return this;
 		}
 
@@ -267,21 +272,21 @@ namespace MercyMode.DarkWorld.Chapters
 		public override void Draw(Vector2 cam, Vector2 view, int age)
 		{
 			foreach ((RoomPiece art, Vector2 feet) in under)
-				art.Draw(feet, false, tint: Tint);
+				art.Draw(feet, false, tint: Tint, rose: Rose);
 			Skin.Draw(this, cam, view, age);
 			foreach ((RoomPiece art, Vector2 feet) in behind)
-				art.Draw(feet, false, tint: Tint);
+				art.Draw(feet, false, tint: Tint, rose: Rose);
 			foreach ((RoomPiece art, Vector2 feet, float floor) in sketches)
-				art.Draw(feet, true, floor, Tint);
+				art.Draw(feet, true, floor, Tint, Rose);
 			foreach (DarkGadget g in Gadgets)
 				g.Draw(age);
 			foreach (var p in pieces)
-				Actors.Add((p.feet.Y, () => p.art.Draw(p.feet, p.lines, tint: Tint)));
+				Actors.Add((p.feet.Y, () => p.art.Draw(p.feet, p.lines, tint: Tint, rose: Rose)));
 			foreach ((float x, float bottom, float w) in fountains)
 				TextMap.DrawFountain(x, bottom, w, age);
 			foreach (DarkCast c in Cast)
 				if (c.Here && !DarkFoes.InBattle(c))
-					Actors.Add((c.Feet.Y, () => DrawSheet(c.Kind.Sheet, c.Feet, age / (c.Walking ? 7 : 18) % 2, c.Facing > 0)));
+					Actors.Add((c.Feet.Y, () => DrawSheet(c.Kind.Sheet, c.Feet, (c.Riled ? 2 : 0) + age / (c.Walking ? 7 : 18) % 2, c.Facing > 0)));
 			foreach (var p in props)
 				Actors.Add((p.feet.Y, () => DrawSheet(p.what.Sheet, p.feet, 0, false)));
 			DrawActors(float.MinValue, DarkWorldSystem.Feet.Y);

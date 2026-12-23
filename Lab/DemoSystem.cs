@@ -80,6 +80,7 @@ namespace MercyMode.Lab
 					"foes" => FoesDemo(),
 					"chapters" => ChaptersDemo(),
 					"rooms" => RoomsDemo(),
+					"look" => LookDemo(),
 					"costumes" => CostumesDemo(),
 					"tour" => DarkTour.Play(Log).GetEnumerator(),
 					_ => DarkWorldDemo(),
@@ -107,7 +108,10 @@ namespace MercyMode.Lab
 
 		private static void Log(string what)
 		{
-			File.AppendAllText(logPath, $"{(DateTime.Now - started).TotalSeconds:0.0} {what}{Environment.NewLine}");
+			// (Whoever waits for it to finish may be reading it just now)
+			using var file = new FileStream(logPath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite);
+			using var to = new StreamWriter(file);
+			to.WriteLine($"{(DateTime.Now - started).TotalSeconds:0.0} {what}");
 		}
 
 		private static IEnumerable Wait(int t)
@@ -660,6 +664,58 @@ namespace MercyMode.Lab
 				tex.SaveAsPng(png, w, h);
 				yield return null;
 			}
+		}
+
+		/// <summary>One room three ways, calm and angry, and a film of the last (<see cref="LookTest"/>).</summary>
+		private static IEnumerator LookDemo()
+		{
+			DarkFountain.Reset();
+			// Plain iron and nothing else on: it's the room that's being looked at
+			for (int i = 0; i < P.armor.Length; i++)
+				P.armor[i].TurnToAir();
+			P.armor[0].SetDefaults(ItemID.IronHelmet);
+			P.armor[1].SetDefaults(ItemID.IronChainmail);
+			P.armor[2].SetDefaults(ItemID.IronGreaves);
+			string why = DarkFountain.EnterDirectly(P, DarkThemeKind.None, DarkChapters.All[0], DarkRecipe.Sample(1));
+			if (why != null)
+				Log(why);
+			while (DarkFall.Active)
+				yield return null;
+			foreach (object o in Wait(5))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			DarkFoes.Off = true;
+			foreach (string which in new[] { "A", "B", "C" })
+				foreach (bool riled in new[] { false, true })
+				{
+					DarkWorldSystem.Show(LookTest.Room(which, riled), LookTest.Spot);
+					foreach (object o in Wait(90))
+						yield return o;
+					foreach (object o in Snap($"look-{which}-{(riled ? "angry" : "calm")}"))
+						yield return o;
+				}
+			// Seven seconds of the last one, a picture every five ticks, with a walk across it
+			DarkWorldSystem.Show(LookTest.Room("C", false), LookTest.Spot);
+			foreach (object o in Wait(60))
+				yield return o;
+			for (int i = 0; i < 96; i++)
+			{
+				DarkWorldSystem.ScriptKeys.Clear();
+				if (i is >= 30 and < 42 or >= 78 and < 84)
+					DarkWorldSystem.ScriptKeys.Add(Keys.Left);
+				else if (i is >= 54 and < 72)
+					DarkWorldSystem.ScriptKeys.Add(Keys.Right);
+				foreach (object o in Snap($"film-{i:00}"))
+					yield return o;
+				foreach (object o in Wait(4))
+					yield return o;
+			}
+			DarkWorldSystem.ScriptKeys.Clear();
+			DarkFoes.Off = false;
+			DarkFountain.Reset();
 		}
 
 		/// <summary>Only the rooms of every chapter, for a few made-up rooms (MERCYMODE_DEMO_SEED=1,5,9): the whole of each, screen by screen.</summary>

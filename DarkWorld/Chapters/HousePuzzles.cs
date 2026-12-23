@@ -148,7 +148,10 @@ namespace MercyMode.DarkWorld.Chapters
 		private bool more;
 		/// <summary>Whether guest n has come yet.</summary>
 		public Func<int, bool> Come;
-		private bool Has(int i) => Come?.Invoke(i) ?? true;
+		/// <summary>Once they've been happy here they get up, and next time the chairs are empty.</summary>
+		public bool Leaves;
+		private bool left0;
+		private bool Has(int i) => !left0 && (Come?.Invoke(i) ?? true);
 
 		/// <summary>Every way of sitting that suits all of them, with whoever can't be moved where they are.</summary>
 		internal IEnumerable<int[]> Ways()
@@ -190,6 +193,7 @@ namespace MercyMode.DarkWorld.Chapters
 		public override void Enter()
 		{
 			with = -1;
+			left0 = Leaves && Solved;
 			trail.Clear();
 			if (After != null)
 				After.more = true;
@@ -221,7 +225,7 @@ namespace MercyMode.DarkWorld.Chapters
 			if (Solved)
 			{
 				int there = s < 0 ? -1 : Array.IndexOf(seat, s);
-				if (there < 0)
+				if (there < 0 || left0 || there >= Guests.Length)
 					return false;
 				DarkStory.Play(Said($"* {Guests[there].Name}: Perfect. Now nobody move."));
 				return true;
@@ -362,8 +366,16 @@ namespace MercyMode.DarkWorld.Chapters
 				if (!You)
 					foreach (PuzzleStep s in FlipPuzzle.GoPress(this, Home[i]))
 						yield return s;
-				foreach (PuzzleStep s in FlipPuzzle.GoPress(this, Seats[end[i]]))
-					yield return s;
+				// (From behind the chair, where nobody else's is in the way, if there's room)
+				Point chair = Seats[end[i]], behind = chair - Dir(Way.Down);
+				if (!Map.Blocked(DarkWorldSystem.Box(Middle(behind))))
+				{
+					yield return PuzzleStep.Walk(Middle(behind));
+					yield return PuzzleStep.Press(Way.Down);
+				}
+				else
+					foreach (PuzzleStep s in FlipPuzzle.GoPress(this, chair))
+						yield return s;
 			}
 		}
 	}
@@ -391,6 +403,8 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Things to beat the dust out of: it can't keep its eyes open for a while.</summary>
 		public readonly Point[] Cushions;
 		public int Sneeze = 150;
+		/// <summary>A row of the hall with nothing in it, for whoever plays it by itself.</summary>
+		public int Row;
 		/// <summary>Draws portrait n: 0 shut, 1 on its way, 2 open; and where the player is from it.</summary>
 		public Action<int, int, Vector2> DrawEye;
 		/// <summary>Cushion n, and how long ago it was hit.</summary>
@@ -528,9 +542,10 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override IEnumerable<PuzzleStep> Solution()
 		{
+			if (Eyes.Length == 0)
+				yield break;
 			int next = 0;
-			if (Cushions.Length > 0)
-				yield return PuzzleStep.Walk(Middle(Cushions[0] + new Point(0, 1)));
+			yield return PuzzleStep.Walk(Cushions.Length > 0 ? Middle(Cushions[0] + new Point(0, 1)) : Middle(new Point(Eyes[0].From - 2, Row)));
 			while (!Solved)
 			{
 				Vector2 feet = DarkWorldSystem.Pos;
@@ -568,6 +583,8 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public Vector2 Other { get; private set; }
 		private Vector2 last;
+		/// <summary>The way it couldn't go just now.</summary>
+		private Vector2 stopped;
 		private bool facing, walking;
 		private float cycle;
 
@@ -590,9 +607,56 @@ namespace MercyMode.DarkWorld.Chapters
 			if (Hit(Other))
 				Other = Middle(Across(From));
 			facing = false;
+			hopeful = null;
+			if (!Solved)
+				Recover(last);
 		}
 
 		private bool Hit(Vector2 f) => Room.Fixed(new RectangleF(f.X - 6f, f.Y - 11f, 12f, 9f));
+
+		/// <summary>How far it is off the line it would be on if nothing had ever been in its way, one tile or another. Along x or y.</summary>
+		private Vector2 Astray(Vector2 along)
+		{
+			Vector2 off = last - Middle(Under(last));
+			Vector2 it = Other - Middle(Under(Other)) - new Vector2(-off.X, Against ? -off.Y : off.Y);
+			static float Near(float v) => v - T * (float)Math.Round(v / T);
+			return new Vector2(Near(it.X), Near(it.Y)) * along;
+		}
+
+		/// <summary>Back into line, a little with every step: or after a few walls it stands between two tiles, and nobody can tell which it's on.</summary>
+		private void Straighten(Vector2 along)
+		{
+			Vector2 by = -Astray(along);
+			if (by.Length() > 0.5f)
+				by *= 0.5f / by.Length();
+			if (by != Vector2.Zero && !Hit(Other + by))
+				Other += by;
+		}
+
+		/// <summary>One step, and round a corner it only just catches on.</summary>
+		private void Slip(Vector2 by, Vector2 aside)
+		{
+			// (Where it can't go on it stops in the middle of its tile: that way it's always plain which one it's on)
+			Vector2 way = Vector2.Normalize(by);
+			Point ahead = Under(Other) + new Point(Math.Sign(by.X), Math.Sign(by.Y));
+			if (Vector2.Dot(Other - Middle(Under(Other)), way) >= 0f && (!Bare(ahead) || ahead.X * T < Middle0))
+			{
+				stopped = way;
+				return;
+			}
+			if (!Hit(Other + by))
+			{
+				Other += by;
+				return;
+			}
+			for (int k = 1; k <= 5; k++)
+				foreach (int side in new[] { -1, 1 })
+					if (!Hit(Other + by + aside * side * k) && !Hit(Other + aside * side) && Vector2.Dot(aside * side, Astray(aside)) <= 5f)
+					{
+						Other += aside * side;
+						return;
+					}
+		}
 
 		public override void Update(Vector2 feet, bool moving, Way? held)
 		{
@@ -616,25 +680,25 @@ namespace MercyMode.DarkWorld.Chapters
 				return;
 			cycle = (cycle + 0.028f) % 1f;
 			d = new Vector2(-d.X, Against ? -d.Y : d.Y);
-			// (A pixel at a time: it goes right up to things)
+			stopped = Vector2.Zero;
+			// (A pixel at a time)
 			for (float left = Math.Abs(d.X); left > 0f; left -= 1f)
-			{
-				Vector2 to = Other + new Vector2(Math.Sign(d.X) * Math.Min(1f, left), 0f);
-				if (Hit(to))
-					break;
-				Other = to;
-			}
+				Slip(new Vector2(Math.Sign(d.X) * Math.Min(1f, left), 0f), Vector2.UnitY);
 			for (float left = Math.Abs(d.Y); left > 0f; left -= 1f)
+				Slip(new Vector2(0f, Math.Sign(d.Y) * Math.Min(1f, left)), Vector2.UnitX);
+			for (float left = Math.Abs(d.X) + Math.Abs(d.Y); left > 0f; left -= 1f)
 			{
-				Vector2 to = Other + new Vector2(0f, Math.Sign(d.Y) * Math.Min(1f, left));
-				if (Hit(to))
-					break;
-				Other = to;
+				if (stopped.X == 0f)
+					Straighten(Vector2.UnitX);
+				if (stopped.Y == 0f)
+					Straighten(Vector2.UnitY);
 			}
 			if (d.X != 0f)
 				facing = d.X > 0f;
 			if (!Solved && Under(feet) == Mark && Under(Other) == Its)
 				Solve();
+			else if (!Solved)
+				Recover(feet);
 		}
 
 		public override void Draw(int age)
@@ -653,6 +717,11 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>The fewest steps, a tile each, from where both are to both marks; null if there's no way.</summary>
 		public List<Way> Solve(Point you, Point it)
 		{
+			var bare = new bool[Room.Width, Room.Height];
+			for (int y = 0; y < Room.Height; y++)
+				for (int x = 0; x < Room.Width; x++)
+					bare[x, y] = Bare(new(x, y));
+			bool Open(Point p) => p.X >= 0 && p.Y >= 0 && p.X < Room.Width && p.Y < Room.Height && bare[p.X, p.Y];
 			var came = new Dictionary<(Point, Point), ((Point, Point), Way)?> { [(you, it)] = null };
 			var next = new Queue<(Point, Point)>();
 			next.Enqueue((you, it));
@@ -670,15 +739,73 @@ namespace MercyMode.DarkWorld.Chapters
 				{
 					Point d = Dir(w), a = now.Item1 + d, b = now.Item2 + new Point(-d.X, Against ? -d.Y : d.Y);
 					// (Pushing at a wall doesn't move either of them)
-					if (!Bare(a) || (a.X + 1) * T > Middle0)
+					if (!Open(a) || (a.X + 1) * T > Middle0)
 						continue;
-					if (!Bare(b) || b.X * T < Middle0)
+					if (!Open(b) || b.X * T < Middle0)
 						b = now.Item2;
 					if (came.TryAdd((a, b), (now, w)))
 						next.Enqueue((a, b));
 				}
 			}
 			return null;
+		}
+
+		/// <summary>Every place the two can be in that it can still be done from.</summary>
+		private HashSet<(Point, Point)> hopeful;
+
+		private HashSet<(Point, Point)> Hopeful()
+		{
+			var mine = new List<Point>();
+			var its = new HashSet<Point>();
+			for (int y = 0; y < Room.Height; y++)
+				for (int x = 0; x < Room.Width; x++)
+					if (Bare(new(x, y)) && (x * T >= Middle0 || (x + 1) * T <= Middle0))
+					{
+						if (x * T >= Middle0)
+							its.Add(new(x, y));
+						else
+							mine.Add(new(x, y));
+					}
+			var room = mine.ToHashSet();
+			var before = new Dictionary<(Point, Point), List<(Point, Point)>>();
+			foreach (Point a in mine)
+				foreach (Point b in its)
+					foreach (Way w in Ways)
+					{
+						Point d = Dir(w), c = b + new Point(-d.X, Against ? -d.Y : d.Y);
+						if (!room.Contains(a + d))
+							continue;
+						var to = (a + d, its.Contains(c) ? c : b);
+						if (!before.TryGetValue(to, out var from))
+							before[to] = from = new();
+						from.Add((a, b));
+					}
+			var fine = new HashSet<(Point, Point)> { (Mark, Its) };
+			var next = new Queue<(Point, Point)>(fine);
+			while (next.TryDequeue(out var now))
+				if (before.TryGetValue(now, out var from))
+					foreach (var p in from)
+						if (fine.Add(p))
+							next.Enqueue(p);
+			return fine;
+		}
+
+		/// <summary>
+		/// Nobody could tell when it can't be done any more. So when it can't, it gives up on where it is and stands where it
+		/// belongs again, or as close to that as it can be done from.
+		/// </summary>
+		private void Recover(Vector2 feet)
+		{
+			hopeful ??= Hopeful();
+			Point you = Under(feet), it = Under(Other);
+			if (hopeful.Contains((you, it)))
+				return;
+			Point home = Across(you);
+			var there = hopeful.Where(p => p.Item1 == you).Select(p => p.Item2).ToList();
+			if (there.Count == 0)
+				return;
+			Other = Middle(there.OrderBy(p => Math.Abs(p.X - home.X) + Math.Abs(p.Y - home.Y)).ThenBy(p => p.X).ThenBy(p => p.Y).First());
+			Noise("mirrorbreak_faint", SoundID.Item27 with { Volume = 0.3f });
 		}
 
 		/// <summary>Picks marks so that it takes between so many steps, and the two of them have to get out of step.</summary>
@@ -688,7 +815,7 @@ namespace MercyMode.DarkWorld.Chapters
 			var its = new List<Point>();
 			for (int y = 0; y < m.Height; y++)
 				for (int x = 0; x < m.Width; x++)
-					if (m.At(x, y) == '.' && m.At(x - 1, y) == '.' && m.At(x + 1, y) == '.' && m.At(x, y - 1) == '.' && m.At(x, y + 1) == '.')
+					if (m.At(x, y) == '.' && m.At(x, y - 1) != '#' && m.At(x, y + 1) != '#' && m.At(x - 1, y) != '#' && m.At(x + 1, y) != '#')
 						((x + 0.5f) * T < middle ? mine : its).Add(new(x, y));
 			for (int go = 0; go < 300; go++)
 			{

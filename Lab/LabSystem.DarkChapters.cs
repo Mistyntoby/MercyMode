@@ -127,7 +127,8 @@ namespace MercyMode.Lab
 			foreach (int id in Enum.GetValues<DarkBiome>().SelectMany(b => new DarkRecipe { Locals = DarkRecipe.Neighbours(b) }.LocalIds).Distinct())
 				if (RoomFoes.Of(id) is FoeKind k)
 					kinds.TryAdd(k.Key, k);
-			foreach (FoeKind k in kinds.Values)
+			// (Some of them are only there to talk)
+			foreach (FoeKind k in kinds.Values.Where(k => k.Fight != null))
 			{
 				Note(k.Name == k.Name.ToUpperInvariant() && k.Name.Length <= 13, $"{k.Key}: the name {k.Name}");
 				DarkEnemy e = k.Fight();
@@ -139,7 +140,8 @@ namespace MercyMode.Lab
 			}
 			Log($"    {kinds.Count} kinds of enemies read");
 			foreach (string w0 in wrong.Take(60))
-				Log("    WRONG: " + w0);
+				foreach (string line in w0.Split((char)10))
+					Log("    WRONG: " + line);
 			Check(wrong.Count == 0, $"{wrong.Count} things wrong with the chapters");
 
 			// In for real: talk to the first one, fight, come back out, and go in again
@@ -161,14 +163,19 @@ namespace MercyMode.Lab
 			wrong.Clear();
 			var kinds = new List<FoeKind>();
 			foreach (DarkChapter c in DarkChapters.All)
-				kinds.AddRange(c.Build(DarkRecipe.Sample(1)).Rooms.Values.OfType<ChapterMap>().SelectMany(m => m.Cast).Select(who => who.Kind));
+				foreach (string map in c.Maps)
+				{
+					DarkRecipe r = DarkRecipe.Sample(1);
+					r.Map = map;
+					kinds.AddRange(c.Build(r).Rooms.Values.OfType<ChapterMap>().SelectMany(m => m.Cast).Select(who => who.Kind).Where(k => k.Fight != null));
+				}
 			foreach (ObjectFamily family in Enum.GetValues<ObjectFamily>())
 				kinds.Add(RoomFoes.Of(new RoomObject("WoodenChair", family, 1)));
 			kinds.AddRange(Enum.GetValues<DarkBiome>().SelectMany(b => new DarkRecipe { Locals = DarkRecipe.Neighbours(b) }.LocalIds).Distinct()
 				.GroupBy(id => EnemyFamilies.For(Terraria.ID.ContentSamples.NpcsByNetId[id]).GetType()).Select(g => RoomFoes.Of(g.First())));
 			yield return IntoField();
 			DarkFoes.Only(DarkWorldSystem.Map, null);
-			foreach (FoeKind kind in kinds.DistinctBy(k => k.Name))
+			foreach (FoeKind kind in kinds.DistinctBy(k => k.Name + k.Boss))
 			{
 				Heal();
 				Check(DarkFoes.Challenge(new DarkCast { Key = "Lab", Kind = kind, Feet = DarkWorldSystem.Pos }), $"no battle with {kind}");
@@ -324,6 +331,8 @@ namespace MercyMode.Lab
 							DarkStory.Begin();
 						}
 			DarkStory.AllOpen = false;
+			foreach (SeatPuzzle p in place.Rooms.Values.SelectMany(m => m.Gadgets).OfType<SeatPuzzle>())
+				Note(p.Ways().Count() == 1, $"{name}: {p.Key} can be done in {p.Ways().Count()} ways");
 			foreach (ChapterMap m in place.Rooms.Values.OfType<ChapterMap>())
 				PlayPuzzles(place, m, name);
 			DarkStory.Begin();
@@ -379,6 +388,8 @@ namespace MercyMode.Lab
 		{
 			Point you = TileGadget.Under(DarkWorldSystem.Pos);
 			var at = m.Gadgets.OfType<PushPuzzle>().SelectMany(p => p.Now).ToHashSet();
+			foreach (GlassPuzzle g in m.Gadgets.OfType<GlassPuzzle>())
+				return $"you {DarkWorldSystem.Pos} on {you} to {g.Mark}, it {g.Other} on {TileGadget.Under(g.Other)} to {g.Its}\n" + string.Join("\n", m.Rows);
 			return string.Join("\n", Enumerable.Range(0, m.Height).Select(y => "      " + string.Concat(Enumerable.Range(0, m.Width).Select(x => you == new Point(x, y) ? '@' : at.Contains(new(x, y)) ? 'X' : m.At(x, y)))));
 		}
 
