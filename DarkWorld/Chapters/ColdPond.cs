@@ -169,9 +169,11 @@ namespace MercyMode.DarkWorld.Chapters
 			Light(m, 220f, 198f, 44f, 12f);
 			Look(m, 220f, 98f, 160f, "* (An island, with a light on. There's no path to it.)", "* (There's a doormat, though.)");
 			Look(m, 220f, 230f, 160f, "* (An island, with a light on. There's no path to it.)", "* (There's a doormat, though.)");
-			m.Hang(Big("Post" + (swap ? 1 : 0)), (west + 3.4f) * T, 67f).Hang(Big("Post" + (swap ? 0 : 1)), (tents + 3.4f) * T, 67f);
-			Look(m, (west + 3.2f) * T, 64f, 20f, "* (WEST SIDE. SKATERS KEEP LEFT. EVERYONE ELSE KEEP GOING.)");
-			Look(m, (tents + 3.2f) * T, 64f, 20f, "* (STAFF TENTS. KNOCK ON THE AIR.)");
+			// (On the inside of the path up, where there's floor)
+			float Beside(int path) => (path > 10 ? path - 1.4f : path + 3.4f) * T;
+			m.Hang(Big("Post" + (swap ? 0 : 1)), Beside(west), 70f).Hang(Big("Post" + (swap ? 1 : 0)), Beside(tents), 70f);
+			Look(m, Beside(west), 64f, 20f, "* (WEST SIDE. SKATERS KEEP LEFT. EVERYONE ELSE KEEP GOING.)");
+			Look(m, Beside(tents), 64f, 20f, "* (STAFF TENTS. KNOCK ON THE AIR.)");
 			return m;
 		}
 
