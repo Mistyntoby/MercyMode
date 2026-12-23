@@ -372,8 +372,17 @@ namespace MercyMode.Lab
 			DarkStory.AllOpen = false;
 			foreach (SeatPuzzle p in place.Rooms.Values.SelectMany(m => m.Gadgets).OfType<SeatPuzzle>())
 				Note(p.Ways().Count() == 1, $"{name}: {p.Key} can be done in {p.Ways().Count()} ways");
+			// Nothing's seen in two rooms of a map (nick: "you keep reusing the same sprites")
+			var seen = place.Rooms.Values.OfType<ChapterMap>().SelectMany(m => m.Pictures().Distinct().Select(p => (m.Name, p))).GroupBy(x => x.p).ToList();
+			foreach (var twice in seen.Where(g => g.Count() > 1 && !c.Common.Contains(g.Key.TrimEnd('0', '1', '2', '3', '4', '5', '6', '7', '8', '9'))))
+				Note(false, $"{name}: {twice.Key} is in {string.Join(", ", twice.Select(x => x.Name))}");
+			Note(c.Common.Length <= 3, $"{name}: {c.Common.Length} pictures may be in every room, two's the most, and one for the puzzle");
 			foreach (ChapterMap m in place.Rooms.Values.OfType<ChapterMap>())
 			{
+				if (tell)
+					Log($"      {m.Name}: {string.Join(", ", m.Pictures().Select(p => p[(p.IndexOf('/') + 1)..]).GroupBy(p => p).Select(g => g.Count() > 1 ? g.Key + " x" + g.Count() : g.Key))}");
+				foreach (string twins in m.Twins())
+					Note(false, $"{name}, {m.Name}: the same thing twice, side by side: {twins}");
 				foreach (string off in m.OffTheEdge())
 					Note(false, $"{name}, {m.Name}: off the edge of the floor: {off}");
 				PlayPuzzles(place, m, name);

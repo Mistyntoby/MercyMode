@@ -23,6 +23,10 @@ namespace MercyMode.DarkWorld
 		public string Body => body;
 		private readonly bool headOnly;
 		private readonly int coat;
+		/// <summary>It has no face of its own (a slime): it gets two eyes.</summary>
+		public bool Faceless { get; init; }
+		/// <summary>All wings and legs, from the side (a hornet): only the front of it.</summary>
+		public bool FrontOnly { get; init; }
 		private Texture2D sheet;
 
 		private Costume(int item, int npc, string body, bool headOnly = false, int coat = -1) => (this.item, this.npc, this.body, this.headOnly, this.coat) = (item, npc, body, headOnly, coat);
@@ -32,6 +36,8 @@ namespace MercyMode.DarkWorld
 		public static Costume OfThing(int type) => new(type, 0, null);
 		/// <summary>A creature. <paramref name="headOnly"/>: it's shaped like a person, and only its head is used; otherwise all of it is one.</summary>
 		public static Costume OfNpc(int type, string body = CostumeBody.Strider, bool headOnly = true, int coat = -1) => new(0, type, body, headOnly, coat);
+
+		internal Costume With(bool faceless, bool frontOnly) => new(item, npc, body, headOnly, coat) { Faceless = faceless, FrontOnly = frontOnly };
 
 		internal static readonly Color Ink = new(18, 10, 30);
 		private const int Times = 3, MostColours = 5;
@@ -59,8 +65,10 @@ namespace MercyMode.DarkWorld
 				Color tint = ContentSamples.NpcsByNetId.TryGetValue(npc, out NPC sample) && sample.color.A > 0 ? sample.color : Color.White;
 				Color[,] Read(int f) => Halve(Pixels(from, new Rectangle(0, f * (from.Height / count), from.Width, from.Height / count)), from.Width, from.Height / count, tint);
 				first = Read(0);
+				if (FrontOnly)
+					first = Front(first);
 				// Wings beat; a head is a head
-				second = headOnly || count < 2 ? first : Read(1);
+				second = headOnly || FrontOnly || count < 2 ? first : Read(1);
 			}
 			else
 			{
@@ -69,7 +77,7 @@ namespace MercyMode.DarkWorld
 				Rectangle frame = Main.itemAnimations[item]?.GetFrame(from) ?? from.Bounds;
 				first = second = Halve(Pixels(from, frame), frame.Width, frame.Height, Color.White);
 			}
-			Color[] art = body == null ? Thing(first, out int w, out int h) : Dress(first, second, CostumeBody.All[body], npc != 0, headOnly, item + npc, coat, out w, out h);
+			Color[] art = body == null ? Thing(first, out int w, out int h) : Dress(first, second, CostumeBody.All[body], npc != 0, headOnly, item + npc, coat, out w, out h, Faceless);
 			var tex = new Texture2D(Main.graphics.GraphicsDevice, w, h);
 			tex.SetData(art);
 			return tex;
@@ -112,6 +120,32 @@ namespace MercyMode.DarkWorld
 				for (int x = left; x <= right; x++)
 					cut[x - left, y - top] = art[x, y];
 			return cut;
+		}
+
+		/// <summary>The front of something seen from the side: they all face left.</summary>
+		private static Color[,] Front(Color[,] art)
+		{
+			int w = art.GetLength(0), h = art.GetLength(1);
+			var cut = new Color[Math.Max(1, w * 6 / 10), h];
+			for (int y = 0; y < h; y++)
+				for (int x = 0; x < cut.GetLength(0); x++)
+					cut[x, y] = art[x, y];
+			return Trim(cut, Math.Max(1, h * 65 / 100));
+		}
+
+		/// <summary>Two eyes, close together, toward where it's going.</summary>
+		private static void Look(Color[,] art, bool riled)
+		{
+			int w = art.GetLength(0), h = art.GetLength(1), x0 = Math.Max(1, w * 3 / 10 - 1), y0 = Math.Max(1, h * 45 / 100);
+			for (int eye = 0; eye < 2; eye++)
+				for (int y = 0; y < 3; y++)
+					for (int x = 0; x < 2; x++)
+					{
+						int ax = x0 + eye * 3 + x, ay = y0 + y;
+						// (Riled, they lose the corner between them)
+						if (ax < w && ay < h && art[ax, ay].A > 0 && !(riled && y == 0 && x == 1 - eye))
+							art[ax, ay] = x == 0 && y > 0 ? Ink : riled ? new Color(255, 74, 94) : Color.White;
+					}
 		}
 
 		/// <summary>The head of something shaped like a person: down to where it's thinnest, somewhere under the top third.</summary>
@@ -164,7 +198,7 @@ namespace MercyMode.DarkWorld
 		/// <summary>
 		/// Four frames (calm, calm, riled, riled) of an object or a creature on a body, three texture pixels to a drawn one.
 		/// </summary>
-		internal static Color[] Dress(Color[,] first, Color[,] second, CostumeBody body, bool creature, bool headOnly, int type, int coat, out int outW, out int outH)
+		internal static Color[] Dress(Color[,] first, Color[,] second, CostumeBody body, bool creature, bool headOnly, int type, int coat, out int outW, out int outH, bool faceless = false)
 		{
 			const int pad = 44;
 			int bw = body.Frames[0].Front[0].Length, bh = body.Frames[0].Front.Length, cw = bw + pad * 2, ch = bh + pad;
@@ -178,6 +212,8 @@ namespace MercyMode.DarkWorld
 				if (headOnly && art.GetLength(1) > art.GetLength(0) * 1.1f)
 					art = Head(art);
 				art = Fit(FewColours(art, creature, riled), body.Most);
+				if (faceless)
+					Look(art, riled);
 				if (coat < 0)
 					coat = CoatFor(art, type);
 				int scarf = (coat + 1) % CostumeBody.Scarves.Length;
