@@ -121,9 +121,9 @@ namespace MercyMode.Battle.Encounters
 			base.Spare();
 		}
 
-		/// <summary>A drawn sheet at its own size, where its pixels are as big as the player's; only a giant is shrunk.</summary>
+		/// <summary>A drawn sheet (or a costume) at its own size, where its pixels are as big as the player's; only a giant is shrunk.</summary>
 		public override float DrawScale(Rectangle frame) =>
-			Kind?.Sprite == null ? base.DrawScale(frame) : Math.Min(1f, Math.Min(236f / Math.Max(1, frame.Height), 230f / Math.Max(1, frame.Width)));
+			Kind == null || Kind.Npc != null ? base.DrawScale(frame) : Math.Min(1f, Math.Min(236f / Math.Max(1, frame.Height), 230f / Math.Max(1, frame.Width)));
 
 		/// <summary>The big ones stand higher, so that their feet aren't behind the player's panel.</summary>
 		public override Vector2 DrawCenter
