@@ -22,7 +22,7 @@ SHADE, WHITE = '#241844', '#ffffff'
 def tiles():
     p = Pix(T * 8, T * 6)
 
-    # ---- floor: two boards a tile and nothing else. Cells 3-5 have a joint, a knot, a lost button
+    # ---- floor: two boards a tile and nothing else. Cells 3-5 have a joint or a knot
     def floor(cx, joint=None):
         x = cx * T
         p.rect(x, 0, T, T, FLOOR)
@@ -32,7 +32,7 @@ def tiles():
     for cx, joint in enumerate((None, 13, 6, 9, 16, None, None, 13)):
         floor(cx, joint)
     p.rect(3 * T + 3, 14, 5, 2, SEAM); p.rect(4 * T + 4, 4, 6, 1, SEAM); p.rect(4 * T + 6, 6, 3, 1, SEAM)
-    layer(p, lambda q: q.rect(5 * T + 7, 5, 6, 5, WHITE), GOLD); p.dot(5 * T + 9, 7, K); p.dot(5 * T + 11, 7, K)
+    p.rect(5 * T + 9, 4, 4, 2, SEAM); p.rect(5 * T + 5, 14, 5, 1, SEAM)
     p.rect(6 * T, 0, 2 * T, 5, SHADE); p.rect(6 * T, 0, 2 * T, 2, SEAM)
 
     # ---- wall: striped paper, a gold rail, wooden panels

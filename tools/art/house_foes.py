@@ -166,7 +166,7 @@ def slime(f):
         p.art(17, 51 + u, ['....kkkkkkk....', '..kkk.....kkk..', 'kkk.........kkk'], pal)
     # the reins: his own scarf, round the corners of the king's mouth
     rein = NINJA['R' if riled else 'r']
-    p.line(curve([(9, 50 + u), (13, 38 + u), (22, 27 + u)]), rein, 2)
+    p.line(curve([(11, 49 + u), (14, 38 + u), (22, 27 + u)]), rein, 2)
     p.line(curve([(43, 50 + u), (42, 38 + u), (38, 27 + u)]), rein, 2)
     x = 14 if riled else 17
     if riled:
