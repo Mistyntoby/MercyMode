@@ -63,6 +63,13 @@ What makes a chapter one:
 - Three to five characters, one of them the boss, who can all be spared, and an ending that knows whether they were.
 - Jokes in the lines, short. People say "you", nobody explains the lore.
 
+## Music
+
+Optional. Tunes go in `DarkWorld/Tunes/<Name>*.ogg` (OGG Vorbis; not a folder called Music, tModLoader takes those for its own) and
+are set on each room: `m.Music = new DarkTrack("MercyMode/DarkWorld/Tunes/BoneChoir.ogg")`. Rooms with the same track, volume and
+pitch play on without a restart. The whole file loops, so it has to run from its end into its beginning. **Original music
+only**, nothing from Deltarune or Terraria. Keep it small (a couple of MB): it ships with the mod.
+
 ## Enemies
 
 Real enemies: each is one of Terraria's enemies, or an object, that turned into someone in the dark. Three kinds:
@@ -98,6 +105,6 @@ are about Terraria. In practice:
 
 - `/darkworld room`: which chapter the room you're in makes. `/darkworld enter house 12`: straight in, with made-up room number 12.
 - `tools/lab/lab.sh test dark-chapters`: every chapter with many made-up rooms: the way to the fountain, everything in reach, every word's
-  length, the same again after saving.
+  length, the same again after saving, its tunes.
 - `tools/lab/lab.sh test dark-chapter-fights`: real battles with everyone in them.
 - The lab draws nothing: look at it in the game.

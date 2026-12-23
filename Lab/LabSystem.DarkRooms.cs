@@ -114,7 +114,7 @@ namespace MercyMode.Lab
 			{
 				if (m is RoomMap r)
 					Log($"    {m.Name}: {m.PixelW}x{m.PixelH}, {r.WallCount} walls, {r.TileLayerCount} tile layers, {r.PropCount} props, {m.Things.Count} things, missing [{string.Join(", ", r.Missing)}]");
-				Check(m.Music == null || CyberWorld.MusicPath(m.Music.File) != null, $"{m.Name}: no {m.Music?.File}");
+				Check(m.Music == null || m.Music.Exists, $"{m.Name}: no {m.Music?.File}");
 			}
 			Check(DarkRoute.Exists(CyberWorld.Place, out string how), $"there's no way from the start to the fountain: {how}");
 			Log("    " + how);
