@@ -145,8 +145,8 @@ namespace MercyMode.DarkWorld.Chapters
 
 		internal static (int w, int h) Size(ChapterMap m) => ((int)Math.Ceiling(m.Width * T / Grain), (int)Math.Ceiling(m.Height * T / Grain));
 
-		/// <summary>The floor, a drawn pixel at a time. Nothing where there isn't any.</summary>
-		internal Color[] Paint(ChapterMap m)
+		/// <summary>Where there's floor, a drawn pixel at a time.</summary>
+		private static bool[] Slab(ChapterMap m)
 		{
 			(int w, int h) = Size(m);
 			var on = new bool[w * h];
@@ -167,6 +167,24 @@ namespace MercyMode.DarkWorld.Chapters
 						here = l && u && At(tx - 1, ty - 1) && ix + iy < 6f || r && u && At(tx + 1, ty - 1) && T - ix + iy < 6f || l && d && At(tx - 1, ty + 1) && ix + T - iy < 6f || r && d && At(tx + 1, ty + 1) && T - ix + T - iy < 6f;
 					on[y * w + x] = here;
 				}
+			return on;
+		}
+
+		public override bool[] Ground(ChapterMap m)
+		{
+			bool[] slab = Slab(m);
+			int wide = Size(m).w, w = (int)m.PixelW;
+			var on = new bool[w * (int)m.PixelH];
+			for (int i = 0; i < on.Length; i++)
+				on[i] = slab[(int)(i / w / Grain) * wide + (int)(i % w / Grain)];
+			return on;
+		}
+
+		/// <summary>The floor, a drawn pixel at a time. Nothing where there isn't any.</summary>
+		internal Color[] Paint(ChapterMap m)
+		{
+			(int w, int h) = Size(m);
+			bool[] on = Slab(m);
 			var px = new Color[w * h];
 			for (int x = 0; x < w; x++)
 				for (int y = 0; y < h; y++)
