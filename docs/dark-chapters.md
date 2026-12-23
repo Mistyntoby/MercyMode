@@ -85,6 +85,7 @@ More than flags: `Sets = "met&!angry&touches+1"` sets one, takes one away and co
 **People can move.** `Moves` play before a scene's words, while nobody can walk: `DarkMove.Walk("Tock", 'b')` (in a straight line to a mark, so
 put one at each corner), `Walk("you", 'c')`, `Turn("Tock", 1)`, `Wait(30)`, `Play("bell")`. `Then` chains another scene. Several people talk in one
 scene just by their names in the lines; `DarkTalk.SetVoice("TOCK", -0.4f)` gives a name its own pitch.
+A proper voice (an instrument, or a piece of a Terraria sound) is a line in `DarkWorld/Voices/DarkVoices.cs`, by the same name; it works in battles too.
 `map.Step('x', who, scenes)` starts one when they walk over those marks: give it a flag that stops it.
 
 ## Puzzles

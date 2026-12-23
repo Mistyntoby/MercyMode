@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using MercyMode.DarkWorld;
 using Terraria;
 using static MercyMode.Battle.BattleConstants;
 
@@ -64,7 +65,7 @@ namespace MercyMode.Battle
 			foreach (string l in lines)
 				// Everything said in a text box starts with an asterisk, the lines under it lined up with the words
 				talkLines.Enqueue(l.StartsWith("*") ? l : "* " + l);
-			if (speaker?.Voice is Terraria.Audio.SoundStyle voice)
+			if (!DarkVoices.Has(speaker?.Name) && speaker?.Voice is Terraria.Audio.SoundStyle voice)
 				AttackSfx.Vanilla(voice with { PitchVariance = 0.15f }, 0.6f);
 			NextTalk();
 		}
