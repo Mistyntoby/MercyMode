@@ -21,24 +21,81 @@ P, PD = '#ea4f9e', '#8f2c7c'           # her pink
 B, BD = '#f4e4c0', '#ab8c74'           # bone
 
 
+# Placed a pixel at a time, as shaded as the player next to him: four or five steps to a stuff, light from above and in front,
+# and a dark line in the stuff's own colour. k line, a-e navy, y x W white, 1-5 red, 6-9 orange and brass, L l m leather
+TONES = dict(k='#15122c', a='#232a60', b='#36428e', c='#5064c0', d='#7488dc', e='#a4b4f2', y='#8f9dd2', x='#c6d1f1', W='#f6f8ff',
+    **{'1': '#561433', '2': '#952343', '3': '#d43850', '4': '#ee6474', '5': '#ffaaa0', '6': '#8a3a2c', '7': '#d4672e', '8': '#ff9a3e', '9': '#ffd080'}, L='#56303a', l='#8a543e', m='#bb8258')
+
+CAP = """
+.............kk....
+.......111111431...
+......1345543332211
+.....13454993332211
+.....1344873332221.
+....122333333221k..
+...1122222222111k..
+"""
+TAGSBY = CAP + """.....kkkkkkydcbak..
+..666986kkWxdccbak.
+.6999886WWWxdccbak.
+..67776WWWxydccbak.
+.kWk..1344333221k..
+.kWk..k1222221cbak.
+.kxk..mWWWxydccbbk.
+.k4k.klmlWWxydckdbk
+.k3k.kWLlmlWxyckdbk
+.k3kkkWWWLlmlxkdcbk
+.k3kdkkWWxLlkdcckbk
+.kkdcddkkkkkdccbkk.
+.k3kbcccccccbk89kk.
+.k2kkkabbbbakmllkk.
+.kk..kWkkkakakkkk..
+1421.kxWWxkbbbbak..
+1321.988yxaaa9886..
+.11..876kkkkk876...
+"""
+RILED = CAP + """.....kWWWkkxdcbk...
+..9888Wkkkxxdccbk..
+...122WWkkxydccbk..
+...877WWWWxydcbk...
+......1344333221k..
+......k1222221cbak.
+......mWWWxydccbbk.
+.....klmlWWxydckdbk
+.....kWLlmlWxyckdbk
+11...kWWWLlmlxkdcbk
+141kkkkkkxLlkdcckbk
+131W443kdddkdccbkk.
+131kkkkkccccbk89kk.
+11...kWkabbakmllkk.
+.....kWWkkakakkkk..
+.....kxWWxkbbbbak..
+.....988yxaaa9886..
+.....876kkkkk876...
+"""
+
+
+def grid(text):
+    rows = text.strip('\n').split('\n')
+    p = Draw(max(map(len, rows)), len(rows), 1)
+    for y, r in enumerate(rows):
+        for x, t in enumerate(r):
+            if t != '.':
+                p.box(x, y, 1, 1, TONES[t])
+    return p
+
+
 def tagsby(f):
     """The penguin at the gate, about as tall as a visitor. The cap was made for somebody bigger."""
-    riled, u = f >= 2, f % 2
-    p = Draw(20, 26, 1); y = 0 if riled else u
-    p.shape([(8, 11 + y), (13, 11 + y), (16, 15), (16, 20), (14, 23), (7, 23), (5, 20), (6, 14)], N)
-    p.fill([(6, 13 + y), (10, 12 + y), (10, 19), (9, 22), (7, 22), (5, 20), (6, 14)], W)
-    p.box(5, 23, 3, 2, O); p.box(12, 23, 3, 2, O)
-    # a strap across his front, and the bag the cards are in
-    p.path([(6, 13 + y), (13, 18)], T); p.path([(6, 14 + y), (13, 19)], T); p.slab(12, 18, 5, 4, T); p.box(13, 19, 3, 1, O)
-    p.shape([(6, 10 + y), (6, 6 + y), (14, 6 + y), (15, 9 + y), (13, 11 + y)], N); p.fill([(6, 7 + y), (11, 7 + y), (11, 10 + y), (6, 10 + y)], W); p.box(7, 11 + y, 6, 1, R)
-    p.shape([(6, 5 + y), (7, 2 + y), (13, 1 + y), (17, 3 + y), (15, 5 + y)], R); p.box(4, 5 + y, 9, 1, RD); p.box(9, 3 + y, 2, 1, O)
-    if riled:
-        p.path([(7, 8), (10, 7)], K); p.box(8, 8, 2, 2, K); p.box(2, 8, 4, 1, O); p.box(3, 10, 3, 1, O); p.box(3, 9, 3, 1, RD)
-        p.slab(0, 17 + u, 9, 3, W); p.box(3, 18 + u, 5, 1, R); p.slab(0, 16 + u, 3, 5, R); p.limb([(14, 16), (12, 19), (9, 18 + u)], 2, 2, (N, N))
-    else:
-        p.box(7, 7 + y, 4, 1, K); p.box(8, 8 + y, 2, 1, K); p.shape([(2, 9 + y), (6, 8 + y), (6, 9 + y)], O, line=OD)
-        p.slab(1, 10, 3, 12, W); p.box(2, 15 - u, 1, 7 + u, R); p.slab(0, 21, 4, 4, R); p.limb([(14, 16 + y), (10, 20 + y), (4, 18 + y)], 2, 2, (N, N))
-    return p
+    rows = (RILED if f >= 2 else TAGSBY).strip('\n').split('\n')
+    if f == 1:      # breathing out: down a pixel from the shoulders up, the thermometer stays put
+        rows = ['.' * 19] + rows[:12] + [rows[13][:4] + rows[12][4:]] + rows[14:]
+        rows[12] = rows[13][:4] + rows[12][4:]
+    if f == 3:      # shaking it
+        arm = [r[:5] for r in rows[16:21]]
+        for y, a in zip(range(16, 22), ['.....'] + arm):
+            rows[y] = a + rows[y][5:]
+    return grid('\n'.join(rows))
 
 
 def flinka(f):
@@ -258,4 +315,4 @@ if __name__ == '__main__':
     else:
         out = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'DarkWorld', 'Foes', 'Cold')
         for name, fn in ALL.items():
-            sheet(frames(fn), os.path.join(out, name + '.png'), 14, times=3)
+            sheet(frames(fn), os.path.join(out, name + '.png'), 24, times=3)
