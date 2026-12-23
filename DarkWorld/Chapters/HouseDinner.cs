@@ -180,7 +180,7 @@ namespace MercyMode.DarkWorld.Chapters
 			things.Take(230f, 209f, 74f, 46f);
 			stock.Along(m, things, "k", 4);
 			Guest[] three = guests.Take(3).Select(Seated).ToArray();
-			var sit = SeatPuzzle.Make("breakfast", dice, seats, new[] { new Point(6, 12), new Point(16, 7), new Point(15, 12) }, three, new SeatPuzzle.Table(true, lamp, (stove, "the toaster")));
+			var sit = SeatPuzzle.Make("breakfast", dice, seats, new[] { new Point(7, 11), new Point(15, 7), new Point(15, 11) }, three, new SeatPuzzle.Table(true, lamp, (stove, "the toaster")));
 			sit.DrawSeat = Sittable(m, lamp, seats.Length, i => i is not (2 or 5), r.Dice("house/chairs/" + m.Name));
 			sit.Leaves = true;
 			sit.Done = new DarkScene($"* {three[0].Name}: There. NOW it's breakfast.", $"* {three[1].Name}: It's half past seven.\nIn the evening.", $"* {three[2].Name}: ...I'll get my coat.");
