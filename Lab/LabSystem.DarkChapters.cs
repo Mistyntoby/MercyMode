@@ -175,13 +175,14 @@ namespace MercyMode.Lab
 							DarkStory.Begin();
 							foreach (ChapterMap m in c.Build(r).Rooms.Values.OfType<ChapterMap>())
 							{
-								DrDraw.Trace("room", $"{map}-{seed}-{m.Name}", m.PixelW, m.PixelH, m.Start.X, m.Start.Y);
+								Vector2 at = m.Start != Vector2.Zero ? m.Start : m.Arrivals.Values.FirstOrDefault();
+								DrDraw.Trace("room", $"{map}-{seed}-{m.Name}", m.PixelW, m.PixelH, at.X, at.Y);
 								m.ComeIn();
 								m.Actors.Clear();
 								m.Draw(Vector2.Zero, new Vector2(m.PixelW, m.PixelH), 0);
 								m.DrawOver(Vector2.Zero, new Vector2(m.PixelW, m.PixelH), DarkWorldSystem.Feet, 0);
-								foreach (Vector2 at in DarkFoes.Spots(m, m.Foes.Count))
-									DrDraw.Trace("foe", at.X, at.Y);
+								foreach (Vector2 foe in DarkFoes.Spots(m, m.Foes.Count))
+									DrDraw.Trace("foe", foe.X, foe.Y);
 							}
 						}
 			}

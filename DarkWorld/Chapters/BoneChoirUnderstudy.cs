@@ -131,8 +131,7 @@ namespace MercyMode.DarkWorld.Chapters
 			char out_ = DoorOf(r, "cupboard");
 			var m = new ChapterMap("cupboard", hue.Room, Plan(11, 13, (2, 6, 8, 9, '.'), (4, 10, 5, 12, '.'), (4, 12, 5, 12, out_), (6, 8, 6, 8, 'T')));
 			m.Way(out_, "backstage");
-			m.Stand(hue.Big("Crate", 32, 10), 62f, 131f, true, "* (Mops. He's put a little hat on one of them.)", "").Stand(hue.Big("Stool", 18, 8), 164f, 131f, true, "* (A bucket, upside down. There's a cushion on it.)", "").Hang(hue.Big("Poster0"), 110f, 86f);
-			Look(m, 110f, "* (SOLD OUT, it says. Somebody's crossed out the SOLD.)");
+			m.Stand(hue.Big("Mops", 32, 10), 64f, 131f, true, "* (Mops. He's put a little hat on one of them.)", "").Stand(hue.Big("Stool", 18, 8), 164f, 131f, true, "* (A bucket, upside down. There's a cushion on it.)", "");
 			m.Put('T', new DarkCast
 			{
 				Key = "Tibias", Kind = Tibias, When = Gone("Tibias"),
@@ -187,7 +186,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Gate("solved:fork", "* (It's locked with a note.)\n* (An A, by the look of it.)");
 			m.With(new StageDoor("forkdoor", hue.Door("SideDoor", 42), new Vector2(380f, 122f), "solved:fork"));
 			for (int i = 0; i < 3; i++)
-				m.Stand(hue.Big(i == 1 ? "Crate" : "Pipe", i == 1 ? 26 : 16, 10), hums[i].X, hums[i].Y, true, i == 1 ? "* (Forks. They're all humming an A.)\n* (They won't be moved.)" : "* (A pipe. It hums to itself. It's an A.)", "");
+				m.Stand(hue.Big(i == 1 ? "BigFork" : "Pipe", i == 1 ? 26 : 16, 10), hums[i].X, hums[i].Y, true, i == 1 ? "* (A fork as tall as you, humming an A.)\n* (It won't be moved.)" : "* (A pipe. It hums to itself. It's an A.)", "");
 			m.With(new RingingFork("fork", new Point(4, 6), hums, new Vector2(380f, 158f), hue)
 			{
 				Done = new DarkScene("* (The door hums it back.)"),

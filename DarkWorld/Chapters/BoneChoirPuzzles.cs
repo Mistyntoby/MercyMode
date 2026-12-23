@@ -20,6 +20,8 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public StageDoor(string key, RoomPiece art, Vector2 foot, string when) : base(key) => (this.art, this.foot, this.when) = (art, foot, when);
 
+		public RoomPiece Art => art;
+		public Vector2 Foot => foot;
 		private bool Open => DarkStory.AllOpen || DarkStory.Is(when);
 
 		/// <summary>The posts and the curtains, and between them a way through as wide as two tiles.</summary>

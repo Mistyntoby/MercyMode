@@ -347,7 +347,7 @@ def mori(f):
     p.shape([(27, ty), (31, ty + 1), (35, ty), (35, ty + 4), (31, ty + 3), (27, ty + 4)], RE[0], line=K); p.dots(RE[1], (31, ty + 1), (31, ty + 2), (34, ty + 3))
     # his hands: one with the baton, by his chin or over his head; one asking for quiet
     by = 24 - u if riled else 35 + (1 - u)
-    p.path([(4, by + 3), (1 if not riled else 6, by - 9)], WH[0]); p.path([(5, by + 3), (2 if not riled else 7, by - 9)], WH[1]); hand(p, 2, by, up=False)
+    p.path([(4, by + 3), (1 if not riled else 4, by - 9)], WH[0]); p.path([(5, by + 3), (2 if not riled else 5, by - 9)], WH[1]); hand(p, 2, by, up=False)
     hand(p, 17, 42 + u)
     return p
 

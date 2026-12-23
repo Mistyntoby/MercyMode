@@ -21,9 +21,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			var m = new ChapterMap("gathering", hue.Room, Plan(16, 13, (2, 6, 13, 9, '.'), (3, 7, 15, 8, 'r'), (15, 7, 15, 8, '1'), (4, 9, 4, 9, 'P'), (7, 7, 7, 7, 'T'), (10, 7, 10, 7, 'U')));
 			m.Way('1', "hall1");
-			m.Hang(hue.Big("Alcove0"), 66f, 121f).Hang(hue.Big("Alcove2"), 156f, 121f).Hang(hue.Big("Alcove1"), 254f, 121f);
-			Look(m, 254f, "* (Empty. This one's gone to the funeral.)");
-			m.Stand(hue.Big("Flowers", 20, 8), 212f, 131f, true, "* (A wreath. LOUD IN LIFE.)", "").Stand(hue.Big("Candles", 18, 8), 110f, 131f, true, "* (Somebody's crying. It's the wax.)", "");
+			m.Stand(hue.Big("Wreath0", 26, 8), 66f, 131f, true, "* (A wreath. LOUD IN LIFE.)", "").Stand(hue.Big("Wreath1", 26, 8), 106f, 131f, true, "* (A wreath. FROM ALL FORTY OF US.)", "").Stand(hue.Big("Wreath2", 26, 8), 254f, 131f, true, "* (A wreath. It just says AT LAST.)", "");
 			m.Put('T', new DarkCast
 			{
 				Key = "Tibias", Kind = Tibias, Facing = 1, When = "!beat:Tibias",
@@ -210,7 +208,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Arrivals["2"] = new Vector2(260f, 158f);
 			m.Gate(MoriDone, "* (The way out.)\n* (Nobody leaves before the last hymn.)");
 			m.With(new StageDoor("cryptdoor", hue.Door("SideDoor", 42), new Vector2(260f, 122f), MoriDone));
-			m.Hang(hue.Big("Alcove0"), 66f, 121f).Hang(hue.Big("Alcove2"), 212f, 121f);
+			m.Hang(hue.Big("Banner"), 66f, 118f).Hang(hue.Big("Banner"), 212f, 118f);
 			foreach (float x in new[] { 100f, 180f })
 				m.Stand(hue.Big("Candles", 18, 8), x, 131f, true, "* (They're burning in time.)", "");
 			// The coffin, and what's in it

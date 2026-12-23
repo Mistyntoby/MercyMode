@@ -25,13 +25,13 @@ namespace MercyMode.DarkWorld.Chapters
 				{
 					// Out of the real room's chests, handed in tonight
 					var mine = r.Loot.Select(n => ItemID.Search.TryGetId(n, out int id) ? Lang.GetItemNameValue(id) : "").Where(n => n.Length is > 0 and <= 20).Distinct().Take(1).ToList();
-					m.Stand(hue.Big("Shelves0", 67, 10), 186f, 134f, true, mine.Count > 0 ? $"* (LOST PROPERTY. Ticket 41:)\n* ({mine[0]}.)\n* (Lost by: you. Soon.)" : "* (LOST PROPERTY.)\n* (Eleven hats and one left ear.)", "");
-					m.Stand(hue.Big("Desk", 66, 12), 200f, 188f, true, "* (Ticket 1: one last page.)\n* (Handed in by the owner.)\n* (Asked us not to look for him.)", "");
+					m.Stand(hue.Big("LostShelf", 67, 10), 186f, 134f, true, mine.Count > 0 ? $"* (LOST PROPERTY. Ticket 41:)\n* ({mine[0]}.)\n* (Lost by: you. Soon.)" : "* (LOST PROPERTY.)\n* (Eleven hats and one left ear.)", "");
+					m.Stand(hue.Big("Suitcases", 42, 10), 196f, 190f, true, "* (Ticket 1: one last page.)\n* (Handed in by the owner.)\n* (Asked us not to look for him.)", "");
 					break;
 				}
 				case "props":
 				{
-					m.Stand(hue.Big("Shelves1", 67, 10), 186f, 134f, true, "* (Forty skulls, each with a label.)", "");
+					m.Stand(hue.Big("Spotlight", 28, 8), 186f, 134f, true, "* (For whichever of them gets the\npart.)", "");
 					var skull = new Strip($"BoneChoir/{hue.Name}/Singers", 3);
 					string[] labels = { "* (It's a skull.)\n* (The label says APPLE.)", "* (It's a skull.)\n* (The label says CROWN.)", "* (It's a skull.)\n* (The label says BABY.)", "* (The label says SKULL.)\n* (It's an apple.)" };
 					int[] spots = { 3, 6, 9, 11 };
@@ -42,8 +42,8 @@ namespace MercyMode.DarkWorld.Chapters
 				}
 				case "spare":
 				{
-					m.Hang(hue.Big("Portrait2"), 214f, 84f).Stand(hue.Big("Desk", 66, 12), 190f, 136f, true, "", "").Stand(hue.Big("Stool", 18, 8), 190f, 154f, true, "* (Still warm. It's been warm for\nyears.)", "");
-					m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(156f, 118f, 68f, 24f))
+					m.Stand(hue.Big("Metronome", 40, 10), 190f, 136f, true, "", "");
+					m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(168f, 122f, 44f, 20f))
 					{
 						Scenes = new[]
 						{
@@ -60,7 +60,7 @@ namespace MercyMode.DarkWorld.Chapters
 				default:
 				{
 					m.Stand(hue.Big("Rail", 118, 5), 150f, 221f, true, "* (You can see him from here.)\n* (He's practising being angry.)", "");
-					m.Stand(hue.Big("Settee", 62, 10), 200f, 138f, true, "* (The best box in the house.)\n* (RESERVED: SOMEONE WHO STAYS.)", "");
+					m.Stand(hue.Big("BoxChair", 26, 10), 176f, 150f, true, "* (The best box in the house.)\n* (RESERVED: SOMEONE WHO STAYS.)", "").Stand(hue.Big("BoxChair", 26, 10), 212f, 150f, true, "* (RESERVED: SOMEONE WHO STAYS\nWITH THEM.)", "");
 					m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(180f, 212f, 40f, 10f))
 					{
 						When = "!beat:Mori&!spared:Mori", Scenes = new[]

@@ -4,7 +4,7 @@ being made. Everything in the player's pixels, 1.5 map pixels each; positions ar
 """
 import os
 from PIL import Image
-import bone_choir_rooms as R
+import bone_choir_things as R
 T, A, H = 20, 1.5, 50
 h = lambda s: tuple(int(s[i:i+2], 16) for i in (1, 3, 5)) + (255,)
 WALL = dict(paper='#33439a', print='#3b4ca8', rail='#7f97e2', railD='#27357c', panel='#2d3b8a', groove='#27357c', skirt='#1d2860')
