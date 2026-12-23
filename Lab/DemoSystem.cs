@@ -79,6 +79,7 @@ namespace MercyMode.Lab
 					"cyber" => CyberDemo(),
 					"foes" => FoesDemo(),
 					"chapters" => ChaptersDemo(),
+					"rooms" => RoomsDemo(),
 					"costumes" => CostumesDemo(),
 					"tour" => DarkTour.Play(Log).GetEnumerator(),
 					_ => DarkWorldDemo(),
@@ -659,6 +660,49 @@ namespace MercyMode.Lab
 				tex.SaveAsPng(png, w, h);
 				yield return null;
 			}
+		}
+
+		/// <summary>Only the rooms of every chapter, for a few made-up rooms (MERCYMODE_DEMO_SEED=1,5,9): the whole of each, screen by screen.</summary>
+		private static IEnumerator RoomsDemo()
+		{
+			foreach (string s in (Environment.GetEnvironmentVariable("MERCYMODE_DEMO_SEED") ?? "1").Split(','))
+				foreach (DarkChapter c in DarkChapters.All)
+				{
+					DarkFountain.Reset();
+					string why = DarkFountain.EnterDirectly(P, DarkThemeKind.None, c, DarkRecipe.Sample(int.Parse(s)));
+					if (why != null)
+						Log(why);
+					while (DarkFall.Active)
+						yield return null;
+					foreach (object o in Wait(5))
+						yield return o;
+					foreach (object o in Tap(Keys.Z))
+						yield return o;
+					foreach (object o in Tap(Keys.Z))
+						yield return o;
+					int n = 0;
+					foreach (DarkMap map in DarkWorldSystem.Place.Rooms.Values)
+					{
+						n++;
+						DarkFoes.ComeIn(map);
+						DarkFoes.Off = true;
+						// A step of a screen at a time, from wherever there's floor closest to it
+						List<Vector2> floor = map.Floor(10f).Where(p => !map.Blocked(DarkWorldSystem.Box(p)) && map.ExitAt(DarkWorldSystem.Box(p)) == null).ToList();
+						int across = Math.Max(1, (int)Math.Ceiling((map.PixelW - 40f) / 400f)), down = Math.Max(1, (int)Math.Ceiling((map.PixelH - 40f) / 220f));
+						for (int j = 0; j < down; j++)
+							for (int i = 0; i < across; i++)
+							{
+								var to = new Vector2(map.PixelW * (i + 0.5f) / across, map.PixelH * (j + 0.5f) / down);
+								DarkWorldSystem.Show(map, floor.OrderBy(p => Vector2.Distance(p, to)).First());
+								foreach (object o in Wait(12))
+									yield return o;
+								foreach (object o in Snap($"{s}-{c.Name}-{n}-{map.Name}-{j}{i}"))
+									yield return o;
+							}
+					}
+				}
+			DarkFoes.Off = false;
+			DarkFountain.Reset();
 		}
 
 		/// <summary>

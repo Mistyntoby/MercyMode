@@ -34,6 +34,8 @@ namespace MercyMode.DarkWorld
 		public float PixelW, PixelH;
 		/// <summary>Where the feet land on falling in.</summary>
 		public Vector2 Start;
+		/// <summary>How wide the light back up is there: 1 is a real one's size, less in a small room.</summary>
+		public float LightSize = 1f;
 		public readonly List<DarkThing> Things = new();
 		public readonly List<DarkExit> Exits = new();
 		/// <summary>Where the feet are after coming in through an exit, by its key.</summary>

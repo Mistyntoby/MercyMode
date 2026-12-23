@@ -20,6 +20,8 @@ namespace MercyMode.DarkWorld.Chapters
 	/// <summary>An object standing in the room: the item it is, by the name Terraria saves it under ("Chair", "SomeMod/OddChair").</summary>
 	public sealed record RoomObject(string Item, ObjectFamily Family, int Count)
 	{
+		/// <summary>How far along the room it stands, 0 at its left end and 1 at its right (in the middle of them, if there are more).</summary>
+		public float Along { get; init; } = 0.5f;
 		public int Id => ItemID.Search.TryGetId(Item, out int id) ? id : 0;
 		/// <summary>"Wooden Chair", or "" if its mod is gone.</summary>
 		public string Label => Id > 0 ? Lang.GetItemNameValue(Id) : "";
@@ -84,7 +86,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static void ReadObjects(DarkRecipe r, Room room)
 		{
 			var seen = new HashSet<Point>();
-			var found = new Dictionary<int, (ObjectFamily family, int count)>();
+			var found = new Dictionary<int, (ObjectFamily family, int count, float along)>();
 			var loot = new HashSet<int>();
 			foreach (Point p in DarkThemes.WithWalls(room))
 			{
@@ -99,14 +101,14 @@ namespace MercyMode.DarkWorld.Chapters
 				if (item > 0)
 				{
 					found.TryGetValue(item, out var was);
-					found[item] = (FamilyOf(t.TileType, item), was.count + 1);
+					found[item] = (FamilyOf(t.TileType, item), was.count + 1, was.along + (at.X - room.Bounds.Left) / (float)Math.Max(1, room.Bounds.Width));
 				}
 				if (Main.tileContainer[t.TileType] && Chest.FindChest(at.X, at.Y) is >= 0 and int c)
 					foreach (Item i in Main.chest[c].item)
 						if (i != null && !i.IsAir)
 							loot.Add(i.type);
 			}
-			r.Objects = found.Select(f => new RoomObject(ItemID.Search.GetName(f.Key), f.Value.family, f.Value.count))
+			r.Objects = found.Select(f => new RoomObject(ItemID.Search.GetName(f.Key), f.Value.family, f.Value.count) { Along = Math.Clamp(f.Value.along / f.Value.count, 0f, 1f) })
 				.OrderByDescending(o => o.Count).ThenBy(o => o.Item, StringComparer.Ordinal).Take(24).ToList();
 			r.Loot = loot.OrderByDescending(i => ContentSamples.ItemsByType[i].value).ThenBy(i => i).Take(8).Select(ItemID.Search.GetName).ToList();
 		}
@@ -229,7 +231,7 @@ namespace MercyMode.DarkWorld.Chapters
 			};
 			// (An empty room is a room too)
 			foreach ((int item, ObjectFamily family) in dice.Shuffle(shop).Take(dice.Between(0, 10)))
-				r.Objects.Add(new RoomObject(ItemID.Search.GetName(item), family, dice.Between(1, 5)));
+				r.Objects.Add(new RoomObject(ItemID.Search.GetName(item), family, dice.Between(1, 5)) { Along = dice.Float() });
 			int[] things = { ItemID.LifeCrystal, ItemID.HermesBoots, ItemID.GoldBar, ItemID.Rope, ItemID.MagicMirror, ItemID.Bomb };
 			r.Loot = dice.Shuffle(things).Take(dice.Between(0, 4)).Select(ItemID.Search.GetName).ToList();
 			r.Locals = Neighbours(r.Biome);
@@ -242,7 +244,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			["seed"] = Seed, ["biome"] = Biome.ToString(), ["farOut"] = FarOut, ["depth"] = Depth, ["size"] = Size, ["night"] = Night, ["hard"] = Hardmode,
 			["theme"] = Theme.ToString(), ["loot"] = Loot, ["locals"] = Locals,
-			["objects"] = Objects.Select(o => o.Item).ToList(), ["families"] = Objects.Select(o => o.Family.ToString()).ToList(), ["counts"] = Objects.Select(o => o.Count).ToList(),
+			["objects"] = Objects.Select(o => o.Item).ToList(), ["families"] = Objects.Select(o => o.Family.ToString()).ToList(), ["counts"] = Objects.Select(o => o.Count).ToList(), ["along"] = Objects.Select(o => o.Along).ToList(),
 		};
 
 		public static DarkRecipe Load(TagCompound t)
@@ -252,12 +254,14 @@ namespace MercyMode.DarkWorld.Chapters
 			var items = t.GetList<string>("objects");
 			var families = t.GetList<string>("families");
 			var counts = t.GetList<int>("counts");
+			// (None in a room saved before there were any)
+			var along = t.GetList<float>("along");
 			return new DarkRecipe
 			{
 				Seed = t.GetInt("seed"), Biome = biome, FarOut = t.GetFloat("farOut"), Depth = t.GetFloat("depth"), Size = t.GetInt("size"),
 				Night = t.GetBool("night"), Hardmode = t.GetBool("hard"), Theme = theme,
 				Loot = t.GetList<string>("loot").ToList(), Locals = t.GetList<string>("locals").ToList(),
-				Objects = items.Select((o, i) => new RoomObject(o, Enum.TryParse(families[i], out ObjectFamily f) ? f : ObjectFamily.Other, counts[i])).ToList(),
+				Objects = items.Select((o, i) => new RoomObject(o, Enum.TryParse(families[i], out ObjectFamily f) ? f : ObjectFamily.Other, counts[i]) { Along = i < along.Count ? along[i] : 0.5f }).ToList(),
 			};
 		}
 	}
