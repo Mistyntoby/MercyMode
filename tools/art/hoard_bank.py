@@ -185,8 +185,9 @@ def way_out(shut):
             p.box(8, y, 28, 1, H3)
         p.box(8, 58, 28, 3, H1); p.dots(H3, (17, 53), (18, 53), (17, 54), (20, 52), (21, 52), (21, 53))
         return p
-    p.shape([(3, 60), (3, 16), (6, 13), (37, 13), (40, 16), (40, 60)], H1, top=H3); p.path([(4, 58), (4, 17), (7, 14), (36, 14)], H0); p.box(8, 18, 28, 43, '#000000'); p.box(7, 18, 1, 43, K); p.box(36, 18, 1, 43, K)
-    p.slab(9, 0, 26, 15, H1); p.box(10, 1, 24, 1, H0); p.box(12, 3, 20, 9, K)
+    p = Draw(44, 65)
+    p.shape([(3, 63), (3, 19), (6, 16), (37, 16), (40, 19), (40, 63)], H1, top=H3); p.path([(4, 61), (4, 20), (7, 17), (36, 17)], H0); p.box(8, 21, 28, 43, '#000000'); p.box(7, 21, 1, 43, K); p.box(36, 21, 1, 43, K)
+    p.slab(9, 0, 26, 18, H1); p.box(10, 1, 24, 1, H0); p.box(12, 2, 20, 14, K)
     return p
 
 
@@ -388,6 +389,19 @@ def last_door(bolts):
     return p
 
 
+def keys():
+    """Every key they've ever tried in it."""
+    p = Draw(46, 24); q = random.Random(12)
+    p.shape([(2, 22), (8, 15), (16, 11), (22, 7), (29, 10), (37, 15), (43, 22)], '#b07840', top='#704c34')
+    for y in (18, 14, 10):
+        for k in range({18: 5, 14: 3, 10: 1}[y]):
+            x = 23 + (k - {18: 2, 14: 1, 10: 0}[y]) * 8 + q.randrange(-1, 2); col = q.choice((GOLD, GOLD, S1, '#d89850'))
+            p.oval(x - 4, y - 3, 6, 6, col); p.box(x - 2, y - 1, 2, 2, K); p.box(x + 2, y, 5, 1, col); p.box(x + 5, y + 1, 1, 2, col)
+    # and the one still going round
+    p.oval(25, 0, 6, 6, GOLD); p.box(27, 2, 2, 2, K); p.box(27, 6, 2, 4, GOLD); p.box(29, 8, 2, 1, GOLD)
+    return p
+
+
 def boxes():
     """Every box he has. They're all open."""
     p = Draw(196, 74); q = random.Random(9)
@@ -409,8 +423,8 @@ def chair():
     """Nobody's allowed to say it's a bit big for him."""
     p = Draw(38, 54)
     p.shape([(5, 46), (5, 12), (9, 5), (15, 2), (22, 2), (28, 5), (32, 12), (32, 46)], S1, top=S3); p.path([(6, 40), (6, 13), (10, 6), (16, 3), (21, 3)], S0)
-    p.shape([(9, 34), (9, 14), (13, 8), (24, 8), (28, 14), (28, 34)], GOLD); p.fill([(20, 9), (24, 9), (28, 14), (28, 34), (22, 34)], '#b07840'); p.dots('#b07840', (14, 15), (14, 24)); p.dots(S3, (23, 15), (23, 24))
-    p.slab(6, 34, 26, 12, GOLD); p.box(7, 40, 24, 5, '#b07840')
+    p.shape([(9, 34), (9, 14), (13, 8), (24, 8), (28, 14), (28, 34)], S2); p.fill([(20, 9), (24, 9), (28, 14), (28, 34), (22, 34)], '#40587c'); p.dots(S1, (14, 15), (14, 24)); p.dots(S3, (23, 15), (23, 24))
+    p.slab(6, 34, 26, 12, S2); p.box(7, 40, 24, 5, '#40587c')
     for x in (1, 29): p.slab(x, 28, 8, 24, S1); p.box(x + 1, 29, 6, 2, S0)
     return p
 
@@ -460,7 +474,7 @@ PIECES = dict(
     Sofa=sofa, Reception=reception, Fern=fern, Table=table, Fortune=fortune, Stile0=lambda: stile(False), Stile1=lambda: stile(True), FarWaiting=lambda: far('Waiting'),
     Board0=lambda: retone(board(), {G0: W0, G1: W1, G2: W2, G3: W3}),
     # the last door, the grand vault and the fountain
-    Drums=drums, Way=lambda: last_door(False), Bolts=lambda: last_door(True), Boxes=boxes, Chair=chair, Dropped=dropped, FarLast=lambda: far('Last'))
+    Drums=drums, Way=lambda: last_door(False), Bolts=lambda: last_door(True), Boxes=boxes, Keys=keys, Chair=chair, Dropped=dropped, FarLast=lambda: far('Last'))
 
 
 def retone(p, to):

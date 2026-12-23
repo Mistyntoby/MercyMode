@@ -514,7 +514,7 @@ namespace MercyMode.DarkWorld.Chapters
 			{
 				if (at[i] == 0)
 					continue;
-				yield return PuzzleStep.Walk(new Vector2(Middle(i), top + 84f));
+				yield return PuzzleStep.Walk(new Vector2(Middle(i), top + 82.5f));
 				while (at[i] != 0)
 					yield return PuzzleStep.Press(DarkWalk.Way.Up);
 			}
