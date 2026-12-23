@@ -406,7 +406,7 @@ def paige(cross, u):
     lace = ['.kkkkkk.', 'kPqPPqPk', '.kqPkqk.']
     if cross:
         # one arm forward, and what was in that hand is on its way to you
-        piece(p, [(18, 25 + y), (13, 26 + y), (5, 28 + y), (-3, 25 + y), (-8, 25 + y), (-8, 29 + y), (-2, 31 + y), (5, 33 + y), (12, 32 + y), (18, 31 + y)], H, [([(18, 29 + y), (12, 30 + y), (5, 31 + y), (-9, 27 + y), (-9, 31 + y), (5, 35 + y), (18, 34 + y)], h), ('l', [(4, 28 + y), (4, 30 + y)], K)], soft=(H, h))
+        piece(p, [(18, 25 + y), (13, 26 + y), (5, 28 + y), (-3, 25 + y), (-8, 25 + y), (-8, 29 + y), (-2, 31 + y), (5, 33 + y), (12, 32 + y), (18, 31 + y)], H, [([(18, 29 + y), (12, 30 + y), (5, 31 + y), (-9, 27 + y), (-9, 31 + y), (5, 35 + y), (18, 34 + y)], h), ('l', [(4, 31 + y), (4, 32 + y)], K)], soft=(H, h))
         art(p, -14, 22 + y, ['..kkk...', '.kPqPkk.', 'kqPkPqPk', '.kPqkPk.', '..kPqk..', '...kk...'])
         art(p, -23, 17 + y, ['.kk.........', 'kPPkkkk.....', '.kPPPPPkk...', 'kkkkPPPPPk..', 'PPPPkPPPPqk.', 'kkkkPPPPqqk.', '.kPPPkPqqk..', 'kPPkkPPqk...', '.kk..kkk....'])
         art(p, -33 - 2 * u, 9 + y, ['...kkkkkk......', '..kCCCCCCkkk...', '.kCPPCCCcccckk.', 'kCPPCCCCccckCCk', 'kCPCCCCcccckkk.', 'kCCCCCccccckCk.', '.kCCCccccckk.k.', '..kkkccckk.....', '.....kkk.......'])

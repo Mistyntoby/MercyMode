@@ -78,31 +78,52 @@ namespace MercyMode.DarkWorld.Chapters
 
 		// ---------------------------------------------------------------- the rooms
 
+		/// <summary>A Dungeon's colour: which pictures, and a carpet to go with them.</summary>
+		private sealed record Hue(string Name, Color Light, CarpetSkin Carpet)
+		{
+			public RoomPiece Big(string piece, int width = 0, int deep = 0) => new($"BoneChoir/{Name}/{piece}", width, deep);
+		}
+
+		private static Hue NewHue(string name, Color light, Color floor, Color weave, Color rim) => new(name, light, new CarpetSkin(floor, weave, rim));
+		private static readonly Hue blueHue = NewHue("Blue", new Color(196, 200, 255), new Color(125, 111, 166), new Color(116, 103, 156), new Color(77, 68, 116)),
+			greenHue = NewHue("Green", new Color(190, 240, 220), new Color(106, 154, 140), new Color(98, 143, 130), new Color(61, 97, 88)),
+			pinkHue = NewHue("Pink", new Color(255, 200, 226), new Color(168, 114, 140), new Color(157, 106, 131), new Color(107, 69, 88));
+		private static Hue Paint(TileSkin s) => s == green ? greenHue : s == pink ? pinkHue : blueHue;
+
+		/// <summary>The foyer of a theatre where everybody's coat is still in the cloakroom, because the show never ended.</summary>
 		private static ChapterMap Foyer(DarkRecipe r, TileSkin skin)
 		{
-			var m = new ChapterMap("foyer", skin,
-				"####777#####888############",
-				"####...#####...############",
-				"####...#####...############",
-				"####GGG#####GGG############",
-				"###.....................###",
-				"###t............A......t###",
-				"###......rrrrrrrrr......###",
-				"##o......rrrrrrrrr......o##",
-				"##.......rrrrrrrrr........1",
-				"##.......rrrrPrrrr........1",
-				"##.......rrrrrrrrr........1",
-				"##o......rrrrrrrrr......o##",
-				"###..Z................p.###",
-				"###......i......b.......###",
-				"###########################",
-				"###########################");
+			Hue hue = Paint(skin);
+			var m = new ChapterMap("foyer", hue.Carpet,
+				"##############################",
+				"##############################",
+				"##############################",
+				"##############################",
+				"##############88##############",
+				"##############..##############",
+				"##............GG...........###",
+				"##..........................##",
+				"##........A.................##",
+				"##..............P............1",
+				"##...........................1",
+				"##..........................##",
+				"###.........................##",
+				"#####..#######################",
+				"#####..#######################",
+				"#####77#######################") { LightSize = 0.5f, LightTint = hue.Light };
 			m.Way('1', "verse1").Way('7', "library").Way('8', "stage");
-			m.Gate(GotPage, "* (Locked. It won't open without the last page.)");
-			m.Say('i', "* (TONIGHT: THE ANTHEM.)\n* (ONE NIGHT ONLY!)", "* (The date has been painted over. It's a thick sign.)");
-			m.Say('p', "* (A spare organ pipe.)");
-			m.Say('b', "* (Programmes. The last page is missing from every one.)");
-			m.Put('Z', r.Objects.FirstOrDefault(o => o.Family is not (ObjectFamily.Door or ObjectFamily.Trap) && o.Id > 0), new DarkScene("* (This is yours. Somebody has checked it into the cloakroom.)"));
+			// (Back out of the stage door: in front of it)
+			m.Arrivals["8"] = new Vector2(300f, 162f);
+			m.Gate(GotPage, "* (Locked. Behind it, forty people\nare singing the same line.)");
+			m.Hang(hue.Big("Staves0"), 62f, 54f).Hang(hue.Big("Staves1"), 516f, 312f).Hang(hue.Big("Staves2"), 36f, 318f);
+			m.Hang(hue.Big("Chandelier"), 196f, 86f).Hang(hue.Big("Poster0"), 470f, 92f).Hang(hue.Big("Poster1"), 530f, 62f);
+			m.With(new StageDoor("stagedoor", hue.Big("StageDoor", 116, 1), new Vector2(300f, 141f), GotPage));
+			string mine = r.Objects.FirstOrDefault(o => o.Family is not (ObjectFamily.Door or ObjectFamily.Trap) && o.Label is { Length: > 0 and <= 16 })?.Label;
+			m.Stand(hue.Big("Cloakroom", 120, 22), 106f, 149f, true, "* (Every coat is still here.)\n" + (mine != null ? $"* (So is your {mine}.)" : "* (Nobody ever left early.)"), "");
+			m.Stand(hue.Big("Booth", 50, 14), 398f, 150f, true, "* (The clock on the card has no\nhands. Back at that time.)", "");
+			m.Stand(hue.Big("Settee", 80, 16), 476f, 155f, true, "* (Programmes. The last page is\nmissing from every one.)", "");
+			m.Stand(hue.Big("Palm", 32, 12), 553f, 163f, true, "* (A palm. You water it.)\n* (It rattles.)", "");
+			m.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(518f, 128f, 18f, 14f), "* (TONIGHT: THE ANTHEM.)\n* (The date's been painted over.\nIt's a thick poster.)"));
 			m.Put('A', new DarkCast
 			{
 				// Once they've got the page he's on the stage, if he's a friend
@@ -529,5 +550,44 @@ namespace MercyMode.DarkWorld.Chapters
 			() => new Combo(TurnTicks,
 				new SkullBlasters((p, v) => Shots.Npc(NPCID.CursedSkull, p, v, 1f, 1.1f, new Vector2(20f), rotate: false), Hard ? 58 : 72) { Charge = Hard ? 32 : 38 },
 				new Vibrato(Hard ? 15 : 18) { Speed = 1.9f, Swing = 0.03f }));
+	}
+
+	/// <summary>A theatre's carpet: notes and bones, woven in so quietly that one has to look for them.</summary>
+	public sealed class CarpetSkin : FlatSkin
+	{
+		private readonly Color weave;
+		private static readonly string[] note = { "......##..", "......#.#.", "......#..#", "......#...", "...##.#...", "..#####...", "..####...." },
+			bone = { ".#......#.", "###....###", ".########.", "###....###", ".#......#." };
+
+		public CarpetSkin(Color floor, Color weave, Color rim) : base("MercyMode/DarkWorld/Tiles/BoneChoir", floor, floor, rim) => this.weave = weave;
+
+		protected override Color Texel(ChapterMap m, int x, int y)
+		{
+			int col = x / 46, down = y + (col % 2) * 23 + col * 7 % 5, row = down / 44;
+			int px = x % 46 - 10 - row * 5 % 7, py = down % 44 - 8;
+			string[] what = (col + row) % 2 == 1 ? note : bone;
+			return (col * 3 + row * 5) % 7 != 2 && py >= 0 && py < what.Length && px is >= 0 and < 10 && what[py][px] == '#' ? weave : base.Texel(m, x, y);
+		}
+	}
+
+	/// <summary>Big doors against the back of a room, shut until a flag. One picture: shut, and beside it open.</summary>
+	public sealed class StageDoor : TileGadget
+	{
+		private readonly RoomPiece art;
+		private readonly Vector2 foot;
+		private readonly string when;
+
+		public StageDoor(string key, RoomPiece art, Vector2 foot, string when) : base(key) => (this.art, this.foot, this.when) = (art, foot, when);
+
+		private bool Open => DarkStory.AllOpen || DarkStory.Is(when);
+
+		/// <summary>The posts and the curtains, and between them a way through as wide as two tiles.</summary>
+		public override bool Blocks(RectangleF r) => new[] { new RectangleF(foot.X - art.Width / 2f, foot.Y - 21f, art.Width / 2f - 20f, 21f), new RectangleF(foot.X + 20f, foot.Y - 21f, art.Width / 2f - 20f, 21f) }.Any(b => b.Touches(r))
+			|| !Open && new RectangleF(foot.X - 20f, foot.Y - 21f, 40f, 21f).Touches(r);
+
+		public override void Draw(int age) => art.Draw(foot, Open);
+
+		// (Nothing to work out: the story opens it)
+		public override IEnumerable<PuzzleStep> Solution() => Array.Empty<PuzzleStep>();
 	}
 }
