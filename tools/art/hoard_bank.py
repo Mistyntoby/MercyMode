@@ -276,7 +276,7 @@ def dirt(neat):
         for j, row in enumerate(((3, 13, 23, 33), (4, 14, 25), (6, 15), (7,))):
             for x in row:
                 crate(p, x, 33 - j * 10)
-        crate(p, 45, 37); tag(p, 32, 15)
+        crate(p, 45, 37); tag(p, 25, 18)
     return p
 
 
@@ -447,7 +447,7 @@ def keys():
     p.shape([(2, 22), (8, 15), (16, 11), (22, 7), (29, 10), (37, 15), (43, 22)], '#b07840', top='#704c34')
     for y in (18, 14, 10):
         for k in range({18: 5, 14: 3, 10: 1}[y]):
-            x = 23 + (k - {18: 2, 14: 1, 10: 0}[y]) * 8 + q.randrange(-1, 2); col = q.choice((GOLD, GOLD, S1, '#d89850'))
+            x = 23 + (k - {18: 2, 14: 1, 10: 0}[y]) * 8 + q.randrange(-1, 2); col = q.choice((GOLD, GOLD, '#fff0a8', '#d89850'))
             p.oval(x - 4, y - 3, 6, 6, col); p.box(x - 2, y - 1, 2, 2, K); p.box(x + 2, y, 5, 1, col); p.box(x + 5, y + 1, 1, 2, col)
     # and the one still going round
     p.oval(25, 0, 6, 6, GOLD); p.box(27, 2, 2, 2, K); p.box(27, 6, 2, 4, GOLD); p.box(29, 8, 2, 1, GOLD)
@@ -476,7 +476,11 @@ def boxes():
     p.path([(73, 28), (78, 33)], S2); p.path([(73, 33), (78, 28)], S2)
     p.slab(80, 0, 36, 13, S1); p.box(83, 3, 30, 7, K)
     for i in range(4): digit(p, 88 + i * 5, 4, 0, GOLD)
-    return p
+    # and it hangs from somewhere, like the one in the lobby
+    q = Draw(196, 144); q.p.im.alpha_composite(p.p.im, (0, 16))
+    for x in (86, 109):
+        for y in range(0, 17, 3): q.box(x, y, 1, 2, S1)
+    return q
 
 
 def lean(h, d):
@@ -600,7 +604,7 @@ def pin():
 def ruler():
     """The way out: ten inches of it."""
     p = Draw(80, 26)
-    p.box(0, 0, 80, 26, '#dcb8a0'); p.box(0, 0, 80, 1, '#f8e0c8'); p.box(0, 24, 80, 2, '#a07070')
+    p.box(0, 0, 80, 26, '#dcb8a0'); p.box(0, 0, 80, 1, '#f8e0c8'); p.box(0, 24, 80, 2, '#a07070'); p.box(0, 0, 2, 26, '#a07070'); p.box(2, 1, 2, 23, '#f8e0c8')
     for x in range(2, 80, 4): p.box(x, 1, 1, 8 if (x - 2) % 16 == 0 else 4, '#6c4458')
     for i, x in enumerate(range(5, 72, 16)): digit(p, x, 12, 4 + i, '#6c4458')
     return p
@@ -635,7 +639,7 @@ def cup():
     p = Draw(50, 38)
     p.oval(34, 11, 14, 16, V1); p.oval(37, 14, 7, 10, '#000000')
     p.shape([(3, 7), (40, 7), (38, 27), (32, 33), (11, 33), (5, 27)], PAPER); p.fill([(30, 9), (39, 9), (37, 27), (31, 32), (26, 32)], '#d0b890'); p.oval(3, 2, 38, 9, V1); p.oval(5, 3, 34, 6, V3, line=None)
-    p.path([(4, 16), (39, 16)], '#c06050'); p.path([(5, 18), (38, 18)], '#c06050'); p.path([(17, 11), (20, 15), (18, 21), (22, 26)], V3); p.oval(0, 31, 44, 7, V0)
+    p.path([(4, 16), (39, 16)], '#c06050'); p.path([(5, 18), (38, 18)], '#c06050'); p.path([(17, 11), (20, 15), (18, 21), (22, 26)], V3); p.oval(0, 31, 44, 7, V2); p.oval(3, 31, 38, 4, PAPER, line=None)
     return p
 
 
@@ -650,7 +654,7 @@ def spool():
 def clock():
     """It went off years ago. Nobody's come."""
     p = Draw(40, 46)
-    for x in (6, 28): p.path([(x + 3, 38), (x if x < 20 else x + 6, 44)], K); p.box(x + 1, 38, 4, 5, V2)
+    for x in (6, 28): p.path([(x + 3, 38), (x if x < 20 else x + 6, 44)], K); p.slab(x, 38, 6, 7, V3)
     for x in (4, 23): p.oval(x, 3, 13, 9, V0)
     p.box(18, 1, 4, 8, V2); p.box(15, 0, 10, 3, V1)
     p.oval(2, 8, 36, 34, V1); p.oval(6, 12, 28, 26, PAPER)
@@ -708,7 +712,7 @@ def heap():
     p.shape([(14, 60), (34, 40), (60, 26), (90, 20), (120, 26), (142, 40), (158, 60)], M3, line=None)
     for y in range(20, 62, 9):
         half = 84 * (min(1, max(.12, (y - 8) / 44)) ** .6)
-        x = 88 - half + 8
+        x = max(20, 88 - half + 8)
         while x < 88 + half - 6:
             glove_at(p, x, y + q.randrange(-3, 4), q.uniform(-2.8, .3), WOOL[q.randrange(4)], .8); x += q.randrange(11, 17)
     return p

@@ -343,6 +343,8 @@ namespace MercyMode.Lab
 						continue;
 					if (map.Skin is BankSkin { Line: { } line })
 						DarkStory.Set(line.After(0));
+					// (Its puzzles take away the floor that isn't there yet)
+					map.ComeIn();
 					// A step of a screen at a time, from wherever there's floor closest to it
 					var floor = map.Floor(10f).Where(q => !map.Blocked(DarkWorldSystem.Box(q)) && map.ExitAt(DarkWorldSystem.Box(q)) == null).ToList();
 					int across = Math.Max(1, (int)Math.Ceiling((map.PixelW - 60f) / 400f)), down = Math.Max(1, (int)Math.Ceiling((map.PixelH - 60f) / 220f));

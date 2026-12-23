@@ -127,21 +127,21 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			// Three bits of floor, one flap. The first ride's always wrong
 			bool Done() => DarkStory.Is("solved:sorting");
-			var top = new CoinTop(new Vector2(78f, 186f), 66f, 30f, 3.2f, (x, y) => In(x, y, -1f, 162f, 30f, 198f) || In(x, y, 370f, 162f, 420f, 198f) || Done() && (In(x, y, 130f, 180f, 312f, 216f) || In(x, y, 180f, 100f, 219f, 216f)))
+			var top = new CoinTop(new Vector2(78f, 186f), 66f, 30f, 3.2f, (x, y) => In(x, y, -1f, 162f, 30f, 198f) || In(x, y, 370f, 162f, 430f, 198f) || Done() && (In(x, y, 130f, 180f, 312f, 216f) || In(x, y, 180f, 100f, 219f, 216f)))
 				{ More = new[] { Bit(199.5f, 82.5f, 60f, 25.5f), Bit(340.5f, 186f, 48f, 30f) } };
 			var m = new ChapterMap("sorting", Skin(new Color(140, 182, 180), new Color(150, 200, 192), top),
-				"####################",
-				"####################",
-				"####################",
-				"#######......#######",
-				"#######....c.#######",
-				"#########VV#########",
-				"#########VV#########",
-				"#########VV#########",
-				"2......##VV####....3",
-				"2......VVVVVVVV....3",
-				"#......VVVVVVVV....#",
-				"####################")
+				"#####################",
+				"#####################",
+				"#####################",
+				"#######......########",
+				"#######....c.########",
+				"#########VV##########",
+				"#########VV##########",
+				"#########VV##########",
+				"2......##VV####.....3",
+				"2......VVVVVVVV.....3",
+				"#......VVVVVVVV....##",
+				"#####################")
 			{ LightSize = 0.4f, LightTint = new Color(206, 240, 236) };
 			m.Way('2', "shelf").Way('3', "gloves").Chests("hoard/tubes");
 			m.Start = new Vector2(60f, 178f);
@@ -208,30 +208,30 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			// Five of them and three flaps, all on one screen. He's gone to work one coin to a floor
 			bool Done() => DarkStory.Is("solved:dispatch");
-			var at = new[] { new Vector2(60f, 208.5f), new Vector2(60f, 88.5f), new Vector2(199.5f, 208.5f), new Vector2(340.5f, 88.5f), new Vector2(340.5f, 208.5f) };
-			CoinTop Floor(Vector2 v) => Bit(v.X, v.Y, 49.5f, 31.5f);
-			var top = new CoinTop(at[0], 49.5f, 31.5f, 3.2f, (x, y) => In(x, y, -1f, 201f, 24f, 237f) || In(x, y, 376f, 201f, 420f, 237f)
-				|| Done() && (In(x, y, 90f, 201f, 310f, 237f) || In(x, y, 21f, 100f, 58f, 200f) || In(x, y, 342f, 100f, 379f, 200f))) { More = at.Skip(1).Select(Floor).ToArray() };
+			// (All of it in 231 high, which is what a screen shows)
+			var at = new[] { new Vector2(60f, 188.5f), new Vector2(60f, 82.5f), new Vector2(199.5f, 188.5f), new Vector2(340.5f, 82.5f), new Vector2(340.5f, 188.5f) };
+			CoinTop Floor(Vector2 v) => Bit(v.X, v.Y, 49.5f, v.Y < 100f ? 22.5f : 31.5f);
+			var top = new CoinTop(at[0], 49.5f, 31.5f, 3.2f, (x, y) => In(x, y, -1f, 181f, 24f, 217f) || In(x, y, 376f, 181f, 430f, 217f)
+				|| Done() && (In(x, y, 90f, 181f, 310f, 217f) || In(x, y, 21f, 90f, 58f, 180f) || In(x, y, 342f, 90f, 379f, 180f))) { More = at.Skip(1).Select(Floor).ToArray() };
 			var m = new ChapterMap("dispatch", Skin(new Color(132, 160, 190), new Color(146, 180, 208), top),
-				"####################",
-				"####################",
-				"####################",
-				"#....##########....#",
-				"#....##########....#",
-				"#....##########....#",
-				"##V##############V##",
-				"##V##############V##",
-				"##V##############V##",
-				"#....###....###....#",
-				"4....VVV....VVV....5",
-				"4....VVV....VVV....5",
-				"####################")
+				"#####################",
+				"#####################",
+				"#####################",
+				"#....##########....##",
+				"#....##########....##",
+				"##V##############V###",
+				"##V##############V###",
+				"##V##############V###",
+				"#....###....###....##",
+				"4....VVV....VVV.....5",
+				"4....VVV....VVV.....5",
+				"#####################")
 			{ LightSize = 0.42f, LightTint = new Color(204, 222, 246) };
 			m.Way('4', "gloves").Way('5', "behind");
-			m.Start = new Vector2(40f, 205f);
+			m.Start = new Vector2(40f, 185f);
 			m.Behind(Own("FarLabels", far: 0.05f, sways: 1.5f), 200f, 258f);
-			m.With(TubeNet.Big("dispatch", r.Dice("hoard/dispatch"), new TubeNet.Stop[] { new(60f, 180f), new(60f, 60f), new(199.5f, 180f), new(340.5f, 60f), new(340.5f, 180f) },
-				new Vector2[] { new(130.5f, 90f), new(199.5f, 90f), new(270f, 90f) }, new Color(56, 84, 124), shine, brass));
+			m.With(TubeNet.Big("dispatch", r.Dice("hoard/dispatch"), new TubeNet.Stop[] { new(60f, 160f), new(60f, 61.5f), new(199.5f, 160f), new(340.5f, 61.5f), new(340.5f, 160f) },
+				new Vector2[] { new(130.5f, 73.5f), new(199.5f, 73.5f), new(270f, 73.5f) }, new Color(56, 84, 124), shine, brass));
 			// By the order they get to them, and not by where he is, since nobody knows which way round they'll go
 			for (int i = 0; i < at.Length; i++)
 			{

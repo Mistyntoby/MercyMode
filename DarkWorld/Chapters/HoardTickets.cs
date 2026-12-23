@@ -276,7 +276,7 @@ namespace MercyMode.DarkWorld.Chapters
 
 	/// <summary>
 	/// A room of the bank, in the black, its floor worn plain where everybody walks. If there's a queue in it, everyone has
-	/// the ticket they hold in their hand, and over their head a picture of the one they want.
+	/// the ticket they hold over their head, and above it a picture of the one they want.
 	/// </summary>
 	public sealed class BankSkin : FlatSkin
 	{
@@ -350,8 +350,6 @@ namespace MercyMode.DarkWorld.Chapters
 				m.Actors.Add((Rope.Y, () => Shut.Draw(Rope, false)));
 			if (Light is Vector2 light)
 				m.Actors.Add((light.Y, () => round.Draw(light + new Vector2(0f, 19f), false)));
-			foreach (Point p in m.All('S'))
-				TextMap.DrawStar((p.X + 0.5f) * DarkMap.Tile, (p.Y + 0.5f) * DarkMap.Tile, age);
 			foreach (DarkThing t in m.Things)
 				if (t.Kind == ThingKind.Chest)
 				{
@@ -369,17 +367,18 @@ namespace MercyMode.DarkWorld.Chapters
 			Number(now, Board.X - Wide(now, 2) * P / 2f, Board.Y - 5f * P, Peach, 2);
 			foreach ((DarkCast who, Func<int> ticket) in Others)
 				if (who.Here && ticket() is > 0 and int has)
-					Ticket(has, Step(who.Feet.X) - 19.5f, Step(who.Feet.Y - 18f));
+					Ticket(has, Step(who.Feet.X), Top(who) - 2f * P);
 			for (int i = 0; i < People.Length; i++)
 			{
 				float x = Step(People[i].Feet.X), y = Top(People[i]);
-				Ticket(Line.With(i), x - 19.5f, Step(People[i].Feet.Y - 18f));
+				// Over their head, what they've got, and over that what they'd rather have
+				Ticket(Line.With(i), x, y - 2f * P);
 				if (!Line.Swapped(i))
-					Thought(Line.People[i], x, y - P, age / 24 + i);
+					Thought(Line.People[i], x, y - 11f * P, age / 24 + i);
 			}
 			int held = Line?.Held ?? Held?.Invoke() ?? 0;
 			if (held > 0)
-				Ticket(held, Step(player.X) + (held > 999 ? 27f : 21f), Step(player.Y - 10f));
+				Ticket(held, Step(player.X), Step(player.Y + 16.5f)); // (at their feet, where there's nobody's face)
 		}
 
 		/// <summary>Map pixels to one of the player's: everything that's drawn over a room is in those.</summary>

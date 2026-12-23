@@ -241,7 +241,7 @@ namespace MercyMode.DarkWorld.Chapters
 				if (y == 7)
 					row[wide - 4] = 'c';
 				if (y == 9)
-					row[wide / 2 + 1] = 'Z';
+					row[16] = 'Z'; // between two piles, or nobody would ever see it
 				rows[y] = new string(row);
 			}
 			float far = wide * 20f;
