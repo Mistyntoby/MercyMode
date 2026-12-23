@@ -581,23 +581,6 @@ def hooks():
     return p
 
 
-def pigeons():
-    """Letterboxes nobody's emptied."""
-    p = Pix(64, 72)
-    slab(p, 0, 0, 64, 72, L, F, 4)
-    r = random.Random(8)
-    for j in range(5):
-        for i in range(4):
-            x, y = 4 + i * 14 + (j % 2), 8 + j * 12
-            p.rect(x, y, 13, 10, K); p.rect(x + 1, y + 1, 11, 8, B)
-            q = r.random()
-            if q < .75:
-                for t in range(r.randint(1, 4)): p.rect(x + 1 + r.randint(0, 2), y + 8 - t * 2, r.randint(7, 9), 1, P if t % 2 else L)
-            elif q < .85: p.rect(x + 4, y + 4, 2, 2, P); p.rect(x + 8, y + 4, 2, 2, P)
-    p.poly([(38, 60), (60, 57), (62, 69), (40, 71)], K); p.poly([(39, 61), (59, 58), (61, 68), (41, 70)], P); p.line([(39, 61), (51, 66), (59, 58)], L)
-    return p
-
-
 def hatch(p, x, y):
     """Where somebody will be with you shortly."""
     p.poly([(x, y + 58), (x, y + 8), (x + 5, y + 2), (x + 13, y), (x + 63, y), (x + 71, y + 2), (x + 75, y + 9), (x + 75, y + 58)], K)
@@ -772,7 +755,7 @@ def chair():
 
 
 THINGS = dict(lobby=dict(Counter=counter, Machine=machine, Rope=rope, Plant=plant, Seat=bench), vaults=dict(Dirt=dirt_pile, Wood=wood_pile, Bars=bar_pile, Ladder=ladder),
-              waiting=dict(Sofa=sofa, Table=table, Fern=fern, Pigeons=pigeons), last=dict(Chair=chair))
+              waiting=dict(Sofa=sofa, Table=table, Fern=fern), last=dict(Chair=chair))
 FLAT = dict(lobby=dict(Lobby=lobby, Coin=coin, Barrier=barrier),
             hall=dict(Wall0=lambda: stretch(11), Wall1=lambda: stretch(12), Spot=spot, Door=door9, Shutter=shutter, Board=board_alone, **{f'Window{n}': lambda n=n, k=k: window(n, k) for n, k in ((2, 1), (3, 0), (4, 1), (5, 3), (6, 1), (7, 0), (8, 1))}),
             vaults=dict(Shelves0=lambda: shelfwall(300, 3), Shelves1=lambda: shelfwall(300, 9), Chest0=lambda: strongbox(False), Chest1=lambda: strongbox(True)), waiting=dict(Lounge=lounge, Board0=board_alone, Stile0=lambda: turnstile(False), Stile1=lambda: turnstile(True)),

@@ -214,22 +214,22 @@ namespace MercyMode.DarkWorld.Chapters
 			bool big = r.Count(ObjectFamily.Storage) >= 4 || r.Size >= 350;
 			int wide = big ? 45 : 30;
 			Dice dice = r.Dice("hoard/vaults");
-			var rows = new string[24];
+			var rows = new string[22];
 			for (int y = 0; y < rows.Length; y++)
 			{
-				var row = Enumerable.Repeat(y is >= 5 and <= 19 ? '.' : '#', wide).ToArray();
+				var row = Enumerable.Repeat(y is >= 5 and <= 17 ? '.' : '#', wide).ToArray();
 				row[0] = row[wide - 1] = '#';
 				if (y is 10 or 11)
 					row[wide - 1] = '3';
-				if (y >= 20)
-					row[4] = row[5] = y == 23 ? '2' : '.';
+				if (y >= 18)
+					row[4] = row[5] = y == 21 ? '2' : '.';
 				if (y == 7)
 					row[wide - 4] = 'c';
-				if (y == 17)
+				if (y == 16)
 					row[wide / 2 + 2] = 'Z';
 				rows[y] = new string(row);
 			}
-			var m = new ChapterMap("vaults", new BankSkin(BankFloor.Vaults, new Vector2[] { new(100f, 470f), new(100f, 380f), new(130f, 260f), new(wide * 10f, 245f), new(wide * 20f - 10f, 220f) }) { Wander = 0.8f }, rows)
+			var m = new ChapterMap("vaults", new BankSkin(BankFloor.Vaults, new Vector2[] { new(100f, 430f), new(100f, 350f), new(130f, 260f), new(wide * 10f, 245f), new(wide * 20f - 10f, 220f) }) { Wander = 0.8f }, rows)
 				{ Lively = true, LightSize = 0.5f, LightTint = new Color(250, 226, 180) };
 			m.Way('2', "hall").Way('3', "waiting").Chests("hoard");
 			for (int i = 0; i * 300 < wide * 20; i++)
@@ -245,10 +245,10 @@ namespace MercyMode.DarkWorld.Chapters
 			};
 			int n = dice.Next(3);
 			for (int row = 0; row < 2; row++)
-				for (float x = row == 0 ? 170f : 250f; x < wide * 20f - 90f; x += 205f)
+				for (float x = row == 0 ? 170f : 250f; x < wide * 20f - (row == 0 ? 150f : 90f); x += 205f)
 				{
 					var k = kinds[n++ % 3];
-					float at = x + dice.Between(-14, 14), foot = (row == 0 ? 196f : 334f) + dice.Between(-5, 5);
+					float at = x + dice.Between(-14, 14), foot = (row == 0 ? 192f : 318f) + dice.Between(-5, 5);
 					m.Stand(Big(k.art, k.art == "Dirt" ? 112 : 94, 15), at, foot, true, k.says, "");
 					m.Things[^1] = m.Things[^1] with { More = k.more };
 				}
@@ -330,7 +330,7 @@ namespace MercyMode.DarkWorld.Chapters
 				(scene.When, scene.Sets) = (when, sets);
 				return scene;
 			}
-			var one = Queuer(r, 5, new Vector2(120f, 158f), new[]
+			var one = Queuer(r, 5, new Vector2(104f, 166f), new[]
 			{
 				With(Say(0, $"It went UP. I saw it. {name[1]}, did you see it?"), Given),
 				With(Say(0, "Number 1? You'll be next, then. You've been next for nine years."), "!waited:0", "waited:0"),
@@ -368,11 +368,10 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Way('3', "vaults").Way('4', "last").Gate(Given, "* (It only turns for the number on\nthe board.)");
 			m.Hang(Big("Lounge"), 220f, 112f).Hang(Big("Board0"), 100f, 66f).Hang(Big("Stile0"), 320f, 239f);
 			m.Say('S', "* (Everyone in here's waiting for\nyou.)\n* (You feel needed.)");
-			m.Stand(Big("Sofa", 118, 16), 234f, 142f, true, "* (A sofa with a dent in it.)\n* (The dent has a reservation.)", "");
-			m.Stand(Big("Fern", 26, 12), 60f, 134f, true, "* (It's plastic. It's dying anyway.)", "");
-			m.Stand(Big("Pigeons", 60, 10), 373f, 128f, true, "* (Letterboxes. Yours says WE\nHAVEN'T FORGOTTEN YOU, to\nsomebody else.)", "");
+			m.Stand(Big("Sofa", 118, 16), 150f, 142f, true, "* (A sofa with a dent in it.)\n* (The dent has a reservation.)", "");
+			m.Stand(Big("Fern", 26, 12), 377f, 136f, true, "* (It's plastic. It's dying anyway.)", "");
 			m.Stand(Big("Table", 50, 14), 142f, 218f, true, "* (Magazines. The newest one is\nabout the invention of the door.)", "");
-			Look(m, 170f, "* (Two coats and a hat.)\n* (BACK IN FIVE MINUTES.)", "", 40f);
+			Look(m, 250f, "* (BACK IN FIVE MINUTES.)", "* (There's a cup of tea in there.\nIt has a skin like a drum.)", 70f);
 			Look(m, 338f, "* (OUR FORTUNE, year by year.)\n* (It's a very straight line.\nIt's lying on the floor.)", "", 34f);
 			foreach (DarkCast who in new[] { one, two, sip })
 				Place(m, who);
@@ -407,7 +406,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Look(m, 60f, "* (OUR FORTUNE, it says, under the\nlittle chest. Turn to match.)", "", 30f, 120f);
 			Place(m, new DarkCast
 			{
-				Key = "Turnkey", Kind = Turnkey, When = "!beat:Turnkey", Feet = new Vector2(338f, 162f),
+				Key = "Turnkey", Kind = Turnkey, When = "!beat:Turnkey", Feet = new Vector2(346f, 172f),
 				Scenes = new[]
 				{
 					new DarkScene("* TURNKEY: I turned! All the way\nround! And I'm still HERE!", "* TURNKEY: Go on in. I've got\nother doors to see to. ALL of\nthem.") { When = "spared:Turnkey" },
@@ -427,8 +426,8 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap GrandVault(DarkRecipe r)
 		{
 			// The biggest room there is, with nothing in it
-			var m = new ChapterMap("grand", new BankSkin(BankFloor.Rings(new Vector2(260f, 214f)))
-				{ Rope = new Vector2(260f, 175f), Shut = Big("Chair", 50, 10), Wander = 0.8f },
+			var m = new ChapterMap("grand", new BankSkin(BankFloor.Rings(new Vector2(260f, 236f)))
+				{ Rope = new Vector2(260f, 175f), Shut = Big("Chair", 50, 10), Wander = 0.8f, Round = 30 },
 				"##########################",
 				"##########################",
 				"##########################",
@@ -460,7 +459,7 @@ namespace MercyMode.DarkWorld.Chapters
 			string first = Kept(r, 0)?.Label;
 			Place(m, new DarkCast
 			{
-				Key = "Brimful", Kind = Brimful, When = "!beat:Brimful&!spared:Brimful", Feet = new Vector2(260f, 214f),
+				Key = "Brimful", Kind = Brimful, When = "!beat:Brimful&!spared:Brimful", Feet = new Vector2(260f, 242f),
 				Scenes = new[]
 				{
 					new DarkScene("* MR. BRIMFUL: Back again?\nThe answer is LATER.")
