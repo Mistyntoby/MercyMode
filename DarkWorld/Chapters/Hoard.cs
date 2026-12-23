@@ -35,6 +35,8 @@ namespace MercyMode.DarkWorld.Chapters
 
 		/// <summary>One where they want something back, and one where they're what's been put away (HoardDeposit.cs).</summary>
 		public override string[] Maps => new[] { "customer", "deposit" };
+		/// <summary>Only the far columns of coins: the same way out of the bank goes on for two or three rooms.</summary>
+		public override string[] Common => new[] { "Hoard/FarLast", "Hoard/FarNight" };
 
 		public override DarkPlace Build(DarkRecipe r)
 		{

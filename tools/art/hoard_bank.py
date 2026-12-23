@@ -669,7 +669,7 @@ def labels(w, h, k):
     for y in range(4, h - 10, 15):
         for x in range(4, w - 16, 21):
             if q.random() < .8:
-                p.box(x, y, 17, 11, '#101c26'); p.box(x + 5, y + 3, 7, 3, '#2c343c' if q.random() < .85 else '#6c6040'); p.box(x + 7, y + 8, 3, 1, '#2c343c')
+                p.box(x, y, 17, 11, '#0a121a'); p.box(x + 5, y + 3, 7, 3, '#1a2028' if q.random() < .85 else '#443c2c'); p.box(x + 7, y + 8, 3, 1, '#1a2028')
     return p
 
 
@@ -715,12 +715,15 @@ def heap():
 
 
 def pointer():
-    """This one knows the way out."""
-    p = Draw(40, 52)
-    p.limb([(16, 50), (15, 38), (17, 24)], 11, 11, WOOL[0]); p.slab(8, 41, 17, 9, M0)
-    for x in (11, 15, 19): p.box(x, 42, 1, 7, M1)
-    p.shape([(9, 14), (22, 12), (25, 25), (19, 30), (9, 27)], WOOL[0][0]); p.limb([(22, 16), (30, 15), (36, 14)], 5, 4.4, WOOL[0]); p.limb([(12, 14), (13, 8), (17, 5)], 4.6, 4, WOOL[0])
-    for y in (20, 24, 28): p.limb([(18, y), (24, y), (25, y + 1)], 4, 4, WOOL[0])
+    """This one's stuffed, and sewn shut, and knows the way out."""
+    p = Draw(44, 52); wool, seam = WOOL[3], '#6c4c34'
+    p.shape([(9, 44), (8, 30), (10, 18), (24, 16), (28, 26), (26, 44)], wool[0]); p.fill([(22, 18), (25, 17), (28, 26), (26, 44), (21, 44)], wool[1])
+    p.limb([(23, 20), (32, 18), (39, 17)], 6.6, 6, wool); p.limb([(12, 22), (12, 13), (16, 7)], 6.4, 5.4, wool)
+    for y in (26, 31, 36): p.limb([(18, y), (25, y), (27, y + 1)], 5, 5, wool)
+    # the seam goes round the thumb and down the side, a stitch at a time
+    p.dots(seam, (10, 41), (10, 38), (10, 35), (11, 32), (11, 29), (12, 26), (14, 24), (16, 22), (18, 20), (40, 15), (40, 18), (17, 5), (15, 5))
+    p.slab(5, 42, 25, 9, M0)
+    for x in range(8, 28, 4): p.box(x, 43, 1, 7, M1)
     return p
 
 
@@ -825,7 +828,7 @@ PIECES = dict(
     # the other map
     **{f'Drawer{n}': (lambda n=n: drawer(n)) for n in DRAWERS}, Matchbox=matchbox, Button=button, Pin=pin, Ruler=ruler, FarDrawer=lambda: far('Drawer'),
     Jar=lambda: jar(False), JarLit=lambda: jar(True), Boot=boot, Cup=cup, Spool=spool, Clock=clock, FarShelf=lambda: far('Shelf', 420),
-    Labels=lambda: labels(210, 120, 1), FarLabels=lambda: labels(260, 170, 3), **{f'Copper{k}': (lambda k=k: copper_one(k)) for k in range(5)}, FarTubes=lambda: far('Tubes'),
+    FarLabels=lambda: labels(260, 170, 3), **{f'Copper{k}': (lambda k=k: copper_one(k)) for k in range(5)}, FarTubes=lambda: far('Tubes'),
     Heap=heap, Pointer=pointer, Glove=glove, FarGloves=lambda: far('Gloves'), Backside=counter_back, Book=book, Flapdoor=flapdoor, FarBack=lambda: far('Back'),
     Doors=lambda: doors(False), Barred=lambda: doors(True), Mat=mat, Stop=stop, Suitcase=suitcase, FarNight=lambda: far('Night'),
     # the lobby

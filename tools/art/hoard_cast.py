@@ -109,7 +109,7 @@ def silver(f):
 
 # four steps for a big material, two or three for a small one, and the light comes from the upper left
 GUARD = {'1': '#ffd0cc', '2': '#ff9cb0', '3': '#d0607c', '4': '#8c3454', 'a': '#94b4ff', 'b': '#5878dc', 'c': '#3c50a8', 'n': '#28305c',
-         'y': '#fff0a0', 'g': '#ffcc48', 'e': '#c07c2c', 'u': '#c89058', 'o': '#94582c', 'r': '#5c3420', 'W': '#b4bce0'}
+         'y': '#fff0a0', 'g': '#ffcc48', 'e': '#c07c2c', 'u': '#c89058', 'o': '#94582c', 'r': '#5c3420'}
 
 CAP = [
     '..............k....',
@@ -147,38 +147,41 @@ RILED = [
 
 
 def snout(f):
-    """Sgt. Snout: a piggy bank on duty. A big head and a round back with a coin half in; cap, collar, jacket with a strap and a pocket, belt, keys, boots."""
+    """Sgt. Snout: a piggy bank on duty. A big head and a round back with a coin half in; cap, jacket with a strap and a pocket, belt, keys, boots."""
     riled, u = f >= 2, f % 2
     p = Draw(33, 35); h = 0 if riled or not u else 1
     # short trousers and boots, and they stay where they are
-    art(p, 11, 23, ['kbccnkkccnk', 'kbcnk.kcnnk', 'kuork.korkk', 'kooorkoorrk', 'kkkkkkkkkkk'], **GUARD)
-    art(p, 23, 18 + h, ['.23', '..3', '.3.'], **GUARD)
+    art(p, 11, 26, ['kbccnkkccnk', 'kbcnk.kcnnk', 'kuork.korkk', 'kooorkoorrk', 'kkkkkkkkkkk'], **GUARD)
+    art(p, 23, 19 + h, ['.23', '..3', '.3.'], **GUARD)
     # what there is to guard
     art(p, 18, 10 + h + (-3 - u if riled else 0), ['.kkk.', 'kyywk', 'kygek', 'kggek', 'kgeek'], **GUARD)
-    # a small round jacket behind a big head
-    art(p, 10, 14 + h, [
-        '......kkkkkkk.',
-        '.....kukkkkbk.',
-        '....wauobbbcnk',
-        '..kwwauoaaaabk',
-        '.kbwWauobgebck',
-        'kbacbauonnnnnk',
-        'kabcbbuobbbcnk',
-        'kabbbbborcccnk',
-        'krygeorrrrrrrk',
-        '.kkkkkkkkkkkk.'], **GUARD)
+    # a round back behind a big head, and a belly under it
+    art(p, 9, 14 + h, [
+        '.......kkkkkk..',
+        '......kuokkkbk.',
+        '.....kauobbbck.',
+        '....kabuobbbcck',
+        '...kaabuoaaaabk',
+        '..kaabbuobgebck',
+        '.kabcbbuonnnnnk',
+        '.kacbbbuobbbbck',
+        'kabcbbbuobbbcnk',
+        'kabbbbbuobcccnk',
+        'kabbbbcorbccnnk',
+        'kroygeorrrrrrrk',
+        '.kkkkkkkkkkkkk.'], **GUARD)
     # the keys: a ring, and the big one on it
-    art(p, 19 + (u if riled else 0), 21 + h, ['.kygk.', 'kykkek', '.kgek.', '.kgkk.', '.kgek.', '.kgkk.', '..kk..'], **GUARD)
+    art(p, 19 + (u if riled else 0), 24 + h, ['.kygk.', 'kykkek', '.kgek.', '.kgkk.', '.kgek.', '.kgkk.', '..kk..'], **GUARD)
     # the head's the biggest thing about a pig, and it goes first: out over the chest
     art(p, 0, 1 + h, CAP + [r.replace(' ', '') for r in (RILED if riled else CALM)], **GUARD)
     # the near arm and the lamp: by the side, or in somebody's face
     if riled:
-        art(p, 6, 19, ['.kkkkk..c.', 'k112aabbc.', '.k23bccn..', '..kkkkk...'], **GUARD)
-        art(p, 2, 19 - u, ['.kkk.', 'kyygk', 'kywek', 'kgwek', 'kgeek', 'kkkkk'], **GUARD)
+        art(p, 6, 21, ['.kkkkkkcc.', 'k112aabbc.', '.k23bccnn.', '..kkkkk...'], **GUARD)
+        art(p, 2, 21 - u, ['.kkk.', 'kyygk', 'kywek', 'kgwek', 'kgeek', 'kkkkk'], **GUARD)
     else:
-        art(p, 8, 19 + h, ['...kabc', '..kabc.', '.k12n..', '.k23k..'], **GUARD)
-        art(p, 6, 22 + h, ['..kk..', 'kyyygk', 'kywwgk', 'kgwwek', 'kggeek', '.kkkk.'], **GUARD)
-    tint(p, *((line, *(GUARD[c] for c in of)) for line, of in (('#4c1830', '1234'), ('#181c44', 'abcnW'), ('#54300c', 'yge'), ('#301810', 'uor'))))
+        art(p, 8, 21 + h, ['....nabc', '...nabc.', '..kabbn.', '.k12nn..', '.k23k...'], **GUARD)
+        art(p, 6, 25 + h, ['..kk..', 'kyyygk', 'kywwgk', 'kgwwek', 'kggeek', '.kkkk.'], **GUARD)
+    tint(p, *((line, *(GUARD[c] for c in of)) for line, of in (('#4c1830', '1234'), ('#181c44', 'abcn'), ('#54300c', 'yge'), ('#301810', 'uor'))))
     return p
 
 
@@ -321,4 +324,4 @@ if __name__ == '__main__':
         out.save(sys.argv[1])
     else:
         for name in CAST:
-            sheet(frames(name), f'{OUT}/{name}.png')
+            sheet(frames(name), f'{OUT}/{name}.png', 24)

@@ -91,8 +91,8 @@ namespace MercyMode.DarkWorld.Chapters
 			// All of it's the size it is upstairs, and they aren't
 			void Big(string art, float x, float wide, string says, string more = "")
 			{
-				m.Hang(Own(art), x, 121.5f);
-				Look(m, x, says, more, wide, 121.5f);
+				m.Hang(Own(art), x, 126f);
+				Look(m, x, says, more, wide, 126f);
 			}
 			Big("Clock", 78f, 54f, "* (An alarm clock. It went off nine\nyears ago.)", "* (It's stopped shouting. It still\nmeans it.)");
 			Big("Jar", 174f, 60f, "* (A jar. FOR SPARE JARS.)");
@@ -145,7 +145,7 @@ namespace MercyMode.DarkWorld.Chapters
 			{ LightSize = 0.4f, LightTint = new Color(206, 240, 236) };
 			m.Way('2', "shelf").Way('3', "gloves").Chests("hoard/tubes");
 			m.Start = new Vector2(60f, 178f);
-			m.Behind(Own("FarTubes", far: 0.12f, sways: 1.5f), 200f, 262.5f).Behind(Own("Labels", far: 0.05f), 200f, 210f);
+			m.Behind(Own("FarTubes", far: 0.12f, sways: 1.5f), 200f, 262.5f);
 			m.With(TubeNet.Small("sorting", r.Dice("hoard/sorting"), new(60f, 160f), new(199.5f, 60f), new(340.5f, 160f), new(130.5f, 107.5f), new Color(56, 100, 116), shine, brass));
 			Place(m, new DarkCast
 			{
