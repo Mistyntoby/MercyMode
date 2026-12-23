@@ -58,7 +58,7 @@ def stack(p, coins, y):
 
 
 # A copper seen half from the side, for a foot on its toes
-TOE = ['..kkkk..', '.krcccck', 'krrkccck', 'krcckcck', 'kcccccrk', '.kcccrk.', '..kkkk..']
+TOE = ['..kkkkk..', '.kccccrk.', 'kccrrcrrk', 'kcrccrcrk', 'kcrccrcrk', 'kccrrcrrk', '.kccccrk.', '..kkkkk..']
 HAT = [
         '.............kkkk...........',
         '.........kkkkhhhhkkk........',
@@ -95,7 +95,7 @@ def calm(k=0):
     # legs: one bends, the other's on tiptoe behind, and one of them is slipping
     stack(p, [(12, 12), (14 - k, 9), (15 - k, 10), (18, 9), (19, 9)], 65)
     stack(p, [(35, 8), (32, 9), (31, 8), (32, 9)], 62)
-    p.art(37, 61, TOE, PAL)
+    p.art(37, 60, TOE, PAL)
     # the coat, its tail blown out behind
     piece(p, [(20, 34), (30, 32), (38, 35), (40, 42), (39, 47), (43, 52), (51, 55), (44, 57), (41, 59), (36, 56), (32, 60), (26, 56), (21, 58), (15, 57), (18, 50), (19, 45), (18, 39)], T, [
         ([(39, 48), (42, 53), (51, 56), (44, 58), (38, 55)], D),            # inside of the tail
@@ -107,7 +107,6 @@ def calm(k=0):
     p.line([(28, 43), (25, 49), (24, 58)], K); p.line([(27, 44), (24, 49), (23, 56)], D)
     # a pocket with somebody looking out
     p.art(31, 48, ['..kkkk...', '.kcccckk.', 'kcwkcwkck', 'kcwkcwkrk', 'kkkkkkkkk', 'kttttttdk', 'kdttttddk', '.kdddddk.', '..kkkkk..'], PAL)
-    p.dot(21, 51, W); p.dot(21, 52, S)
     # neck
     stack(p, [(23, 11), (21, 10), (22 + 2 * k, 12), (18 - k, 10), (19 - k, 11), (16 - k, 10)], 36)
     # collar, up
@@ -162,7 +161,7 @@ def riled(k=0):
         p.art(x, y + (n + k) % 2, FACES[n % 3], PAL)
     piece(p, [(39, 38), (45, 47), (45, 58), (40, 59), (40, 48), (35, 40)], T, [([(39, 42), (42, 49), (42, 60), (39, 60)], D)], smooth=False)
     piece(p, [(18, 38), (12, 47), (12, 58), (16, 59), (17, 48), (23, 40)], T, [([(20, 42), (16, 49), (15, 60), (19, 60)], D)], smooth=False)
-    stack(p, [(24, 11), (22, 10), (24, 11), (20, 11), (21, 10), (17, 10), (18, 9)], 36)
+    stack(p, [(24, 11), (22, 10), (24, 11), (20, 11), (21, 10), (18, 10)], 36)
     piece(p, [(31, 41), (31, 35), (35, 29), (41, 32), (41, 38)], T, [([(35, 29), (37, 36), (32, 42), (29, 37)], D)], smooth=False)
     piece(p, [(25, 41), (18, 39), (13, 32), (18, 30), (23, 35)], T, [([(18, 29), (23, 35), (26, 41), (19, 36)], D)], smooth=False)
     # head: more paint off, jaw open
@@ -171,10 +170,10 @@ def riled(k=0):
         'kwwwskkwwkkwwwswsk', 'kwswwkkwwkkwwwwssk', 'kwswwwwwwwwwwwwssk', 'kwkkkkkkkkkkkwwsrk', 'kckwkwwkwkwwkwwsck', 'kckkkkkkkkkkkwcsck',
         '.kckrrrrrrrkwwccrk', '.kckkwkwwkkkwscrk.', '..kcckkkkkccccrk..', '...kcccccsccrrk...', '....kkccrrrrkk....', '......kkkkkk......'], PAL)
     # arms up, coppers for claws
-    piece(p, [(35, 33), (41, 34), (47, 36), (49, 31), (50, 23), (55, 24), (55, 33), (53, 41), (51, 43), (44, 43), (35, 41)], T, [
-        ([(35, 40), (44, 40), (50, 39), (52, 32), (53, 23), (57, 24), (56, 35), (52, 45), (35, 45)], D), ([(48, 36), (51, 38)], K), ([(46, 39), (49, 40)], K)])
-    piece(p, [(48, 25), (49, 19), (57, 20), (57, 27)], T, [([(54, 19), (58, 20), (58, 27), (53, 27)], D)], smooth=False)
-    p.art(46, 8 + k, CLAW, PAL)
+    piece(p, [(35, 33), (41, 34), (47, 36), (51, 30), (54, 23), (59, 25), (58, 32), (54, 41), (51, 43), (44, 43), (35, 41)], T, [
+        ([(35, 40), (44, 40), (50, 39), (54, 32), (57, 24), (61, 25), (58, 35), (52, 45), (35, 45)], D), ([(48, 36), (51, 38)], K), ([(46, 39), (49, 40)], K)])
+    piece(p, [(52, 25), (54, 19), (62, 21), (60, 28)], T, [([(59, 20), (63, 21), (61, 29), (57, 27)], D)], smooth=False)
+    p.art(51, 9 + k, CLAW, PAL)
     p.art(5, -6 + 2 * k, HAT, PAL)
     return p
 

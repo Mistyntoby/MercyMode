@@ -384,7 +384,7 @@ namespace MercyMode.DarkWorld.Chapters
 
 		// ---------------------------------------------------------------- who works there
 
-		// (Drawn by tools/art/hoard_foes.py)
+		// (Drawn by tools/art/hoard_silver.py and hoard_people.py)
 		private const string Art = "MercyMode/DarkWorld/Foes/Hoard/";
 		public static readonly FoeKind Silver = new() { Key = "Silver", Name = "MR. SILVER", Tough = 1.3f, Sprite = Art + "Silver", Fight = () => new SilverEnemy() };
 		public static readonly FoeKind Snout = new() { Key = "Snout", Name = "SGT. SNOUT", Tough = 1.5f, Sprite = Art + "Snout", Fight = () => new SnoutEnemy() };
