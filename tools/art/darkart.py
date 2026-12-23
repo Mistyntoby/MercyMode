@@ -6,7 +6,7 @@ An enemy sheet is four frames top to bottom: calm, calm, riled, riled. It faces 
 
 The look (nick's pick): materials in three tones, light from the top left, a dark line round each piece, big pixels. An
 enemy is about 30 x 36 of them and each is drawn one and a half map pixels wide, the size of the pixels on the player's
-own character. Deltarune's enemies have 3 to 6 colours and its rooms 8 to 11; ours may have 14, and no gradients or glow.
+own character. Deltarune's enemies have 3 to 6 colours and its rooms 8 to 11; ours stay under 18, and no gradients or glow.
 Every enemy is somebody the object turned into, with a pose and a trade. Never a face stuck on furniture.
 """
 from PIL import Image, ImageDraw
