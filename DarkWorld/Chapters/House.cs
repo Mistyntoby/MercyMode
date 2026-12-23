@@ -460,7 +460,7 @@ namespace MercyMode.DarkWorld.Chapters
 				"* You hold it still for a moment. It was going so fast. {0} says nothing.", "* You reach for it. {0} slaps your hand with his."),
 		};
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
-			() => new Pendulums { Count = Hard ? 3 : 2, Speed = Hard ? 0.05f : 0.042f, BallRadius = 13f, Chain = Brass, Ball = new Color(255, 80, 100) }.Lasting(TurnTicks),
+			() => new Pendulums { Count = 3, Speed = Hard ? 0.05f : 0.042f, BallRadius = 13f, Chain = Brass, Ball = new Color(255, 80, 100) }.Lasting(TurnTicks),
 			// His hands going round
 			() => new FanBlades { Arms = 2, Turn = Hard ? 0.022f : 0.018f }.Lasting(TurnTicks),
 			// Twelve o'clock

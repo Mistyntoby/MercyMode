@@ -103,7 +103,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Move.Flames => new Fireworks((p, v) => Shots.Ball(p, v, Fire, 0.8f, 1.3f), (p, v) => Shots.Ball(p, v, Fire, 0.6f, 0.8f), Hard ? 38 : 50),
 			Move.Notes => new SideShots((p, v) => DarkShots.Pixel(p, v, Note, 8f), Hard ? 11 : 16) { Side = 0, Speed = 2.6f },
 			Move.Pages => new Battle.Rain((p, v) => DarkShots.Pixel(p, v, Paper, 9f), Hard ? 7 : 10) { Wobble = 0.9f, SpeedMin = 1.3f, SpeedMax = 2f },
-			Move.Swing => new Pendulums { Count = Hard ? 3 : 2 },
+			Move.Swing => new Pendulums { Count = 3, Speed = Hard ? 0.045f : 0.038f },
 			_ => new Ricochet(Me, Hard ? 34 : 46),
 		};
 

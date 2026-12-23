@@ -117,6 +117,61 @@ namespace MercyMode.Lab
 			DarkFountain.Reset();
 		}
 
+		/// <summary>
+		/// Everyone the chapters have by name, one of each sort of furniture and one of each kind of Terraria's own: four turns
+		/// of a real battle each. Every attack has to make bullets, and standing still mustn't beat them.
+		/// </summary>
+		private IEnumerable DarkChapterFights()
+		{
+			wrong.Clear();
+			var kinds = new List<FoeKind>();
+			foreach (DarkChapter c in DarkChapters.All)
+				kinds.AddRange(c.Build(DarkRecipe.Sample(1)).Rooms.Values.OfType<ChapterMap>().SelectMany(m => m.Cast).Select(who => who.Kind));
+			foreach (ObjectFamily family in Enum.GetValues<ObjectFamily>())
+				kinds.Add(RoomFoes.Of(new RoomObject("WoodenChair", family, 1)));
+			kinds.AddRange(Enum.GetValues<DarkBiome>().SelectMany(b => new DarkRecipe { Locals = DarkRecipe.Neighbours(b) }.LocalIds).Distinct()
+				.GroupBy(id => EnemyFamilies.For(Terraria.ID.ContentSamples.NpcsByNetId[id]).GetType()).Select(g => RoomFoes.Of(g.First())));
+			yield return IntoField();
+			DarkFoes.Only(DarkWorldSystem.Map, null);
+			foreach (FoeKind kind in kinds.DistinctBy(k => k.Name))
+			{
+				Heal();
+				Check(DarkFoes.Challenge(new DarkCast { Key = "Lab", Kind = kind, Feet = DarkWorldSystem.Pos }), $"no battle with {kind}");
+				int total = 0;
+				for (int turn = 0; turn < 4 && BattleSystem.Active; turn++)
+				{
+					Heal();
+					yield return Menu();
+					yield return Choose(4);
+					yield return Until(() => B.LabPhase == BattleSystem.Phase.EnemyTurn, "the enemy's turn");
+					string attack = B.LabAttack?.GetType().Name;
+					int bullets = 0, hits = 0, life = P.statLife;
+					while (B.LabPhase == BattleSystem.Phase.EnemyTurn)
+					{
+						bullets = Math.Max(bullets, B.Bullets.Count);
+						hits += P.statLife < life ? 1 : 0;
+						Heal();
+						life = P.statLife;
+						yield return null;
+					}
+					Log($"    {kind} {attack}: up to {bullets} bullets, {hits} hits on a SOUL that doesn't move");
+					Note(bullets > 0 || hits > 0, $"{kind}: {attack} made no bullets");
+					total += hits;
+				}
+				// (One attack can miss by luck, not all four)
+				Note(total > 1, $"{kind}: standing still beats {kind.Name}");
+				foreach (NPC n in B.Encounters.SelectMany(e => e.Members()).ToList())
+					n.active = false;
+				yield return WaitForEnd();
+				yield return Wait(3);
+			}
+			DarkFountain.Reset();
+			DarkFoes.Off = true;
+			foreach (string w0 in wrong)
+				Log("    WRONG: " + w0);
+			Check(wrong.Count == 0, $"{wrong.Count} attacks to look at");
+		}
+
 		private static void Fits(string where, string text, int columns, int lines)
 		{
 			string plain = Regex.Replace(text, @"\[/?\w+\]", "");

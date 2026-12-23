@@ -760,3 +760,15 @@ Resolution 640x480. All sizes below in those pixels.
 - `MERCYMODE_DEMO=foes`: every interactible and one battle with each enemy, in the real rooms.
 - `MERCYMODE_DEMO=tour` (`Lab/DarkTour.cs`): the video version. It plays the battles properly and dodges; lab `dark-tour` runs it in the original rooms.
 - `DarkFoes.Off` keeps enemies out of scripts that walk through on their own. Lab: `dark-foes`, `dark-things`.
+
+## Dark Worlds made from the room (2026-12-23)
+
+- `docs/dark-chapters.md` is how it works and how to write a chapter. One chapter so far: The Empty House, which any room can be.
+- `DarkRecipe.Read` runs as the knife lands: furniture by family, chest contents (they stay in the chests), biome, depth, size, and who
+  lives in the biome from the Bestiary (modded enemies too). Saved with the dark room, with the chapter's name and the story's flags.
+- Generated enemies: `Costume` turns an item's or an enemy's own sprite into a Darkner sheet as it's first drawn (6 colours, outline;
+  face, gloves and shoes for objects). `Darkner` is the one NPC behind all of them.
+- `Dice` is our own xorshift: .NET's string hashes differ from run to run.
+- A chest per chapter and character, not per fountain: otherwise fountains would be a way to farm it.
+- Cyber World needs the player's Deltarune; without it a machine room gets a chapter.
+- Lab: `dark-chapters`, `dark-chapter-fights`. `dark-fountain` used to fail after `dark-theme` (music still fading back in, the fall already seen).
