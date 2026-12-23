@@ -236,22 +236,25 @@ def flinka(f):
     p, u = Board(), f % 2
     if f < 2:
         art(p, 13, 45, BOOT); art(p, 25, 46, BOOT)
-        # the far arm goes round her, elbow out
-        sleeve(p, [(15, 26), (4, 34 + u), (15, 41 + u)], 8, 6, 'f', [([(2, 34 + u), (6, 40 + u), (16, 45 + u), (16, 41 + u), (6, 34 + u)], 'd')])
-        # one ear down her back, one up, listening
-        piece(p, [(31, 12), (38, 8), (45, 12), (49, 21 + u), (48, 29 + u), (45, 32 + u), (43, 24 + u), (39, 18), (33, 19)], 'f', [([(39, 11), (45, 16), (46, 26 + u), (43, 20)], 'd'), ([(33, 9), (41, 9), (37, 11)], 'c')])
+        # her ears: one up, one thinking about it
+        piece(p, [(28, 12), (33, 3), (41, -1), (46, 2 + u), (44, 8 + u), (38, 14), (35, 19)], 'f', [([(33, 12), (37, 6), (43, 3 + u), (39, 10), (35, 16)], 'd'), ([(35, 1), (41, -1), (45, 1 + u), (39, 2)], 'c')])
         piece(p, [(16, 13), (13, 17), (15, 20), (10, 23), (13, 27), (12, 31), (14, 34), (12, 39), (15, 41), (14, 45), (19, 43), (22, 48), (26, 44), (31, 48), (33, 43), (39, 44), (38, 39), (43, 36), (40, 32), (43, 27), (39, 24), (41, 19), (36, 17), (36, 11), (31, 12), (28, 7), (24, 10), (19, 8), (19, 12)], 'f', [
             ([(41, 19), (43, 27), (40, 32), (43, 36), (38, 39), (39, 44), (33, 43), (31, 48), (27, 44), (34, 39), (36, 30), (37, 22)], 'd'),
             ([(14, 27), (24, 28), (32, 23), (31, 28), (26, 31), (18, 32)], 'd'), ([(12, 34), (15, 38)], 'd'), ([(35, 28), (33, 32), (36, 31)], 'k'), ([(20, 8), (24, 10), (28, 7), (29, 11), (22, 13)], 'c'),
             ([(13, 17), (17, 19)], 'd'), ([(36, 20), (34, 24)], 'k'), ([(39, 32), (36, 33)], 'k'), ([(22, 48), (22, 43)], 'k')], smooth=False)
         art(p, 7, 12 + u, FLINX)
         piece(p, [(20, 12), (15, 6), (15, 1), (19, -2), (24, 1), (29, 7), (29, 13)], 'f', [([(19, 1), (24, 7), (25, 13), (20, 8)], 'd'), ([(15, 1), (19, -2), (21, 0), (17, 3)], 'c')])
-        # the string her mittens are on
-        p.line([(12, 30), (20, 33)], 'w'); p.line([(20, 33), (32, 30)], 'w')
-        # the near arm across her front, the far hand on her own shoulder
-        sleeve(p, [(30, 24), (37, 36 + u), (22, 39 + u)], 9, 6, 'f', [([(36, 24), (43, 37 + u), (32, 45 + u), (20, 43 + u), (33, 37 + u)], 'd'), ([(34, 33), (37, 35)], 'd')])
-        art(p, 13, 34 + u, TURN(MITT), joins='f')
-        art(p, 27, 24 + u, MITT[:9])
+        # she's got hold of herself: the far hand's come all the way round to her back, the near arm's across her front
+        art(p, 34, 27 + u, ['.kkkkkk.', 'kkrrwrRk', 'krrrrrRk', '.kkkkrRk', 'krrwrrRk', 'krrrrrRk', '.kkkkrRk', 'krrrrRk.', '.kkkkk..'])
+        q = Board(p.w, p.h)
+        q.poly(curve([(25, 23), (21, 31), (10, 31), (8, 42), (22, 45), (33, 42), (36, 32), (34, 23), (25, 23)], 8), 'd')
+        px, on = q.im.load(), p.im.load()
+        for yy in range(p.h):
+            for xx in range(p.w):
+                if px[xx, yy][3] and on[xx, yy] in (c(PAL['f']), c(PAL['c'])):
+                    on[xx, yy] = c(PAL['d'])
+        sleeve(p, [(30, 26), (31, 39 + u), (18, 37 + u)], 8, 6, 'f', [([(25, 23), (31, 21), (30, 28), (29, 35 + u), (27, 34 + u)], 'c'), ([(27, 34 + u), (17, 32 + u), (16, 36 + u), (26, 37 + u)], 'c'), ([(27, 38 + u), (24, 36 + u)], 'd')])
+        art(p, 9, 32 + u, TURN(MITT), True)
     else:
         sleeve(p, [(18, 38), (13, 44), (16, 51)], 7, 5, 'f', [([(20, 42), (15, 45), (19, 53)], 'd')]); art(p, 8, 49, BOOT, joins='f')
         sleeve(p, [(31, 38), (42, 46), (50, 41 - u)], 8, 5, 'f', [([(30, 42), (42, 51), (52, 44), (43, 46)], 'd')]); art(p, 48, 35 - u, TURN(BOOT), joins='f')
@@ -263,7 +266,6 @@ def flinka(f):
             ([(41, 13), (45, 21), (42, 27), (45, 31), (40, 35), (42, 40), (35, 40), (34, 45), (28, 42), (23, 46), (22, 41), (32, 37), (37, 29), (38, 19)], 'd'),
             ([(12, 25), (22, 27), (28, 20), (29, 24), (24, 29), (15, 28)], 'd'), ([(13, 34), (22, 33), (26, 37), (21, 42), (17, 41)], 'c'), ([(17, 37), (19, 41)], 'f'), ([(31, 31), (29, 35), (32, 34)], 'd'), ([(33, 16), (35, 20)], 'd'), ([(18, 5), (22, 8), (27, 4), (28, 9), (20, 10)], 'c'), ([(38, 22), (35, 25)], 'k'), ([(39, 34), (35, 34)], 'k'), ([(23, 46), (23, 41)], 'k')], smooth=False)
         art(p, 7, 10 + u, FLINX2)
-        p.line([(6, 30), (18, 34)], 'w'); p.line([(18, 34), (34, 30)], 'w'); p.line([(34, 30), (42, 30)], 'w')
         art(p, -12, 3 + u, MITT, True)
         sleeve(p, [(33, 24), (48, 26), (54, 9 - u)], 9, 5, 'f', [([(35, 29), (49, 32), (57, 12), (50, 22)], 'd'), ([(46, 22), (49, 24)], 'd')])
         art(p, 49, -2 - u, MITT)
@@ -362,6 +364,7 @@ def drifton(f):
             art(p, i, 8 - u, ['kk', 'tk', 'tk', 'kk'])
         art(p, -10, -13, ['.kk.', 'kttk', '.ktk', '.ktk'])
         piece(p, [(-9, -10), (-5, -9), (0, 6), (3, 22), (1, 25), (-5, 26), (-7, 24), (-11, 6)], 'r', [([(-6, -10), (0, 6), (4, 24), (-1, 27), (-4, 8)], 'R'), ([(-8, -8), (-4, 26)], 'k'), ([(-11, 12), (2, 9)], 'w'), ([(-11, 13), (2, 10)], 'w'), ([(-9, 0), (-7, 6)], 'w')])
+        art(p, -7, 23, ['.kkkkkkk.', 'kttttttTk', '.kkkkktTk', 'ktttttTTk', '.kkkktTTk', '.kttttTk.', '..kkkkk..'])
     return p
 
 
@@ -406,7 +409,7 @@ def halfdan(f):
     p.rect(46, 48, 2, 4, 'k')
     if f < 2:
         axe((47, 22), (55, -4), True)
-        sleeve(p, [(38, 28), (48, 32), (49, 22)], 5, 3, 'e', [([(40, 31), (50, 36), (51, 24), (47, 31)], 'E')]); art(p, 43, 14, BONEHAND)
+        sleeve(p, [(37, 27), (47, 28), (48, 19)], 5, 4, 'e', [([(38, 30), (49, 32), (51, 20), (47, 27)], 'E')]); art(p, 43, 14, BONEHAND)
     else:
         sleeve(p, [(38, 30), (49, 29), (56, 18 + u)], 5, 3, 'e', [([(40, 33), (52, 32), (57, 20), (50, 27)], 'E')]); art(p, 52, 9 + u, BONEHAND, True)
     # tunic, torn, over ribs
@@ -431,7 +434,7 @@ def halfdan(f):
             ([(bx + 1, by + 23), (bx + 4, by + 15)], 'O'), ([(bx - 4, by + 15), (bx + 1, by + 9)], 'O')], smooth=False)
         art(p, bx + 1, by - 1, ['.kkkkkkkkkkk..', 'kekekekekekkk.', 'kekekekekekkk.', 'kkkkkkkkkkkkk.', 'kkkkkkkkkkkkk.', 'kkkRRRRRRkkkk.', 'kkRrrrrrrRkkk.', 'kkRrrrrrrRkkk.', 'kkkRRRRRRkkk..', 'kekekekekekk..', '.kkkkkkkkkk...'])
     if f < 2:
-        sleeve(p, [(31, 28), (25, 42), (12, 46)], 5, 4, 'e', [([(32, 32), (27, 46), (12, 49), (24, 42)], 'E')])
+        sleeve(p, [(31, 28), (23, 37), (8, 36)], 5, 4, 'e', [([(32, 32), (24, 41), (8, 40), (22, 38)], 'E')])
     else:
         axe((5, 43), (-4, 18 + u * 2))
         sleeve(p, [(32, 28), (26, 44), (8, 41)], 5, 3, 'e', [([(33, 32), (27, 48), (8, 44), (24, 44)], 'E')])
@@ -652,9 +655,9 @@ def keepsake(f):
         art(p, 58, 16 + y, BUCKET)
         sleeve(p, [(56, 18 + y), (66, 17 + y), (74, 26 + y)], 7, 5, 'p', [([(58, 21 + y), (67, 20 + y), (75, 29 + y), (66, 23 + y)], 'P'), ([(66, 14 + y), (64, 20 + y)], 'P')]); art(p, 69, 24 + y, ['.kkkkk.', 'kwswswk', '.kkkkk.']); art(p, 68, 27 + y, GLOVE)
         # the tongs. For people
-        for s in (((13, 14), (0, 14), (-8, 6)), ((13, 13), (7, 2), (-4, -2))):
+        for s in (((13, 14), (1, 15), (-6, 8)), ((13, 13), (7, 2), (-4, 1))):
             sleeve(p, [(a, b + y) for a, b in s], 2, 2, 'm')
-        art(p, -10, 3 + y, ['mk', 'mmk', 'km', '.k']); art(p, -9, -6 + y, ['kkkkkkk', 'kwwiiIk', 'kwiiIIk', 'kiiIIIk', 'kkkkkkk'])
+        art(p, -11, 1 + y, ['kkkkkkkk', 'kwwiiiIk', 'kwiiiiIk', 'kiiiiIIk', 'kiiiIIIk', 'kIIIIIIk', 'kkkkkkkk'])
         sleeve(p, [(48, 18 + y), (34, 23 + y), (19, 15 + y)], 7, 5, 'p', [([(48, 22 + y), (34, 28 + y), (18, 18 + y), (33, 23 + y)], 'P'), ([(34, 20 + y), (36, 25 + y)], 'P')]); art(p, 16, 11 + y, ['.kkk', 'kwsk', 'kswk', 'kwsk', 'kswk', '.kkk']); art(p, 8, 10 + y, GLOVE)
     else:
         art(p, 22, 23 + y, BUCKET)
@@ -678,8 +681,8 @@ def keepsake(f):
 
 
 # Nobody gets more colours than they need: these stand in for others
-SAME = dict(Tagsby=dict(t='O', T='R'), Flinka=dict(t='d', T='k', P='R', s='c'), Drifton=dict(I='b', O='t', c='w', f='o', T='R'),
-    Halfdan=dict(c='e', f='t', d='T', O='t', M='I'), Lumpkin=dict(N='b', I='b', O='t', T='P'), Keepsake=dict(r='p', O='P'))
+SAME = dict(Tagsby=dict(t='O', T='R'), Flinka=dict(t='d', T='k', P='R', s='c'), Drifton=dict(I='b', O='t', c='w', f='o'),
+    Halfdan=dict(c='e', f='t', d='T', O='t', M='I'), Lumpkin=dict(N='b', I='b', O='t'), Keepsake=dict(r='p', O='P'))
 
 ALL = {'Keepsake': keepsake, 'Tagsby': tagsby, 'Flinka': flinka, 'Drifton': drifton, 'Halfdan': halfdan, 'Lumpkin': lumpkin}
 
