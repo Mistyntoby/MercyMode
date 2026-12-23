@@ -1,6 +1,6 @@
 """
 Who a room's object turns into, for the enemies the game makes by itself (DarkWorld/Chapters/Costume.cs): six somebodies by what
-the thing does (it's heavy, it's wide, it's long, it floats, it's a hat, it's a house), and two for a creature that brings
+the thing does (it's heavy, it's wide, it's long, it floats, it's a hat, it's a house), and four for a creature that brings
 its own head. In the player's own pixels, written as text, a letter a pixel, to DarkWorld/Foes/Bodies.txt, so that the game can
 dye the coat and put any object in, a modded one too.
 
@@ -83,7 +83,7 @@ def bearer(f):
     p.shape([(19, 13 + y), (19, 8 + y), (22, 5 + y), (28, 5 + y), (31, 9 + y), (30, 15 + y), (26, 17 + y), (21, 17 + y)], CH)
     # a tall soft hat, that has given up: it's over one of his eyes
     eyes(p, 20, 10 + y, riled, 2, 4, 2)
-    p.shape([(18, 7 + y), (20, 3 + y), (26, 1 + y), (33, 3 + y), (35, 8 + y), (32, 8 + y), (30, 9 + y if riled else 14 + y), (24, 8 + y if riled else 14 + y), (23, 8 + y)], CA); p.fill([(28, 2 + y), (33, 3 + y), (35, 8 + y), (32, 7 + y), (30, 8 + y)], CS)
+    p.shape([(18, 7 + y), (20, 3 + y), (26, 1 + y), (33, 3 + y), (35, 8 + y), (32, 8 + y), (31, 11 + y), (24, 13 + y), (23, 8 + y), (17, 9 + y)], CA); p.fill([(28, 2 + y), (33, 3 + y), (35, 8 + y), (32, 8 + y), (31, 11 + y), (27, 12 + y)], CS); p.path([(18, 8 + y), (23, 7 + y), (32, 8 + y)], CS)
     p.limb([(26, 21 + y), (22, 27 + y), (15, 26 + y)], 4, 3.2, COAT); p.oval(11, 24 + y, 5, 5, CA)
     return back, p, (10 - (1 if riled else 0), 38 - (u * 2 + 1 if riled else 0))
 
@@ -169,7 +169,39 @@ def drifter(f):
     return back, p, (19 - (1 if riled else 0), 22 + y)
 
 
-ALL = dict(Porter=porter, Crew=crew, Bearer=bearer, Warden=warden, Lodger=lodger, Dandy=dandy, Strider=strider, Drifter=drifter)
+def bouncer(f):
+    """For one that hops: hardly anything but a big round coat with three buttons, and its fists on its hips."""
+    riled, u = f >= 2, f % 2
+    back, p = Draw(*SIZE), Draw(*SIZE)
+    y = u
+    shoes(p, (13, 41), (27, 41))
+    p.shape([(12, 25 + y), (17, 22 + y), (24, 22 + y), (29, 25 + y), (32, 32), (30, 38), (25, 40), (15, 40), (10, 38), (8, 32)], CM); p.fill([(24, 22 + y), (29, 25 + y), (32, 32), (30, 38), (25, 40), (21, 40), (26, 34), (27, 28)], CD)
+    p.path([(17, 25 + y), (15, 32), (16, 39)], CD); p.box(18, 27 + y, 2, 2, CA); p.box(17, 32, 2, 2, CA); p.box(18, 37, 2, 2, CA)
+    p.shape([(12, 24 + y), (20, 21 + y), (28, 23 + y), (28, 26 + y), (20, 25 + y), (12, 27 + y)], CA); p.fill([(23, 22 + y), (28, 23 + y), (28, 26 + y), (23, 25 + y)], CS)
+    p.limb([(28, 28 + y), (33, 31 + y), (29, 34 + y)], 3.4, 3, (CD, CD))
+    if riled:
+        p.limb([(12, 28 + y), (8, 31 + y), (5, 28 + y)], 3.6, 3, COAT); p.oval(3, 25 + y, 4, 4, CA)
+    else:
+        p.limb([(12, 28 + y), (7, 31 + y), (11, 34 + y)], 3.6, 3, COAT)
+    return back, p, (20 - (1 if riled else 0), 24 + y)
+
+
+def sleeves(f):
+    """For one with something to hide: a robe to the floor, and sleeves that go on long after the hands should have come."""
+    riled, u = f >= 2, f % 2
+    back, p = Draw(*SIZE), Draw(*SIZE)
+    y = u
+    p.shape([(15, 20 + y), (24, 19 + y), (27, 28), (30, 38), (33, 41), (12, 41), (13, 30)], CM); p.fill([(23, 19 + y), (24, 19 + y), (27, 28), (30, 38), (33, 41), (23, 41), (24, 30)], CD); p.box(13, 39, 19, 1, CA)
+    p.shape([(16, 20 + y), (20, 27 + y), (24, 19 + y)], CA); p.path([(20, 27 + y), (20, 38)], CA)
+    p.shape([(24, 22 + y), (28, 23 + y), (32, 35 + y), (27, 36 + y)], CD); p.path([(27, 35 + y), (31, 34 + y)], CS)
+    if riled:
+        p.shape([(16, 22 + y), (16, 27 + y), (6, 33 + y), (3, 26 + y)], CM); p.path([(3, 26 + y), (6, 32 + y)], CA)
+    else:
+        p.shape([(16, 21 + y), (18, 26 + y), (14, 37 + y), (8, 35 + y)], CM); p.path([(8, 34 + y), (13, 36 + y)], CA)
+    return back, p, (20 - (1 if riled else 0), 21 + y)
+
+
+ALL = dict(Porter=porter, Crew=crew, Bearer=bearer, Warden=warden, Lodger=lodger, Dandy=dandy, Strider=strider, Drifter=drifter, Bouncer=bouncer, Sleeves=sleeves)
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'DarkWorld', 'Foes', 'Bodies.txt')
 
 

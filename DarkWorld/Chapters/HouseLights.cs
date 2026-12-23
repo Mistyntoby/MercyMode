@@ -14,13 +14,13 @@ namespace MercyMode.DarkWorld.Chapters
 	{
 		private static IEnumerable<DarkMap> LightsOut(DarkRecipe r)
 		{
-			var stock = new Stock(r.Dice("house/stock"),
+			var stock = House(r,
 				("Clock", "* (Ten past something.)\n* (The something's been eaten.)"), ("Bookcase", "* (Somebody's eaten the endings.)"), ("Cupboard", "* (One spoon short.)\n* (The forks are holding hands.)"),
 				("Barrel", "* (Empty. It's been licked.)"), ("Sofa", "* (There's a bite out of it.)\n* (It's hiding it with a cushion.)"), ("Coats", "* (All the left sleeves are gone.)"),
 				("Globe", "* (Somebody's eaten the north.)\n* (It was mostly icing.)"), ("Candles", "* (They're out. They're whispering.)"), ("Dresser", "* (The mirror's too dark to use.)\n* (Someone waves anyway.)"),
-				("Boxes", "* (MIDNIGHT SNACKS, it says.)\n* (It was full on Sunday.)"), ("Stove", "* (Cold. The soup's gone.)\n* (So's the ladle.)"), ("Door", "* (The bottom half's been eaten.)\n* (It's still locked.)"),
+				("Boxes", "* (MIDNIGHT SNACKS, it says.)\n* (It was full on Sunday.)"), ("Stove", "* (Cold. The soup's gone.)\n* (So's the ladle.)"),
 				("Chest", "* (Teeth marks. Not its own.)"), ("Bed", "* (Somebody's under it.)\n* (\"No,\" says somebody.)"), ("Table", "* (Three legs. It had four at tea.)"), ("Statue", "* (The armour's holding its breath.)"));
-			yield return FrontHall(r, night, "watch1", new[]
+			yield return FrontHall(r, night, stock, "watch1", new[]
 			{
 				new DarkScene("* SETTLEY: I told the watch you're\nwith me. He's written it down.") { When = "spared:Settley" },
 				new DarkScene("* SETTLEY: Down the path. Mind the\nstep. There was one yesterday.") { When = "met:Settley" },
@@ -44,9 +44,9 @@ namespace MercyMode.DarkWorld.Chapters
 			yield return Larder(r, stock);
 			// Turned round: this one never blinks. It's him
 			yield return Watched(r, stock, "watch3", "passage", '6', "steps", '7', 46, new[] { new WatchPuzzle.Watcher(9, 38) { When = "!beat:Unblink" } }, new[] { 6, 12, 17, 22, 27, 32 });
-			yield return BackStairs(r, night, "watch3", '7', "king", '8', "* (Half the stairs are back.)\n* (You feel a draught of courage.)");
+			yield return BackStairs(r, night, stock, "watch3", '7', "king", '8', "* (Half the stairs are back.)\n* (You feel a draught of courage.)");
 			yield return KingsLarder(r, stock);
-			yield return Last(r, night, "king", '9',
+			yield return Last(r, night, stock, "king", '9',
 				('D', new DarkCast
 				{
 					Key = "UnblinkAfter", Kind = Unblink, When = "spared:Unblink",
@@ -120,7 +120,7 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 
 		/// <summary>A straight hall from left to right, watched here and there.</summary>
-		private static ChapterMap Watched(DarkRecipe r, Stock stock, string name, string back, char west, string next, char east, int wide, WatchPuzzle.Watcher[] who, int[] cushions)
+		private static ChapterMap Watched(DarkRecipe r, Deck stock, string name, string back, char west, string next, char east, int wide, WatchPuzzle.Watcher[] who, int[] cushions)
 		{
 			Dice dice = r.Dice("house/" + name);
 			const int Top = 8;
@@ -136,7 +136,8 @@ namespace MercyMode.DarkWorld.Chapters
 			var watch = new WatchPuzzle(name, who.Max(e => e.To) + 2, cushions?.Select(x => new Point(x, Top - 1)).ToArray(), who) { Row = Top + 1 };
 			Vector2 At(int n) => new((who[n].From + who[n].To + 1) * DarkMap.Tile / 2f, Top * DarkMap.Tile - 50f);
 			Portraits(watch, At, Top * DarkMap.Tile, (Top + 3) * DarkMap.Tile);
-			for (int n = 0; n < who.Length; n++)
+			string[] posts = Deck.Row(dice, "Pillar", Posts, who.Length * 2);
+			for (int n = 0, k = 0; n < who.Length; n++)
 			{
 				things.Take(At(n).X, At(n).Y, 56f, 46f);
 				// What it sees begins and ends at a pillar
@@ -144,9 +145,9 @@ namespace MercyMode.DarkWorld.Chapters
 					if (things.Free(x, Top * DarkMap.Tile + 8f, 28f, 75f))
 					{
 						if (cushions == null)
-							m.Stand(Big("Pillar", 26, 10), x, Top * DarkMap.Tile + 8f, true, "", "");
+							m.Stand(Big(posts[k++], 26, 10), x, Top * DarkMap.Tile + 8f, true, "", "");
 						else
-							m.Hang(Big("Pillar", 26, 1), x, Top * DarkMap.Tile - 1f);
+							m.Hang(Big(posts[k++], 26, 1), x, Top * DarkMap.Tile - 1f);
 						things.Take(x, Top * DarkMap.Tile + 8f, 30f, 75f);
 					}
 			}
@@ -155,15 +156,15 @@ namespace MercyMode.DarkWorld.Chapters
 			string said = cushions == null ? "* (You're walked back to where you\ncould still be somebody else.)" : "* (He never blinks. He has a\nweakness for feathers, though.)";
 			watch.Wrong = new[] { new DarkScene(said) { When = $"missed:{name}=1" } };
 			m.With(watch);
-			stock.Along(m, things, 6, against: cushions != null);
-			Finish(m, things, dice, 1, 9);
+			stock.Along(m, things, "h", wide > 40 ? 4 : 3, against: cushions != null);
+			Finish(m, things, dice, stock, "h", 1, 9);
 			return m;
 		}
 
-		private static ChapterMap Guard(DarkRecipe r, Stock stock)
+		private static ChapterMap Guard(DarkRecipe r, Deck stock)
 		{
 			Dice dice = r.Dice("house/guard");
-			var p = new FloorPlan(20, 14).Fill(4, 5, 14, 10).Fill(6, 11, 12, 11).Fill(0, 7, 4, 8).Fill(0, 7, 0, 8, '2').Fill(14, 9, 19, 10).Fill(19, 9, 19, 10, '3').Put(11, 8, 'U');
+			var p = new FloorPlan(20, 13).Fill(4, 5, 14, 8).Fill(6, 9, 12, 9).Fill(0, 6, 4, 7).Fill(0, 6, 0, 7, '2').Fill(14, 7, 19, 8).Fill(19, 7, 19, 8, '3').Put(11, 8, 'U');
 			ChapterMap m = night.Room("guard", p.Rows);
 			m.Way('2', "watch1").Way('3', "watch2");
 			var things = Clear(m, dice, "U");
@@ -181,7 +182,7 @@ namespace MercyMode.DarkWorld.Chapters
 			};
 			m.With(play);
 			things.Take(at * DarkMap.Tile + 10f, 114f, 54f, 100f);
-			stock.Along(m, things, 6);
+			stock.Along(m, things, "w", 4);
 			m.Put('U', new DarkCast
 			{
 				Key = "Unblink", Kind = Unblink, When = "!beat:Unblink",
@@ -197,11 +198,11 @@ namespace MercyMode.DarkWorld.Chapters
 					},
 				},
 			});
-			Finish(m, things, dice, 1, 6);
+			Finish(m, things, dice, stock, "wh", 1, 6);
 			return m;
 		}
 
-		private static ChapterMap Passage(DarkRecipe r, Stock stock)
+		private static ChapterMap Passage(DarkRecipe r, Deck stock)
 		{
 			Dice dice = r.Dice("house/passage");
 			int a = dice.Between(9, 13), low = dice.Between(13, 15), side = dice.Between(a + 9, a + 12), wide = 32 + Math.Min(4, r.Size / 120);
@@ -210,20 +211,20 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Lively = true;
 			m.Way('4', "watch2").Way('5', "larder").Way('6', "watch3");
 			var things = Clear(m, dice);
-			stock.Along(m, things, 8);
+			stock.Along(m, things, "h", 5);
 			m.Foes.AddRange(RoomFoes.Pick(r, "passage", 2 + (r.Size > 300 ? 1 : 0)));
-			Finish(m, things, dice, 2, 12);
+			Finish(m, things, dice, stock, "h", 2, 12);
 			return m;
 		}
 
-		private static ChapterMap Larder(DarkRecipe r, Stock stock)
+		private static ChapterMap Larder(DarkRecipe r, Deck stock)
 		{
 			Dice dice = r.Dice("house/larder");
-			var p = new FloorPlan(17, 13).Fill(4, 5, 12, 9).Fill(7, 10, 8, 12).Fill(7, 12, 8, 12, '5').Put(10, 7, 'K').Put(5, 8, 'c');
+			var p = new FloorPlan(17, 12).Fill(4, 5, 12, 8).Fill(7, 9, 8, 11).Fill(7, 11, 8, 11, '5').Put(10, 8, 'K').Put(5, 8, 'c');
 			ChapterMap m = night.Room("larder", p.Rows);
 			m.Way('5', "passage").Chests("house");
 			var things = Clear(m, dice, "K");
-			stock.Along(m, things, 5, false, "Bed", "Sofa");
+			stock.Along(m, things, "l", 4);
 			m.Put('K', new DarkCast
 			{
 				Key = "Knocks", Kind = Knocks, When = "!beat:Knocks",
@@ -238,47 +239,49 @@ namespace MercyMode.DarkWorld.Chapters
 					},
 				},
 			});
-			Finish(m, things, dice, 1, 6);
+			Finish(m, things, dice, stock, "l", 1, 6);
 			return m;
 		}
 
 		/// <summary>A small way up to the last of it, with a star.</summary>
-		private static ChapterMap BackStairs(DarkRecipe r, Look look, string back, char west, string next, char north, string star, string more = "")
+		private static ChapterMap BackStairs(DarkRecipe r, Look look, Deck deck, string back, char west, string next, char north, string star, string more = "")
 		{
 			Dice dice = r.Dice("house/stairs");
-			var p = new FloorPlan(17, 16).Fill(0, 10, 10, 11).Fill(0, 10, 0, 11, west).Fill(5, 8, 13, 12).Fill(9, 0, 10, 8).Fill(9, 0, 10, 0, north).Put(7, 11, 'S');
+			var p = new FloorPlan(17, 16).Fill(0, 10, 10, 11).Fill(0, 10, 0, 11, west).Fill(5, 8, 13, 11).Fill(9, 0, 10, 8).Fill(9, 0, 10, 0, north).Put(7, 10, 'S');
 			ChapterMap m = look.Room("steps", p.Rows);
 			m.Way(west, back).Way(north, next).Say('S', star, more);
 			var things = Clear(m, dice);
+			var posts = new Queue<string>(Deck.Row(dice, "Pillar", Posts, 2));
 			foreach (float side in new[] { 164f, 236f })
 			{
-				m.Stand(Big("Pillar", 26, 10), side, 170f, true, "", "");
+				m.Stand(Big(posts.Dequeue(), 26, 10), side, 170f, true, "", "");
 				things.Take(side, 170f, 30f, 75f);
 			}
-			m.Stand(Big("Candles", 26, 10), 124f, 171f, true, "", "");
-			things.Take(124f, 171f, 30f, 54f);
-			Finish(m, things, dice, 0, 12);
+			Aside(m, things, deck, 124f, 171f);
+			Finish(m, things, dice, deck, "h", 0, 12);
 			return m;
 		}
 
-		private static ChapterMap KingsLarder(DarkRecipe r, Stock stock)
+		private static ChapterMap KingsLarder(DarkRecipe r, Deck stock)
 		{
 			Dice dice = r.Dice("house/king");
-			var p = new FloorPlan(30, 18).Fill(5, 6, 24, 12).Fill(7, 13, 22, 13).Fill(14, 14, 15, 17).Fill(14, 17, 15, 17, '8').Fill(14, 0, 15, 5).Fill(14, 5, 15, 5, 'G').Fill(14, 0, 15, 0, '9').Put(15, 9, 'W').Put(18, 9, 'V');
+			var p = new FloorPlan(30, 16).Fill(5, 6, 24, 10).Fill(7, 11, 22, 11).Fill(14, 12, 15, 15).Fill(14, 15, 15, 15, '8').Fill(14, 0, 15, 5).Fill(14, 5, 15, 5, 'G').Fill(14, 0, 15, 0, '9').Put(15, 9, 'W').Put(18, 9, 'V');
 			ChapterMap m = night.Room("king", p.Rows);
 			m.Way('8', "steps").Way('9', "fountain");
 			m.Gate("beat:King|spared:King", "* (Locked. The key's inside him.)");
 			var things = Clear(m, dice, "WV");
 			// What's left of Monday to Thursday
-			string[] left = { "* (Tuesday. There's a stair in it.)", "* (Spoons. One's been put back.)", "" };
+			string Left(string what) => what switch { "Leftovers1" => "* (Monday. He didn't like the wheel.)", "Leftovers2" => "* (Tuesday. It's the stairs.)", _ => "* (Spoons. One's been put back.)" };
+			string[] scraps = Deck.Row(dice, "Leftovers", 3, 3);
 			int n = 0;
-			foreach (int x in dice.Shuffle(new[] { 8, 12, 18, 22 }).Take(3))
+			foreach (int x in dice.Shuffle(new[] { 8, 11, 19, 22 }).Take(3))
 			{
-				float at = x * DarkMap.Tile + dice.Next(9), foot = 244f + dice.Next(7);
-				m.Stand(Big("Leftovers", 58, 12), at, foot, true, left[n++], "");
+				float at = x * DarkMap.Tile + dice.Next(9), foot = 214f + dice.Next(7);
+				m.Stand(Big(scraps[n], 58, 12), at, foot, true, Left(scraps[n++]), "");
 				things.Take(at, foot, 66f, 39f);
 			}
-			stock.Along(m, things, 6);
+			// (Whatever the kitchen had)
+			stock.Along(m, things, "k", 5);
 			m.Put('W', new DarkCast
 			{
 				Key = "King", Kind = King, When = "!beat:King&!spared:King",
@@ -296,7 +299,7 @@ namespace MercyMode.DarkWorld.Chapters
 					new DarkScene("* SURGE: He says sorry about the\nstairs. He's keeping the spoon.", "* SURGE: Nobody told him about\ndinner. There's DINNER?"),
 				},
 			});
-			Finish(m, things, dice, 1, 9);
+			Finish(m, things, dice, stock, "kh", 1, 9);
 			return m;
 		}
 	}

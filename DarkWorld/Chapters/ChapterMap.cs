@@ -29,6 +29,8 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Light that lies on the floor: how much of it at a map pixel, 0 to 1, or less than nothing for a shadow.</summary>
 		public readonly List<Func<int, int, float>> Pools = new();
 		public readonly List<DarkCast> Cast = new();
+		/// <summary>What the letters for small things are here, if it isn't what the skin says: one after the other, from the top left.</summary>
+		public Dictionary<char, string[]> Letters;
 		private readonly List<(Costume what, Vector2 feet, RectangleF box)> props = new();
 		private readonly List<(float x, float bottom, float width)> fountains = new();
 		private readonly List<(RoomPiece art, Vector2 feet)> behind = new();
@@ -233,7 +235,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			if (!art.Loose)
 			{
-				Vector2 to = Footing(new Vector2(x, bottom), art.Width, 36f, at => !pieces.Any(p => p.box.Touches(new RectangleF(at.X - art.Width / 2f, at.Y - art.Deep, art.Width, art.Deep))));
+				Vector2 to = Footing(new Vector2(x, bottom), art.Width, 36f, at => !pieces.Any(p => p.box.Touches(new RectangleF(at.X - art.Width / 2f, at.Y - art.Deep, art.Width, art.Deep))), art.Foot);
 				(x, bottom) = (to.X, to.Y);
 			}
 			var box = new RectangleF(x - art.Width / 2f, bottom - art.Deep, art.Width, art.Deep);
@@ -246,7 +248,7 @@ namespace MercyMode.DarkWorld.Chapters
 		// ---------------------------------------------------------------- the floor's edge
 
 		private bool[] ground;
-		private readonly Dictionary<(Vector2 feet, float wide, int version), Vector2> footings = new();
+		private readonly Dictionary<(Vector2 feet, float wide, float back, int version), Vector2> footings = new();
 		private int groundVersion = -1;
 
 		/// <summary>There's floor to be seen at a map pixel: its edge isn't where the tiles end.</summary>
@@ -258,9 +260,10 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 
 		/// <summary>All of a foot this wide is on the floor, with three of the player's pixels to spare in front and beside it.</summary>
-		public bool Holds(Vector2 feet, float wide)
+		/// <param name="back">How far up its foot goes: all that's drawn of it down there, not only the front.</param>
+		public bool Holds(Vector2 feet, float wide, float back = 4f)
 		{
-			int x0 = (int)(feet.X - wide / 2f) - 5, x1 = (int)(feet.X + wide / 2f) + 5, y0 = (int)feet.Y - 4, y1 = (int)feet.Y + 5;
+			int x0 = (int)(feet.X - wide / 2f) - 5, x1 = (int)(feet.X + wide / 2f) + 5, y0 = (int)(feet.Y - back), y1 = (int)feet.Y + 5;
 			for (int x = x0; ; x = Math.Min(x + 4, x1))
 			{
 				if (!Ground(x, y0) || !Ground(x, y1))
@@ -271,28 +274,37 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 
 		/// <summary>The nearest place where something stands with all of its foot on the floor; where it was if that's further than <paramref name="most"/>.</summary>
-		public Vector2 Footing(Vector2 feet, float wide, float most, Func<Vector2, bool> free = null)
+		public Vector2 Footing(Vector2 feet, float wide, float most, Func<Vector2, bool> free = null, float back = 4f)
 		{
 			if (wide <= 0f)
 				return feet;
-			if (footings.TryGetValue((feet, wide, Version), out Vector2 best))
+			if (footings.TryGetValue((feet, wide, back, Version), out Vector2 best))
 				return best;
 			best = feet;
-			float near = Holds(feet, wide) ? 0f : most * most + 1f;
+			float near = Holds(feet, wide, back) ? 0f : most * most + 1f;
 			for (float dy = -most; dy <= most; dy += 2f)
 				for (float dx = -most; dx <= most; dx += 2f)
 				{
 					// (Along the wall rather than away from it)
 					float far = dx * dx + dy * dy * 1.5f;
-					if (far < near && Holds(feet + new Vector2(dx, dy), wide) && (free == null || free(feet + new Vector2(dx, dy))))
+					if (far < near && Holds(feet + new Vector2(dx, dy), wide, back) && (free == null || free(feet + new Vector2(dx, dy))))
 						(best, near) = (feet + new Vector2(dx, dy), far);
 				}
-			return footings[(feet, wide, Version)] = best;
+			return footings[(feet, wide, back, Version)] = best;
 		}
+
+		/// <summary>Every picture of a thing in the room, once for each, for the tests (not the stars).</summary>
+		internal IEnumerable<string> Pictures() =>
+			pieces.Select(p => p.art.Path).Concat(behind.Select(p => p.art.Path)).Concat(under.Select(p => p.art.Path)).Concat(sketches.Select(p => p.art.Path)).Concat(Skin.SmallThings(this)).Where(p => !p.Contains("/Star"));
+
+		/// <summary>What stands next to one just like it, for the tests.</summary>
+		internal IEnumerable<string> Twins() =>
+			pieces.Where(p => !p.lines).OrderBy(p => p.feet.X).GroupBy(p => (int)Math.Round(p.feet.Y / 24f)).SelectMany(g => g.Zip(g.Skip(1))).Where(q => q.First.art.Path == q.Second.art.Path && q.Second.feet.X - q.First.feet.X < 160f)
+				.Select(q => $"{q.First.art.Path} at {q.First.feet.X:0} and {q.Second.feet.X:0},{q.First.feet.Y:0}").Concat(Skin.SmallTwins(this));
 
 		/// <summary>What stands partly off the floor, for the tests.</summary>
 		internal IEnumerable<string> OffTheEdge() =>
-			pieces.Where(p => !p.art.Loose && !Holds(p.feet, p.art.Width)).Select(p => $"{p.art.Path} at {p.feet.X:0},{p.feet.Y:0}")
+			pieces.Where(p => !p.art.Loose && !Holds(p.feet, p.art.Width, p.art.Foot)).Select(p => $"{p.art.Path} at {p.feet.X:0},{p.feet.Y:0}")
 				.Concat(Cast.Where(c => !c.Loose && !Holds(c.Feet, 26f)).Select(c => $"{c.Kind.Name} at {c.Feet.X:0},{c.Feet.Y:0}"))
 				.Concat(Skin.OffTheEdge(this));
 
@@ -401,6 +413,12 @@ namespace MercyMode.DarkWorld.Chapters
 
 		/// <summary>What it draws itself that stands partly off the floor.</summary>
 		public virtual IEnumerable<string> OffTheEdge(ChapterMap m) => Enumerable.Empty<string>();
+
+		/// <summary>The pictures of the small things it draws for the letters in a room.</summary>
+		public virtual IEnumerable<string> SmallThings(ChapterMap m) => Enumerable.Empty<string>();
+
+		/// <summary>Those of them that are next to one just like them.</summary>
+		public virtual IEnumerable<string> SmallTwins(ChapterMap m) => Enumerable.Empty<string>();
 
 		private void Put(int cx, int cy, float x, float y, int px = 0, int py = 0, int w = Cell, int h = Cell)
 		{

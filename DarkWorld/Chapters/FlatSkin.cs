@@ -77,6 +77,33 @@ namespace MercyMode.DarkWorld.Chapters
 		public string Props { get; init; }
 		/// <summary>Pictures in there for other solid letters. A row of the same letter is one of them, over the middle of it.</summary>
 		public Dictionary<char, string> Letters { get; init; } = new();
+
+		/// <summary>The small things in a room, by their first tile. (A row has different ones of a kind in it.)</summary>
+		private List<(int x, int y, string art)> Little(ChapterMap m)
+		{
+			var found = new List<(int, int, string)>();
+			var so = new Dictionary<char, int>();
+			for (int y = 0; Props != null && y < m.Height; y++)
+				for (int x = 0; x < m.Width; x++)
+				{
+					char c = m.At(x, y);
+					if (m.At(x - 1, y) == c)
+						continue;
+					string art = null;
+					if (m.Letters != null && m.Letters.TryGetValue(c, out string[] row))
+						art = row[(so[c] = so.GetValueOrDefault(c) + 1) % row.Length];
+					else
+						Letters.TryGetValue(c, out art);
+					if (art != null)
+						found.Add((x, y, art));
+				}
+			return found;
+		}
+
+		public override IEnumerable<string> SmallThings(ChapterMap m) => Little(m).Select(l => Props + "/" + l.art);
+
+		public override IEnumerable<string> SmallTwins(ChapterMap m) =>
+			Little(m).GroupBy(l => l.y).SelectMany(g => g.Zip(g.Skip(1))).Where(q => q.First.art == q.Second.art && q.Second.x - q.First.x < 6).Select(q => $"{q.First.art} at {q.First.x} and {q.Second.x},{q.First.y}");
 		private readonly Dictionary<string, RoomPiece> props = new();
 
 		private void Prop(ChapterMap m, string name, float x, float bottom)
@@ -84,30 +111,34 @@ namespace MercyMode.DarkWorld.Chapters
 			if (!props.TryGetValue(name, out RoomPiece p))
 				p = props[name] = new RoomPiece(Props + "/" + name, 0, name is "Gate" or "SmallChest" or "SmallChestOpen" ? 0 : 1);
 			// (Its tile can be at the edge, and it's wider than that)
-			Vector2 at = name == "Gate" ? new Vector2(x, bottom) : m.Footing(new Vector2(x, bottom), SmallWide, SmallMove);
+			Vector2 at = name == "Gate" ? new Vector2(x, bottom) : m.Footing(new Vector2(x, bottom), SmallWide, SmallMove, back: SmallBack);
 			m.Actors.Add((at.Y - 2f, () => p.Draw(at, false, tint: m.Tint, rose: m.Rose)));
 		}
 
 		// (Further than this from its tile and it isn't where it's in the way any more)
-		private const float SmallWide = 26f, SmallMove = 15f;
+		private const float SmallWide = 26f, SmallMove = 15f, SmallBack = 10f;
 
 		/// <summary>The small things that can't be got onto the floor, for the tests.</summary>
 		public override IEnumerable<string> OffTheEdge(ChapterMap m)
 		{
+			var little = Little(m);
 			for (int y = 0; Props != null && y < m.Height; y++)
 				for (int x = 0; x < m.Width; x++)
 				{
 					char c = m.At(x, y);
-					if (c != 'c' && !Letters.ContainsKey(c) || m.At(x - 1, y) == c || m.At(x + 1, y) == c)
+					string art = c == 'c' ? "chest" : little.FirstOrDefault(l => l.x == x && l.y == y).art;
+					if (art == null || m.At(x + 1, y) == c)
 						continue;
 					var at = new Vector2(x * T + T / 2f, (y + 1) * T - (c == 'c' ? 2f : 3f));
-					if (!m.Holds(m.Footing(at, SmallWide, SmallMove), SmallWide))
-						yield return $"the {(c == 'c' ? "chest" : Letters[c])} at {x},{y}";
+					if (!m.Holds(m.Footing(at, SmallWide, SmallMove, back: SmallBack), SmallWide, SmallBack))
+						yield return $"the {art} at {x},{y}";
 				}
 		}
 
 		private void Small(ChapterMap m, int age)
 		{
+			foreach ((int x, int y, string art) in Little(m))
+				Prop(m, art, (x + (m.At(x + 1, y) == m.At(x, y) ? 1f : 0.5f)) * T, (y + 1) * T - 3f);
 			for (int y = 0; y < m.Height; y++)
 				for (int x = 0; x < m.Width; x++)
 				{
@@ -124,10 +155,6 @@ namespace MercyMode.DarkWorld.Chapters
 							Prop(m, open ? "SmallChestOpen" : "SmallChest", px + T / 2f, py - 2f);
 							break;
 						case 'G' when !m.GateOpen && m.At(x - 1, y) != 'G' && m.At(x, y + 1) != 'G': Prop(m, "Gate", px + run * T / 2f, py); break;
-						default:
-							if (Letters.TryGetValue(c, out string name) && m.At(x - 1, y) != c)
-								Prop(m, name, px + run * T / 2f, py - 3f);
-							break;
 					}
 				}
 		}
@@ -275,13 +302,13 @@ namespace MercyMode.DarkWorld.Chapters
 					for (int x = 0; x < R * 2; x++)
 					{
 						float dx = x - R + 0.5f, dy = (y - R + 0.5f) * 1.18f, a = (float)Math.Atan2(dy, dx), d = (float)Math.Sqrt(dx * dx + dy * dy) + 2.2f * (float)Math.Sin(a * 5f + 1f) + 1.4f * (float)Math.Sin(a * 11f);
-						px[y * R * 2 + x] = Color.Black * (d < 58f ? 0f : d < 78f ? 0.45f : d < 98f ? 0.72f : 0.88f);
+						px[y * R * 2 + x] = Color.Black * (d < 58f ? 0f : d < 78f ? 0.4f : d < 98f ? 0.62f : 0.76f);
 					}
 				hole.SetData(px);
 			}
 			var at = new Vector2((float)Math.Round(player.X), (float)Math.Round(player.Y - 18f));
 			DrDraw.Sb.Draw(hole, at - new Vector2(R), Color.White);
-			Color dark = Color.Black * 0.88f;
+			Color dark = Color.Black * 0.76f;
 			const float Far = 900f;
 			DrDraw.Rect(at.X - Far, at.Y - Far, Far * 2f, Far - R, dark);
 			DrDraw.Rect(at.X - Far, at.Y + R, Far * 2f, Far - R, dark);
@@ -306,6 +333,8 @@ namespace MercyMode.DarkWorld.Chapters
 		public float Floats { get; init; }
 		/// <summary>How far off the floor it hangs, in map pixels. It's still in the way down there.</summary>
 		public float Lift { get; init; }
+		/// <summary>How far up from its foot there has to be floor behind it. What floats is seen higher up than it is; a door is in the wall.</summary>
+		public float Foot => Path.EndsWith("Door") ? 4f : 11f + Lift;
 		/// <summary>It's meant to stand off the floor.</summary>
 		public bool Loose { get; init; }
 		/// <summary>It's far away: how much of their way across the room it comes along.</summary>
@@ -342,7 +371,7 @@ namespace MercyMode.DarkWorld.Chapters
 			if (Far > 0f)
 				feet.X += (float)Math.Round((DarkWorldSystem.Feet.X - feet.X) * Far / step) * step;
 			int w = Deep > 0 && !Single ? t.Width / 2 : t.Width;
-			DrDraw.Sb.Draw(t, new Vector2((float)Math.Round(feet.X - w / 4f), feet.Y - t.Height / 2f), new Rectangle(lines ? w : 0, 0, w, (int)Math.Min(t.Height, (until - feet.Y) * 2f + t.Height)), tint ?? Color.White, 0f, Vector2.Zero, 0.5f, SpriteEffects.None, 0f);
+			DrDraw.Sb.Draw(t, new Vector2((float)Math.Round((feet.X - w / 4f) / step) * step, (float)Math.Round((feet.Y - t.Height / 2f) / step) * step), new Rectangle(lines ? w : 0, 0, w, (int)Math.Min(t.Height, (until - feet.Y) * 2f + t.Height)), tint ?? Color.White, 0f, Vector2.Zero, 0.5f, SpriteEffects.None, 0f);
 		}
 	}
 }
