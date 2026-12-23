@@ -42,8 +42,7 @@ namespace MercyMode.DarkWorld.Chapters
 
 		// ---------------------------------------------------------------- the rooms
 
-		private static RoomPiece Big(string name, int width = 0, int deep = 0) => new("Hoard/" + name, width, deep);
-		/// <summary>One drawn in the player's own pixels (tools/art/hoard_bank.py).</summary>
+		/// <summary>Something in a room, drawn in the player's own pixels (tools/art/hoard_bank.py).</summary>
 		private static RoomPiece Own(string name, int width = 0, int deep = 0, float floats = 0f, float far = 0f, float sways = 0f) => new("Hoard/" + name, width, deep) { Single = true, Floats = floats, Far = far, Sways = sways };
 
 		private static ChapterMap Lobby(DarkRecipe r, TicketLine next)
@@ -54,11 +53,11 @@ namespace MercyMode.DarkWorld.Chapters
 			bool turned = r.Dice("hoard/lobby/places").Chance(0.5f);
 			var people = new[]
 			{
-				Queuer(r, 0, turned ? new Vector2(300f, 148.5f) : new Vector2(255f, 153f), line.Scenes(0, name[0], $"{name[1]} has the {line.Serving}! Nobody's had the heart to say.", "Oh, that's a good one. I can really wait with this.", "I've got years. YEARS. I feel so calm.")),
-				Queuer(r, 1, turned ? new Vector2(255f, 153f) : new Vector2(300f, 148.5f), line.Scenes(1, name[1], "I'm being kept for something big. And you?", "Take it. If I got called I'd have to GO somewhere.", "Don't tell them where you got that.")),
+				Queuer(r, 0, turned ? new Vector2(292.5f, 147f) : new Vector2(253.5f, 151.5f), line.Scenes(0, name[0], $"{name[1]} has the {line.Serving}! Nobody's had the heart to say.", "Oh, that's a good one. I can really wait with this.", "I've got years. YEARS. I feel so calm.")),
+				Queuer(r, 1, turned ? new Vector2(253.5f, 151.5f) : new Vector2(292.5f, 147f), line.Scenes(1, name[1], "I'm being kept for something big. And you?", "Take it. If I got called I'd have to GO somewhere.", "Don't tell them where you got that.")),
 			};
-			var top = new CoinTop(new Vector2(210f, 147f), 124f, 54f, Way: (x, y) => x is >= 240 and < 280 && y >= 147);
-			var skin = new BankSkin(BankFloor.Lobby, top, new Color(132, 170, 160)) { Line = line, People = people, Board = new Vector2(240f, 48f), Rope = new Vector2(260f, 208.5f), Shut = Own("Barrier") };
+			var top = new CoinTop(new Vector2(210f, 147f), 124f, 54f, Way: (x, y) => x is >= 234 and < 286 && y >= 147);
+			var skin = new BankSkin(BankFloor.Lobby, top, new Color(132, 170, 160)) { Line = line, People = people, Board = new Vector2(240f, 48f), Rope = new Vector2(260f, 205.5f), Shut = Own("Barrier") };
 			var m = new ChapterMap("lobby", skin,
 				"#####################",
 				"#####################",
@@ -79,9 +78,9 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Behind(Own("FarLobby", far: 0.12f), 210f, 262.5f).Behind(Own("Column0", far: 0.12f, sways: 1.5f), 96f, 181.5f).Behind(Own("Column1", far: 0.12f, sways: 1.5f), 355.5f, 199.5f);
 			m.Behind(Own("Vault"), 139.5f, 109.5f).Behind(Own("Serving"), 240f, 63f);
 			m.Hang(Own("Crest"), 201f, 178.5f, "* (You're all standing on a coin.\nThis side's trodden flat.)");
-			m.Stand(Own("Plant", 27, 9), 147f, 184.5f, true, "* (A money tree. It grew one coin\nand got told to stop showing off.)", "");
-			m.Stand(Own("Rope", 84, 6), 277.5f, 169.5f, true, "* (It's a very good queue.\nIt only needs to move.)", "");
-			m.Stand(Own("Machine", 24, 9), 112.5f, 154.5f, true, "", "");
+			m.Stand(Own("Plant", 27, 9), 156f, 181.5f, true, "* (A money tree. It grew one coin\nand got told to stop showing off.)", "");
+			m.Stand(Own("Rope", 75, 6), 273f, 168f, true, "* (It's a very good queue.\nIt only needs to move.)", "");
+			m.Stand(Own("Machine", 24, 9), 120f, 153f, true, "", "");
 			m.Things[^1] = m.Things[^1] with { Kind = ThingKind.Talk, Scenes = line.Machine("* (It won't give you another.\nIt says you've had yours.)") };
 			m.Stand(Own("Counter", 93, 15), 174f, 132f, true, $"* (BANK OF BRIMFUL.)\n* ({Branch(r.Biome)})", "");
 			m.Pools.Add((x, y) =>
@@ -168,44 +167,43 @@ namespace MercyMode.DarkWorld.Chapters
 			string[] name = { Guest(r, 2).Label, Guest(r, 3).Label, Guest(r, 4).Label };
 			// Who's first in the queue isn't who wants to swap first
 			int[] spot = r.Dice("hoard/hall/places").Next(3) switch { 0 => new[] { 1, 0, 2 }, 1 => new[] { 1, 2, 0 }, _ => new[] { 2, 0, 1 } };
-			Vector2 At(int i) => new(new[] { 281f, 525f, 769f }[spot[i]], 141f);
+			Vector2 At(int i) => new(new[] { 198f, 366f, 534f }[spot[i]], 145.5f);
 			var people = new[]
 			{
 				Queuer(r, 2, At(0), line.Scenes(0, name[0], "I moved up a whole step in spring. I still think about it.", $"Look at me! Further back than {name[2]}!", $"{name[2]} says I'm showing off. I AM.", true)),
 				Queuer(r, 3, At(1), line.Scenes(1, name[1], $"{name[0]} has been telling me about that step. Every day.", "Oh, it FITS. Feel that. It even smells right.", $"{name[0]}! LOOK what I got! ...{name[0]} is asleep.", true)),
 				Queuer(r, 4, At(2), line.Scenes(2, name[2], "Don't stand so close. They'll think we're getting somewhere.", $"You want THIS one? That's the one that gets called! You're so brave.", "Tell us what it's like. On the other side.", true)),
 			};
-			var m = new ChapterMap("hall", new BankSkin(BankFloor.Hall, new Vector2[] { new(10f, 160f), new(240f, 164f), new(480f, 160f), new(720f, 165f), new(900f, 158f), new(949f, 124f) })
-				{ Line = line, People = people, Board = new Vector2(948f, 40f), Rope = new Vector2(948f, 111f), Shut = Big("Shutter"), Wander = 0.8f },
-				"###################################################",
-				"###################################################",
-				"###################################################",
-				"##############################################22###",
-				"##############################################GG###",
-				"##................................................#",
-				"##................................................#",
-				"1.................................................#",
-				"1.................................................#",
-				"###################################################",
-				"###################################################",
-				"###################################################")
-			{ LightSize = 0.5f, LightTint = new Color(240, 214, 206) };
+			// A long one, two people deep: a coin on a stack from the side it doesn't have
+			var top = new CoinTop(new Vector2(372f, 147f), 360f, 42f, 8f, (x, y) => x < 60 && y is >= 129 and < 171);
+			var m = new ChapterMap("hall", new BankSkin(BankFloor.Hall, top, new Color(204, 160, 160)) { Line = line, People = people, Board = new Vector2(690f, 31.5f), Rope = new Vector2(690f, 118.5f), Shut = Own("Shutter") },
+				"#####################################",
+				"#####################################",
+				"#####################################",
+				"#####################################",
+				"##################################22#",
+				"##################################GG#",
+				"##..................................#",
+				"1...................................#",
+				"1...................................#",
+				"#####################################",
+				"#####################################",
+				"#####################################")
+			{ LightSize = 0.42f, LightTint = new Color(250, 222, 214) };
 			m.Way('1', "lobby").Way('2', "vaults").Gate(line.Done, "* (It's shut. There's a hoof print\nin it, about shin high.)");
-			m.Arrivals["2"] = new Vector2(948f, 126f);
-			for (int i = 0; i < 5; i++)
-				m.Hang(Big("Wall" + i % 2), 120f + 240f * i - (i == 4 ? 60f : 0f), 112f);
-			int[] off = { 0, 3, -2, 0, 2, -3, 0 };
+			m.Arrivals["2"] = new Vector2(690f, 132f);
+			m.Behind(Own("FarHall", far: 0.12f), 372f, 262.5f);
 			for (int n = 2; n <= 8; n++)
-				m.Hang(Big("Window" + n), 96f + 122f * (n - 2) + off[n - 2], 106f);
-			m.Hang(Big("Door"), 948f, 112f).Hang(Big("Board"), 948f, 50f);
-			m.Hang(Big("Runner"), 446f, 154f);
-			Look(m, 96f, "* (Window 2. PLEASE USE WINDOW 3.)");
-			Look(m, 221f, "* (Window 3. There's a chair with\na hat on it. The hat's on duty.)");
-			Look(m, 338f, "* (Window 4. PLEASE USE WINDOW 5.)");
-			Look(m, 462f, "* (Window 5. They ran out of\nbricks, and then of interest.)");
-			Look(m, 586f, "* (Window 6. PLEASE USE WINDOW 7.)", "* (Somebody's added: DON'T.)");
-			Look(m, 703f, "* (Window 7. Stuck half way.\nSo is the broom.)");
-			Look(m, 828f, "* (Window 8. PLEASE USE WINDOW 9.\nIt's a door.)");
+				m.Hang(Own("Window" + n), 72f + 84f * (n - 2), 118.5f + (n % 3 == 0 ? 1.5f : 0f));
+			m.Hang(Own("Door"), 690f, 118.5f);
+			m.Hang(Own("Runner"), 345f, 171f);
+			Look(m, 72f, "* (Window 2. PLEASE USE WINDOW 3.)");
+			Look(m, 156f, "* (Window 3. There's a chair with\na hat on it. The hat's on duty.)");
+			Look(m, 240f, "* (Window 4. PLEASE USE WINDOW 5.)");
+			Look(m, 324f, "* (Window 5. They ran out of\nbricks, and then of interest.)");
+			Look(m, 408f, "* (Window 6. PLEASE USE WINDOW 7.)", "* (Somebody's added: DON'T.)");
+			Look(m, 492f, "* (Window 7. Stuck half way.\nSo is the broom.)");
+			Look(m, 576f, "* (Window 8. PLEASE USE WINDOW 9.\nIt's a door.)");
 			foreach (DarkCast who in people)
 				Place(m, who);
 			Place(m, Guard(line));
@@ -213,54 +211,61 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 
 		/// <summary>Something on the wall, read from under it.</summary>
-		private static void Look(ChapterMap m, float x, string text, string more = "", float wide = 60f, float foot = 112f) =>
+		private static void Look(ChapterMap m, float x, string text, string more = "", float wide = 60f, float foot = 120f) =>
 			m.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(x - wide / 2f, foot - 14f, wide, 14f), text, more));
 
 		private static ChapterMap Vaults(DarkRecipe r)
 		{
 			// The more they've put away upstairs, the further it goes on
 			bool big = r.Count(ObjectFamily.Storage) >= 4 || r.Size >= 350;
-			int wide = big ? 45 : 30;
+			int wide = big ? 36 : 27;
 			Dice dice = r.Dice("hoard/vaults");
-			var rows = new string[20];
+			var rows = new string[17];
 			for (int y = 0; y < rows.Length; y++)
 			{
-				var row = Enumerable.Repeat(y is >= 5 and <= 15 ? '.' : '#', wide).ToArray();
+				var row = Enumerable.Repeat(y is >= 6 and <= 11 ? '.' : '#', wide).ToArray();
 				row[0] = row[wide - 1] = '#';
-				if (y is 10 or 11)
+				if (y is 8 or 9)
 					row[wide - 1] = '3';
-				if (y >= 16)
-					row[4] = row[5] = y == 19 ? '2' : '.';
+				if (y >= 12)
+					row[4] = row[5] = y == 16 ? '2' : '.';
 				if (y == 7)
 					row[wide - 4] = 'c';
-				if (y == 14)
-					row[wide / 2 + 2] = 'Z';
+				if (y == 9)
+					row[wide / 2 + 1] = 'Z';
 				rows[y] = new string(row);
 			}
-			var m = new ChapterMap("vaults", new BankSkin(BankFloor.Vaults, new Vector2[] { new(100f, 390f), new(100f, 320f), new(130f, 236f), new(wide * 10f, 226f), new(wide * 20f - 10f, 220f) }) { Wander = 0.8f }, rows)
+			float far = wide * 20f;
+			var top = new CoinTop(new Vector2(far / 2f, 172f), far / 2f - 12f, 76f, 7f, (x, y) => x is >= 78 and < 122 && y > 172 || x > far - 60f && y is >= 156 and < 204);
+			var m = new ChapterMap("vaults", new BankSkin(BankFloor.Vaults, top, new Color(206, 176, 128)), rows)
 				{ Lively = true, LightSize = 0.5f, LightTint = new Color(250, 226, 180) };
 			m.Way('2', "hall").Way('3', "waiting").Chests("hoard");
-			for (int i = 0; i * 300 < wide * 20; i++)
-				m.Hang(Big("Shelves" + i % 3), 150f + 300f * i, 112f);
-			for (int i = 0; i * 240 + 60 < wide * 20; i++)
-				Look(m, 60f + 240f * i, new[] { "* (Jam. The label says FOR GUESTS.)\n* (There have been no guests.)", "* (Keys. Every one of them says\nSPARE.)", "* (A crate of smaller crates.)", "* (A jar with one bean in it.)\n* (The jar next to it is labelled\nOTHER BEAN.)" }[i % 4], "", 90f);
+			m.Behind(Own("FarVaults", far: 0.12f), far / 2f, 300f);
+			// Shelves with a lot of dark between them
+			for (int i = 0; i * 165 + 100 < far; i++)
+			{
+				m.Hang(Own("Shelves" + i % 3), 84f + 165f * i, 118.5f);
+				Look(m, 84f + 165f * i, new[] { "* (Jam. The label says FOR GUESTS.)\n* (There have been no guests.)", "* (Keys. Every one of them says\nSPARE.)", "* (A crate of smaller crates.)", "* (A jar with one bean in it.)\n* (The jar next to it is labelled\nOTHER BEAN.)" }[i % 4], "", 84f);
+			}
 			// Towers of the same thing, two rows of them, never quite where they were
 			var kinds = new List<(string art, int width, string says, string more)>
 			{
-				("Dirt", 104, "* (999 blocks of dirt.)\n* (Tagged: JUST IN CASE.)", "* (There's a second tag.)\n* (JUST IN CASE OF WHAT?)"),
-				("Neat", 90, "* (999 more blocks of dirt.)", "* (Somebody stacked these with a\nruler. Look how proud they are.)"),
-				("Wood", 94, "* (999 logs, all leaning the same\nway.)", "* (They're listening to something.)"),
-				("Rolled", 116, "* (999 logs. Some have left.)", "* (They got as far as the floor.)"),
-				("Bars", 94, "* (998 bars. Something about that\nis bothering you.)", "* (It's bothering the bars too.)"),
-				("Chairs", 50, "* (999 chairs.)\n* (Nobody's allowed to sit.)", ""),
+				("Dirt", 72, "* (999 blocks of dirt.)\n* (Tagged: JUST IN CASE.)", "* (There's a second tag.)\n* (JUST IN CASE OF WHAT?)"),
+				("Neat", 72, "* (999 more blocks of dirt.)", "* (Somebody stacked these with a\nruler. Look how proud they are.)"),
+				("Wood", 81, "* (999 logs, all leaning the same\nway.)", "* (They're listening to something.)"),
+				("Rolled", 81, "* (999 logs. Some have left.)", "* (They got as far as the floor.)"),
+				("Bars", 81, "* (998 bars. Something about that\nis bothering you.)", "* (It's bothering the bars too.)"),
+				("Chairs", 45, "* (999 chairs.)\n* (Nobody's allowed to sit.)", ""),
 			};
 			for (int row = 0; row < 2; row++)
-				for (float x = row == 0 ? 170f : 250f; x < wide * 20f - (row == 0 ? 150f : 90f); x += 205f)
+				for (float x = row == 0 ? 165f : 210f; x < far - 90f; x += 165f)
 				{
 					var k = dice.Pick(kinds);
 					kinds.Remove(k);
-					m.Stand(Big(k.art, k.width, 15), x + dice.Between(-22, 22), (row == 0 ? 186f : 292f) + dice.Between(-7, 7), true, k.says, "");
+					m.Stand(Own(k.art, k.width, 12), x + dice.Between(-8, 8) * 1.5f, row == 0 ? 160.5f : 234f, true, k.says, "");
 					m.Things[^1] = m.Things[^1] with { More = k.more };
+					if (kinds.Count == 0)
+						break;
 				}
 			var things = r.Objects.Where(o => o.Id > 0).ToList();
 			if (things.Count > 0)
@@ -272,7 +277,7 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>She's got the number, and one coin, and she's not telling anybody about the coin.</summary>
 		private static DarkCast Guard(TicketLine line) => new()
 		{
-			Key = "Snout", Kind = Snout, When = "!beat:Snout", Feet = new Vector2(886f, 134f),
+			Key = "Snout", Kind = Snout, When = "!beat:Snout", Feet = new Vector2(637.5f, 142.5f),
 			Scenes = new[]
 			{
 				new DarkScene("* SGT. SNOUT: If anyone asks, I\nsearched you. Thoroughly.", "* SGT. SNOUT: I didn't hear a\nrattle. Did you hear a rattle?") { When = "spared:Snout" },
@@ -312,7 +317,7 @@ namespace MercyMode.DarkWorld.Chapters
 			// The puzzle turned round: they've got the first number there is, the board says nought, and nobody here will swap
 			var sip = new DarkCast
 			{
-				Key = "Sip", Kind = Sip, When = "!beat:Sip", Feet = new Vector2(318f, 160f),
+				Key = "Sip", Kind = Sip, When = "!beat:Sip", Feet = new Vector2(300f, 156f),
 				Scenes = new[]
 				{
 					new DarkScene("* LAST SIP: You look terrible.\nIs this it? Is it TIME?", "* LAST SIP: ...Go on. A small one.\n* (It's cherry.)") { When = "spared:Sip&!sipped", Sets = "sipped", Heals = true },
@@ -340,49 +345,48 @@ namespace MercyMode.DarkWorld.Chapters
 				(scene.When, scene.Sets) = (when, sets);
 				return scene;
 			}
-			var one = Queuer(r, 5, new Vector2(104f, 166f), new[]
+			var one = Queuer(r, 5, new Vector2(136.5f, 154.5f), new[]
 			{
 				With(Say(0, $"It went UP. I saw it. {name[1]}, did you see it?"), Given),
 				With(Say(0, "Number 1? You'll be next, then. You've been next for nine years."), "!waited:0", "waited:0"),
 				Say(0, "Swap? Mine's 9,001. I couldn't do that to you."),
 			});
-			var two = Queuer(r, 6, new Vector2(196f, 208f), new[]
+			var two = Queuer(r, 6, new Vector2(211.5f, 175.5f), new[]
 			{
 				With(Say(1, "I missed it! I was reading! What's a 1 look like?"), Given),
 				new DarkScene(TicketLine.Pages(name[1], "It says here they've invented the door.").Concat(TicketLine.Pages(name[0], "Don't tell me how it ends.")).ToArray()) { When = "!waited:1", Sets = "waited:1" },
 				Say(1, "I'd ask the bottle. It hasn't got one."),
 			});
-			var m = new ChapterMap("waiting", new BankSkin(BankFloor.Waiting, new Vector2[] { new(10f, 170f), new(110f, 184f), new(230f, 176f), new(300f, 200f), new(320f, 280f) })
+			var top = new CoinTop(new Vector2(210f, 153f), 132f, 54f, 3.4f, (x, y) => x < 120 && y is >= 135 and < 177 || x is >= 294 and < 346 && y > 160);
+			var m = new ChapterMap("waiting", new BankSkin(BankFloor.Waiting, top, new Color(190, 178, 124))
 				{
-					Board = new Vector2(100f, 56f), Says = () => DarkStory.Is(Given) ? "1" : "0", Held = () => DarkStory.Is(Given) ? 0 : 1,
+					Board = new Vector2(102f, 48f), Says = () => DarkStory.Is(Given) ? "1" : "0", Held = () => DarkStory.Is(Given) ? 0 : 1,
 					Others = new (DarkCast, Func<int>)[] { (sip, () => DarkStory.Is(Given) ? 1 : 0), (one, () => 9001), (two, () => 9002) },
-					Rope = new Vector2(320f, 239f), Shut = Big("Stile1"), Wander = 0.8f,
+					Rope = new Vector2(320f, 210f), Shut = Own("Stile1"),
 				},
-				"######################",
-				"######################",
-				"######################",
-				"######################",
-				"######################",
-				"##..................##",
-				"##..................##",
-				"##..................##",
-				"3...................##",
-				"3................S..##",
-				"##..................##",
-				"###############GG#####",
-				"###############..#####",
-				"###############..#####",
-				"###############..#####",
-				"###############44#####")
-			{ LightSize = 0.5f, LightTint = new Color(244, 234, 200) };
+				"#####################",
+				"#####################",
+				"#####################",
+				"#####################",
+				"#####################",
+				"#####################",
+				"####.............####",
+				"3................####",
+				"3.............S..####",
+				"####.............####",
+				"###############GG####",
+				"###############44####")
+			{ LightSize = 0.42f, LightTint = new Color(244, 234, 200) };
 			m.Way('3', "vaults").Way('4', "last").Gate(Given, "* (It only turns for the number on\nthe board.)");
-			m.Hang(Big("Lounge"), 220f, 112f).Hang(Big("Board0"), 100f, 66f).Hang(Big("Stile0"), 320f, 239f);
+			m.Arrivals["4"] = new Vector2(320f, 190.5f);
+			m.Behind(Own("FarWaiting", far: 0.12f), 210f, 262.5f).Behind(Own("Board0"), 102f, 63f).Behind(Own("Fortune"), 316.5f, 78f);
+			m.Hang(Own("Reception"), 244.5f, 121.5f).Hang(Own("Stile0"), 320f, 210f);
 			m.Say('S', "* (Everyone in here's waiting for\nyou.)\n* (You feel needed.)");
-			m.Stand(Big("Sofa", 118, 16), 150f, 142f, true, "* (A sofa with a dent in it.)\n* (The dent has a reservation.)", "");
-			m.Stand(Big("Fern", 26, 12), 377f, 136f, true, "* (It's plastic. It's dying anyway.)", "");
-			m.Stand(Big("Table", 50, 14), 142f, 218f, true, "* (Magazines. The newest one is\nabout the invention of the door.)", "");
-			Look(m, 250f, "* (BACK IN FIVE MINUTES.)", "* (There's a cup of tea in there.\nIt has a skin like a drum.)", 70f);
-			Look(m, 338f, "* (OUR FORTUNE, year by year.)\n* (It's a very straight line.\nIt's lying on the floor.)", "", 34f);
+			m.Stand(Own("Sofa", 90, 14), 165f, 127.5f, true, "* (A sofa with a dent in it.)\n* (The dent has a reservation.)", "");
+			m.Stand(Own("Fern", 21, 9), 303f, 126f, true, "* (It's plastic. It's dying anyway.)", "");
+			m.Stand(Own("Table", 42, 9), 160.5f, 190.5f, true, "* (Magazines. The newest one is\nabout the invention of the door.)", "");
+			Look(m, 244f, "* (BACK IN FIVE MINUTES.)", "* (There's a cup of tea in there.\nIt has a skin like a drum.)", 66f, 121f);
+			Look(m, 330f, "* (OUR FORTUNE, year by year.)\n* (It's a very straight line.\nIt's lying on the floor.)", "", 24f, 121f);
 			foreach (DarkCast who in new[] { one, two, sip })
 				Place(m, who);
 			return m;
@@ -390,33 +394,30 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static ChapterMap LastDoor(DarkRecipe r)
 		{
-			var wheels = new FortuneLock("fortune", r.Dice("hoard/fortune"), 91.5f, 41f, 53f) { Done = new DarkScene("* (0000.)\n* (Every bolt in it goes at once.)") };
-			var m = new ChapterMap("last", new BankSkin(BankFloor.Last, new Vector2[] { new(150f, 330f), new(152f, 240f), new(200f, 180f), new(290f, 160f), new(300f, 130f) })
-				{ Rope = new Vector2(300f, 119f), Shut = Big("Bolts"), Wander = 0.8f },
-				"######################",
-				"######################",
-				"######################",
-				"######################",
-				"##############55######",
-				"##############GG######",
-				"##..................##",
-				"##..................##",
-				"##..................##",
-				"##..................##",
-				"###................###",
-				"######...#############",
-				"######...#############",
-				"######...#############",
-				"######...#############",
-				"######444#############")
-			{ LightSize = 0.5f, LightTint = new Color(206, 226, 244) };
+			var wheels = new FortuneLock("fortune", r.Dice("hoard/fortune"), 111f, 42f, 55.5f) { Done = new DarkScene("* (0000.)\n* (Every bolt in it goes at once.)") };
+			var top = new CoinTop(new Vector2(210f, 159f), 132f, 60f, 3.4f, (x, y) => x is >= 114 and < 166 && y > 160);
+			var m = new ChapterMap("last", new BankSkin(BankFloor.Last, top, new Color(160, 186, 210)) { Rope = new Vector2(300f, 120f), Shut = Own("Bolts") },
+				"#####################",
+				"#####################",
+				"#####################",
+				"#####################",
+				"##############55#####",
+				"##############GG#####",
+				"####.............####",
+				"####.............####",
+				"####.............####",
+				"#####...........#####",
+				"######..#############",
+				"######44#############")
+			{ LightSize = 0.42f, LightTint = new Color(206, 226, 244) };
 			m.Way('4', "waiting").Way('5', "grand").Gate("solved:fortune|spared:Turnkey", "* (Three bolts, and no keyhole.\nJust the wheels.)");
 			m.Arrivals["5"] = new Vector2(300f, 136f);
-			m.Hang(Big("Drums"), 220f, 120f).With(wheels);
-			Look(m, 60f, "* (OUR FORTUNE, it says, under the\nlittle chests. Turn to match.)", "", 30f, 120f);
+			m.Behind(Own("FarLast", far: 0.12f), 210f, 262.5f);
+			m.Hang(Own("Drums"), 174f, 120f).Hang(Own("Way"), 300f, 120f).With(wheels);
+			Look(m, 265f, "* (OUR FORTUNE, it says, under the\nlittle chests. Turn to match.)", "", 14f, 121f);
 			Place(m, new DarkCast
 			{
-				Key = "Turnkey", Kind = Turnkey, When = "!beat:Turnkey", Feet = new Vector2(360f, 170f),
+				Key = "Turnkey", Kind = Turnkey, When = "!beat:Turnkey", Feet = new Vector2(309f, 171f),
 				Scenes = new[]
 				{
 					new DarkScene("* TURNKEY: I turned! All the way\nround! And I'm still HERE!", "* TURNKEY: Go on in. I've got\nother doors to see to. ALL of\nthem.") { When = "spared:Turnkey" },
@@ -436,44 +437,35 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap GrandVault(DarkRecipe r)
 		{
 			// The biggest room there is, with nothing in it
-			var m = new ChapterMap("grand", new BankSkin(BankFloor.Rings(new Vector2(260f, 236f)))
-				{ Rope = new Vector2(260f, 175f), Shut = Big("Chair", 50, 10), Wander = 0.8f },
-				"##########################",
-				"##########################",
-				"##########################",
-				"##########################",
-				"##########################",
-				"##########################",
-				"############66############",
-				"############GG############",
-				"##......................##",
-				"#........................#",
-				"#........................#",
-				"#........................#",
-				"#........................#",
-				"#........................#",
-				"#........................#",
-				"##......................##",
-				"###....................###",
-				"#####................#####",
-				"#######............#######",
-				"############..############",
-				"############..############",
-				"############..############",
-				"############..############",
-				"############55############")
-			{ LightSize = 0.6f, LightTint = new Color(196, 214, 240) };
+			var top = new CoinTop(new Vector2(210f, 171f), 144f, 66f, 2f, (x, y) => x is >= 184 and < 236 && y > 171);
+			var m = new ChapterMap("grand", new BankSkin(BankFloor.Last, top, new Color(160, 186, 210)) { Rope = new Vector2(210f, 129f), Shut = Own("Chair", 45, 9) },
+				"#####################",
+				"#####################",
+				"#####################",
+				"#####################",
+				"##########6##########",
+				"##########G##########",
+				"######.........######",
+				"####.............####",
+				"####.............####",
+				"####.............####",
+				"#####...........#####",
+				"#########...#########",
+				"#########...#########",
+				"#########555#########")
+			{ LightSize = 0.5f, LightTint = new Color(196, 214, 240) };
 			m.Way('5', "last").Way('6', "fountain");
-			m.Arrivals["6"] = new Vector2(260f, 190f);
+			m.Arrivals["6"] = new Vector2(210f, 138f);
 			m.Gate(BrimfulDone, "* (His chair's in the way of the\nback door. So is he.)");
-			m.Hang(Big("Apse"), 260f, 170f).Hang(Big("Dropped"), 371f, 283f, "");
-			m.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(361f, 274f, 20f, 12f), "* (A copper on the floor. It looks\nembarrassed.)"));
-			Look(m, 130f, "* (You look in a box. It's empty.)", "* (So is the next one.)\n* (So are all of them.)", 150f, 172f);
-			Look(m, 390f, "* (A box with a label. MY FIRST\nCOPPER.)", "* (It's not in there.)", 150f, 172f);
+			m.Behind(Own("FarLast", far: 0.12f), 210f, 282f).Behind(Own("Boxes", far: 0.04f), 210f, 132f);
+			m.Hang(Own("Dropped"), 283.5f, 195f, "");
+			m.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(273f, 186f, 21f, 12f), "* (A copper on the floor. It looks\nembarrassed.)"));
+			Look(m, 150f, "* (You look in a box. It's empty.)", "* (So is the next one.)\n* (So are all of them.)", 50f, 121f);
+			Look(m, 270f, "* (A box with a label. MY FIRST\nCOPPER.)", "* (It's not in there.)", 50f, 121f);
 			string first = Kept(r, 0)?.Label;
 			Place(m, new DarkCast
 			{
-				Key = "Brimful", Kind = Brimful, When = "!beat:Brimful&!spared:Brimful", Feet = new Vector2(260f, 242f),
+				Key = "Brimful", Kind = Brimful, When = "!beat:Brimful&!spared:Brimful", Feet = new Vector2(210f, 172.5f),
 				Scenes = new[]
 				{
 					new DarkScene("* MR. BRIMFUL: Back again?\nThe answer is LATER.")
@@ -498,24 +490,22 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static ChapterMap Fountain(DarkRecipe r)
 		{
-			var m = new ChapterMap("fountain", new BankSkin(BankFloor.Last, new Vector2[] { new(220f, 330f), new(220f, 130f) }) { Wander = 0.8f },
-				"######################",
-				"######################",
-				"######################",
-				"#######........#######",
-				"####....ffFff.....####",
-				"###................###",
-				"###..A..........D..###",
-				"##..................##",
-				"##.........W........##",
-				"##..................##",
-				"###...........L....###",
-				"####..............####",
-				"##########..##########",
-				"##########..##########",
-				"##########..##########",
-				"##########66##########")
-			{ LightSize = 0.5f, LightTint = new Color(206, 226, 244) };
+			var top = new CoinTop(new Vector2(210f, 141f), 134f, 60f, 2f, (x, y) => x is >= 184 and < 236 && y > 141);
+			var m = new ChapterMap("fountain", new BankSkin(BankFloor.Last, top, new Color(160, 186, 210)),
+				"#####################",
+				"#####################",
+				"#####################",
+				"#####################",
+				"#######.ffFff.#######",
+				"#####...........#####",
+				"####..A.......D..####",
+				"####.............####",
+				"#####...W...L...#####",
+				"#######.......#######",
+				"#########...#########",
+				"#########666#########")
+			{ LightSize = 0.42f, LightTint = new Color(206, 226, 244) };
+			m.Behind(Own("FarLast", far: 0.12f), 210f, 262.5f);
 			m.Way('6', "grand");
 			m.Put('A', new DarkCast
 			{
@@ -548,7 +538,7 @@ namespace MercyMode.DarkWorld.Chapters
 
 		// ---------------------------------------------------------------- who works there
 
-		// (Drawn by tools/art/hoard_silver.py and hoard_people.py)
+		// (Drawn by tools/art/hoard_cast.py)
 		private const string Art = "MercyMode/DarkWorld/Foes/Hoard/";
 		public static readonly FoeKind Silver = new() { Key = "Silver", Name = "MR. SILVER", Tough = 1.3f, Sprite = Art + "Silver", Fight = () => new SilverEnemy() };
 		public static readonly FoeKind Snout = new() { Key = "Snout", Name = "SGT. SNOUT", Tough = 1.5f, Sprite = Art + "Snout", Fight = () => new SnoutEnemy() };

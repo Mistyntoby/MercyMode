@@ -187,13 +187,13 @@ namespace MercyMode.DarkWorld.Chapters
 			return Squares(Floor(across + y / 8f), Floor(across - y / 8f), 19);
 		});
 		/// <summary>Bricks.</summary>
-		public static readonly BankFloor Hall = new(new(168, 150, 156), new(160, 141, 149), new(150, 131, 142), new(118, 100, 118), (x, y) =>
+		public static readonly BankFloor Hall = new(new(190, 158, 164), new(181, 148, 156), new(168, 134, 146), new(128, 92, 114), (x, y) =>
 		{
 			int a = Floor((x + 3f * Sin(y * 0.07f)) / 19f);
 			return Squares(a, Floor((y + (a % 2 + 2) % 2 * 5) / 11f), 23);
 		});
 		/// <summary>Boards, all the one way, gone grey.</summary>
-		public static readonly BankFloor Vaults = new(new(112, 110, 128), new(104, 102, 121), new(90, 87, 108), new(68, 64, 86), (x, y) =>
+		public static readonly BankFloor Vaults = new(new(186, 162, 126), new(177, 152, 117), new(160, 134, 102), new(122, 92, 68), (x, y) =>
 		{
 			float bent = y + 1.5f * Sin(x * 0.021f);
 			int row = Floor(bent / 12f), off = Mix(row, 3) * 2;
@@ -202,7 +202,7 @@ namespace MercyMode.DarkWorld.Chapters
 			return Mix(row, (x + off) / 86) % 3 == 0 ? 1 : 0;
 		});
 		/// <summary>A carpet somebody chose.</summary>
-		public static readonly BankFloor Waiting = new(new(152, 145, 112), new(142, 135, 104), new(126, 119, 92), new(98, 92, 74), (x, y) =>
+		public static readonly BankFloor Waiting = new(new(176, 168, 124), new(166, 157, 114), new(150, 141, 102), new(108, 100, 72), (x, y) =>
 		{
 			int b = Floor(y / 10f), a = Floor((x + (b % 2 + 2) % 2 * 13) / 26f);
 			float dx = x + (b % 2 + 2) % 2 * 13 - a * 26 - 13f + 2f * Sin(b * 2.1f), dy = y - b * 10 - 5f;
@@ -210,25 +210,12 @@ namespace MercyMode.DarkWorld.Chapters
 			return d < 12f ? 2 : d < 42f ? 1 : 0;
 		});
 		/// <summary>Plates.</summary>
-		public static readonly BankFloor Last = new(new(122, 142, 164), new(113, 133, 156), new(98, 117, 142), new(76, 94, 118), (x, y) =>
+		public static readonly BankFloor Last = new(new(140, 164, 188), new(131, 155, 180), new(114, 138, 166), new(80, 102, 134), (x, y) =>
 		{
 			int a = Floor((x + y * 0.2f) / 43f), b = Floor((y + (a % 2 + 2) % 2 * 11) / 29f);
 			float ex = x + y * 0.2f - a * 43f, ey = y + (a % 2 + 2) % 2 * 11 - b * 29f;
 			return ex < 1f || ey < 1f ? 2 : Mix(a, b) % 3 == 0 ? 1 : 0;
 		});
-		/// <summary>Rings, round somebody.</summary>
-		public static BankFloor Rings(Vector2 round) => Last with
-		{
-			Rim = Color.Transparent,
-			Pattern = (x, y) =>
-			{
-				float dx = x - round.X, dy = (y - round.Y) * 1.7f, far = (float)Math.Sqrt(dx * dx + dy * dy) + 1.5f * Sin(x * 0.05f);
-				// The last ring is where the floor stops, but for the way in
-				if (far > 244f && Math.Abs(dx) > 20f)
-					return -1;
-				return far % 58f < 1.6f ? 2 : Floor(far / 58f) % 2 == 0 ? 1 : 0;
-			},
-		};
 	}
 
 	/// <summary>
@@ -351,11 +338,11 @@ namespace MercyMode.DarkWorld.Chapters
 			Number(now, Board.X - Wide(now, 2) * P / 2f, Board.Y - 5f * P, Peach, 2);
 			foreach ((DarkCast who, Func<int> ticket) in Others)
 				if (who.Here && ticket() is > 0 and int has)
-					Ticket(has, Step(who.Feet.X) + 21f * who.Facing, Step(who.Feet.Y - 18f));
+					Ticket(has, Step(who.Feet.X) - 19.5f, Step(who.Feet.Y - 18f));
 			for (int i = 0; i < People.Length; i++)
 			{
 				float x = Step(People[i].Feet.X), y = Top(People[i]);
-				Ticket(Line.With(i), x + 21f * People[i].Facing, Step(People[i].Feet.Y - 18f));
+				Ticket(Line.With(i), x - 19.5f, Step(People[i].Feet.Y - 18f));
 				if (!Line.Swapped(i))
 					Thought(Line.People[i], x, y - P, age / 24 + i);
 			}
@@ -367,7 +354,7 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Map pixels to one of the player's: everything that's drawn over a room is in those.</summary>
 		private const float P = 1.5f;
 		private static float Step(float v) => (float)Math.Round(v / P) * P;
-		private static float Top(DarkCast who) => Step(who.Feet.Y - who.Kind.Sheet.Height / 4f * DarkFoe.Scale - 1f);
+		private static float Top(DarkCast who) => Step(who.Feet.Y - (DrDraw.Traced != null ? 52f : who.Kind.Sheet.Height / 4f * DarkFoe.Scale) - 1f);
 
 		private static float Wide(string s, int size) => (s.Length * 4 - 1) * size;
 
@@ -490,31 +477,34 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			for (int i = 0; i < 4; i++)
 			{
-				float x = Middle(i) - 16f, up = (float)Math.Round(turning[i] / (float)TurnTicks * 30f);
-				DrDraw.Rect(x, top, 33f, 48f, Shade);
-				DrDraw.Rect(x, top + 7f, 33f, 33f, Face);
+				float x = Middle(i) - 16.5f, up = Step((float)turning[i] / TurnTicks * 30f);
+				DrDraw.Rect(x, top, 33f, 49.5f, Shade);
+				DrDraw.Rect(x, top + 7.5f, 33f, 33f, Face);
 				// Ridges for a thumb
 				for (int k = 0; k < 11; k++)
-					DrDraw.Rect(x + k * 3f, top + 43f, 1f, 5f, Dark);
-				DrDraw.Rect(x, top + 42f, 33f, 1f, Dark);
-				DrDraw.Rect(x, top + 5f, 33f, 1f, Dark);
-				Digit(at[i], x + 9f, top + 11f + up);
-				Digit((at[i] + 9) % 10, x + 9f, top + 11f + up - 30f);
+					DrDraw.Rect(x + k * 3f, top + 43.5f, 1.5f, 4.5f, Dark);
+				DrDraw.Rect(x, top + 42f, 33f, 1.5f, Dark);
+				DrDraw.Rect(x, top + 6f, 33f, 1.5f, Dark);
+				Digit(at[i], x + 9f, top + 12f + up);
+				Digit((at[i] + 9) % 10, x + 9f, top + 12f + up - 30f);
 			}
 		}
 
-		/// <summary>One, 15 by 25, as much of it as is in the window.</summary>
+		/// <summary>To the nearest of the player's own pixels.</summary>
+		private static float Step(float at) => (float)Math.Round(at / 1.5f) * 1.5f;
+
+		/// <summary>One, 13.5 by 22.5, as much of it as is in the window.</summary>
 		private void Digit(int d, float x, float y)
 		{
 			string rows = BankSkin.Rows(d);
 			for (int j = 0; j < 5; j++)
 			{
-				float from = Math.Max(y + j * 5f, top + 7f), to = Math.Min(y + j * 5f + 5f, top + 41f);
+				float from = Math.Max(y + j * 4.5f, top + 7.5f), to = Math.Min(y + j * 4.5f + 4.5f, top + 40.5f);
 				if (to <= from)
 					continue;
 				for (int i = 0; i < 3; i++)
 					if ((rows[j] - '0' >> 2 - i & 1) == 1)
-						DrDraw.Rect(x + i * 5f, from, 5f, to - from, Ink);
+						DrDraw.Rect(x + i * 4.5f, from, 4.5f, to - from, Ink);
 			}
 		}
 

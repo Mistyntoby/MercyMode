@@ -6,7 +6,7 @@ Calm, calm, riled, riled. Riled is the same stance: the face, one arm and one pr
 """
 import os, sys
 from darkart import *
-from look_test import Draw, K
+from small import Draw, K
 
 OUT = os.path.join(os.path.dirname(__file__), '../../DarkWorld/Foes/Hoard')
 TAN, COP, SIL, HAT = ('#dcae68', '#a06a48'), ('#f08c50', '#a84c30'), ('#eef2ff', '#a4b0d8'), ('#54407c', '#30244c')
@@ -47,7 +47,7 @@ def art(p, x, y, rows, **pal):
 def silver(f):
     """Mr. Silver: a silver coin on top, ninety-eight coppers underneath, one coat."""
     riled, u = f >= 2, f % 2
-    p = Draw(28, 38, 1); y = 0 if riled else u
+    p = Draw(28, 40); y = 0 if riled else u
     # what he stands on
     for x in (8, 16):
         for i in range(3):
@@ -74,21 +74,30 @@ def silver(f):
     else:
         p.limb([(8, 22), (5, 26), (8, 28)], 4, 3.2, TAN)
         p.box(7, 26, 5, 5, K); p.box(8, 27, 3, 1, COP[0]); p.box(8, 29, 3, 1, COP[0])
-    # the coin he is
-    shaded(p, 13.5, 12 + y, 6, 6, SIL); p.path([(18, 9 + y), (18, 15 + y)], SIL[1])
+    # (his head's a size too big for the coat, which is two lower)
+    im = p.p.im.copy(); p.p.im.paste((0, 0, 0, 0), (0, 0, p.w, p.h)); p.p.im.alpha_composite(im, (0, 2))
+    # the coin he is: a face stamped on it, a rim, one eye that takes you in and one that doesn't, and a copper tooth
+    cx, cy = 13.5, 13 + y
+    disc(p, cx, cy, 7.6, 7.2, SIL[1]); q = Pix(p.p.w, p.p.h)
+    for j in range(q.h):
+        for i in range(q.w):
+            d = ((i + .5 - cx) / 7.6) ** 2 + ((j + .5 - cy) / 7.2) ** 2
+            if .76 < d <= 1 and i + .5 - cx < 2.5: q.dot(i, j, SIL[0])
+    p.p.im.alpha_composite(q.im)
+    pal = dict(d='#6a76a8', c=COP[0])
     if riled:
-        art(p, 9, 9, ['kk...kk', '..k.k..', '.k...k.', '.k...k.', '.......', 'kkkkkkk', 'kwkwkwk'])
+        art(p, 7, 9, ['.kkk.........', '...kkk..kkk..', '..wwwk.......', '.wwwww.www...', '.wkkww.kkw...', '.wwwwd.ddd...', '..ddd........', '...kkkkkkk...', '...kwkckwk...', '....kkkkk....'], **pal)
     else:
-        art(p, 10, 10 + y, ['k..k', 'k..k', '....', 'k..k', '.kk.'])
+        art(p, 7, 9 + y, ['..kkkk.......', '.k...........', '..www..kkkkk.', '.wwwww.dwkkw.', '.wkkww..dddd.', '.wkkww.......', '..www....d...', '..ddd.....d..', '.....k...kk..', '.....kkckk...', '.............'], **pal)
     h = -u if riled else y
-    p.slab(8, 1 + h, 12, 7, HAT[0]); p.box(16, 2 + h, 3, 3, HAT[1]); p.box(9, 5 + h, 10, 1, COP[0]); p.slab(5, 6 + h, 18, 3, HAT[0]); p.box(12, 7 + h, 10, 1, HAT[1])
+    p.slab(8, 1 + h, 12, 7, HAT[0]); p.box(16, 2 + h, 3, 3, HAT[1]); p.box(9, 5 + h, 10, 1, COP[0]); p.slab(4, 6 + h, 20, 3, HAT[0]); p.box(12, 7 + h, 11, 1, HAT[1])
     return p
 
 
 def snout(f):
     """Sgt. Snout: a piggy bank on duty. The slot's in her back."""
     riled, u = f >= 2, f % 2
-    p = Draw(32, 36, 1); y = 0 if riled else u
+    p = Draw(32, 36); y = 0 if riled else u
     p.path([(28, 21 + y), (30, 20 + y), (30, 22 + y), (29, 23 + y)], PIN[1])
     # boots and trousers
     for x in (12, 21):
@@ -105,10 +114,10 @@ def snout(f):
     p.shape([(13, 7 + y), (17, 5 + y), (17, 10 + y), (14, 11 + y)], PIN[0]); p.dots(PIN[1], (15, 8 + y), (16, 8 + y))
     disc(p, 4, 15 + y, 2.6, 2.8, PIN[0]); p.dots(PIN[1], (3, 14 + y), (3, 15 + y)); p.dots(PIN[1], (5, 14 + y), (5, 15 + y))
     if riled:
-        art(p, 7, 11, ['kk..kk', 'wk..wk', '......', 'kkkkk.', 'wkwkk.'])
+        art(p, 6, 9, ['.kk...kk..', '..kkkkk...', '.wwk.wwk..', '.wkk.wkk.d', '..........', '.......d..', '.kkkkkkk..', '.wkkwkk...', '.kddkk....'], d=PIN[1])
         if u: p.dots('#ffffff', (0, 12), (1, 11))
     else:
-        art(p, 8, 12 + y, ['k..k', 'k..k']); p.box(8, 17 + y, 4, 1, K)
+        art(p, 6, 9 + y, ['..........', '.kk...kkk.', '..........', '.ddd.dddd.', '.wkd.wwkd.', '.wk..wwk..', '..........', '..kkkk.d..', '......k...'], d=PIN[1])
     p.shape([(5, 7 + y), (6, 3 + y), (14, 2 + y), (15, 6 + y), (14, 8 + y)], BLU[0]); p.box(3, 7 + y, 12, 2, K); p.box(8, 4 + y, 2, 2, GOL[0]); p.path([(12, 3 + y), (14, 6 + y)], BLU[1])
     # the near arm, and the lantern: by her side, or in your face
     if not riled:
@@ -122,7 +131,7 @@ def snout(f):
 def sip(f):
     """Last Sip: the last healing potion there is. It has been warming up for years."""
     riled, u = f >= 2, f % 2
-    p = Draw(26, 36, 1); y = 0 if riled else u
+    p = Draw(26, 36); y = 0 if riled else u
     # one foot, glass
     p.slab(10, 28, 7, 6, GLA[0]); p.box(14, 29, 2, 4, GLA[1]); p.shape([(6, 34), (8, 32), (18, 32), (20, 34)], GLA[0]); p.box(14, 33, 5, 1, GLA[1])
     p.limb([(20, 20 + y), (23, 24 + y), (20, 27 + y)], 3.6, 3, (RED[1], RED[1]))
@@ -143,10 +152,10 @@ def sip(f):
     up = -1 if riled else 0
     p.shape([(6, 7 + y), (5, 4 + y + up), (8, 5 + y), (8, 2 + y + up), (11, 4 + y), (14, 1 + y + up), (15, 4 + y), (19, 3 + y + up), (18, 6 + y), (20, 8 + y), (17, 10 + y), (16, 7 + y), (11, 8 + y), (9, 7 + y)], RED[0]); p.fill([(15, 5 + y), (18, 5 + y), (18, 9 + y), (16, 7 + y)], RED[1])
     if riled:
-        art(p, 8, 8, ['kk..kk', 'wk..wk', '......', '.kkkk.', '.wwww.']); disc(p, 11 + u, 1.4, 1.6, 1.5, CRK[0], None)
+        art(p, 7, 6, ['kk........', '.kk.gggg..', '.wkgkkwwg.', '.wkgwkkwg.', '...gwkkwg.', '....gggg..', '.kkkkkk...', '.kwwwwk...', '..kkkk....'], g=GLA[1]); disc(p, 11 + u, 1.4, 1.6, 1.5, CRK[0], None)
         p.dots(RED[0], (3, 6 - u), (22, 4 + u), (2, 12 + u))
     else:
-        art(p, 9, 9 + y, ['k..k', 'k..k', '....', '.kk.']); p.shape([(10, 3 + y), (10, 1 + y), (13, 1 + y), (13, 3 + y)], CRK[0])
+        art(p, 7, 8 + y, ['.kk.gggg..', '...gwwwwg.', '.wwgwkkwg.', '.wkgwkkwg.', '...gwwwwg.', '..k.gggg..', '..kwwk....', '...kk.....'], g=GLA[1]); p.shape([(10, 3 + y), (10, 1 + y), (13, 1 + y), (13, 3 + y)], CRK[0])
     # hands: on its knees, ready to go; or one fist up by its chin
     if not riled:
         p.limb([(8, 19 + y), (4, 23 + y), (7, 27)], 3.6, 3, RED); p.box(6, 27, 4, 3, K); p.box(7, 27, 2, 2, SKI[0])
@@ -158,7 +167,7 @@ def sip(f):
 def turnkey(f):
     """Turnkey: a golden key. They work once."""
     riled, u = f >= 2, f % 2
-    p = Draw(26, 40, 1); s = u if riled else 0; y = 0 if riled else u
+    p = Draw(26, 40); s = u if riled else 0; y = 0 if riled else u
     # the other end of him, that goes in the door
     p.slab(11, 28, 5, 12, BRA[0]); p.box(14, 29, 1, 10, BRA[1]); p.slab(15, 32, 5, 3, BRA[0]); p.slab(15, 36, 4, 3, BRA[0]); p.dots(BRA[1], (17, 33), (16, 37))
     p.box(15, 33, 1, 1, BRA[0]); p.box(15, 37, 1, 1, BRA[0])
@@ -171,10 +180,10 @@ def turnkey(f):
     # a plate for a face: two eyes and what's left of a mouth
     p.slab(7 + s, 8 + y, 13, 12, BRA[0]); p.box(17 + s, 9 + y, 2, 10, BRA[1]); p.box(9 + s, 9 + y, 6, 1, '#fff0a0')
     if riled:
-        art(p, 8 + s, 11, ['kkkk.kkkk'[:9], 'kwwk.kwwk', 'kwkk.kwkk', 'kkkk.kkkk', '.........', '..kkkk...', '..kkkk...'])
+        art(p, 8 + s, 10, ['kkk..kkk.', '....kkkkk', 'wwwdkkwkk', 'wwwdkkkkk', 'wkwd.kkk.', 'wwwdkkkkk', '.dd......', '.kkkk....', '.kwwk....', '.kkkk....'], d=BRA[1])
         p.dots('#a8e8ff', (4, 10 + u), (22, 11 - u), (4, 9 + u))
     else:
-        art(p, 8 + s, 11 + y, ['.kk...kk.', 'kwwk.kwwk', 'kkwk.kkwk', '.kk...kk.', '.........', '..k.k.k..', '...k.k...']); p.dots('#a8e8ff', (21, 11 + u), (21, 12 + u))
+        art(p, 8 + s, 10 + y, ['..kk.....', 'kk...kkk.', '....kkkkk', 'wwwdkkkkk', 'wkwd.kkk.', 'wwwd.kkk.', '.dd.kkkkk', '.........', '.kk......', '...kk....'], d=BRA[1]); p.dots('#a8e8ff', (21, 11 + u), (21, 12 + u))
     # both hands where they can't touch anything; when it gets bad, one's in front of the teeth he hasn't got
     p.limb([(18, 23 + y), (20, 27 + y), (15, 27 + y)], 3.6, 3, GRE); p.shape([(12, 26 + y), (14, 25 + y), (14, 28 + y), (12, 28 + y)], BRA[0])
     if riled:
@@ -187,7 +196,7 @@ def turnkey(f):
 def brimful(f):
     """Mr. Brimful: the richest chest in the dark. Lid for a hat, chest for a belly, and there's nothing in either."""
     riled, u = f >= 2, f % 2
-    p = Draw(46, 60, 1); y = 0 if riled else u; up = 3 if riled else 0
+    p = Draw(46, 60); y = 0 if riled else u; up = 3 if riled else 0
     # tails, legs, spats
     p.shape([(32, 34), (38, 44), (41, 52), (34, 50), (30, 48)], PUR[1])
     for x in (14, 26):
@@ -212,15 +221,15 @@ def brimful(f):
     # a small chest for a head, and its lock is what you look at: a plate with a keyhole
     t = y - up
     p.slab(13, 15 + t, 20, 13, WOO[0]); p.box(30, 16 + t, 2, 11, WOO[1]); p.box(14, 25 + t, 18, 2, GOL[1])
-    p.slab(20, 17 + t, 6, 9, GOL[0]); p.box(22, 19 + t, 2, 3, K); p.box(21, 22 + t, 4, 2, K)
-    for x in (16, 27):
-        p.box(x, 18 + t, 3, 4, K); p.box(x + (1 if x > 20 else 1), 20 + t, 1, 1, '#ffffff')
+    p.box(26, 18 + t, 5, 4, K); p.box(27, 20 + t, 2, 1, '#ffffff')
+    disc(p, 16, 20 + t, 3.4, 3.4, K, GOL[0]); p.box(14, 20 + t, 2, 2, '#ffffff')
+    p.slab(19, 16 + t, 7, 10, GOL[0]); p.box(24, 17 + t, 1, 8, GOL[1]); p.box(21, 19 + t, 2, 3, K); p.box(20, 22 + t, 4, 3, K)
     if riled:
-        p.path([(15, 16 + t), (18, 19 + t)], K); p.path([(30, 16 + t), (27, 19 + t)], K)
+        p.path([(13, 15 + t), (19, 18 + t)], K); p.path([(31, 16 + t), (26, 19 + t)], K)
     # what he waxes: two bits of gold wire, with wood between them
     for d in (-1, 1):
-        x = 22.5 + d * 4
-        p.limb([(x, 25 + t), (x + d * 5, 25.5 + t), (x + d * 9, 23.5 + t), (x + d * 9.5, 20.5 + t)], 2.4, 1.6, (GOL[0], GOL[0]))
+        x = 22.5 + d * 4; e = 0 if d < 0 or riled else 3
+        p.limb([(x, 25 + t), (x + d * 5, 25.5 + t), (x + d * 9, 23.5 + e + t), (x + d * 9.5, 20.5 + e * 2 + t)], 2.4, 1.6, (GOL[0], GOL[0]))
     if riled: p.box(18, 27 + t, 10, 3, K); p.dots('#ffffff', (19, 27 + t), (21, 27 + t), (24, 27 + t), (26, 27 + t))
     p.shape([(20, 28 + t), (20, 30 + t), (22, 29 + t), (24, 30 + t), (24, 28 + t), (22, 28 + t)], GOL[0], line=None)
     # the lid
