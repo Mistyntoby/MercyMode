@@ -34,7 +34,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Dice dice = r.Dice("choir/lines");
 			int Beats(int from, int to) => dice.Between(from, to + 1) * 20;
 			var lectern = new Point(9, 7);
-			m.Stand(hue.Big("Lectern", 22, 8), 190f, 157f, true, "", "");
+			m.Stand(hue.Big("Lectern0", 22, 8), 190f, 157f, true, "", "");
 			var mori = new DarkCast
 			{
 				Key = "Mori", Kind = Mori, When = Gone("Mori"),
@@ -131,7 +131,7 @@ namespace MercyMode.DarkWorld.Chapters
 			char out_ = DoorOf(r, "cupboard");
 			var m = new ChapterMap("cupboard", hue.Room, Plan(11, 13, (2, 6, 8, 9, '.'), (4, 10, 5, 12, '.'), (4, 12, 5, 12, out_), (6, 8, 6, 8, 'T')));
 			m.Way(out_, "backstage");
-			m.Stand(hue.Big("Mops", 32, 10), 64f, 131f, true, "* (Mops. He's put a little hat on one of them.)", "").Stand(hue.Big("Stool", 18, 8), 164f, 131f, true, "* (A bucket, upside down. There's a cushion on it.)", "");
+			m.Stand(hue.Big("Mops", 32, 10), 64f, 131f, true, "* (Mops. He's put a little hat on one of them.)", "").Stand(hue.Big("Stool0", 18, 8), 164f, 131f, true, "* (A bucket, upside down. There's a cushion on it.)", "");
 			m.Put('T', new DarkCast
 			{
 				Key = "Tibias", Kind = Tibias, When = Gone("Tibias"),
@@ -154,8 +154,9 @@ namespace MercyMode.DarkWorld.Chapters
 			var m = new ChapterMap("flowers", hue.Room, Plan(14, 13, (2, 6, 11, 9, '.'), (4, 7, 9, 8, 'r'), (6, 7, 7, 12, 'r'), (6, 12, 7, 12, out_), (9, 8, 9, 8, 'M')));
 			m.Way(out_, "backstage");
 			m.Stand(hue.Big("Vanity", 64, 10), 136f, 131f, true, "* (The mirror's covered with cards.)\n* (All in one hand.)", "");
+			int kind = 0;
 			foreach ((float x, float y, string text) in new[] { (56f, 131f, "* (\"To the ONLY mezzo.\")"), (86f, 135f, "* (\"To M., from her greatest fan.\")\n* (It's still wet.)"), (188f, 132f, "* (\"Come back! Yours, the crowd.\")"), (222f, 135f, "* (No card.)\n* (It's the only real one.)"), (60f, 194f, "* (Paper. She folds them herself.)") })
-				m.Stand(hue.Big("Flowers", 20, 8), x, y, true, text, "");
+				m.Stand(hue.Big("Flowers" + new[] { 0, 2, 1, 3, 4 }[kind++], 22, 8), x, y, true, text, "");
 			m.Put('M', new DarkCast
 			{
 				Key = "Mezza", Kind = Mezza, When = Gone("Mezza"),
@@ -186,7 +187,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Gate("solved:fork", "* (It's locked with a note.)\n* (An A, by the look of it.)");
 			m.With(new StageDoor("forkdoor", hue.Door("SideDoor", 42), new Vector2(380f, 122f), "solved:fork"));
 			for (int i = 0; i < 3; i++)
-				m.Stand(hue.Big(i == 1 ? "BigFork" : "Pipe", i == 1 ? 26 : 16, 10), hums[i].X, hums[i].Y, true, i == 1 ? "* (A fork as tall as you, humming an A.)\n* (It won't be moved.)" : "* (A pipe. It hums to itself. It's an A.)", "");
+				m.Stand(hue.Big(i == 1 ? "BigFork" : "Pipe" + i / 2, i == 1 ? 26 : 16, 10), hums[i].X, hums[i].Y, true, i == 1 ? "* (A fork as tall as you, humming an A.)\n* (It won't be moved.)" : "* (A pipe. It hums to itself. It's an A.)", "");
 			m.With(new RingingFork("fork", new Point(4, 6), hums, new Vector2(380f, 158f), hue)
 			{
 				Done = new DarkScene("* (The door hums it back.)"),
@@ -204,7 +205,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			var m = new ChapterMap("workshop", hue.Room, Plan(14, 13, (2, 6, 11, 9, '.'), (6, 10, 7, 12, '.'), (6, 12, 7, 12, '6'), (9, 8, 9, 8, 'U')));
 			m.Way('6', "tuning");
-			m.Stand(hue.Big("Desk", 66, 12), 78f, 131f, true, "* (Felt, wire, and a very small pair of shoes.)", "").Stand(hue.Big("Crate", 32, 10), 222f, 131f, true, "* (Teeth. No, keys. No.)", "").Stand(hue.Big("Lectern", 22, 8), 150f, 157f, true, "", "");
+			m.Stand(hue.Big("Desk", 66, 12), 78f, 131f, true, "* (Felt, wire, and a very small pair of shoes.)", "").Stand(hue.Big("Crate", 32, 10), 222f, 131f, true, "* (Teeth. No, keys. No.)", "").Stand(hue.Big("Lectern1", 24, 8), 150f, 157f, true, "", "");
 			m.Hang(hue.Big("Portrait1"), 150f, 84f);
 			Dice dice = r.Dice("choir/hands");
 			int a = dice.Between(4, 6), b = a + dice.Between(3, 5), c = dice.Between(5, 7), d = c + dice.Between(2, 4);

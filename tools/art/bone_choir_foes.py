@@ -5,7 +5,7 @@ Riled is the same stance with another face, one arm and one prop changed.
 """
 import os, sys
 from darkart import *
-from look_test import Draw, saved
+from small import Draw
 K = '#120c22'
 BONE, OR, RE, GR, GO = ('#f4ead2', '#b39f8c'), ('#ee8038', '#9c3f3f'), ('#e23a58', '#8e2448'), ('#2c7f66', '#1a4a4c'), ('#f2c24e', '#ad7436')
 WH, VI, PU, NA, BL = ('#f2eeff', '#a9a4d4'), ('#9a4ee6', '#5a2a9c'), ('#51407e', '#322756'), ('#33509c', '#22305f'), ('#4a8cf0', '#2a4fa8')
@@ -165,7 +165,7 @@ def tibias(f):
     """The tenor: ribs in an orange coat, the songbook hugged to him, one hand always a little up."""
     riled, u = f >= 2, f % 2
     y = 0 if riled else u
-    p = Draw(30, 40, 1); O = 4
+    p = Draw(30, 40); O = 4
     # legs, slippers
     p.limb([(13, 29), (12, 32), (12, 36)], 1.8, 1.8, BONE); p.limb([(17, 29), (18, 32), (18, 36)], 1.8, 1.8, BONE)
     p.shape([(7, 38), (8, 36), (13, 36), (13, 38)], OR[0], line=K); p.shape([(14, 38), (15, 36), (20, 36), (20, 38)], OR[1], line=K)
@@ -192,7 +192,7 @@ def upright(f):
     """A piano in uniform: his lid's a hat, his keys are teeth, a tuning fork held like a sceptre."""
     riled, u = f >= 2, f % 2
     y = 0 if riled else u
-    p = Draw(32, 40, 1)
+    p = Draw(32, 40)
     # turned brass legs on casters
     for x, t in ((13, GO[0]), (19, GO[1])):
         p.slab(x - 1, 30, 5, 7, t); p.box(x, 33, 3, 1, K); p.shape([(x - 1, 37), (x, 36), (x + 2, 36), (x + 3, 37), (x + 2, 38), (x, 38)], t, line=K); p.dots(K, (x + 1, 37))
@@ -238,7 +238,7 @@ def mezza(f):
     """All skull and hair, on a gown with nobody in it, hugging her boa."""
     riled, u = f >= 2, f % 2
     y = 0 if riled else u
-    p = Draw(32, 38, 1)
+    p = Draw(32, 38)
     # the hair, thrown up and back
     p.shape([(14, 5 + y), (17, 1 + y), (18, 4 + y), (24, 0 + y), (23, 5 + y), (30, 5 + y), (26, 9 + y), (30, 13 + y), (25, 14 + y), (24, 18 + y), (19, 16 + y), (15, 13 + y)], VI[0])
     p.fill([(20, 10 + y), (26, 9 + y), (29, 13 + y), (25, 14 + y), (24, 18 + y), (19, 15 + y)], VI[1]); p.path([(17, 8 + y), (22, 3 + y)], '#c79af8'); p.path([(19, 9 + y), (26, 6 + y)], '#c79af8')
@@ -267,7 +267,7 @@ def paige(f):
     """She turns the pages: a book's covers on her back, glasses, one page held to her."""
     riled, u = f >= 2, f % 2
     y = 0 if riled else u
-    p = Draw(28, 31, 1)
+    p = Draw(28, 31)
     # the book on her back
     w = 1 if riled else 0
     p.shape([(16, 11 + y), (22 + w, 9 + y - w), (24 + w, 12 + y), (25 + w, 24), (18, 27)], WH[0], line=K); p.path([(20, 12 + y), (21, 23)], WH[1]); p.shape([(15, 12 + y), (19, 10 + y), (22, 25), (18, 28), (16, 22)], BL[0], line=K); p.fill([(18, 11 + y), (19, 10 + y), (22, 25), (20, 26)], BL[1]); p.path([(17, 15 + y), (19, 24)], GO[0])
@@ -377,7 +377,7 @@ def mori(f):
     """The boss: all skull, a tailcoat that stops at the spine, and two hands that aren't on anything."""
     riled, u = f >= 2, f % 2
     y = 0 if riled else u
-    p = Draw(48, 54, 1); X = 3
+    p = Draw(48, 54); X = 3
     at = lambda dx, dy, *q: [(a + dx, b + dy) for a, b in q]
     # hair, all of it blown back
     h = lambda *q: at(6, y, *q)
@@ -388,7 +388,7 @@ def mori(f):
         p.shape(at(4, 1, (sx, sy), (sx + 2, sy), (sx + 2, sy + 1), (sx, sy + 1)), (BONE[0], INK['s'])[i % 2] if i < 4 else INK['d'], line=K)
     # tails, then the coat
     c = lambda *q: at(4, 1, *q)
-    p.shape(c((24, 31 + y), (28, 32 + y), (33, 30 + y), (34, 32 + y), (30, 35 + y), (32, 39 + y), (31, 41), (27, 39), (24, 40)), NA[1])
+    p.shape(c((24, 31 + y), (27, 32 + y), (34, 29 + y), (31, 33 + y), (30, 35 + y), (35, 39), (29, 39), (24, 40)), NA[1])
     p.shape(c((16, 25 + y), (25, 25 + y), (28, 32 + y), (27, 40), (23, 43), (19, 40), (17, 33 + y)), NA[0]); p.fill(c((24, 28 + y), (26, 28 + y), (28, 32 + y), (27, 40), (24, 42), (25, 35)), NA[1])
     p.fill(c((16, 28 + y), (21, 28 + y), (21, 36), (19, 39), (17, 33 + y)), WH[0]); p.dots(K, *c((19, 33 + y), (19, 36 + y))); p.path(c((22, 29 + y), (22, 38)), K)
     ty = 28 + y + (4 if riled else 0)

@@ -59,8 +59,8 @@ namespace MercyMode.DarkWorld.Chapters
 				}
 				default:
 				{
-					m.Stand(hue.Big("Rail", 118, 5), 150f, 221f, true, "* (You can see him from here.)\n* (He's practising being angry.)", "");
-					m.Stand(hue.Big("BoxChair", 26, 10), 176f, 150f, true, "* (The best box in the house.)\n* (RESERVED: SOMEONE WHO STAYS.)", "").Stand(hue.Big("BoxChair", 26, 10), 212f, 150f, true, "* (RESERVED: SOMEONE WHO STAYS\nWITH THEM.)", "");
+					m.Stand(hue.Big("Rail4", 118, 5), 150f, 221f, true, "* (You can see him from here.)\n* (He's practising being angry.)", "");
+					m.Stand(hue.Big("BoxChair0", 26, 10), 176f, 150f, true, "* (The best box in the house.)\n* (RESERVED: SOMEONE WHO STAYS.)", "").Stand(hue.Big("BoxChair1", 26, 10), 212f, 150f, true, "* (RESERVED: SOMEONE WHO STAYS\nWITH THEM.)", "");
 					m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(180f, 212f, 40f, 10f))
 					{
 						When = "!beat:Mori&!spared:Mori", Scenes = new[]

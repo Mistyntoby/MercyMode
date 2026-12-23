@@ -35,6 +35,9 @@ namespace MercyMode.DarkWorld.Chapters
 			return s;
 		}
 
+		/// <summary>What stands far behind a room, on the black. Everything else is in one room and no other.</summary>
+		public override string[] Common => new[] { "BoneChoir/Blue/Far", "BoneChoir/Green/Far", "BoneChoir/Pink/Far" };
+
 		public override string Arrival(DarkRecipe r) => r.IsIn(DarkBiome.Dungeon)
 			? "* (You fell into a strange, dark place.)\n* (So that's who hums at night.)"
 			: r.Has(ObjectFamily.Music) ? "* (You fell into a strange, dark place.)\n* (Someone's playing your song.)"
@@ -162,9 +165,9 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			string what = m.Name switch
 			{
-				"corridor" or "organ" or "library" or "chapel" or "crypt" or "hall1" or "hall2" or "tuning" or "verse2" or "threes" => "FarPipes",
-				"gallery" or "bar" or "dressing" or "side" or "backstage" or "workshop" or "flowers" or "cupboard" or "verse3" => "FarBoxes",
-				_ => "Far",
+				"corridor" or "organ" or "library" or "chapel" or "crypt" or "hall1" or "hall2" or "tuning" or "verse2" or "threes" => "Far1",
+				"gallery" or "bar" or "dressing" or "side" or "backstage" or "workshop" or "flowers" or "cupboard" or "verse3" => "Far2",
+				_ => "Far0",
 			};
 			var far = new RoomPiece($"BoneChoir/{hue.Name}/{what}") { Single = true, Far = 0.25f };
 			const float Wide = 480f, High = 215f;
@@ -224,7 +227,7 @@ namespace MercyMode.DarkWorld.Chapters
 				else if (n == 1)
 					Look(m, x, "* (Asleep. It's breathing in.\nIt's been breathing in a while.)");
 			}
-			m.Stand(hue.Big("Candles", 18, 8), 176f, 131f, true, "* (Wax. It's stopped\nhalfway down.)", "");
+			m.Stand(hue.Big("Candles0", 18, 8), 176f, 131f, true, "* (Wax. It's stopped\nhalfway down.)", "");
 			m.With(new QuietRow("threeskulls", Line(6, 11, 13, 15), Some(dice, 3, 1), hue)).With(new BoneGate("threegate", hue, Enumerable.Range(6, 4).Select(y => new Point(20, y)), "solved:threeskulls"));
 			return m;
 		}
@@ -232,16 +235,18 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>What the room maker leaves lying about, as things of theirs.</summary>
 		private static void Dress(ChapterMap m, Hue hue, Dice dice)
 		{
+			// (One after the other, so that no two are the same)
+			int n = dice.Next(6);
 			foreach ((char c, string[] art, string[] texts) in new[]
 			{
 				('b', new[] { "Pages" }, new[] { "* (It's page one, and page one,\nand page one.)" }),
 				('B', new[] { "Bench" }, new[] { "* (Next. Next. Next.)\n* (They've been next for two\nhundred years.)" }),
-				('p', new[] { "Pipe" }, new[] { "* (A spare organ pipe. Someone\nin there breathes in.)" }),
-				('o', new[] { "Lectern" }, new[] { "* (Somebody wrote LOUDER in\nthe margin. In the same hand,\nunder it: NO.)" }),
+				('p', new[] { "Pipe0", "Pipe1", "Pipe2" }, new[] { "* (A spare organ pipe. Someone\nin there breathes in.)", "* (Dented. It only does the\none note, and not that one.)", "* (Somebody lives in it.)\n* (He'd like the lid back on.)" }),
+				('o', new[] { "Lectern1" }, new[] { "* (Somebody wrote LOUDER in\nthe margin. In the same hand,\nunder it: NO.)" }),
 			})
 				foreach (Point p in m.All(c))
 				{
-					int i = dice.Next(art.Length);
+					int i = n++ % art.Length;
 					m.Stand(hue.Big(art[i], c == 'B' ? 64 : 17, 13), p.X * DarkMap.Tile + 10f + (c != 'B' ? 0f : p.X * 2 < m.Width ? 24f : -24f) + dice.Next(5) - 2, p.Y * DarkMap.Tile + 17f + dice.Next(3), true, texts[i], "");
 				}
 		}
@@ -279,7 +284,7 @@ namespace MercyMode.DarkWorld.Chapters
 				default:
 					floor = new[] { (1, 7, half, 8, '.'), (4, 6, 9, 9, '.'), (half - 1, 7, half, 11, '.'), (half - 1, 10, w - 2, 11, '.'), (w - 10, 9, w - 5, 12, '.') };
 					right = 10;
-					(piano, star, chest, spots) = (default, new(6, 6), new(w - 8, 12), new Point[] { new(4, 9), new(9, 6), new(w - 5, 9), new(w - 10, 12) });
+					(piano, star, chest, spots) = (default, new(6, 6), new(w - 8, 12), new Point[] { new(4, 9), new(9, 9), new(w - 5, 12), new(w - 10, 12) });
 					break;
 			}
 			char[][] rows = Plan(w, i == 1 ? 15 : 17, floor).Select(q => q.ToCharArray()).ToArray();
@@ -380,18 +385,18 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Way(west, back).Way('6', "dressing");
 			Dice dice = r.Dice("choir/gallery");
 			// The same man, every time
-			(string art, float x, float bottom)[] wall = { ("Portrait0", 74f, 88f), ("Portrait1", 128f, 78f), ("GreatPortrait", 236f, 92f), ("Portrait2", 340f, 84f), ("Portrait1", 412f, 80f), ("Portrait0", 480f, 88f) };
+			(string art, float x, float bottom)[] wall = { ("Portrait0", 74f, 88f), ("Portrait1", 128f, 78f), ("GreatPortrait", 236f, 92f), ("Portrait2", 340f, 84f), ("Portrait4", 412f, 80f), ("Portrait7", 480f, 88f) };
 			foreach ((string art, float x, float bottom) in wall)
 				m.Hang(hue.Big(art), x, bottom);
 			Look(m, 74f, "* (THE FIRST CONDUCTOR.)");
 			Look(m, 236f, "* (His eyes follow you.)\n* (So does the baton.)");
 			Look(m, 128f, "* (THE SECOND CONDUCTOR.)\n* (Same wig.)");
-			Look(m, 480f, "* (THE THIRD CONDUCTOR.)\n* (They've stopped changing\nthe frame.)");
+			Look(m, 480f, "* (THE THIRD CONDUCTOR.)\n* (He wouldn't turn round\nfor it.)");
 			Look(m, 340f, "* (Turned to the wall. On the\nback: \"MY GOOD SIDE.\")");
 			for (int i = 0; i < 4; i++)
-				m.Stand(hue.Big("Rail", 118, 5), 100f + i * 120f, 203f, true, i == 2 ? "* (A long way down.)\n* (Someone's waving a stick at\nnobody.)" : "* (The rail. Knuckles, mostly.)", "");
+				m.Stand(hue.Big("Rail" + i, 118, 5), 100f + i * 120f, 203f, true, i == 2 ? "* (A long way down.)\n* (Someone's waving a stick at\nnobody.)" : "* (The rail. Knuckles, mostly.)", "");
 			// What's down there: the stage, and him
-			m.Hang(hue.Big("Footlights"), 280f, 342f);
+			m.Hang(hue.Big("Podium"), 280f, 344f);
 			m.Cast.Add(new DarkCast { Key = "MoriBelow", Kind = Mori, Loose = true, When = "!beat:Mori&!spared:Mori", Feet = new Vector2(280f, 332f) });
 			m.With(new QuietRow("fiveskulls", Line(6, 8, 10, 12, 14, 20), Some(dice, 4, 2), hue)).With(new BoneGate("fivegate", hue, Enumerable.Range(6, 4).Select(y => new Point(17, y)), "solved:fiveskulls"));
 			m.Foes.AddRange(RoomFoes.Pick(r, "gallery", 2, ObjectFamily.Door));
@@ -403,7 +408,7 @@ namespace MercyMode.DarkWorld.Chapters
 			var m = new ChapterMap("dressing", hue.Room, Plan(15, 13, (2, 6, 12, 9, '.'), (0, 7, 14, 8, 'r'), (0, 7, 0, 8, '6'), (14, 7, 14, 8, '7'), (8, 8, 8, 8, 'M'), (10, 10, 11, 12, '.'), (10, 12, 11, 12, '8')));
 			m.Way('6', "gallery").Way('7', "organ").Way('8', "side");
 			m.Stand(hue.Big("Vanity", 64, 10), 80f, 130f, true, "* (A note in the frame: SMILE.)\n* (Under it: WITH WHAT.)", "");
-			m.Stand(hue.Big("Flowers", 20, 8), 136f, 130f, true, "* (To Mezza, from an admirer.)\n* (All the i's are dotted with\nlittle skulls.)", "").Stand(hue.Big("Flowers", 20, 8), 56f, 196f, true, "* (More flowers. The same pen.)", "");
+			m.Stand(hue.Big("Flowers0", 20, 8), 136f, 130f, true, "* (To Mezza, from an admirer.)\n* (All the i's are dotted with\nlittle skulls.)", "").Stand(hue.Big("Flowers2", 26, 8), 56f, 196f, true, "* (More flowers. The same pen.)", "");
 			m.Stand(hue.Big("Screen", 62, 10), 216f, 131f, true, "* (A gown. No room in it for\nanybody, which is a mercy.)", "");
 			m.Hang(hue.Big("Poster1"), 136f, 76f);
 			m.Put('M', new DarkCast
@@ -514,7 +519,7 @@ namespace MercyMode.DarkWorld.Chapters
 			// (Z over the counter is Z at him)
 			m.Things.RemoveAt(m.Things.Count - 1);
 			m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(140f, 124f, 92f, 27f)) { Scenes = who.Scenes, Who = who });
-			m.Stand(hue.Big("Stool", 18, 8), 150f, 162f, true, "* (Dust, in the shape of nobody.)", "").Stand(hue.Big("Stool", 18, 8), 222f, 164f, true, "* (RESERVED.)", "");
+			m.Stand(hue.Big("Stool0", 18, 8), 150f, 162f, true, "* (Dust, in the shape of nobody.)", "").Stand(hue.Big("Stool1", 18, 8), 222f, 164f, true, "* (RESERVED.)", "");
 			m.Stand(hue.Big("Table", 40, 8), 78f, 212f, true, "* (For the interval.)", "");
 			return m;
 		}
@@ -534,7 +539,8 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Gate(Hushed, "* (TO THE WINGS. QUIET PLEASE.)");
 			m.With(new StageDoor("wingsdoor", hue.Door("SideDoor", 42), new Vector2(400f, 122f), Hushed));
 			// The stage, with the curtain in the way
-			m.Hang(hue.Big("DrapeLeft"), 64f, 121f).Hang(hue.Big("DrapeRight"), 352f, 121f).Hang(hue.Big("Footlights"), 144f, 121f).Hang(hue.Big("Footlights"), 260f, 121f);
+			// (Two of them hold the roof up. One's stopped)
+			m.Hang(hue.Big("Column0"), 62f, 123f).Hang(hue.Big("Column1"), 352f, 123f);
 			m.With(new QuietRow("frontrow", Line(6, places.Where((_, i) => i != seat).ToArray()), Some(dice, 6, 3), hue));
 			var tibias = new DarkCast
 			{
@@ -570,9 +576,9 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			var m = new ChapterMap("wings", hue.Dark, Plan(16, 13, (3, 5, 12, 9, '.'), (7, 10, 8, 12, '.'), (7, 12, 8, 12, '9'), (12, 7, 15, 8, '.'), (15, 7, 15, 8, '1'), (9, 7, 9, 7, 'S'), (5, 7, 5, 7, 'V')));
 			m.Way('9', "stalls").Way('1', "stage");
-			m.Hang(hue.Big("Sandbag"), 72f, 70f).Hang(hue.Big("Sandbag"), 146f, 88f).Hang(hue.Big("Sandbag"), 200f, 52f).Hang(hue.Big("DrapeRight"), 250f, 124f);
+			m.Hang(hue.Big("Sandbag"), 72f, 70f).Hang(hue.Big("Sandbag"), 146f, 88f).Hang(hue.Big("Sandbag"), 200f, 52f).Hang(hue.Big("Ropes"), 252f, 84f);
 			m.Say('S', "* (Behind the curtain, someone\ncounts to four.)\n* (They never say five.)");
-			m.Stand(hue.Big("Crate", 32, 10), 84f, 114f, true, "* (Props. A crown, a pistol, a\nthunderstorm.)", "").Stand(hue.Big("Lectern", 22, 8), 206f, 113f, true, "* (The running order.)\n* (1. The Anthem.)\n* (2. See 1.)", "");
+			m.Stand(hue.Big("Crate", 32, 10), 84f, 114f, true, "* (Props. A crown, a pistol, a\nthunderstorm.)", "").Stand(hue.Big("Lectern2", 28, 8), 206f, 113f, true, "* (The running order.)\n* (1. The Anthem.)\n* (2. See 1.)", "");
 			m.Put('V', new DarkCast
 			{
 				Key = "MezzaWings", Kind = Mezza, When = "spared:Mezza", Facing = 1, Scenes = new[] { new DarkScene("* MEZZA MORTA: He's shaking. I\nhave never seen him shake.", "* MEZZA MORTA: I didn't think\nthere was enough of him.") },
@@ -590,7 +596,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Hang(hue.Big("DrapeLeft"), 64f, 122f).Hang(hue.Big("DrapeRight"), 272f, 122f).Hang(hue.Adrift("Moon"), 168f, 70f);
 			m.Hang(hue.Big("Footlights"), 100f, 219f).Hang(hue.Big("Footlights"), 200f, 219f).Hang(hue.Big("Footlights"), 300f, 219f);
 			Pool(m, 210f, 176f, 74f, 24f);
-			m.Stand(hue.Big("Lectern", 22, 8), 150f, 184f, true, "* (Page one. The corner is worn\nround.)", "");
+			m.Stand(hue.Big("Lectern0", 22, 8), 150f, 184f, true, "* (Page one. The corner is worn\nround.)", "");
 			m.Put('H', new DarkCast { Key = "TibiasStage", Kind = Tibias, When = "spared:Tibias", Facing = 1, Scenes = new[] { new DarkScene("* TIBIAS: (whispering) I'M GOING\nTO BE SO QUIET.") } });
 			m.Put('J', new DarkCast { Key = "UprightStage", Kind = Upright, When = "spared:Upright", Scenes = new[] { new DarkScene("* UPRIGHT: Four bars. Then a rest.\nI'm told that's the hard part.") } });
 			m.Put('A', new DarkCast

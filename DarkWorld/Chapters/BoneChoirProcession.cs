@@ -52,13 +52,13 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			const int Wide = 36;
 			Dice dice = r.Dice("choir/hall" + i);
-			var m = new ChapterMap("hall" + (i + 1), hue.Room, Plan(Wide, 13, (2, 6, Wide - 3, 10, 'r'), (0, 8, 2, 9, 'r'), (Wide - 3, 8, Wide - 1, 9, 'r'), (2, 8, 2, 9, 'Q'), (0, 8, 0, 9, i == 0 ? '1' : '4'), (Wide - 1, 8, Wide - 1, 9, i == 0 ? '2' : '5')));
+			var m = new ChapterMap("hall" + (i + 1), hue.Room, Plan(Wide, 13, (2, 6, Wide - 3, 9, 'r'), (0, 8, 2, 9, 'r'), (Wide - 3, 8, Wide - 1, 9, 'r'), (2, 8, 2, 9, 'Q'), (0, 8, 0, 9, i == 0 ? '1' : '4'), (Wide - 1, 8, Wide - 1, 9, i == 0 ? '2' : '5')));
 			m.Way(i == 0 ? '1' : '4', i == 0 ? "gathering" : "threes").Way(i == 0 ? '2' : '5', i == 0 ? "chapel" : "steps");
 			int gone = dice.Next(4);
 			for (int k = 0; k < 9; k++)
-				m.Hang(hue.Big(i == 0 ? "Alcove" + (k % 4 == gone ? 1 : 2) : "Portrait" + (k + gone) % 3), 72f + k * 72f, i == 0 ? 121f : 82f + k * 5 % 9);
+				m.Hang(hue.Big(i == 0 ? "Alcove" + new[] { 2, 3, 6, 5, 4, 0, 3, 1, 6 }[(k + gone) % 9] : "Portrait" + (k + gone) % 9), 72f + k * 72f, i == 0 ? 121f : 82f + k * 5 % 9);
 			// Her way: over to another row now and then
-			int row = dice.Next(2) == 0 ? 7 : 9;
+			int row = dice.Next(2) == 0 ? 6 : 8;
 			var corners = new List<Point> { new(5, row) };
 			var bearers = new List<(float, Vector2)>();
 			float so = 0f;
@@ -73,7 +73,7 @@ namespace MercyMode.DarkWorld.Chapters
 				x = to;
 				if (x >= Wide - 5)
 					break;
-				int over = row == 7 ? 9 : 7;
+				int over = row == 6 ? 8 : 6;
 				so += Math.Abs(over - row) * DarkMap.Tile;
 				corners.Add(new Point(to, row = over));
 			}
@@ -209,8 +209,8 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Gate(MoriDone, "* (The way out.)\n* (Nobody leaves before the last hymn.)");
 			m.With(new StageDoor("cryptdoor", hue.Door("SideDoor", 42), new Vector2(260f, 122f), MoriDone));
 			m.Hang(hue.Big("Banner"), 66f, 118f).Hang(hue.Big("Banner"), 212f, 118f);
-			foreach (float x in new[] { 100f, 180f })
-				m.Stand(hue.Big("Candles", 18, 8), x, 131f, true, "* (They're burning in time.)", "");
+			foreach ((float x, int n) in new[] { (100f, 0), (180f, 1) })
+				m.Stand(hue.Big("Candles" + n, 18, 8), x, 131f, true, "* (They're burning in time.)", "");
 			// The coffin, and what's in it
 			m.Stand(hue.Big("Coffin", 64, 14), 140f, 154f, true, "", "");
 			var box = new RectangleF(108f, 134f, 64f, 26f);
