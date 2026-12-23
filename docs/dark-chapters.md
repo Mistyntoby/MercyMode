@@ -98,6 +98,10 @@ are about Terraria. In practice:
   Interest comes from the shape, not from more shading.
 - Floors are calm. The room is background.
 - `tools/art/darkart.py` has the tools. Look at the result at the game's scale next to a player before it's done.
+- No sheet of your own? `Costume.OfItem(ItemID.X, CostumeBody.Porter)` carries it, `Dandy` wears it as a hat, `Warden` holds it;
+  `Costume.OfNpc(NPCID.X)` puts a creature's head on a body, `headOnly: false` all of it, `CostumeBody.Drifter` if it flies. Fine for
+  the crowd, and for named characters until they have a sheet. `MERCYMODE_DEMO=costumes` makes a picture of everything that comes out.
+- The bar for named ones: `tools/art/house_foes.py`. Side-on, bent by the object they were, under 18 colours, saved at 3x.
 - **Never** put Deltarune's or Terraria's own files in the repo or the mod, or trace them. (`Costume` dresses up Terraria's
   sprites from the player's own game, while it runs.)
 

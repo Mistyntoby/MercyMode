@@ -17,7 +17,7 @@ namespace MercyMode.Lab
 {
 	/// <summary>
 	/// Plays a scripted demo in the windowed lab for screen recordings, when the game is started with MERCYMODE_DEMO set
-	/// (MERCYMODE_DEMO=darkworld, fall for the way in, seal for a room that stays dark and its fountain being sealed, cyber for a walk through Cyber World, foes for its enemies and everything Z works on, chapters for stills of every chapter (demo-*.png in the save folder), talk for the battle's text boxes, spells, fight, savepoint, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
+	/// (MERCYMODE_DEMO=darkworld, fall for the way in, seal for a room that stays dark and its fountain being sealed, cyber for a walk through Cyber World, foes for its enemies and everything Z works on, chapters for stills of every chapter (demo-*.png in the save folder), costumes for a picture of every enemy the game dresses up by itself, talk for the battle's text boxes, spells, fight, savepoint, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
 	/// start to end, then walks around the Dark World and back out. Each step is written to demo-log.txt in the save
 	/// folder with the time, so a recording can be cut into clips.
 	/// </summary>
@@ -79,6 +79,7 @@ namespace MercyMode.Lab
 					"cyber" => CyberDemo(),
 					"foes" => FoesDemo(),
 					"chapters" => ChaptersDemo(),
+					"costumes" => CostumesDemo(),
 					"tour" => DarkTour.Play(Log).GetEnumerator(),
 					_ => DarkWorldDemo(),
 				};
@@ -621,6 +622,43 @@ namespace MercyMode.Lab
 			while (DemoRecorder.Snap != null)
 				yield return null;
 			Log("  " + name);
+		}
+
+		/// <summary>Everything a <see cref="DarkWorld.Costume"/> makes, calm and riled, on demo-costumes-*.png.</summary>
+		private System.Collections.IEnumerator CostumesDemo()
+		{
+			var recipes = Enumerable.Range(0, 60).Select(DarkWorld.Chapters.DarkRecipe.Sample).ToList();
+			var objects = recipes.SelectMany(r => r.Objects).GroupBy(o => o.Item).Select(g => DarkWorld.Chapters.RoomFoes.Of(g.First()));
+			var locals = recipes.SelectMany(r => r.LocalIds).Distinct().Select(DarkWorld.Chapters.RoomFoes.Of);
+			foreach (var (what, kinds) in new[] { ("objects", objects), ("creatures", locals) })
+			{
+				var all = kinds.Where(k => k?.Costume != null).GroupBy(k => k.Key).Select(g => g.First()).ToList();
+				const int cw = 200, ch = 150, across = 8;
+				int w = across * cw, h = (all.Count + across - 1) / across * ch;
+				var page = Enumerable.Repeat(new Color(60, 50, 90), w * h).ToArray();
+				for (int i = 0; i < all.Count; i++)
+				{
+					var sheet = all[i].Sheet;
+					var px = new Color[sheet.Width * sheet.Height];
+					sheet.GetData(px);
+					int fh = sheet.Height / 4;
+					Log($"{all[i].Key} {all[i].Name} {sheet.Width}x{fh}");
+					// (A third of the size: a drawn pixel is one here)
+					for (int side = 0; side < 2; side++)
+						for (int y = 1; y < fh; y += 3)
+							for (int x = 1; x < sheet.Width; x += 3)
+							{
+								int px1 = i % across * cw + 50 + side * 100 + (x - sheet.Width / 2) / 3, py = i / across * ch + ch - 6 + (y - fh) / 3;
+								if (px[(side * 2 * fh + y) * sheet.Width + x] is { A: > 0 } c && px1 >= 0 && px1 < w && py >= 0 && py < h)
+									page[py * w + px1] = c;
+							}
+				}
+				using var tex = new Microsoft.Xna.Framework.Graphics.Texture2D(Main.graphics.GraphicsDevice, w, h);
+				tex.SetData(page);
+				using var png = System.IO.File.Create(System.IO.Path.Combine(Main.SavePath, $"demo-costumes-{what}.png"));
+				tex.SaveAsPng(png, w, h);
+				yield return null;
+			}
 		}
 
 		/// <summary>

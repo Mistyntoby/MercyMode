@@ -24,15 +24,16 @@ namespace MercyMode.DarkWorld.Chapters
 			return new FoeKind
 			{
 				Key = "object:" + o.Item, Name = part.Name, Gait = part.Gait, Chase = part.Gait == Gait.Hop ? 1.9f : 1.4f, Lunges = part.Lunges,
-				Tough = part.Tough, Costume = Costume.OfItem(o.Id, BodyOf(o.Family), (int)o.Family), Fight = () => new ObjectEnemy(part, o.Id),
+				Tough = part.Tough, Costume = Costume.OfItem(o.Id, BodyOf(o.Family)), Fight = () => new ObjectEnemy(part, o.Id),
 			};
 		}
 
-		private static CostumeBody BodyOf(ObjectFamily f) => f switch
+		/// <summary>What can be held is held, what makes a fine hat is a hat, and the rest has to be carried.</summary>
+		private static string BodyOf(ObjectFamily f) => f switch
 		{
-			ObjectFamily.Light or ObjectFamily.Book or ObjectFamily.Banner or ObjectFamily.Picture => CostumeBody.Cape,
-			ObjectFamily.Storage or ObjectFamily.Bed or ObjectFamily.Station or ObjectFamily.Trap or ObjectFamily.Machine or ObjectFamily.Plant or ObjectFamily.Water => CostumeBody.Squat,
-			_ => CostumeBody.Coat,
+			ObjectFamily.Light or ObjectFamily.Banner or ObjectFamily.Picture or ObjectFamily.Other => CostumeBody.Warden,
+			ObjectFamily.Clock or ObjectFamily.Seat or ObjectFamily.Plant or ObjectFamily.Door => CostumeBody.Dandy,
+			_ => CostumeBody.Porter,
 		};
 
 		/// <summary>One of Terraria's enemies, by its type.</summary>
@@ -44,7 +45,7 @@ namespace MercyMode.DarkWorld.Chapters
 			return new FoeKind
 			{
 				Key = "local:" + NPCID.Search.GetName(npc), Name = LocalEnemy.NameOf(sample), Gait = part.Gait, Chase = part.Gait == Gait.Float ? 1.7f : 1.25f,
-				Lunges = part.Lunges, Costume = Costume.OfNpc(npc), Fight = () => new LocalEnemy(part, sample),
+				Lunges = part.Lunges, Costume = Costume.OfNpc(npc, part.Gait == Gait.Float ? CostumeBody.Drifter : CostumeBody.Strider, part.HasHead || sample.aiStyle == NPCAIStyleID.Caster), Fight = () => new LocalEnemy(part, sample),
 			};
 		}
 
@@ -353,6 +354,8 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			public Gait Gait = Gait.Walk;
 			public bool Lunges;
+			/// <summary>Shaped like a person, so its head can be told from the rest.</summary>
+			public bool HasHead;
 			public string Check;
 			public string[] Says;
 			public (string line, string brief, string act, string desc, string good, string bad)[] Up;
@@ -398,6 +401,7 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static readonly Part walker = new()
 		{
+			HasHead = true,
 			Check = "Walked in from upstairs. Can't find the way out.",
 			Says = new[] { "Have we met?", "This isn't my floor.", "Hrrm.", "Stairs? Where?" },
 			Up = new[]
