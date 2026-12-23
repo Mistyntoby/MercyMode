@@ -285,10 +285,6 @@ def crack():
     p.path([(4, 4), (1, 1)], ID); p.path([(9, 3), (11, 0)], ID); p.path([(9, 11), (11, 13)], ID); p.path([(3, 10), (1, 12)], ID); return p
 
 
-def savespot():
-    p = Draw(20, 9, 1); p.fill([(2, 4), (6, 1), (13, 1), (17, 4), (13, 7), (6, 7)], D); p.fill([(5, 4), (8, 2), (12, 2), (15, 4), (12, 6), (8, 6)], X); return p
-
-
 def chest(shut):
     p = Draw(20, 19, 1); p.slab(1, 9, 18, 10, M); p.box(2, 16, 16, 2, D); p.box(4, 10, 2, 8, L); p.box(14, 10, 2, 8, L)
     if shut:
@@ -857,7 +853,7 @@ def poster():
 ALL = dict(Booth=booth, Nine=bignine, Bags=bags, Jar=jar, FishRail=fishrail, Caution=caution, Portrait=portrait, Sign2=sign2, Sleigh=sleigh, Shack=shack, Boat=boat, Cottage=cottage, Judges=judges,
     OldPhoto=oldphoto, Ship=ship, Hatch=hatch, Teapot=teapot, Moon=moon, Tyre=tyre, Washing=washing, Poster=poster, Lift2=lifted, Pipes=pipes, Stove=stove, LightRed=lambda: light(False), LightGreen=lambda: light(True),
     Thermometer=thermometer, Door=door, Turnstile=turnstile, Sign=sign, Lamp=lamp, Heart=heart, Lift=lift, WarmBack=warmback, Curtain=curtain, Crane=crane, Drift=drift, Crate=crate, Ring=ring, CurtainLow=lambda: curtain(False),
-    IceWall=icewall, Crack=crack, SaveSpot=savespot, ChestShut=lambda: chest(True), ChestOpen=lambda: chest(False), MarkOff=lambda: mark(False), MarkOn=lambda: mark(True), Heights=heights, HatStand=hatstand,
+    IceWall=icewall, Crack=crack, ChestShut=lambda: chest(True), ChestOpen=lambda: chest(False), MarkOff=lambda: mark(False), MarkOn=lambda: mark(True), Heights=heights, HatStand=hatstand,
     Dresser=dresser, Armchair=armchair, Bucket=bucket, Works=works, PhotoBoard=photoboard, Table=table, Lockers=lockers, Boiler=boiler, Dryer=dryer,
     WrapSeat=wrap_seat, WrapTable=wrap_table, WrapBed=wrap_bed, WrapClock=wrap_clock, WrapChest=wrap_chest, WrapBooks=wrap_books, WrapLamp=wrap_lamp, WrapOther=wrap_other)
 for name, f, n in (('Rack', rack, 5), ('Bay', bay, 3), ('Block', block, 4), ('Square', square, 4), ('Bit', bit, 7), ('Fan', fan, 6), ('Tent', tent, 3), ('Bunk', bunk, 3), ('Pine', pine, 3), ('Post', post, 2), ('Frame', frame, 3), ('Far', flake, 3), ('Puff', puff, 2)):

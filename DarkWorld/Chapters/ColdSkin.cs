@@ -28,7 +28,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static readonly Color snow = Hex(0xe6f1ff), snowShade = Hex(0xadc6ee), beyond = Hex(0x0b1020);
 		private static readonly Color ice = Hex(0xa4dcee), iceLight = Hex(0xe2f6ff), iceDeep = Hex(0x7cbfdc), glow = Hex(0xf6dcc0);
 		private static RoomPiece Piece(string name) => new("Cold/" + name) { Single = true };
-		private static readonly RoomPiece spot = Piece("SaveSpot"), shut = Piece("ChestShut"), open = Piece("ChestOpen"), curtain = Piece("Curtain"), curtainLow = Piece("CurtainLow");
+		private static readonly RoomPiece shut = Piece("ChestShut"), open = Piece("ChestOpen"), curtain = Piece("Curtain"), curtainLow = Piece("CurtainLow");
 		private static readonly RoomPiece[] far = Enumerable.Range(0, 3).Select(i => Piece("Far" + i)).ToArray();
 
 		private readonly bool dark;
@@ -80,10 +80,7 @@ namespace MercyMode.DarkWorld.Chapters
 			double breath = 0.5 + 0.5 * Math.Sin(age / 60.0 * Math.PI * 2 / 6);
 			DrDraw.Sb.Draw(drawn[(int)Math.Round(breath * (drawn.Length - 1))], Vector2.Zero, null, Color.White, 0f, Vector2.Zero, Grain, SpriteEffects.None, 0f);
 			foreach (Point p in m.All('S'))
-			{
-				spot.Draw(new Vector2(p.X * T + T / 2f, p.Y * T + T), false);
-				TextMap.DrawStar(p.X * T + T / 2f, p.Y * T + T / 2f, age);
-			}
+				m.DrawSave(p.X, p.Y);
 			foreach (Point p in m.All('c'))
 			{
 				bool taken = m.Things.Any(t => t.Kind == ThingKind.Chest && (int)(t.Box.X / T) == p.X && (int)(t.Box.Y / T) == p.Y && DarkTalk.IsOpen(t.Text));
