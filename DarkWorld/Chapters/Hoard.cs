@@ -61,10 +61,15 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			// The door they want is behind the counter from the first minute. Two people are waiting, out of the real chests
 			var line = new TicketLine(r.Dice("hoard/lobby"), "lobby", 2);
-			var left = new Vector2(330f, 158f);
-			var right = new Vector2(370f, 178f);
+			string[] name = { Guest(r, 0).Label, Guest(r, 1).Label };
 			bool turned = r.Dice("hoard/lobby/places").Chance(0.5f);
-			var m = new ChapterMap("lobby", new BankSkin(line, new Vector2(330f, 58f), new Vector2(400f, 238f), (turned ? right : left, 46f), (turned ? left : right, 46f)),
+			var people = new[]
+			{
+				Queuer(r, 0, turned ? new Vector2(386f, 201f) : new Vector2(340f, 197f), line.Scenes(0, name[0], $"{name[1]} has the {line.Serving}!\nNobody's had the heart to say.", "Oh, that's a good one.\nI can really wait with this.", "I've got years. YEARS.\nI feel so calm.")),
+				Queuer(r, 1, turned ? new Vector2(340f, 197f) : new Vector2(386f, 201f), line.Scenes(1, name[1], "I'm being kept for\nsomething big. And you?", "Take it. If I got called\nI'd have to GO somewhere.", "Don't tell them where\nyou got that.")),
+			};
+			var m = new ChapterMap("lobby", new BankSkin(new Vector2[] { new(180f, 302f), new(176f, 222f), new(188f, 190f), new(206f, 164f), new(214f, 140f) }, new Vector2[] { new(214f, 156f), new(262f, 166f), new(318f, 172f), new(392f, 178f) })
+				{ Line = line, People = people, Board = new Vector2(304f, 58f), Rope = new Vector2(180f, 219f), Wander = 0.8f },
 				"########################",
 				"########################",
 				"########################",
@@ -72,30 +77,33 @@ namespace MercyMode.DarkWorld.Chapters
 				"########################",
 				"##....................##",
 				"##....................##",
-				"##..............X.....##",
-				"##................Y...##",
-				"##.........P..........##",
 				"##....................##",
-				"###################GG###",
-				"###################11###");
-			m.LightSize = 0.5f;
-			m.Way('1', "vault1").Gate(line.Done, "* (A rope. You could step over it.)\n* (Nobody ever has.)");
-			m.Hang(Big("Lobby"), 240f, 112f).Hang(Big("Rug"), 247f, 186f);
-			m.Stand(Big("Seat", 78, 14), 93f, 132f, true, "* (The bag's asleep. It's saving\nthe seat for somebody.)", "");
-			m.Stand(Big("Plant", 28, 12), 68f, 212f, true, "* (A money tree. It grew one coin\nand got told to stop showing off.)", "");
-			m.Stand(Big("Rope", 84, 6), 160f, 204f, true, "* (It's a very good queue.\nIt only needs people.)", "");
-			m.Stand(Big("Machine", 26, 10), 408f, 136f, true, "* (Tickets.)", "");
+				"##...........P........##",
+				"##....................##",
+				"##....................##",
+				"########GG##############",
+				"########..##############",
+				"########..##############",
+				"########11##############")
+			{ LightSize = 0.5f, LightTint = new Color(214, 236, 226) };
+			m.Way('1', "vault1").Gate(line.Done, "* (ONE AT A TIME.)\n* (So far it's been none at a time.)");
+			m.Hang(Big("Lobby"), 240f, 112f).Hang(Big("Coin"), 160f, 196f, "* (A coin set in the floor. One side\nis trodden flat.)");
+			m.Stand(Big("Seat", 78, 14), 87f, 131f, true, "* (The bag's asleep. It's saving\nthe seat for somebody.)", "");
+			m.Stand(Big("Plant", 28, 12), 66f, 212f, true, "* (A money tree. It grew one coin\nand got told to stop showing off.)", "");
+			m.Stand(Big("Rope", 84, 6), 363f, 214f, true, "* (It's a very good queue.\nIt only needs to move.)", "");
+			m.Stand(Big("Machine", 26, 10), 300f, 138f, true, "", "");
 			m.Things[^1] = m.Things[^1] with { Kind = ThingKind.Talk, Scenes = line.Machine("* (It won't give you another.\nIt says you've had yours.)") };
-			m.Stand(Big("Counter", 148, 16), 240f, 140f, true, $"* (BANK OF BRIMFUL.)\n* ({Branch(r.Biome)})", "");
-
-			string[] name = { Name(r, 0), Name(r, 1) };
-			m.Put(turned ? 'Y' : 'X', Guest(r, 0), line.Scenes(0, name[0], $"{name[1]} snores. In a QUEUE.", "Oh, that's a good one.\nI can really wait with this.", "I've got years. YEARS.\nI feel so calm."));
-			m.Put(turned ? 'X' : 'Y', Guest(r, 1), line.Scenes(1, name[1], "I'm being kept for\nsomething big. And you?", $"Take it. If I get called\nI'd have to GO somewhere.", "Don't tell them where\nyou got that."));
+			m.Stand(Big("Counter", 148, 16), 209f, 140f, true, $"* (BANK OF BRIMFUL.)\n* ({Branch(r.Biome)})", "");
+			foreach (DarkCast who in people)
+				Place(m, who);
+			// Up on the wall, read from under them
+			m.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(341f, 98f, 20f, 10f), "* (The clock has no hands. They're\nin box 12, for safety.)"));
+			m.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(388f, 98f, 24f, 10f), "* (OUR FOUNDER. He was never opened.)"));
 
 			// He's behind the counter, so they talk across it
 			var silver = new DarkCast
 			{
-				Key = "Silver", Kind = Silver, When = "!beat:Silver", Facing = -1, Feet = new Vector2(250f, 124f),
+				Key = "Silver", Kind = Silver, When = "!beat:Silver", Facing = -1, Feet = new Vector2(219f, 124f),
 				Scenes = new[]
 				{
 					new DarkScene("* MR. SILVER: One copper more\nand we'd be a real silver.", "* MR. SILVER: But then who\nwould I talk to?") { When = "spared:Silver" },
@@ -113,13 +121,30 @@ namespace MercyMode.DarkWorld.Chapters
 				},
 			};
 			m.Cast.Add(silver);
-			m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(222f, 137f, 56f, 8f)) { Scenes = silver.Scenes, Who = silver, When = silver.When });
+			m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(191f, 137f, 56f, 8f)) { Scenes = silver.Scenes, Who = silver, When = silver.When });
 			return m;
 		}
 
 		/// <summary>Who's waiting: something out of one of the real chests, or what everybody has too much of.</summary>
 		private static RoomObject Guest(DarkRecipe r, int n) => Kept(r, n) is { Label.Length: > 0 and <= 20 } k ? k : new RoomObject(new[] { "Gel", "Rope", "Torch", "StoneBlock", "Acorn", "Bottle" }[n % 6], ObjectFamily.Other, 1);
-		private static string Name(DarkRecipe r, int n) => Guest(r, n).Label;
+
+		/// <summary>Them, in a coat, with it on their head.</summary>
+		private static DarkCast Queuer(DarkRecipe r, int n, Vector2 feet, DarkScene[] scenes)
+		{
+			RoomObject what = Guest(r, n);
+			return new DarkCast
+			{
+				Key = "Queue" + n, Feet = feet, Scenes = scenes,
+				Kind = new FoeKind { Key = "queue:" + what.Item, Name = "CUSTOMER", Costume = Costume.OfItem(what.Id, CostumeBody.Dandy, n), Fight = () => new SipEnemy() },
+			};
+		}
+
+		/// <summary>Someone who stands where they stand, off the grid.</summary>
+		private static void Place(ChapterMap m, DarkCast who)
+		{
+			m.Cast.Add(who);
+			m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(who.Box.X - 1f, who.Box.Y - 6f, who.Box.W + 2f, who.Box.H + 7f)) { Scenes = who.Scenes, Who = who, When = who.When });
+		}
 
 		/// <summary>Where the room was says which branch it is.</summary>
 		private static string Branch(DarkBiome b) => b switch

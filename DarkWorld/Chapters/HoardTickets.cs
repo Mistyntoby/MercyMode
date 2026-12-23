@@ -140,44 +140,68 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 	}
 
-	/// <summary>A room of the bank: a flat floor in black, and over everyone's head the ticket they've got and a picture of the one they want.</summary>
-	public sealed class BankSkin : TileSkin
+	/// <summary>
+	/// A room of the bank: a tiled floor in the black, worn plain where everybody walks. If there's a queue in it, everyone has
+	/// the ticket they hold over their head, and over that a picture of the one they want.
+	/// </summary>
+	public sealed class BankSkin : FlatSkin
 	{
-		private static readonly Color Ink = new(26, 20, 40), Paper = new(220, 236, 192), Edge = new(156, 203, 152), Peach = new(224, 176, 136);
+		private static readonly Color Ink = new(26, 20, 40), Paper = new(239, 232, 188), Edge = new(180, 204, 144), Peach = new(224, 176, 136);
+		private static readonly Color Tile = new(126, 154, 156), Other = new(117, 145, 149), Odd = new(108, 135, 141);
 		private static readonly RoomPiece barrier = new("Hoard/Barrier");
 
-		private readonly FlatSkin floor;
-		private readonly TicketLine line;
-		private readonly (Vector2 feet, float tall)[] people;
-		private readonly Vector2 board, rope;
+		/// <summary>Where people walk, by a point every few map pixels.</summary>
+		private readonly List<Vector2> worn = new();
+		public TicketLine Line { get; init; }
+		/// <summary>In the line's own order.</summary>
+		public DarkCast[] People { get; init; } = Array.Empty<DarkCast>();
+		/// <summary>The middle of the board with the number, and of the foot of the rope across the way out.</summary>
+		public Vector2 Board { get; init; }
+		public Vector2 Rope { get; init; }
 
-		public BankSkin(TicketLine line, Vector2 board, Vector2 rope, params (Vector2 feet, float tall)[] people) : base("MercyMode/DarkWorld/Tiles/Hoard")
+		public BankSkin(params Vector2[][] walks) : base("MercyMode/DarkWorld/Tiles/Hoard", Tile, Odd, new Color(84, 108, 118))
 		{
-			floor = new FlatSkin("MercyMode/DarkWorld/Tiles/Hoard", new Color(95, 154, 120), new Color(67, 117, 98));
-			(this.line, this.board, this.rope, this.people) = (line, board, rope, people);
+			foreach (Vector2[] walk in walks)
+				for (int i = 0; i + 1 < walk.Length; i++)
+					for (int k = 0; k < 14; k++)
+						worn.Add(Vector2.CatmullRom(walk[Math.Max(0, i - 1)], walk[i], walk[i + 1], walk[Math.Min(walk.Length - 1, i + 2)], k / 14f));
+		}
+
+		protected override Color Texel(ChapterMap m, int x, int y)
+		{
+			float across = (x + 2f * (float)Math.Sin(y * 0.05f)) / 13f;
+			int a = (int)Math.Floor(across + y / 8f), b = (int)Math.Floor(across - y / 8f);
+			float near = worn.Count == 0 ? 999f : worn.Min(w => (w.X - x) * (w.X - x) + 2.25f * (w.Y - y) * (w.Y - y));
+			if (Math.Sqrt(near) < 13f + 3f * (float)Math.Sin(x * 0.09f + y * 0.13f))
+				return Tile;
+			return ((a * 37 + b * 61 + a * b * 7) % 97 + 97) % 97 % 19 == 4 ? Odd : (a + b) % 2 == 0 ? Other : Tile;
 		}
 
 		public override void Draw(ChapterMap m, Vector2 cam, Vector2 view, int age)
 		{
-			floor.Draw(m, cam, view, age);
-			if (!m.GateOpen)
-				m.Actors.Add((rope.Y, () => barrier.Draw(rope, false)));
+			base.Draw(m, cam, view, age);
+			this.age = age;
+			if (Rope != Vector2.Zero && !m.GateOpen)
+				m.Actors.Add((Rope.Y, () => barrier.Draw(Rope, false)));
 		}
+
+		private int age;
 
 		public override void DrawOver(ChapterMap m, Vector2 player)
 		{
-			// The board, lit up
-			string now = DarkStory.Is(line.Done) ? "0" : line.Serving.ToString();
-			Number(now, board.X - Wide(now, 2) / 2f, board.Y - 5f, Peach, 2);
-			for (int i = 0; i < people.Length; i++)
+			if (Line == null)
+				return;
+			string now = DarkStory.Is(Line.Done) ? "0" : Line.Serving.ToString();
+			Number(now, Board.X - Wide(now, 2) / 2f, Board.Y - 5f, Peach, 2);
+			for (int i = 0; i < People.Length; i++)
 			{
-				float x = (float)Math.Round(people[i].feet.X), y = (float)Math.Round(people[i].feet.Y - people[i].tall);
-				Ticket(line.With(i), x, y);
-				if (!line.Swapped(i))
-					Thought(line.People[i], x, y - 13f);
+				float x = (float)Math.Round(People[i].Feet.X), y = (float)Math.Round(People[i].Feet.Y - People[i].Kind.Sheet.Height / 4f * DarkFoe.Scale) - 1f;
+				Ticket(Line.With(i), x, y);
+				if (!Line.Swapped(i))
+					Thought(Line.People[i], x, y - 12f, age / 24 + i);
 			}
-			if (line.Held > 0)
-				Ticket(line.Held, (float)Math.Round(player.X), (float)Math.Round(player.Y) - 44f);
+			if (Line.Held > 0)
+				Ticket(Line.Held, (float)Math.Round(player.X), (float)Math.Round(player.Y) - 44f);
 		}
 
 		private static float Wide(string s, int size) => (s.Length * 4 - 1) * size;
@@ -213,8 +237,8 @@ namespace MercyMode.DarkWorld.Chapters
 			Number(s, left + 3f, y - 9f, Ink);
 		}
 
-		/// <summary>The one they'd like: a ticket with only what matters filled in.</summary>
-		private static void Thought(Waiting who, float x, float foot)
+		/// <summary>The one they'd like: any number that would do, one after another. What has to be right about it is lit up.</summary>
+		private static void Thought(Waiting who, float x, float foot, int beat)
 		{
 			DrDraw.Rect(x - 1f, foot - 2f, 2f, 2f, Edge);
 			float y = foot - 18f, left = x - 12f;
@@ -224,6 +248,7 @@ namespace MercyMode.DarkWorld.Chapters
 			DrDraw.Rect(left + 2f, y + 13f, 20f, 1f, Edge);
 			DrDraw.Rect(left + 1f, y + 2f, 1f, 11f, Edge);
 			DrDraw.Rect(left + 22f, y + 2f, 1f, 11f, Edge);
+			string any = (beat % 9 + 1).ToString();
 			switch (who.Wish)
 			{
 				case Wish.Later:
@@ -234,32 +259,12 @@ namespace MercyMode.DarkWorld.Chapters
 					DrDraw.Rect(left + 16f, y + 8f, 3f, 3f, Peach);
 					break;
 				case Wish.Same:
-					// Two that match
-					foreach (float at in new[] { 5f, 13f })
-					{
-						DrDraw.Rect(left + at + 1f, y + 4f, 4f, 7f, Peach);
-						DrDraw.Rect(left + at, y + 5f, 6f, 5f, Peach);
-					}
+					Number(any + any, left + 8f, y + 5f, Peach);
 					break;
 				default:
-					Blank(left + 5f, y + 4f);
-					Number(who.Wish == Wish.Round ? "0" : who.Lucky.ToString(), left + 14f, y + 5f, Peach);
+					Number(any, left + 8f, y + 5f, Edge);
+					Number(who.Wish == Wish.Round ? "0" : who.Lucky.ToString(), left + 12f, y + 5f, Peach);
 					break;
-			}
-		}
-
-		/// <summary>Any digit at all.</summary>
-		private static void Blank(float x, float y)
-		{
-			for (int i = 0; i < 5; i += 2)
-			{
-				DrDraw.Rect(x + i, y, 1f, 1f, Edge);
-				DrDraw.Rect(x + i, y + 6f, 1f, 1f, Edge);
-			}
-			for (int j = 0; j < 7; j += 2)
-			{
-				DrDraw.Rect(x, y + j, 1f, 1f, Edge);
-				DrDraw.Rect(x + 5f, y + j, 1f, 1f, Edge);
 			}
 		}
 	}

@@ -9,10 +9,24 @@ import math, os, random, sys
 from darkart import *
 
 K = INK
-P, L, F, M, D, B = '#dcecc0', '#9ccb98', '#5f9a78', '#437562', '#2c5450', '#1a3338'      # pale to nearly black, all one family
-A, AD = '#e0b088', '#9a6a5c'                                                             # peach
+# An area has its own hue: paper, light, front, shade, wall, nearly black; two in between for the wall; steel in three; the accent in two
+HUES = dict(
+    lobby=('#efe8bc', '#b4cc90', '#74a57c', '#4c7d72', '#355d63', '#213a4a', '#3b666a', '#436f6c', '#86a5a3', '#c0d2c4', '#5b7f84', '#e0b088', '#9a6a5c'),
+    hall=('#f0e2c4', '#dcb294', '#b48074', '#875c64', '#604558', '#38294a', '#684a5b', '#745260', '#a8969c', '#d6c6bc', '#7d6b7c', '#a8c890', '#5c8a74'),
+    vaults=('#f2e4a8', '#d8b878', '#ac8654', '#7f6046', '#594642', '#332b3c', '#614d46', '#6c5549', '#ac9c80', '#d8ccac', '#807264', '#a4b4d0', '#64749c'),
+    waiting=('#e8e0ec', '#b8aed8', '#8a80ba', '#665e98', '#4a4678', '#2b2b50', '#524d80', '#5d578a', '#9694b4', '#ccc8dc', '#6e6c94', '#e88c98', '#a05878'),
+    last=('#dce8ec', '#a0bccc', '#6f8ea8', '#506c8c', '#3a506e', '#202c48', '#415977', '#4a6280', '#8498ac', '#bccad4', '#5e728c', '#f0c878', '#a88058'),
+)
+
+
+def hue(name):
+    global P, L, F, M, D, B, E, E2, S, SL, SD, A, AD, PAL
+    P, L, F, M, D, B, E, E2, S, SL, SD, A, AD = HUES[name]
+    PAL = dict(k=K, p=P, l=L, f=F, m=M, d=D, b=B, a=A, A=AD, s=S, S=SD, e=SL)
+
+
+hue('lobby')
 OUT = os.path.join(os.path.dirname(__file__), '../../DarkWorld/Tiles/Hoard')
-PAL = dict(k=K, p=P, l=L, f=F, m=M, d=D, b=B, a=A, A=AD)
 
 
 def nib(p, x, y, w, h, n=1):
@@ -82,7 +96,7 @@ def papered(w, h, seed, rail=24):
     # stripes, a touch lighter, no two gaps alike
     x = r.randint(3, 9)
     while x < w:
-        p.rect(x, 9, r.choice((5, 7, 7, 8)), h - rail - 9, '#305b54')
+        p.rect(x, 9, r.choice((5, 7, 7, 8)), h - rail - 9, E)
         x += r.randint(15, 21)
     for _ in range(w * (h - rail) // 330):
         x, y = r.randint(3, w - 9), r.randint(13, h - rail - 9)
@@ -101,7 +115,7 @@ def papered(w, h, seed, rail=24):
     x = 4
     while x < w - 12:
         t = min(r.choice((23, 27, 31, 36)), w - 4 - x)
-        p.rect(x, y + 6, t, rail - 13, D); p.rect(x + 1, y + 7, t - 1, rail - 14, '#3a695c'); p.rect(x, y + rail - 8, t, 1, F)
+        p.rect(x, y + 6, t, rail - 13, D); p.rect(x + 1, y + 7, t - 1, rail - 14, E2); p.rect(x, y + rail - 8, t, 1, F)
         if r.random() < .4:
             p.line([(x + 4, y + 9), (x + 7, y + 9), (x + 8, y + 10)], D)
         x += t + 5
@@ -114,20 +128,20 @@ def vault_door(p, cx, cy, r=43):
     def disc(q, col, sx=0, sy=0, squash=0):
         pts = [(cx + sx + (q + (1 if i % 7 == 3 else 0)) * math.cos(i * math.tau / 64), cy + sy + (q - squash) * math.sin(i * math.tau / 64)) for i in range(64)]
         p.poly(pts, col)
-    disc(r + 5, K); disc(r + 4, F); disc(r + 4, M, 1, 2); disc(r, K)
-    disc(r - 1, L); disc(r - 1, F, 1, 2); disc(r - 1, F, 0, 1)
+    disc(r + 5, K); disc(r + 4, S); disc(r + 4, SD, 1, 2); disc(r, K)
+    disc(r - 1, SL); disc(r - 1, S, 1, 2); disc(r - 1, S, 0, 1)
     # shade: one odd shape, low on the right
-    s = Pix(p.w, p.h); s.poly([(cx + 34, cy - 24), (cx + 60, cy - 10), (cx + 50, cy + 60), (cx - 26, cy + 50), (cx + 2, cy + 33), (cx + 24, cy + 14)], M)
+    s = Pix(p.w, p.h); s.poly([(cx + 34, cy - 24), (cx + 60, cy - 10), (cx + 50, cy + 60), (cx - 26, cy + 50), (cx + 2, cy + 33), (cx + 24, cy + 14)], SD)
     for y in range(max(0, cy - r), min(p.h, cy + r)):
         for x in range(cx - r, cx + r):
             if s.im.getpixel((x, y))[3] and (x - cx) ** 2 + (y - cy) ** 2 < (r - 2) ** 2:
-                p.dot(x, y, M)
-    disc(r - 9, D); disc(r - 10, F); disc(r - 10, M, 1, 1)
+                p.dot(x, y, SD)
+    disc(r - 9, D); disc(r - 10, S); disc(r - 10, SD, 1, 1)
     for i in range(9):
         a = i * math.tau / 9 + .2
         x, y = round(cx + (r - 5) * math.cos(a)), round(cy + (r - 5) * math.sin(a))
-        p.art(x - 2, y - 2, ['.kk.', 'kplk', 'klmk', '.kk.'], PAL)
-    disc(r - 21, D); disc(r - 22, B); disc(r - 23, M, 0, 0)
+        p.art(x - 2, y - 2, ['.kk.', 'kpek', 'keSk', '.kk.'], PAL)
+    disc(r - 21, D); disc(r - 22, B); disc(r - 23, D, 0, 0)
     # wheel: five spokes with knobs on the end
     for i in range(5):
         a = i * math.tau / 5 - 1.2
@@ -139,46 +153,36 @@ def vault_door(p, cx, cy, r=43):
     p.line([(cx - 30, cy + 12), (cx - 27, cy + 16), (cx - 23, cy + 17)], D); p.dot(cx - 28, cy + 13, L)
     # hinges
     for y in (cy - 18, cy + 10):
-        slab(p, cx - r - 13, y, 17, 11, L, F, 3); p.rect(cx - r - 9, y + 5, 2, 2, K); p.rect(cx - r - 2, y + 5, 2, 2, K)
-
-
-def arch_window(p, x, y, w, h, seed):
-    """Night, tall. The curtains gave up at different times."""
-    r = random.Random(seed)
-    p.poly([(x, y + h), (x, y + 13), (x + 3, y + 6), (x + w // 2 - 2, y), (x + w // 2 + 3, y), (x + w - 4, y + 6), (x + w - 1, y + 13), (x + w - 1, y + h)], K)
-    p.poly([(x + 1, y + h - 1), (x + 1, y + 13), (x + 4, y + 7), (x + w // 2 - 2, y + 1), (x + w // 2 + 3, y + 1), (x + w - 5, y + 7), (x + w - 2, y + 13), (x + w - 2, y + h - 1)], F)
-    p.poly([(x + 4, y + h - 3), (x + 4, y + 14), (x + 7, y + 9), (x + w // 2 - 1, y + 4), (x + w // 2 + 2, y + 4), (x + w - 8, y + 9), (x + w - 5, y + 14), (x + w - 5, y + h - 3)], K)
-    for _ in range(5):
-        a, b = r.randint(x + 7, x + w - 9), r.randint(y + 14, y + h - 20)
-        p.art(a, b, r.choice((['.l.', 'lpl', '.l.'], ['m'], ['l'], ['.m', 'm.'])), PAL)
-    # roofs outside, only their edges
-    p.line([(x + 5, y + h - 9), (x + 11, y + h - 15), (x + 16, y + h - 10), (x + 20, y + h - 10), (x + 20, y + h - 17), (x + w - 6, y + h - 17)], M)
-    p.dot(x + 23, y + h - 12, A)
-    p.rect(x + w // 2, y + 4, 2, h - 7, F); p.rect(x + 4, y + h // 2 - 2, w - 9, 2, F); p.rect(x + w // 2 + 1, y + 6, 1, h - 9, M)
-    p.poly([(x - 3, y + 5), (x + 7, y + 7), (x + 8, y + 24), (x + 3, y + 38), (x - 2, y + 45), (x - 4, y + 43)], K); p.poly([(x - 2, y + 6), (x + 5, y + 8), (x + 6, y + 23), (x + 1, y + 37), (x - 2, y + 43)], L); p.line([(x + 1, y + 9), (x + 2, y + 22), (x - 1, y + 38)], F); p.rect(x - 3, y + 35, 6, 2, M)
-    p.poly([(x + w - 7, y + 7), (x + w + 2, y + 5), (x + w + 3, y + h - 1), (x + w - 5, y + h - 2), (x + w - 9, y + 30)], K); p.poly([(x + w - 5, y + 8), (x + w + 1, y + 6), (x + w + 1, y + h - 2), (x + w - 4, y + h - 4), (x + w - 7, y + 30)], L); p.line([(x + w - 2, y + 10), (x + w - 4, y + 28), (x + w - 1, y + h - 5)], F)
-    p.line([(x - 6, y + 5), (x + 8, y + 4), (x + w - 8, y + 5), (x + w + 5, y + 3)], K, 3); p.line([(x - 5, y + 5), (x + 8, y + 4), (x + w - 8, y + 5), (x + w + 4, y + 3)], P)
+        slab(p, cx - r - 13, y, 17, 11, SL, S, 3); p.rect(cx - r - 9, y + 5, 2, 2, K); p.rect(cx - r - 2, y + 5, 2, 2, K)
 
 
 def portrait(p, x, y):
-    """Mr. Brimful, by somebody he was standing behind."""
-    p.ell(x, y, 36, 45, K); p.ell(x + 1, y + 1, 34, 43, L); p.ell(x + 2, y + 2, 33, 42, F); p.ell(x + 4, y + 4, 28, 37, K); p.ell(x + 5, y + 5, 26, 35, M)
-    p.poly([(x + 7, y + 38), (x + 11, y + 29), (x + 25, y + 29), (x + 29, y + 36), (x + 22, y + 39), (x + 12, y + 39)], B); p.poly([(x + 15, y + 29), (x + 18, y + 36), (x + 21, y + 29)], P)
-    p.art(x + 7, y + 17, ['.....aaaaaaaaaaA...', '....aaaaaaaaaaaAaa.', '....akkkaaaakkaAaAk', '....kpkpkaaapkaaaAk', '..aakppkakaapaaaAk.', '.aaaakkaaaaaaaaaA..', '.aaaaaaaaaaaaaaaA..', '..kaaaaaaaaaaaaA...',
-                         'pp.ppppAppppp..pp..', '.ppppppppppppppp...', '..pppp.kk.pppp.....', '......aaaaaA.......'], PAL)
-    p.poly([(x + 9, y + 17), (x + 10, y + 10), (x + 14, y + 7), (x + 23, y + 7), (x + 27, y + 11), (x + 27, y + 17)], K); p.poly([(x + 11, y + 15), (x + 12, y + 10), (x + 15, y + 8), (x + 22, y + 8), (x + 25, y + 11), (x + 25, y + 15)], F)
-    p.rect(x + 14, y + 8, 2, 8, L); p.rect(x + 21, y + 8, 2, 8, L); p.rect(x + 6, y + 15, 24, 3, K); p.rect(x + 8, y + 16, 20, 1, L)
-    # its little brass plate
-    p.rect(x + 9, y + 44, 18, 6, K); p.rect(x + 10, y + 45, 16, 4, L); p.rect(x + 12, y + 46, 5, 1, M); p.rect(x + 18, y + 47, 6, 1, M)
+    """The founder. A chest, shut, in his good moustache; he's hung a bit low on one side."""
+    q = Pix(48, 56)
+    q.poly([(5, 0), (35, 0), (40, 6), (40, 43), (35, 49), (5, 49), (0, 43), (0, 6)], K); q.poly([(6, 1), (34, 1), (39, 6), (39, 43), (34, 48), (6, 48), (1, 43), (1, 6)], L)
+    q.poly([(7, 3), (34, 3), (38, 7), (38, 43), (34, 47), (6, 47), (3, 43), (3, 7)], F); q.poly([(9, 6), (31, 6), (34, 9), (34, 40), (31, 43), (9, 43), (6, 40), (6, 9)], K); q.poly([(10, 7), (30, 7), (33, 10), (33, 39), (30, 42), (10, 42), (7, 39), (7, 10)], D)
+    q.poly([(8, 9), (17, 7), (9, 20)], E2)
+    # lid, front, bands, the lock for a nose
+    q.poly([(10, 22), (11, 15), (15, 12), (27, 12), (30, 16), (31, 22)], K); q.poly([(11, 21), (12, 16), (16, 13), (26, 13), (29, 17), (30, 21)], F); q.poly([(12, 16), (16, 13), (26, 13), (28, 15)], L)
+    q.rect(10, 23, 22, 15, K); q.rect(11, 24, 20, 13, M); q.rect(11, 24, 20, 2, F)
+    for a in (14, 25): q.rect(a, 13, 2, 8, P if a == 14 else L); q.rect(a, 24, 2, 13, L)
+    q.rect(18, 19, 6, 7, K); q.rect(19, 20, 4, 5, P); q.rect(20, 22, 2, 2, K)
+    q.art(8, 27, ['...pppppp.pppppp...', 'pppppppppppppppppp.', '.pppppp.k.ppppppppp', '...pp.......ppp....'], PAL)
+    q.art(17, 37, ['kk...kk', 'kdkkkdk', 'kdkdkdk', 'kk...kk'], PAL)
+    q.rect(11, 48, 19, 6, K); q.rect(12, 49, 17, 4, P); q.rect(14, 50, 6, 1, M); q.rect(21, 51, 5, 1, M)
+    # (a row at a time, a pixel over every so often)
+    for j in range(q.h):
+        p.im.alpha_composite(q.im.crop((0, j, q.w, j + 1)), (x + 5 - j // 11, y + j))
+    p.line([(x + 14, y - 7), (x + 24, y - 1)], K); p.line([(x + 14, y - 7), (x + 8, y)], K); p.rect(x + 13, y - 9, 3, 3, K)
 
 
-SMALL = dict(N='kkk kbk kbk kbk kbk', O='kkk kbk kbk kbk kkk', W='kbk kbk kbk kkk kkk', S='kkk kbb kkk bbk kkk', E='kkk kbb kkb kbb kkk', R='kkb kbk kkb kbk kbk', V='kbk kbk kbk kbk bkb', I='k k k k k', G='kkk kbb kbk kbk kkk')
+SMALL = dict(N='k...k kk..k k.k.k k..kk k...k', O='.kk. k..k k..k k..k .kk.', W='k...k k...k k.k.k kk.kk k...k', S='.kkk k... .kk. ...k kkk.', E='kkk k.. kk. k.. kkk', R='kkk. k..k kkk. k.k. k..k', V='k..k k..k k..k .kk. .kk.', I='k k k k k', G='.kkk k... k.kk k..k .kkk')
 
 
 def small(p, text, x, y, col):
     """Sign painter's letters, three by five."""
     for ch in text:
-        rows = SMALL.get(ch, 'bb').split()
+        rows = SMALL.get(ch, '...').split()
         for j, row in enumerate(rows):
             for i, q in enumerate(row):
                 if q == 'k':
@@ -188,10 +192,10 @@ def small(p, text, x, y, col):
 
 def board(p, x, y):
     """NOW SERVING. The number's put in by the game."""
-    p.line([(x + 6, y), (x + 8, y - 9)], K); p.line([(x + 47, y + 1), (x + 45, y - 9)], K); p.rect(x + 7, y - 6, 1, 2, F); p.rect(x + 46, y - 4, 1, 2, F)
-    slab(p, x, y, 54, 31, L, F, 2); nib(p, x, y, 54, 31)
-    p.rect(x + 3, y + 13, 48, 15, K); p.rect(x + 4, y + 27, 47, 1, L)
-    small(p, 'NOW SERVING', x + 6, y + 5, P)
+    p.line([(x + 6, y), (x + 8, y - 9)], K); p.line([(x + 54, y + 1), (x + 52, y - 9)], K); p.rect(x + 7, y - 6, 1, 2, F); p.rect(x + 53, y - 4, 1, 2, F)
+    slab(p, x, y, 62, 31, L, F, 2); nib(p, x, y, 62, 31)
+    p.rect(x + 4, y + 13, 54, 15, K); p.rect(x + 5, y + 27, 53, 1, L)
+    small(p, 'NOW SERVING', x + 4, y + 5, P)
 
 
 def clock(p, x, y):
@@ -201,25 +205,20 @@ def clock(p, x, y):
     p.dot(x + 14, y + 6, F); p.dot(x + 6, y + 14, F); p.rect(x + 10, y + 9, 2, 2, K); p.ell(x + 13, y + 13, 5, 4, L)
 
 
-def framed(p, x, y):
-    """The withdrawal form, under glass."""
-    p.rect(x, y, 23, 29, K); p.rect(x + 1, y + 1, 21, 27, L); p.rect(x + 1, y + 26, 21, 2, F); p.rect(x + 3, y + 3, 17, 22, K); p.rect(x + 4, y + 4, 15, 20, P)
-    for i, w in enumerate((9, 11, 6, 11, 8, 4)): p.rect(x + 6, y + 6 + i * 3, w, 1, M if i else D)
-    p.line([(x + 14, y + 5), (x + 18, y + 9)], L); p.rect(x + 14, y + 18, 3, 3, F)
-
-
 def lobby():
     p = papered(400, 92, 5)
     boxes(p, 9, 26, 92, 61, 3, (4, 13, 21))
-    # on top of the boxes, what didn't fit in them
+    # on top of them, what didn't fit
     p.art(15, 16, ['...kkkkkk.....', '..kllllllkk...', '.kllkkkkllfk..', '.kkkkkkkkkkkk.', '.kffffffffmk..', '.kfmmfffffmk..', '.kffffffffmkk.', '.kffffmmffmffk', '.kffffffffmkk.', '.kkkkkkkkkkk..'], PAL)
-    p.rect(44, 21, 26, 5, K); p.rect(45, 22, 24, 1, P); p.rect(45, 24, 24, 1, L); p.rect(49, 17, 19, 4, K); p.rect(50, 18, 17, 1, P); p.rect(50, 19, 17, 1, L); p.poly([(76, 26), (79, 12), (82, 12), (84, 26)], K); p.poly([(77, 25), (80, 13), (81, 13), (82, 25)], F)
-    arch_window(p, 113, 15, 31, 66, 2)
-    vault_door(p, 205, 48, 40)
-    board(p, 263, 18)
-    portrait(p, 326, 12)
-    clock(p, 371, 13)
-    framed(p, 370, 38)
+    p.rect(44, 21, 26, 5, K); p.rect(45, 22, 24, 1, P); p.rect(45, 24, 24, 1, L); p.rect(49, 17, 19, 4, K); p.rect(50, 18, 17, 1, P); p.rect(50, 19, 17, 1, L)
+    p.poly([(76, 26), (79, 12), (82, 12), (84, 26)], K); p.poly([(77, 25), (80, 13), (81, 13), (82, 25)], F)
+    vault_door(p, 169, 48, 40)
+    board(p, 233, 17)
+    clock(p, 300, 12)
+    portrait(p, 336, 23)
+    # paper that's had enough
+    p.poly([(383, 9), (396, 9), (394, 22), (389, 18), (386, 25)], B); p.poly([(386, 25), (389, 18), (394, 22), (393, 31), (388, 32)], L); p.line([(389, 20), (390, 30)], F)
+    nib(p, 0, 0, 400, 92, 4); p.poly([(0, 88), (4, 91), (0, 91)], D); p.poly([(399, 88), (395, 91), (399, 91)], D)
     return p
 
 
@@ -249,7 +248,7 @@ def counter():
     # an ink pot with a feather in it
     p.line([(133, 14), (137, 6), (143, 1)], K, 3); p.line([(133, 14), (137, 6), (142, 1)], P)
     p.rect(129, 11, 9, 8, K); p.rect(130, 13, 7, 5, D); p.rect(131, 12, 5, 1, F); p.rect(131, 14, 1, 2, L)
-    # a coffee mug
+    # a coffee mug, cold
     p.art(88, 9, ['.kkkkkk..', 'klppplkk.', 'kLLLLLkfk'.replace('L', 'f'), 'kffffmk.k', 'kfaafmkfk', 'kffffmkk.', '.kkkkkk..'], PAL)
     return p
 
@@ -287,6 +286,9 @@ def barrier():
         p.ell(x + 2, 0, 7, 7, K); p.ell(x + 3, 1, 5, 5, L); p.rect(x + 4, 1, 2, 2, P)
     c0 = [(int(x), int(y)) for x, y in curve([(7, 8), (15, 16), (25, 18), (34, 14), (41, 8)], 6)]
     p.line(c0, K, 5); p.line(c0, A, 3); p.line([(x, y + 1) for x, y in c0[4:-2]], AD)
+    # its card: one, and a line through it
+    p.poly([(16, 15), (31, 16), (30, 27), (15, 26)], K); p.poly([(17, 16), (30, 17), (29, 26), (16, 25)], P)
+    p.art(20, 18, ['.dd...', '..d.mm', '..d.dd', '..d...', '.ddd.m'], PAL)
     return p
 
 
@@ -323,25 +325,433 @@ def bench():
     return p
 
 
-def rug():
-    """The bank's coat of arms: a chest, shut, and two keys nobody's to use."""
-    p = Pix(82, 44)
-    p.rect(0, 0, 82, 44, D); p.rect(2, 2, 78, 40, L); p.rect(3, 3, 76, 38, D); p.rect(5, 5, 72, 34, '#305b54')
-    p.poly([(28, 20), (29, 13), (34, 9), (48, 9), (53, 13), (54, 20)], L); p.rect(27, 22, 28, 13, L); p.rect(33, 9, 2, 11, D); p.rect(47, 9, 2, 11, D); p.rect(33, 22, 2, 13, D); p.rect(47, 22, 2, 13, D)
-    p.rect(37, 18, 8, 8, D); p.rect(38, 19, 6, 6, A); p.rect(40, 21, 2, 3, D)
-    for s in (0, 1):
-        q = Pix(82, 44)
-        # a key, bow down, teeth to the wall
-        q.ell(8, 24, 12, 11, F); q.ell(11, 27, 6, 5, '#305b54'); q.rect(13, 9, 3, 16, F); q.rect(16, 10, 5, 2, F); q.rect(16, 14, 3, 2, F); q.rect(12, 21, 5, 1, L)
-        if s: q.im = q.im.transpose(0)
-        p.paste(q)
-    for x in range(1, 82, 5): p.rect(x, 43, 2, 1, L)
-    p.line([(60, 41), (66, 38), (72, 41)], L)
+def coin():
+    """A coin set in the floor, big as a table. You can't make out who it was: everybody's walked on them."""
+    p = Pix(104, 50)
+    def disc(cx, cy, a, b, col, n=72):
+        p.poly([(cx + (a + (.8 if i % 11 == 4 else 0)) * math.cos(i * math.tau / n), cy + b * math.sin(i * math.tau / n)) for i in range(n)], col)
+    disc(51, 26, 50, 23, D); disc(51, 24, 50, 23, SL); disc(51, 24.5, 48, 21, S); disc(51, 24.5, 43, 18, SD); disc(51.5, 25, 42, 17.4, S)
+    # the edge was milled; it's only left where nobody treads
+    for i in range(56):
+        a = i * math.tau / 56
+        if .4 < a < 2.2: continue
+        x, y = 51 + 46 * math.cos(a), 24.5 + 19.6 * math.sin(a)
+        p.rect(round(x), round(y), 1, 2, SD if i % 5 else D)
+    # a chest, the founder most likely. One side of him is trodden flat
+    p.poly([(33, 24), (34, 16), (40, 11), (60, 11), (66, 16), (67, 24)], SD); p.poly([(35, 22), (36, 17), (41, 13), (59, 13), (64, 17), (65, 22)], SL); p.poly([(37, 21), (38, 18), (42, 15), (58, 15), (62, 18), (63, 21)], S)
+    p.rect(33, 25, 35, 14, SD); p.rect(35, 26, 31, 12, SL); p.rect(37, 28, 27, 9, S)
+    for a in (41, 57): p.rect(a, 13, 3, 9, SL); p.rect(a, 26, 3, 12, SL); p.rect(a + 3, 14, 1, 8, SD); p.rect(a + 3, 27, 1, 10, SD)
+    p.rect(46, 20, 10, 11, SD); p.rect(47, 21, 8, 9, SL); p.ell(49, 22, 4, 4, D); p.rect(50, 25, 2, 3, D)
+    p.poly([(53, 40), (58, 31), (70, 21), (80, 12), (88, 18), (78, 29), (66, 38)], S); p.line([(60, 34), (70, 25), (78, 18)], SL); p.line([(65, 36), (73, 29)], SL)
     return p
 
 
-THINGS = dict(Counter=counter, Machine=machine, Rope=rope, Plant=plant, Seat=bench)
-FLAT = dict(Lobby=lobby, Rug=rug, Barrier=barrier)
+# ---------------------------------------------------------------- the hall: windows, one after another, all shut
+
+def stretch(seed):
+    """Wall for the hall, to go on for as long as it takes."""
+    return papered(240, 104, seed, 28)
+
+
+def teller(p, x, y, n, kind):
+    """Window <n>. kind 0 is shut, 1 has a hand pointing on, 2 half open on nobody, 3 is where somebody gave up."""
+    w, h = 76, 74
+    p.poly([(x, y + h), (x, y + 20), (x + 5, y + 9), (x + 17, y + 2), (x + 31, y), (x + 45, y), (x + 60, y + 3), (x + 71, y + 10), (x + w - 1, y + 21), (x + w - 1, y + h)], K)
+    p.poly([(x + 1, y + h), (x + 1, y + 21), (x + 6, y + 10), (x + 18, y + 3), (x + 31, y + 1), (x + 45, y + 1), (x + 59, y + 4), (x + 70, y + 11), (x + w - 2, y + 22), (x + w - 2, y + h)], F)
+    p.line([(x + 3, y + 20), (x + 8, y + 11), (x + 19, y + 5), (x + 31, y + 3), (x + 45, y + 3)], L)
+    p.poly([(x + 7, y + h - 14), (x + 7, y + 24), (x + 12, y + 15), (x + 22, y + 9), (x + 32, y + 7), (x + 44, y + 7), (x + 56, y + 10), (x + 65, y + 16), (x + 69, y + 25), (x + 69, y + h - 14)], K)
+    lid = y + (h - 16 if kind in (0, 1) else 34 if kind == 2 else y * 0 + 20)
+    # what's behind
+    p.poly([(x + 9, y + h - 15), (x + 9, y + 25), (x + 14, y + 17), (x + 23, y + 11), (x + 33, y + 9), (x + 43, y + 9), (x + 55, y + 12), (x + 63, y + 18), (x + 67, y + 26), (x + 67, y + h - 15)], B)
+    if kind == 2:      # a chair, turned away, and a hat on it
+        p.art(x + 26, y + 36, ['.....kkkkkkk....', '....kmmmmmmmk...', '..kkkkkkkkkkkkk.', '..kddddddddddddk', '...kkkkkkkkkkkk.', '....kddddddddk..', '....kdmmmmmmdk..', '....kdmddddmdk..', '....kdmddddmdk..', '....kdmmmmmmdk..', '....kddddddddk..', '....kkkkkkkkkk..', '......kddk......', '......kddk......', '...kkkkkkkkkk...', '...kddddddddk...', '...kk.kkkk.kk...'], PAL)
+    if kind == 3:      # bricks, up to where they ran out
+        r = random.Random(n)
+        for j in range(5):
+            xx = x + 10 - (j % 2) * 6
+            while xx < x + 66:
+                t = r.choice((11, 13, 14)); a, b = max(xx, x + 10), min(xx + t - 1, x + 67)
+                if b > a and not (j == 4 and r.random() < .45) and not (j == 3 and xx > x + 50):
+                    p.rect(a, y + h - 22 - j * 8, b - a, 7, r.choice((M, M, D))); p.rect(a, y + h - 22 - j * 8, b - a, 1, F)
+                xx += t
+        p.art(x + 47, y + 17, ['p........p', '.p..p...p.', '..pp.p.pp.', '...ppppp..', '..p.pp..pp', 'pp...p....'], dict(p=M))
+    # the shutter
+    if kind < 3:
+        for j, yy in enumerate(range(y + 10, lid, 5)):
+            t = 0 if yy > y + 24 else (y + 25 - yy) * 1.1
+            a, b = round(x + 9 + t), round(x + 67 - t)
+            p.rect(a, yy, b - a, 4, M); p.rect(a, yy, b - a, 1, F); p.rect(a, yy + 4, b - a, 1, D)
+        p.rect(x + 9, lid, 58, 3, K); p.rect(x + 10, lid, 56, 1, L); p.rect(x + 34, lid + 2, 9, 3, K); p.rect(x + 35, lid + 2, 7, 1, L)
+    # the sill, with a dip in it where hands go, and a green lamp that's still on
+    p.rect(x - 4, y + h - 14, w + 8, 14, K); p.rect(x - 3, y + h - 13, w + 6, 4, L); p.rect(x - 3, y + h - 9, w + 6, 6, F); p.rect(x - 3, y + h - 4, w + 6, 3, M); p.poly([(x + 30, y + h - 13), (x + 46, y + h - 13), (x + 43, y + h - 11), (x + 33, y + h - 11)], D)
+    if kind != 3:
+        lx = x + (56 if n % 2 else 6)
+        p.art(lx, y + h - 27, ['...kkkkkkkk...', '..kpaaaaaaAk..', '.kpaaaaaaaAAk.', '.kaaaaaaaaAAk.', '.kkkkkkkkkkkk.', '..pppppppppp..', '......kk......', '......kk......', '......kk......', '......kk......', '......kk......', '....kkkkkk....', '...kllllllk...', '...kkkkkkkk...'], PAL)
+    if kind == 1:      # next window, please
+        p.poly([(x + 17, y + 30), (x + 57, y + 28), (x + 58, y + 45), (x + 18, y + 47)], K); p.poly([(x + 18, y + 31), (x + 56, y + 29), (x + 57, y + 44), (x + 19, y + 46)], P)
+        p.art(x + 23, y + 33, ['......mmmmm..............', '..mmmmm...mmmmmmmmmmmm...', '.m.m..................m..', '.m.m......mmmmmmmmmmmm...', '.m.m........m............', '.m.m......mmm............', '.m.m........m............', '..mmm.....mm.............', '.....mmmmm...............'], dict(m=D))
+    # its number, screwed on
+    p.ell(x + 29, y - 6, 18, 17, K); p.ell(x + 30, y - 5, 16, 15, L); p.ell(x + 32, y - 3, 12, 11, P)
+    t = str(n); num(p, t, x + 38 - (len(t) * 4 - 1) // 2 - (len(t) == 1), y - 1, K)
+
+
+FIGURES = ['75557', '26227', '71747', '71717', '55711', '74717', '74757', '71122', '75757', '75717']
+
+
+def num(p, text, x, y, col, z=1):
+    for ch in text:
+        for j, row in enumerate(FIGURES[int(ch)]):
+            for i in range(3):
+                if int(row) >> (2 - i) & 1:
+                    p.rect(x + i * z, y + j * z, z, z, col)
+        x += 4 * z
+
+
+def window(n, kind):
+    p = Pix(88, 86)
+    teller(p, 6, 8, n, kind)
+    return p
+
+
+def door9():
+    """The last window is a door. The board's over it."""
+    p = Pix(72, 90)
+    p.poly([(0, 90), (0, 24), (6, 13), (19, 6), (34, 4), (51, 6), (65, 13), (71, 25), (71, 90)], K)
+    p.poly([(1, 90), (1, 24), (7, 14), (19, 7), (34, 5), (51, 7), (64, 14), (70, 25), (70, 90)], F); p.line([(3, 24), (8, 15), (20, 9), (34, 7)], L); p.line([(3, 24), (3, 89)], L)
+    p.poly([(9, 90), (9, 28), (14, 19), (24, 14), (35, 12), (47, 14), (57, 19), (62, 28), (62, 90)], K)
+    p.poly([(12, 90), (12, 30), (17, 21), (26, 17), (36, 15), (46, 17), (54, 21), (59, 30), (59, 90)], B)
+    p.poly([(19, 90), (24, 74), (48, 74), (54, 90)], D)
+    return p
+
+
+def shutter():
+    """What's down in it until the number's up."""
+    p = Pix(54, 64)
+    r = random.Random(4)
+    for y in range(0, 60, 6):
+        p.rect(0, y, 54, 5, M); p.rect(0, y, 54, 1, F); p.rect(0, y + 5, 54, 1, D)
+        for _ in range(2): p.rect(r.randint(2, 45), y + 2, r.randint(3, 6), 1, D)
+    p.rect(0, 58, 54, 6, K); p.rect(1, 59, 52, 2, L); p.rect(1, 61, 52, 2, F)
+    p.rect(19, 60, 16, 4, K); p.rect(20, 60, 14, 2, P)
+    # a hoof mark, about shin high
+    p.ell(8, 40, 8, 8, D); p.rect(11, 40, 2, 5, M); p.ell(18, 43, 7, 7, D); p.rect(21, 43, 1, 4, M)
+    return p
+
+
+def board_alone():
+    p = Pix(62, 40); board(p, 0, 9); return p
+
+
+def spot():
+    """Where to stand, painted on the floor: two feet, a bit too close together."""
+    p = Pix(34, 18)
+    p.ell(0, 0, 34, 18, D); p.ell(1, 1, 32, 16, S); p.ell(3, 2, 28, 14, '#8f7f8a')
+    p.art(9, 5, ['.llll..llll..', 'lllll..lllll.', 'llll....llll.', '.............', '.ll......ll..', '.ll......ll..'], dict(l=SL))
+    return p
+
+
+# ---------------------------------------------------------------- the vaults: everything twice, just in case
+
+def shelfwall(w, seed):
+    """The back of the vaults: shelves to the ceiling, jars and tins and rolls, a gap where the ladder was."""
+    r = random.Random(seed)
+    p = Pix(w, 104); p.rect(0, 0, w, 104, D); p.rect(0, 0, w, 3, L); p.rect(0, 3, w, 2, F); p.rect(0, 5, w, 1, K)
+    y = 6
+    for tall in (21, 24, 20, 27):
+        p.rect(0, y, w, tall, B)
+        x = r.randint(0, 6)
+        while x < w - 14:
+            t = r.random(); foot = y + tall
+            if t < .3:       # tins, stacked
+                for i in range(r.randint(2, 4)):
+                    c = r.choice((M, M, F))
+                    for j in range(r.randint(1, 2)):
+                        if x + 9 < w: p.rect(x, foot - 8 - j * 8, 8, 8, K); p.rect(x + 1, foot - 7 - j * 8, 6, 6, c); p.rect(x + 1, foot - 5 - j * 8, 6, 2, D if c == M else L)
+                    x += 8
+                x += 3
+            elif t < .52:    # jars
+                for i in range(r.randint(2, 3)):
+                    if x + 10 < w: p.art(x, foot - 13, ['..kkkkk..', '..kffffk.'[:9], '.kkkkkkk.', '.kdddddk.', 'kdfdddmdk', 'kdfdmmddk', 'kmmmmmmdk', 'kmfmmmmmk', 'kmmmmmmmk', 'kmmmmmmmk', 'kmmmmmmdk', '.kmmmmdk.', '..kkkkk..'], PAL)
+                    x += 10
+                x += r.randint(1, 5)
+            elif t < .72:    # a crate on its side, straw coming out
+                q = r.randint(20, 27)
+                if x + q < w: p.rect(x, foot - 15, q, 15, K); p.rect(x + 1, foot - 14, q - 2, 13, M); p.rect(x + 1, foot - 14, q - 2, 1, F); p.rect(x + 1, foot - 9, q - 2, 1, D); p.rect(x + 1, foot - 5, q - 2, 1, D); p.rect(x + 3, foot - 14, 2, 13, F); p.rect(x + q - 5, foot - 14, 2, 13, D)
+                x += q + 2
+            elif t < .86:    # rolls of something
+                for i in range(3):
+                    if x + 9 < w: p.ell(x, foot - 9, 9, 9, K); p.ell(x + 1, foot - 8, 7, 7, F if i != 1 else M); p.rect(x + 3, foot - 6, 3, 3, D)
+                    x += 9
+                if x < w: p.ell(x - 23, foot - 17, 9, 9, K); p.ell(x - 22, foot - 16, 7, 7, M); p.rect(x - 20, foot - 14, 3, 3, D)
+                x += 4
+            else: x += r.randint(9, 17)
+        p.rect(0, y + tall, w, 1, K); p.rect(0, y + tall - 1, w, 0, K)
+        y += tall
+        if y < 98: p.rect(0, y, w, 1, L); p.rect(0, y + 1, w, 2, F); p.rect(0, y + 3, w, 1, K); y += 0
+    # uprights
+    x = r.randint(48, 60)
+    while x < w - 10:
+        p.rect(x, 6, 6, 98, K); p.rect(x + 1, 6, 4, 97, F); p.rect(x + 1, 6, 1, 97, L); p.rect(x + 4, 6, 1, 97, M)
+        x += r.choice((84, 91, 97))
+    p.rect(0, 98, w, 6, K); p.rect(0, 98, w, 1, L); p.rect(0, 99, w, 3, F); p.rect(0, 102, w, 1, D)
+    return p
+
+
+def tag(p, x, y, text='999'):
+    """How many. It's always how many."""
+    p.line([(x + 2, y - 5), (x + 6, y)], K)
+    w = len(text) * 8 + 7
+    p.poly([(x, y + 4), (x + 4, y), (x + w, y + 1), (x + w, y + 15), (x + 3, y + 15), (x, y + 11)], K); p.poly([(x + 1, y + 5), (x + 4, y + 1), (x + w - 1, y + 2), (x + w - 1, y + 14), (x + 4, y + 14), (x + 1, y + 11)], P)
+    p.dot(x + 3, y + 7, K); num(p, text, x + 6, y + 3, D, 2)
+
+
+def pile(seed, rows, block, label='999'):
+    """A tower of one thing on a pallet, taller than it should be, leaning a little as it goes up."""
+    r = random.Random(seed)
+    s = 17
+    w = max(n for n, _ in rows) * s + 26
+    p = Pix(w, len(rows) * 14 + 26)
+    foot = p.h
+    x0 = 8
+    p.rect(x0 - 5, foot - 8, max(n for n, _ in rows) * s + 12, 8, K); p.rect(x0 - 4, foot - 7, max(n for n, _ in rows) * s + 10, 2, L); p.rect(x0 - 4, foot - 5, max(n for n, _ in rows) * s + 10, 1, F)
+    for i in range(3): p.rect(x0 - 3 + i * ((max(n for n, _ in rows) * s) // 2 - 1), foot - 4, 9, 3, M)
+    for j, (n, off) in enumerate(rows):
+        y = foot - 8 - (j + 1) * 14
+        for i in range(n):
+            x = x0 + off + i * s + (j * 5 + i * 3) % 2
+            block(p, x, y, r, j == len(rows) - 1 or i >= rows[j + 1][0] + (rows[j + 1][1] - off) // s)
+    tag(p, w - 40, foot - 40, label)
+    return p
+
+
+def dirt(p, x, y, r, top):
+    p.rect(x, y - 4, 18, 19, K); nib(p, x, y - 4, 18, 19)
+    p.rect(x + 1, y - 3, 16, 4, L if top else F); p.rect(x + 1, y + 1, 16, 13, F if r.random() < .6 else M)
+    for _ in range(3): a, b = r.randint(2, 11), r.randint(3, 11); p.rect(x + a, y + b, r.randint(2, 4), 2, M if r.random() < .7 else D)
+    p.rect(x + 1, y + 13, 16, 1, D)
+    if r.random() < .35: p.art(x + 5, y + 4, ['.ll.', 'lddl', '.ll.'], PAL)
+
+
+def wood(p, x, y, r, top):
+    p.rect(x, y, 18, 15, K); p.ell(x + 1, y + 1, 16, 13, F); p.ell(x + 3, y + 2, 12, 10, L); p.ell(x + 5, y + 4, 8, 6, F); p.rect(x + 8, y + 6, 2, 2, D)
+    if r.random() < .5: p.line([(x + 9, y + 7), (x + 13, y + 4)], M)
+
+
+def bar(p, x, y, r, top):
+    p.poly([(x, y + 14), (x + 3, y), (x + 15, y), (x + 18, y + 14)], K); p.poly([(x + 2, y + 13), (x + 4, y + 4), (x + 14, y + 4), (x + 16, y + 13)], S); p.poly([(x + 4, y + 3), (x + 4, y + 1), (x + 14, y + 1), (x + 14, y + 3)], SL); p.line([(x + 5, y + 6), (x + 4, y + 11)], SL); p.line([(x + 13, y + 6), (x + 14, y + 12)], SD, 2)
+
+
+def dirt_pile(): return pile(2, [(6, 0), (6, 0), (5, 6), (5, 7), (4, 13), (2, 24)], dirt)
+def wood_pile(): return pile(5, [(5, 0), (5, 1), (4, 9), (3, 17), (2, 26)], wood)
+def bar_pile(): return pile(7, [(5, 0), (4, 8), (3, 17), (2, 26), (1, 35)], bar, '998')
+
+
+def ladder():
+    """Leaning on nothing much."""
+    p = Pix(30, 88)
+    for a, b in ((3, 11), (17, 24)): p.line([(a, 87), (b, 2)], K, 4); p.line([(a, 86), (b, 2)], L, 2)
+    for i in range(7):
+        y = 78 - i * 11; x = 5 + (87 - y) * 8 // 85
+        p.rect(x, y, 14, 4, K); p.rect(x, y + 1, 14, 2, F if i != 3 else M)
+    return p
+
+
+# ---------------------------------------------------------------- the waiting room: it's nice, it's got magazines
+
+def hooks():
+    """Hats and coats. They'll be right back."""
+    p = Pix(58, 62)
+    slab(p, 0, 4, 58, 9, L, F, 2)
+    for x in (7, 22, 37, 50): p.rect(x, 13, 3, 4, K); p.rect(x + 1, 13, 1, 3, P)
+    p.poly([(2, 18), (8, 15), (15, 18), (19, 45), (13, 48), (7, 47), (0, 49)], K); p.poly([(3, 19), (8, 16), (14, 19), (17, 44), (13, 46), (7, 45), (2, 47)], M); p.poly([(10, 17), (14, 19), (17, 44), (13, 46)], D); p.line([(8, 18), (7, 44)], K)
+    p.art(18, 14, ['...kkkkk...', '..kaaaaAk..', '..kaaaaAk..', '..kAAAAAk..', 'kkkkkkkkkkk', 'kaaaaaaaaAk', '.kkkkkkkkk.'], PAL)
+    p.poly([(34, 17), (39, 15), (46, 18), (47, 58), (41, 61), (33, 59)], K); p.poly([(35, 18), (39, 16), (45, 19), (45, 57), (41, 59), (35, 58)], F); p.poly([(42, 18), (45, 19), (45, 57), (41, 59)], M); p.line([(39, 19), (39, 57)], M)
+    p.line([(50, 16), (49, 26), (52, 33)], K, 3); p.line([(50, 16), (49, 26), (52, 33)], L)
+    return p
+
+
+def pigeons():
+    """Letterboxes nobody's emptied."""
+    p = Pix(64, 72)
+    slab(p, 0, 0, 64, 72, L, F, 4)
+    r = random.Random(8)
+    for j in range(5):
+        for i in range(4):
+            x, y = 4 + i * 14 + (j % 2), 8 + j * 12
+            p.rect(x, y, 13, 10, K); p.rect(x + 1, y + 1, 11, 8, B)
+            q = r.random()
+            if q < .75:
+                for t in range(r.randint(1, 4)): p.rect(x + 1 + r.randint(0, 2), y + 8 - t * 2, r.randint(7, 9), 1, P if t % 2 else L)
+            elif q < .85: p.rect(x + 4, y + 4, 2, 2, P); p.rect(x + 8, y + 4, 2, 2, P)
+    p.poly([(38, 60), (60, 57), (62, 69), (40, 71)], K); p.poly([(39, 61), (59, 58), (61, 68), (41, 70)], P); p.line([(39, 61), (51, 66), (59, 58)], L)
+    return p
+
+
+def hatch(p, x, y):
+    """Where somebody will be with you shortly."""
+    p.poly([(x, y + 58), (x, y + 8), (x + 5, y + 2), (x + 13, y), (x + 63, y), (x + 71, y + 2), (x + 75, y + 9), (x + 75, y + 58)], K)
+    p.poly([(x + 1, y + 58), (x + 1, y + 8), (x + 6, y + 3), (x + 13, y + 1), (x + 63, y + 1), (x + 70, y + 3), (x + 74, y + 9), (x + 74, y + 58)], L); p.rect(x + 5, y + 6, 66, 50, F); p.rect(x + 7, y + 8, 62, 46, K); p.rect(x + 8, y + 9, 60, 44, B)
+    # curtain, drawn, a gap in it with nobody there
+    for i, w in enumerate((8, 7, 9, 6)):
+        a = x + 8 + sum((8, 7, 9, 6)[:i]) - 0
+        p.poly([(a, y + 9), (a + w, y + 9), (a + w - 2, y + 51), (a, y + 53)], M if i % 2 else F); p.line([(a + 1, y + 10), (a, y + 50)], L if i % 2 == 0 else F)
+    for i, w in enumerate((6, 8, 7)):
+        a = x + 45 + sum((6, 8, 7)[:i]) + 2
+        p.poly([(a, y + 9), (a + w, y + 9), (a + w, y + 53), (a + 1, y + 51)], F if i % 2 else M); p.line([(a + 1, y + 10), (a + 1, y + 50)], L if i % 2 else F)
+    p.rect(x + 8, y + 8, 60, 3, K); p.rect(x + 8, y + 9, 60, 1, L)
+    p.rect(x - 5, y + 54, 86, 9, K); p.rect(x - 4, y + 55, 84, 3, L); p.rect(x - 4, y + 58, 84, 4, F)
+    p.art(x + 12, y + 45, ['.....kk.....', '....kppk....', '...kkkkkk...', '..kppllffk..', '.kplllllffk.', 'kkkkkkkkkkkk'], PAL)
+
+
+def lounge():
+    """The back wall of the waiting room."""
+    p = papered(360, 96, 21, 26)
+    # letterboxes, hats
+    p.paste(hooks(), 100, 24)
+    hatch(p, 172, 27)
+    # the chart: a line that never went anywhere
+    p.poly([(294, 24), (345, 26), (344, 62), (293, 60)], K); p.poly([(295, 25), (344, 27), (343, 61), (294, 59)], P); p.poly([(299, 30), (340, 31), (339, 53), (298, 52)], L)
+    p.line([(302, 33), (302, 50), (337, 51)], D); p.line([(303, 49), (312, 49), (320, 50), (336, 50)], A, 2); p.rect(334, 47, 3, 3, AD)
+    p.line([(310, 57), (326, 57)], D); p.line([(296, 23), (319, 14), (343, 25)], K); p.rect(318, 12, 3, 3, K)
+    nib(p, 0, 0, 360, 96, 4)
+    return p
+
+
+def sofa():
+    """It takes you in. It doesn't give you back."""
+    p = Pix(126, 52)
+    p.poly([(8, 34), (9, 9), (15, 3), (32, 1), (62, 3), (94, 0), (111, 3), (117, 9), (118, 34)], K); p.poly([(10, 34), (11, 10), (16, 5), (32, 3), (62, 5), (94, 2), (110, 5), (115, 10), (116, 34)], M)
+    p.line([(13, 11), (17, 7), (33, 5), (61, 7), (94, 4), (109, 7)], F, 2)
+    for x, y in ((30, 15), (47, 17), (79, 16), (97, 14)): p.rect(x, y, 2, 2, D); p.line([(x - 5, y - 3), (x, y)], D); p.line([(x + 6, y - 3), (x + 1, y)], D)
+    p.line([(63, 7), (62, 31)], D)
+    # seats, and the dent
+    p.poly([(12, 27), (62, 25), (62, 40), (12, 41)], K); p.poly([(13, 28), (30, 27), (38, 30), (48, 27), (61, 26), (61, 33), (13, 34)], L); p.rect(13, 34, 49, 6, F)
+    p.poly([(63, 25), (114, 27), (114, 41), (63, 40)], K); p.poly([(64, 26), (113, 28), (113, 34), (64, 33)], L); p.rect(64, 34, 50, 6, F)
+    p.rect(8, 40, 110, 8, K); p.rect(9, 41, 108, 5, D); p.rect(12, 47, 6, 5, K); p.rect(108, 47, 6, 5, K)
+    for x, f in ((0, 0), (108, 1)):
+        p.poly([(x, 46), (x, 22), (x + 4, 17), (x + 13, 17), (x + 17, 22), (x + 17, 46)], K); p.poly([(x + 1, 45), (x + 1, 23), (x + 5, 18), (x + 12, 18), (x + 16, 23), (x + 16, 45)], F); p.ell(x + 3, 20, 11, 9, L); p.ell(x + 5, 22, 7, 5, F); p.rect(x + 13, 27, 3, 18, M)
+    # a cushion, and half a newspaper
+    p.poly([(88, 13), (104, 11), (107, 26), (91, 29)], K); p.poly([(90, 14), (103, 13), (105, 25), (92, 27)], A); p.poly([(98, 26), (104, 18), (105, 25)], AD)
+    p.poly([(22, 28), (39, 24), (44, 31), (27, 35)], K); p.poly([(24, 28), (38, 25), (42, 31), (27, 34)], P); p.line([(28, 29), (37, 27)], M); p.line([(30, 31), (38, 29)], M)
+    return p
+
+
+def table():
+    """Magazines. The newest is about the invention of the door."""
+    p = Pix(62, 34)
+    p.ell(0, 6, 62, 20, K); p.ell(1, 7, 60, 17, L); p.ell(4, 8, 54, 13, F); p.ell(1, 7, 60, 13, L)
+    p.rect(27, 24, 8, 7, K); p.rect(28, 23, 4, 8, F); p.rect(32, 23, 2, 8, M); p.ell(18, 28, 26, 6, K); p.ell(19, 28, 24, 4, F)
+    for x, y, c in ((10, 11, P), (13, 8, M), (9, 5, P)): p.poly([(x, y), (x + 17, y - 1), (x + 20, y + 5), (x + 3, y + 7)], K); p.poly([(x + 1, y + 1), (x + 16, y), (x + 18, y + 4), (x + 3, y + 5)], c)
+    p.rect(17, 6, 4, 3, D); p.line([(12, 7), (15, 7)], M)
+    p.poly([(37, 12), (52, 10), (56, 16), (41, 18)], K); p.poly([(39, 12), (51, 11), (54, 15), (41, 17)], P); p.line([(46, 11), (48, 16)], M)
+    return p
+
+
+def fern():
+    """Plastic. It's dying anyway."""
+    p = Pix(46, 62)
+    p.poly([(13, 42), (34, 42), (32, 61), (15, 61)], K); p.poly([(14, 43), (33, 43), (31, 60), (16, 60)], F); p.poly([(27, 43), (33, 43), (31, 60), (26, 60)], M); p.rect(12, 40, 23, 5, K); p.rect(13, 41, 21, 2, L)
+    for pts in ([(23, 40), (16, 22), (6, 14), (1, 20)], [(23, 40), (21, 17), (15, 3), (9, 3)], [(24, 40), (27, 15), (34, 3), (40, 5)], [(24, 40), (32, 23), (41, 18), (45, 27)], [(23, 40), (11, 31), (3, 33), (0, 41)], [(24, 40), (35, 33), (42, 36), (44, 45)]):
+        c0 = [(int(x), int(y)) for x, y in curve(pts, 7)]
+        p.line(c0, K, 5)
+        for x, y in c0[3::2]: p.line([(x - 4, y + 3), (x, y), (x + 4, y + 3)], K, 3)
+        p.line(c0, L, 1)
+        for x, y in c0[3::2]: p.line([(x - 3, y + 2), (x, y), (x + 3, y + 2)], L if x < 24 else F)
+    return p
+
+
+# ---------------------------------------------------------------- the last door, and what's behind it
+
+def drums():
+    """The wall with the lock in it. The four holes are where the game puts the numbers."""
+    p = Pix(320, 112)
+    r = random.Random(12)
+    # plates, bolted on over each other
+    p.rect(0, 0, 320, 112, D)
+    x = 0
+    for w in (47, 38, 61, 52, 58, 41, 23):
+        p.rect(x, 0, w, 112, r.choice((D, E, E))); p.rect(x, 0, 1, 112, B); p.rect(x + 1, 0, 1, 110, M)
+        for y in range(9, 100, 23): p.rect(x + 4, y + r.randint(0, 2), 2, 2, F); p.rect(x + w - 6, y + r.randint(0, 2), 2, 2, F)
+        x += w
+    p.rect(0, 0, 320, 3, L); p.rect(0, 3, 320, 3, F); p.rect(0, 6, 320, 1, K); p.rect(0, 104, 320, 8, M); p.rect(0, 104, 320, 1, F); p.rect(0, 111, 320, 1, K)
+    # the housing
+    p.poly([(26, 104), (26, 30), (33, 22), (201, 22), (208, 30), (208, 104)], K); p.poly([(27, 104), (27, 30), (34, 23), (200, 23), (207, 30), (207, 104)], F); p.poly([(29, 32), (36, 25), (198, 25), (201, 28), (38, 28), (32, 34), (32, 103), (29, 103)], L); p.rect(27, 98, 181, 6, M); p.rect(203, 32, 4, 70, M)
+    for i in range(4):
+        x = 38 + i * 41
+        p.rect(x, 44, 37, 50, K); p.rect(x + 1, 45, 35, 48, SD); nib(p, x, 44, 37, 50, 2)
+    # over it, what the number means: a chest, open, and a web in it
+    q = Pix(40, 34)
+    q.poly([(4, 13), (6, 3), (11, 0), (28, 0), (33, 3), (35, 13)], K); q.poly([(6, 12), (8, 4), (12, 1), (27, 1), (31, 4), (33, 12)], A); q.poly([(9, 11), (11, 5), (28, 5), (30, 11)], AD)
+    q.rect(3, 13, 34, 8, K); q.poly([(2, 20), (37, 20), (35, 33), (4, 33)], K); q.poly([(4, 21), (35, 21), (33, 32), (6, 32)], A); q.rect(5, 27, 29, 1, AD); q.poly([(27, 21), (35, 21), (33, 32), (26, 32)], AD); q.rect(17, 20, 5, 7, K); q.rect(18, 21, 3, 5, P)
+    for t in (5, 12, 20, 28, 34): q.line([(20, 21), (t, 13)], P)
+    q.line([(9, 15), (13, 16), (20, 15), (27, 16), (32, 15)], P); q.line([(13, 18), (20, 18), (26, 18)], P)
+    q.rect(4, 20, 32, 1, K)
+    p.im.alpha_composite(q.im, (97, 7)); p.poly([(90, 43), (90, 40), (144, 40), (144, 43)], F)
+    # the way through
+    p.poly([(238, 112), (238, 41), (244, 33), (286, 33), (292, 41), (292, 112)], K); p.poly([(239, 112), (239, 41), (245, 34), (285, 34), (291, 41), (291, 112)], S); p.line([(241, 110), (241, 42), (246, 36), (284, 36)], SL); p.rect(287, 44, 3, 68, SD)
+    p.poly([(246, 112), (246, 46), (250, 41), (280, 41), (284, 46), (284, 112)], K); p.poly([(251, 112), (255, 98), (275, 98), (280, 112)], B)
+    nib(p, 0, 0, 320, 112, 3)
+    return p
+
+
+def bolts():
+    """Shut."""
+    p = Pix(38, 70)
+    p.poly([(0, 70), (0, 5), (4, 0), (34, 0), (38, 5), (38, 70)], M); p.line([(1, 69), (1, 6), (5, 1), (33, 1)], F); p.rect(34, 8, 3, 62, D)
+    for y in (12, 33, 54): p.rect(0, y, 38, 9, K); p.rect(0, y + 1, 38, 3, SL); p.rect(0, y + 4, 38, 3, S); p.rect(16, y - 1, 7, 11, K); p.rect(17, y, 5, 9, L); p.rect(18, y + 3, 3, 3, D)
+    return p
+
+
+def apse():
+    """The grand vault. Every box there is, and every one of them open."""
+    p = Pix(400, 150)
+    r = random.Random(31)
+    ax, ay = 200, 150
+    def arch(d):
+        return [(ax + (200 - d) * math.copysign(abs(math.cos(t)) ** .8, math.cos(t)), ay - (148 - d) * math.sin(t) ** .75) for t in (i * math.pi / 90 for i in range(91))]
+    p.poly(arch(0), K); p.poly(arch(1.5), M); p.line([(int(x), int(y)) for x, y in arch(4)[22:84]], F, 2); p.poly(arch(11), D)
+    # boxes: they lean in as the wall comes round
+    cols = 25
+    for i in range(cols):
+        t0, t1 = -1 + 2 * i / cols, -1 + 2 * (i + 1) / cols
+        x0, x1 = 200 + 182 * math.sin(t0 * 1.36) / math.sin(1.36), 200 + 182 * math.sin(t1 * 1.36) / math.sin(1.36)
+        def top(x): return 150 - 130 * (max(0, 1 - ((x - 200) / 200) ** 2)) ** .5
+        a, b = top(x0) + 9, top(x1) + 9
+        n = 9 if abs(t0 + t1) < 1.3 else 7
+        for j in range(n):
+            y0a, y1a = a + (143 - a) * j / n, a + (143 - a) * (j + 1) / n
+            y0b, y1b = b + (143 - b) * j / n, b + (143 - b) * (j + 1) / n
+            if x1 - x0 < 4: continue
+            q = r.random()
+            hole = [(x0 + 1, y0a + 1), (x1 - 1, y0b + 1), (x1 - 1, y1b - 1), (x0 + 1, y1a - 1)]
+            p.poly(hole, K if q < .8 else B); p.line([(x0 + 1, y1a - 1), (x1 - 1, y1b - 1)], F)
+            if q < .62 and x1 - x0 > 7:      # its door, hanging
+                d = (x1 - x0) * r.uniform(.25, .5) * (1 if t0 < 0 else -1); xa, ya, yb = (x0, y0a, y1a) if t0 < 0 else (x1, y0b, y1b)
+                p.poly([(xa, ya + 1), (xa + d, ya + 3), (xa + d, yb + 2), (xa, yb - 1)], L if r.random() < .3 else F); p.line([(xa + d, ya + 3), (xa + d, yb + 2)], D)
+    # and all the way at the top, what they've got
+    p.poly([(158, 30), (242, 30), (239, 52), (161, 52)], K); p.poly([(159, 31), (241, 31), (238, 51), (162, 51)], L); p.rect(166, 35, 68, 13, K)
+    num(p, '0000', 186, 37, A, 2)
+    p.rect(0, 143, 400, 7, K); p.rect(3, 144, 394, 2, L); p.rect(3, 146, 394, 3, F)
+    return p
+
+
+def chair():
+    """The manager's. Somebody has worn it down on one side only."""
+    p = Pix(56, 66)
+    p.poly([(9, 48), (8, 12), (13, 4), (27, 0), (43, 4), (48, 12), (47, 48)], K); p.poly([(11, 47), (10, 13), (15, 6), (27, 2), (41, 6), (46, 13), (45, 47)], F); p.poly([(15, 45), (15, 15), (19, 10), (28, 7), (37, 10), (41, 15), (41, 45)], A); p.poly([(33, 9), (37, 10), (41, 15), (41, 45), (31, 45), (36, 28)], AD); p.line([(12, 14), (16, 8), (27, 4)], L, 2)
+    for x, y in ((22, 17), (33, 18), (27, 27)): p.rect(x, y, 2, 2, AD)
+    p.poly([(7, 44), (49, 41), (50, 53), (7, 54)], K); p.poly([(9, 45), (48, 43), (48, 48), (9, 50)], A); p.rect(9, 50, 39, 3, AD)
+    for x in (1, 45): p.poly([(x, 56), (x, 33), (x + 4, 30), (x + 9, 33), (x + 9, 56)], K); p.poly([(x + 1, 55), (x + 1, 34), (x + 4, 31), (x + 8, 34), (x + 8, 55)], F); p.rect(x + 1, 34, 3, 20, L)
+    p.rect(2, 55, 7, 11, K); p.rect(46, 55, 7, 11, K); p.rect(4, 55, 3, 9, F); p.rect(48, 55, 3, 9, F)
+    return p
+
+
+THINGS = dict(lobby=dict(Counter=counter, Machine=machine, Rope=rope, Plant=plant, Seat=bench), vaults=dict(Dirt=dirt_pile, Wood=wood_pile, Bars=bar_pile, Ladder=ladder),
+              waiting=dict(Sofa=sofa, Table=table, Fern=fern, Pigeons=pigeons), last=dict(Chair=chair))
+FLAT = dict(lobby=dict(Lobby=lobby, Coin=coin, Barrier=barrier),
+            hall=dict(Wall0=lambda: stretch(11), Wall1=lambda: stretch(12), Spot=spot, Door=door9, Shutter=shutter, Board=board_alone, **{f'Window{n}': lambda n=n, k=k: window(n, k) for n, k in ((2, 1), (3, 0), (4, 1), (5, 3), (6, 1), (7, 0), (8, 1))}),
+            vaults=dict(Shelves0=lambda: shelfwall(300, 3), Shelves1=lambda: shelfwall(300, 9)), waiting=dict(Lounge=lounge),
+            last=dict(Drums=drums, Bolts=bolts, Apse=apse))
 
 
 def ghost(p):
@@ -356,10 +766,15 @@ def ghost(p):
 
 def make():
     done = {}
-    for name, f in THINGS.items():
-        p = f(); two = Pix(p.w * 2, p.h); two.paste(p); two.paste(ghost(p), p.w); done[name] = two
-    for name, f in FLAT.items():
-        done[name] = f()
+    for area, things in THINGS.items():
+        hue(area)
+        for name, f in things.items():
+            p = f(); two = Pix(p.w * 2, p.h); two.paste(p); two.paste(ghost(p), p.w); done[name] = two
+    for area, things in FLAT.items():
+        hue(area)
+        for name, f in things.items():
+            done[name] = f()
+    hue('lobby')
     return done
 
 
@@ -367,5 +782,5 @@ if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     for name, p in make().items():
         n = len(colours(p.im))
-        assert n <= 12, f'{name}: {n} colours'
+        assert n <= 15, f'{name}: {n} colours'
         p.im.resize((p.w * 2, p.h * 2), 0).save(f'{OUT}/{name}.png')
