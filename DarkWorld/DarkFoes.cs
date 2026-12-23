@@ -186,7 +186,7 @@ namespace MercyMode.DarkWorld
 		{
 			int h = t.Height / 4;
 			bool riled = Now is Mood.Notice or Mood.Chase or Mood.Lunge;
-			return new Rectangle(0, ((riled ? 2 : 0) + age / (riled ? 6 : 14) % 2) * h, t.Width, h);
+			return new Rectangle(0, ((riled ? 2 : 0) + age / (riled ? 12 : 14) % 2) * h, t.Width, h);
 		}
 
 		/// <summary>The middle of its sprite.</summary>

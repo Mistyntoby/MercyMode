@@ -20,13 +20,21 @@ namespace MercyMode.DarkWorld.Chapters
 		private const int T = DarkMap.Tile;
 		private readonly Color floor, mark, rim;
 
-		private Texture2D drawn;
+		/// <summary>The light on its floor swells and fades, a few steps up and down in six seconds.</summary>
+		public bool Breathes { get; init; }
+		private const int Breaths = 5;
+
+		private Texture2D[] drawn;
 		private ChapterMap of;
 		private int version;
 
 		/// <summary>How far a corner is rounded off, and how far the edge wanders, in map pixels.</summary>
 		public int Round { get; init; } = 17;
 		public float Wander { get; init; } = 2.5f;
+		/// <summary>Map pixels to a pixel of the floor: 1.5 is the player's own size.</summary>
+		public float Grain { get; init; } = 1f;
+		/// <summary>The floor hangs in the dark: it has an underside that crumbles, these two tones.</summary>
+		public (Color near, Color far)? Dream { get; init; }
 
 		/// <param name="mark">The odd scratch in the floor.</param>
 		/// <param name="rim">Between the floor and the black, where the edge bends.</param>
@@ -34,14 +42,22 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override void Draw(ChapterMap m, Vector2 cam, Vector2 view, int age)
 		{
-			if (drawn == null || of != m || version != m.Version || drawn.IsDisposed)
+			if (drawn == null || of != m || version != m.Version || drawn[0].IsDisposed)
 			{
-				drawn?.Dispose();
-				drawn = new Texture2D(Main.graphics.GraphicsDevice, m.Width * T, m.Height * T);
-				drawn.SetData(Paint(m));
+				foreach (Texture2D t in drawn ?? Array.Empty<Texture2D>())
+					t.Dispose();
+				Color[] fine = Paint(m);
+				drawn = new Texture2D[Breathes ? Breaths : 1];
+				for (int i = 0; i < drawn.Length; i++)
+				{
+					var (px, w, h) = Coarse(m, fine, Breathes ? 0.45f + 0.75f * i / (Breaths - 1) : 1f);
+					drawn[i] = new Texture2D(Main.graphics.GraphicsDevice, w, h);
+					drawn[i].SetData(px);
+				}
 				(of, version) = (m, m.Version);
 			}
-			DrDraw.Sb.Draw(drawn, Vector2.Zero, Color.White);
+			double breath = 0.5 + 0.5 * Math.Sin(age / 60.0 * Math.PI * 2 / 6);
+			DrDraw.Sb.Draw(drawn[(int)Math.Round(breath * (drawn.Length - 1))], Vector2.Zero, null, Color.White, 0f, Vector2.Zero, Grain, SpriteEffects.None, 0f);
 			if (Props != null)
 				Small(m, age);
 		}
@@ -86,6 +102,49 @@ namespace MercyMode.DarkWorld.Chapters
 							break;
 					}
 				}
+		}
+
+		/// <summary>The floor in its own pixels, with what light lies on it and what hangs under it.</summary>
+		private (Color[] px, int w, int h) Coarse(ChapterMap m, Color[] fine, float light)
+		{
+			int fw = m.Width * T, fh = m.Height * T, w = (int)Math.Ceiling(fw / Grain), h = (int)Math.Ceiling(fh / Grain);
+			var px = new Color[w * h];
+			for (int y = 0; y < h; y++)
+				for (int x = 0; x < w; x++)
+				{
+					int mx = Math.Min(fw - 1, (int)((x + 0.5f) * Grain)), my = Math.Min(fh - 1, (int)((y + 0.5f) * Grain));
+					Color c = fine[my * fw + mx];
+					if (c == floor || c == mark)
+					{
+						float[] all = m.Pools.Select(p => p(mx, my)).Append(0f).ToArray();
+						float lit = all.Max() * light;
+						if (all.Min() < 0f)
+							c = Color.Lerp(floor, new Color(43, 38, 74), -all.Min());
+						else if (lit > 0f)
+							c = Color.Lerp(c, new Color(214, 204, 250), lit);
+					}
+					px[y * w + x] = c;
+				}
+			if (Dream is not (Color near, Color far))
+				return (px, w, h);
+			var over = (Color[])px.Clone();
+			for (int x = 0; x < w; x++)
+				for (int y = 1; y < h; y++)
+					if (px[(y - 1) * w + x].A > 0 && px[y * w + x].A == 0)
+					{
+						// (Slow waves and a ragged end: roots, more than a ledge)
+						double wave = Math.Sin(x * 0.11 + y) * 1.7 + Math.Sin(x * 0.31) * 1.3 + (x * 7 % 5 == 0 ? 2.5 : 0);
+						int deep = (int)((5.5 + wave) * 1.5 / Grain), first = (int)(3 * 1.5 / Grain) + x * 5 % 3 / 2;
+						for (int i = 0; i < deep && y + i < h; i++)
+							over[(y + i) * w + x] = i < first ? near : far;
+						// Bits that have come off
+						if (x % 23 == 9)
+							for (int i = 0; i < 2 + x % 3; i++)
+								for (int j = 0; j < 2 - i / 2; j++)
+									if (y + deep + 5 + j + x % 6 < h && x + i < w)
+										over[(y + deep + 5 + j + x % 6) * w + x + i] = j == 0 ? near : far;
+					}
+			return (over, w, h);
 		}
 
 		/// <summary>The whole floor, a pixel to a map pixel.</summary>
@@ -210,6 +269,12 @@ namespace MercyMode.DarkWorld.Chapters
 	{
 		private Asset<Texture2D> sheet;
 		private Texture2D other;
+		/// <summary>There's no second picture beside it.</summary>
+		public bool Single { get; init; }
+		/// <summary>It doesn't stand on anything: how far up and down it drifts, in map pixels, a step at a time.</summary>
+		public float Floats { get; init; }
+		/// <summary>It's far away: how much of their way across the room it comes along.</summary>
+		public float Far { get; init; }
 
 		/// <summary>The same picture with its red and its blue changed round: a violet one is rose.</summary>
 		private Texture2D Other(Texture2D from)
@@ -230,7 +295,12 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			sheet ??= ModContent.Request<Texture2D>("MercyMode/DarkWorld/Tiles/" + Path, AssetRequestMode.ImmediateLoad);
 			Texture2D t = rose ? Other(sheet.Value) : sheet.Value;
-			int w = Deep > 0 ? t.Width / 2 : t.Width;
+			const float step = 1.5f;
+			if (Floats > 0f)
+				feet.Y += (float)Math.Round(Math.Sin(Main.GameUpdateCount / 60.0 * Math.PI * 2 / 5) * Floats / step) * step;
+			if (Far > 0f)
+				feet.X += (float)Math.Round((DarkWorldSystem.Feet.X - feet.X) * Far / step) * step;
+			int w = Deep > 0 && !Single ? t.Width / 2 : t.Width;
 			DrDraw.Sb.Draw(t, new Vector2((float)Math.Round(feet.X - w / 4f), feet.Y - t.Height / 2f), new Rectangle(lines ? w : 0, 0, w, (int)Math.Min(t.Height, (until - feet.Y) * 2f + t.Height)), tint ?? Color.White, 0f, Vector2.Zero, 0.5f, SpriteEffects.None, 0f);
 		}
 	}
