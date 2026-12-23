@@ -36,9 +36,13 @@ def footman(f):
     hx, hy = (-1, 0) if riled else (0, y)
     p.shape([(8 + hx, 12 + hy), (8 + hx, 9 + hy), (11 + hx, 6 + hy), (16 + hx, 6 + hy), (19 + hx, 9 + hy), (19 + hx, 13 + hy), (16 + hx, 16 + hy), (11 + hx, 16 + hy)], SHADE, line=K)
     if riled:
-        p.dots(RE[0], (9 + hx, 10), (14 + hx, 10), (10 + hx, 11), (13 + hx, 11))
+        p.box(9 + hx, 9, 2, 3, GO[0]); p.box(12 + hx, 9, 2, 3, GO[0]); p.dots(SHADE, (9 + hx, 9), (10 + hx, 9), (10 + hx, 10), (12 + hx, 9), (13 + hx, 9), (12 + hx, 10))
     else:
-        p.box(9, 11 + hy, 2, 1, GO[0]); p.box(13, 11 + hy, 2, 1, GO[0])
+        # half shut, both of them: he's looking at your shoes
+        p.box(9, 10 + hy, 3, 2, GO[0]); p.box(13, 10 + hy, 3, 2, GO[0])
+    # a spring has got out of his stuffing
+    sx = 9 + hx + u
+    p.path([(11 + hx, 6 + hy), (sx + 1, 4 + hy), (sx - 1, 3 + hy), (sx + 1, 2 + hy), (sx - 1, 1 + hy)], GO[0])
     p.shape([(10 + hx, 16 + hy), (17 + hx, 15 + hy), (18 + hx, 17 + hy), (14 + hx, 18 + hy), (10 + hx, 18 + hy)], WH[0], line=K); p.dots(WH[1], (12 + hx, 17 + hy), (14 + hx, 16 + hy), (16 + hx, 17 + hy))
     # the near arm, close to him; the bell's on his knee, or held up by his own shoulder
     if not riled:
@@ -173,18 +177,19 @@ def surge(f):
             p.box(x, 41 + y, 2, 2, WH[0])
         p.box(16, 46 + u, 9, 1, RE[0]); p.box(18, 45 + u, 6, 1, RE[0])
     else:
-        for x in (10, 26):
-            p.box(x, 34 + y, 6, 1, K); p.box(x, 35 + y, 6, 3, WH[0]); p.box(x, 35 + y, 2, 3, K)
-        p.path([(13, 45), (16, 43 + y), (25, 43 + y), (28, 45)], K); p.path([(18, 46), (23, 46)], s[1])
+        # heavy lids, and he isn't looking at you
+        for x in (10, 21):
+            p.box(x, 34 + y, 7, 1, K); p.box(x, 35 + y, 7, 3, WH[0]); p.box(x, 35 + y, 3, 3, K)
+        p.path([(12, 46), (15, 44 + y), (22, 44 + y), (25, 46)], K)
     # the rider, knees up
     r = y
     p.limb([(26, 11 + r), (31, 12 + r), (34, 10 + r + (u if riled else 0))], 2.4, 1.4, RE)
     p.shape([(17, 16 + r), (24, 15 + r), (28, 19 + r), (28, 24 + r), (15, 24 + r), (14, 20 + r)], PU[0]); p.fill([(24, 15 + r), (28, 19 + r), (28, 24 + r), (22, 24 + r), (24, 20 + r)], PU[1]); p.box(16, 21 + r, 10, 1, RE[0])
     p.shape([(12, 25 + r), (16, 23 + r), (18, 24 + r), (17, 26 + r), (12, 26 + r)], K, line=None); p.shape([(24, 25 + r), (27, 23 + r), (30, 24 + r), (29, 26 + r), (24, 26 + r)], K, line=None)
     p.shape([(14, 13 + r), (14, 8 + r), (17, 5 + r), (23, 5 + r), (26, 8 + r), (26, 13 + r), (23, 16 + r), (17, 16 + r)], '#46389a'); p.box(14, 8 + r, 13, 2, RE[0]); p.box(23, 8 + r, 4, 2, RE[1])
-    p.box(14, 10 + r, 10, 4, SHADE); p.box(15, 11 + r, 2, 2, WH[0]); p.box(20, 11 + r, 2, 2, WH[0])
+    p.box(14, 10 + r, 10, 4, SHADE); p.box(15, 11 + r, 2, 2, WH[0]); p.box(19, 11 + r, 2, 2, WH[0])
     if riled:
-        p.dots(SHADE, (15, 11 + r), (21, 11 + r))
+        p.dots(SHADE, (16, 11 + r), (19, 11 + r))
     p.shape([(16, 4 + r), (16, 1 + r), (18, 3 + r), (20, 0 + r), (22, 3 + r), (24, 1 + r), (24, 4 + r)], GO[0], line=K); p.dots(RE[0], (20, 3 + r))
     # reins: both hands on them, or one of them's pointing at you
     p.path([(17, 21 + r), (12, 26 + r), (7, 33 + y), (8, 40 + y), (10, 43 + y)], RE[1]); p.path([(25, 21 + r), (33, 27 + y), (35, 35 + y), (32, 42 + y)], RE[1])
@@ -216,11 +221,19 @@ def tock(f):
     for x, z in ((12, 6), (18, 12), (12, 19), (5, 12)):
         p.dots(WO[1], (x + hx, z + hy))
     p.shape([(9, 3 + hy), (9, 1 + hy), (11, 2 + hy), (12, 0 + hy), (13, 2 + hy), (15, 1 + hy), (15, 3 + hy)], GO[0], line=K)
+    # two eyes, and his hands for a mouth: hanging down like a moustache, or up in a V, showing his teeth
+    for x in (6, 12):
+        p.box(x, 9 + hy, 3, 4, K); p.dots(WH[0], (x + 1, 9 + hy), (x + 2, 9 + hy)) if riled and x == 6 else None; p.dots(WH[0], (x, 9 + hy), (x + 1, 9 + hy)) if riled and x == 12 else None
+        if riled:
+            p.dots(RE[0], (x + 1, 11), (x + 1, 12))
     if riled:
-        p.path([(6, 9), (10, 11)], K); p.path([(13, 11), (17, 9)], K); p.dots(RE[0], (8, 11), (8, 12), (15, 11), (15, 12)); p.box(7, 14, 10, 4, K); p.box(8, 14, 2, 1, WH[0]); p.box(11, 14, 2, 1, WH[0]); p.box(14, 14, 2, 1, WH[0]); p.dots(WH[0], (9, 17), (12, 17), (15, 17)); p.box(10, 16, 4, u, RE[0])
+        for a, b in (((10, 18), (5, 14)), ((9, 18), (5, 15)), ((10, 18), (15, 14)), ((11, 18), (15, 15))):
+            p.path([a, b], K)
+        p.box(9, 17, 3, 2, GO[0])
     else:
-        # his hands are at half past seven, and pass for a moustache
-        p.box(7, 9 + hy, 3, 1, K); p.box(14, 9 + hy, 3, 1, K); p.box(8, 11 + hy, 2, 2, K); p.box(14, 11 + hy, 2, 2, K); p.path([(12, 13 + hy), (8, 16 + hy)], K); p.path([(12, 13 + hy), (15, 17 + hy)], K); p.dots(GO[1], (12, 13 + hy))
+        for a, b in (((10, 14 + hy), (4, 18 + hy)), ((9, 14 + hy), (5, 18 + hy)), ((10, 14 + hy), (15, 17 + hy)), ((11, 14 + hy), (15, 18 + hy))):
+            p.path([a, b], K)
+        p.box(9, 13 + hy, 3, 2, GO[0])
     # near arm and the stick, which is a hand off a bigger clock
     p.shape([(22, 20 + y), (26, 18 + y), (29, 20 + y), (28, 22 + y), (23, 23 + y)], GO[0], line=K)
     if not riled:

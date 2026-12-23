@@ -44,8 +44,8 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private const string Tiles = "MercyMode/DarkWorld/Tiles/House";
 		private static readonly Dictionary<char, string> small = new() { ['B'] = "Barrel", ['b'] = "Seat", ['t'] = "Candles", ['p'] = "Pot" };
-		private static readonly Look violet = new(new FlatSkin(Tiles, new Color(127, 119, 173), new Color(101, 92, 149), new Color(84, 76, 128)) { Grain = 1.5f, Wander = 3f, Breathes = true, Dream = (new Color(76, 68, 121), new Color(43, 38, 74)), Props = "House", Letters = small }, Color.White, false, new Color(206, 186, 255));
-		private static readonly Look night = new(new DarkSkin(Tiles, new Color(92, 106, 158), new Color(73, 84, 134), new Color(56, 66, 112)) { Grain = 1.5f, Wander = 3f, Breathes = true, Dream = (new Color(50, 60, 104), new Color(28, 34, 66)), Props = "House", Letters = small }, new Color(160, 196, 255), false, new Color(176, 200, 255));
+		private static readonly Look violet = new(new FlatSkin(Tiles, new Color(140, 132, 190), new Color(112, 103, 163), new Color(92, 84, 140)) { Grain = 1.5f, Wander = 3f, Breathes = true, Dream = (new Color(76, 68, 121), new Color(43, 38, 74)), Props = "House", Letters = small }, Color.White, false, new Color(206, 186, 255));
+		private static readonly Look night = new(new DarkSkin(Tiles, new Color(118, 134, 194), new Color(94, 107, 167), new Color(74, 86, 142)) { Grain = 1.5f, Wander = 3f, Breathes = true, Dream = (new Color(50, 60, 104), new Color(28, 34, 66)), Props = "House", Letters = small }, new Color(160, 196, 255), false, new Color(176, 200, 255));
 		private static readonly Look rose = new(new FlatSkin(Tiles, new Color(186, 128, 152), new Color(158, 102, 130), new Color(128, 80, 108)) { Grain = 1.5f, Wander = 3f, Breathes = true, Dream = (new Color(112, 68, 94), new Color(66, 40, 62)), Props = "House", Letters = small }, Color.White, true, new Color(255, 206, 224));
 
 		private static RoomPiece Big(string name, int width = 0, int deep = 0) => new("House/" + name, width, deep);
@@ -114,7 +114,7 @@ namespace MercyMode.DarkWorld.Chapters
 						string said = lines.TryGetValue(art, out var q) && q.TryDequeue(out string line) ? line : "";
 						if (against)
 						{
-							bottom = y * DarkMap.Tile - 1f - dice.Next(3);
+							bottom = y * DarkMap.Tile + 7f + dice.Next(3);
 							m.Hang(Big(art, wide, deep), at, bottom);
 							if (said != "")
 								m.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(at - wide / 2f, y * DarkMap.Tile - 10f, wide, 14f), said));

@@ -170,6 +170,8 @@ namespace MercyMode.DarkWorld
 		/// <summary>When it's there; after a battle "!beat:Key" is the usual one.</summary>
 		public string When;
 		public int Facing = -1;
+		/// <summary>Behind a counter, or somewhere else that isn't the floor: it stays where it was put.</summary>
+		public bool Loose;
 		/// <summary>On their way somewhere (<see cref="DarkStage"/>).</summary>
 		public bool Walking;
 		/// <summary>In its other two pictures, the ones it fights in when it's angry.</summary>
