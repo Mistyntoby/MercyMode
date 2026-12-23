@@ -24,7 +24,7 @@ namespace MercyMode.DarkWorld.Chapters
 		public DarkScene Chilled, Warmed;
 
 		private static readonly RoomPiece wall = new("Cold/IceWall"), crack = new("Cold/Crack");
-		private static readonly RoomPiece[] flakes = { new("Cold/Flake2"), new("Cold/Flake1") };
+		private static readonly RoomPiece[] flakes = { new("Cold/Puff1"), new("Cold/Puff0") };
 		private Vector2 safe;
 		private bool back;
 		private int cracking, lean, puffs;
