@@ -173,7 +173,7 @@ namespace MercyMode.DarkWorld
 						c = new Color(Strong(c.R), Strong(c.G), Strong(c.B));
 						// Someone changed by the dark: their shadows have gone violet
 						if (dark && grey < 110f)
-							c = Color.Lerp(c, new Color(74, 40, 150), 0.6f);
+							c = Color.Lerp(c, new Color(112, 76, 200), 0.5f);
 						art[x, y] = c;
 					}
 		}

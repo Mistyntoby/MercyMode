@@ -284,9 +284,9 @@ namespace MercyMode.DarkWorld.Chapters
 				Put(n % 11 == 5 ? 3 + n % 3 : n % 3, 0, px, py);
 		}
 
-		/// <summary>Carpet, and whoever's standing in the middle of it.</summary>
+		/// <summary>Carpet, and whoever's standing on it (at a corner it still has two neighbours).</summary>
 		private static bool Rug(ChapterMap m, int x, int y) => m.At(x, y) == 'r'
-			|| m.At(x, y) is not ('#' or '.') && m.At(x - 1, y) == 'r' && m.At(x + 1, y) == 'r';
+			|| m.At(x, y) is not ('#' or '.') && new[] { m.At(x - 1, y), m.At(x + 1, y), m.At(x, y - 1), m.At(x, y + 1) }.Count(c => c == 'r') > 1;
 
 		private void Wall(ChapterMap m, int x, int y)
 		{
