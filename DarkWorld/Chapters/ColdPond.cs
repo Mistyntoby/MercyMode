@@ -27,19 +27,19 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Landing(DarkRecipe r, bool dark)
 		{
 			Dice dice = r.Dice("cold/landing");
-			var plan = new Plan(27, 11).Fill(3, 5, 20, 4).Fill(20, 6, 6, 2).Fill(26, 6, 1, 2, '1').Set(5, 7, 'P').Set(19, 5, 'A');
+			var plan = new Plan(20, 11).Fill(3, 5, 12, 3).Fill(15, 6, 4, 2).Fill(19, 6, 1, 2, '1').Set(4, 7, 'P').Set(14, 5, 'A');
 			var m = new ChapterMap("landing", Outside(dark), plan.Rows) { LightSize = 0.5f, LightTint = new Color(196, 226, 255) };
 			m.Way('1', "sledgerun");
 			// What they brought today: up to two of the room's own things
-			float x = 150f;
+			float x = 106f;
 			foreach (var (what, art) in dice.Shuffle(Wrapped(r)).Take(2))
 			{
 				m.Hang(Big(art), x, 112f + dice.Next(4));
 				Look(m, x, 106f, 34f, Label(what), "* (It came by sledge. It had the best seat.)");
 				x += 82f;
 			}
-			m.Stand(Big("Conveyor", 126, 16), 250f, 178f, true, "* (RETURNS: 1. REASON: MELTED. ACTION: )\n* (Nobody has filled that in.)", "");
-			Air(m, dice, 90f, 190f, (0f, 540f));
+			m.Stand(Big("Conveyor", 126, 16), 214f, 159f, true, "* (RETURNS: 1. REASON: MELTED. ACTION: )\n* (Nobody has filled that in.)", "");
+			Air(m, dice, 90f, 175f, (0f, 400f));
 			m.Put('A', new DarkCast
 			{
 				Key = "Drifton", Kind = Drifton, When = "!beat:Drifton",
@@ -194,13 +194,13 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap PhotoCorner(DarkRecipe r, bool dark)
 		{
 			Dice dice = r.Dice("cold/photo");
-			var plan = new Plan(24, 12).Fill(1, 7, 3, 2).Fill(3, 5, 16, 6).Fill(19, 7, 4, 2).Fill(0, 7, 1, 2, '8').Fill(20, 7, 1, 2, 'G').Fill(23, 7, 1, 2, '5').Set(3, 7, 'P');
+			var plan = new Plan(24, 11).Fill(1, 6, 3, 2).Fill(3, 5, 16, 4).Fill(19, 6, 4, 2).Fill(0, 6, 1, 2, '8').Fill(20, 6, 1, 2, 'G').Fill(23, 6, 1, 2, '5').Set(3, 6, 'P');
 			var m = new ChapterMap("photo", Outside(dark), plan.Rows);
 			m.Way('8', "west").Way('5', "hub").Gate("solved:photo", "* (A little gate. It wants to see him finished first.)");
 			// Four things off the picture, from the feet up, and a fish
 			var on = dice.Shuffle(Enumerable.Range(0, bits.Length)).Take(4).OrderByDescending(i => i).ToList();
 			var stalls = dice.Shuffle(on.Append(6)).ToList();
-			var at = stalls.Select((_, i) => new Point(5 + i * 3, 8)).ToArray();
+			var at = stalls.Select((_, i) => new Point(5 + i * 3, 7)).ToArray();
 			var pack = new OrderPuzzle("photo", at, on.Select(i => stalls.IndexOf(i)))
 			{
 				Done = new DarkScene("* (He looks just like the picture.)", "* (The picture looks relieved.)"),
@@ -223,7 +223,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Look(m, 130f, 106f, 50f, $"* (The old picture, top to bottom: {list}.)", "* (Pack him from the FEET UP, says the sign. He's only snow.)");
 			Look(m, 260f, 106f, 40f, "* (HAVE YOUR PICTURE TAKEN WITH A FRIEND. FRIEND NOT SUPPLIED.)", "* (There's a hole for your face. The snowman's side hasn't got one.)");
 			Look(m, 340f, 106f, 24f, "* (Another one: a tall snowman in a top hat, hand in hand with somebody in pink.)", "* (It's dated the day before.)");
-			Air(m, dice, 60f, 230f, (0f, 480f));
+			Air(m, dice, 60f, 195f, (0f, 480f));
 			return m;
 		}
 
@@ -231,17 +231,17 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("cold/tents");
 			int close = dice.Next(3);
-			var plan = new Plan(22, 11).Fill(3, 5, 16, 4).Fill(9, 9, 2, 1).Fill(9, 10, 2, 1, '6').Set(17, 5, 'c').Set(5, 6, 'E');
+			var plan = new Plan(21, 9).Fill(4, 5, 13, 2).Fill(9, 7, 2, 1).Fill(9, 8, 2, 1, '6').Set(16, 5, 'c').Set(4, 5, 'E');
 			var m = new ChapterMap("tents", Outside(dark), plan.Rows);
 			m.Way('6', "hub").Chests("coldtents");
 			for (int i = 0; i < 3; i++)
 			{
-				float x = 120f + i * 84f - (i == close && i > 0 ? 14f : 0f);
+				float x = 124f + i * 78f - (i == close && i > 0 ? 14f : 0f);
 				m.Hang(Big("WrapOther"), x, 110f);
 				Look(m, x, 106f, 40f, i == close ? "* (This one's standing a bit closer than the others. It's shut.)" : dice.Pick(new[] { "* (Three feet to the next one. There's a tape measure.)", "* (Somebody in there is snoring at arm's length.)", "* (A hot water bottle, full of ice.)" }));
 			}
 			m.Put('E', new DarkCast { Key = "DriftonTents", Kind = Drifton, When = "spared:Drifton", Facing = 1, Scenes = new[] { new DarkScene("* DRIFTON: That one's mine. It moved in the night. I didn't move it...", "* DRIFTON: I didn't move it back either.") } });
-			Air(m, dice, 60f, 210f, (0f, 440f));
+			Air(m, dice, 60f, 155f, (0f, 440f));
 			return m;
 		}
 
