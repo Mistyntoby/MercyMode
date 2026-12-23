@@ -64,11 +64,19 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static readonly HashSet<string> floats = new() { "Clock", "Globe", "Candles", "Vase", "Birdcage", "Horse", "Telescope", "Umbrellas", "Suitcases", "TeaCart", "Barrel", "Boxes", "Chest", "Table", "Scales", "Bookcase", "Dresser", "Cupboard", "Crates", "Desk", "Mannequin", "Gumballs" };
 
+		/// <summary>The ones that are wider than their foot.</summary>
+		private static readonly Dictionary<string, int> spans = new()
+		{
+			["Candles"] = 33, ["Sink"] = 57, ["Toaster"] = 54, ["TeaCart"] = 60, ["Preserves"] = 54, ["Sacks"] = 60, ["Hams"] = 57, ["Till"] = 57, ["Scales"] = 54, ["Mannequin"] = 39,
+			["Weapons"] = 54, ["Desk"] = 66, ["Dummy"] = 48, ["Fireplace"] = 66, ["Gramophone"] = 54, ["Umbrellas"] = 36, ["Fern"] = 51, ["Screen"] = 69, ["Horse"] = 60, ["Bathtub"] = 66,
+			["Birdcage"] = 42, ["Telescope"] = 57, ["Anvil"] = 54, ["Furnace"] = 54, ["Harp"] = 51, ["Statue"] = 36,
+		};
+
 		/// <summary>The far away ones, how wide they are.</summary>
 		private static readonly int[] far = { 138, 144, 138, 96, 93, 255, 198, 198, 198, 198, 198, 198, 198, 198 };
 
 		private static Deck House(DarkRecipe r, params (string art, string line)[] lines) =>
-			new(r, "House", pieces.Concat(far.Select((wide, i) => new DeckPiece("Far" + i, wide, 0, 264, ObjectFamily.Other, "~"))), lines) { Light = floats };
+			new(r, "House", pieces.Select(p => p with { Span = spans.GetValueOrDefault(p.Art) }).Concat(far.Select((wide, i) => new DeckPiece("Far" + i, wide, 0, 264, ObjectFamily.Other, "~"))), lines) { Light = floats };
 
 		/// <summary>Bedposts mark what's watched, and the way out; the little chairs and the mirror are what the puzzles are about.</summary>
 		public override string[] Common => new[] { "House/Pillar", "House/Seat", "House/Glass" };

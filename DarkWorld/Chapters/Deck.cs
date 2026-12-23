@@ -11,7 +11,12 @@ namespace MercyMode.DarkWorld.Chapters
 	/// <param name="Family">What in the real room it is like: rooms that have one get this one sooner.</param>
 	/// <param name="Kinds">The rooms it belongs in, a letter each (the chapter says which); it's never seen in another.</param>
 	/// <param name="Line">What it says, if the map has nothing better.</param>
-	public sealed record DeckPiece(string Art, int Wide, int Deep, int Tall, ObjectFamily Family, string Kinds, string Line = "");
+	public sealed record DeckPiece(string Art, int Wide, int Deep, int Tall, ObjectFamily Family, string Kinds, string Line = "")
+	{
+		/// <summary>How wide the whole picture is, where that's more than its foot: what's next to it stays clear of that.</summary>
+		public int Span { get; init; }
+		public int Across => Math.Max(Wide, Span);
+	}
 
 	/// <summary>
 	/// All the furniture a chapter has, dealt out like cards: whatever has stood in one room of a map isn't there for the next.
@@ -109,11 +114,11 @@ namespace MercyMode.DarkWorld.Chapters
 					}
 					bool Fits(DeckPiece q)
 					{
-						float mid = x + q.Wide / 2f, foot = y * DarkMap.Tile + q.Deep - 2f;
-						if (q.Deep == 0 || x + q.Wide > end || q.Deep > 20 && (against || !Floor(from, y + 3)) || !things.Free(mid, foot, q.Wide + 2f, q.Tall))
+						float mid = x + q.Across / 2f, foot = y * DarkMap.Tile + q.Deep - 2f;
+						if (q.Deep == 0 || x + q.Across > end || q.Deep > 20 && (against || !Floor(from, y + 3)) || !things.Free(mid, foot, q.Across + 6f, q.Tall))
 							return false;
 						for (int up = 1; up <= (q.Tall - q.Deep + 26) / DarkMap.Tile; up++)
-							for (int tx = (int)(x / DarkMap.Tile); tx <= (int)((x + q.Wide) / DarkMap.Tile); tx++)
+							for (int tx = (int)(x / DarkMap.Tile); tx <= (int)((x + q.Across) / DarkMap.Tile); tx++)
 								if (y - up < 0 || m.At(tx, y - up) != '#')
 									return false;
 						return true;
@@ -126,7 +131,7 @@ namespace MercyMode.DarkWorld.Chapters
 						x += 12f;
 						continue;
 					}
-					float at = x + p.Wide / 2f, bottom = y * DarkMap.Tile + p.Deep + 4f + dice.Next(4);
+					float at = x + p.Across / 2f, bottom = y * DarkMap.Tile + p.Deep + 4f + dice.Next(4);
 					string said = Line(p);
 					if (against)
 					{
@@ -142,15 +147,15 @@ namespace MercyMode.DarkWorld.Chapters
 						m.Stand(drifts ? Adrift(m, p, at, bottom) : Art(p), at, bottom, true, said, "");
 						drifting |= drifts;
 					}
-					things.Take(at, bottom, p.Wide + 4f, p.Tall);
+					things.Take(at, bottom, p.Across + 4f, p.Tall);
 					stood++;
 					if (star && !starred)
 						m.Pools.Add((px, py) => Math.Pow((px - at) / (p.Wide * 0.5f + 20f), 2) + Math.Pow((py - bottom - 6f) / 20f, 2) < 1 ? 0.2f : 0f);
 					starred = true;
 					if (star)
-						x += p.Wide + (++close % 3 == 0 ? spare : 3 + dice.Next(7));
+						x += p.Across + (++close % 3 == 0 ? spare : 6 + dice.Next(6));
 					else
-						x += p.Wide + Math.Max(dice.Chance(0.35f) ? 12 + dice.Next(18) : 2 + dice.Next(5), spare * (0.5f + dice.Float() * 0.8f));
+						x += p.Across + Math.Max(dice.Chance(0.35f) ? 12 + dice.Next(18) : 6 + dice.Next(5), spare * (0.5f + dice.Float() * 0.8f));
 				}
 			}
 		}
@@ -172,6 +177,17 @@ namespace MercyMode.DarkWorld.Chapters
 				row.AddRange(next);
 			}
 			return row.Take(many).ToArray();
+		}
+
+		/// <summary>The same for a letter that's all over a room: each of them as far as can be from the last one like it.</summary>
+		public static string[] Scatter(Dice dice, ChapterMap m, char c, string[] arts)
+		{
+			var put = new List<(string art, int x, int y)>();
+			for (int y = 0; y < m.Height; y++)
+				for (int x = 0; x < m.Width; x++)
+					if (m.At(x, y) == c && m.At(x - 1, y) != c)
+						put.Add((dice.Shuffle(arts).OrderByDescending(a => put.Where(p => p.art == a).Select(p => Math.Abs(p.x - x) + 2 * Math.Abs(p.y - y)).DefaultIfEmpty(99).Min()).First(), x, y));
+			return put.Count > 0 ? put.Select(p => p.art).ToArray() : arts;
 		}
 
 		/// <summary>What may float.</summary>

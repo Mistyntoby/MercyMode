@@ -31,9 +31,9 @@ namespace MercyMode.DarkWorld.Chapters
 			foreach (int off in Enumerable.Range(0, 80).SelectMany(i => new[] { i * 3, -i * 3 }))
 			{
 				float x = near + off;
-				if (x - wide / 2f < left || x + wide / 2f > right || !Free(x, bottom, wide + 4f, tall))
+				if (x - wide / 2f < left || x + wide / 2f > right || !Free(x, bottom, wide + 4f, tall) || !map.OnWall(x, bottom, wide))
 					continue;
-				map.Hang(art, x, bottom);
+				map.HangUp(art, x, bottom, wide);
 				Last = x;
 				Take(x, bottom, wide + 4f, tall);
 				if (text != "")
