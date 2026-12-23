@@ -10,90 +10,107 @@ row 3  0 top of a wall, just above its face; 1 wall with floor to its left; 2 wi
 row 4  0 crate; 1 pillar, lower half; 2 pillar, upper half; 3-4 two solid bits of furniture; 5 chest; 6 chest, open; 7 sign
 row 5  0-3 light on a stand, four frames; 4-5 backdrop (what's past the walls, tiled); 6-7 door, shut: left, right"""
 T = 20
-# the whole room in a dozen colours, black for everything that isn't there
-K, WH = '#000000', '#ffffff'
-FLOOR, SEAM = '#6c2a40', '#481a30'          # Terraria's wood, one flat colour; a seam only on the odd tile
-WALL, LINE, TRIM = '#262459', '#3c3a8c', '#6a78e0'
-RUG, RUGL = '#4a2494', '#8c5cf0'
-WOOD, GOLD = '#b0603a', '#ffc21a'
+K = INK
+WOOD, GOLD = ('#dc9a66', '#a4623f', '#5e3028'), ('#ffe27a', '#f2a922', '#a4623f')   # the enemies' own
+FLOOR, SEAM = '#33225c', '#1c1138'                    # polished boards, gone the colour of the dark
+PAPER, STRIPE, LEAF = '#5b2f8f', '#4d267c', '#a978ff'
+RUG, RUGL = '#7c1040', '#a81c50'
+EDGE, NIGHT, BRICK = '#8a5cff', '#0e0a1e', '#1f1838'
+SHADE, WHITE = '#241844', '#ffffff'
 
 
 def tiles():
     p = Pix(T * 8, T * 6)
 
-    # ---- floor: flat. Cells 0-2 are bare; 3-5 have a bit of plank showing through
-    p.rect(0, 0, 8 * T, T, FLOOR)
-    x = 3 * T
-    p.line([(x + 4, 6), (x + 15, 6)], SEAM); p.line([(x + 9, 6), (x + 9, 12)], SEAM); p.line([(x + 2, 12), (x + 11, 12)], SEAM)
-    x = 4 * T
-    p.line([(x + 6, 9), (x + 17, 9)], SEAM); p.line([(x + 13, 9), (x + 13, 15)], SEAM); p.dot(x + 15, 11, SEAM); p.dot(x + 15, 13, SEAM)
-    x = 5 * T
-    p.line([(x + 3, 13), (x + 9, 13)], SEAM); p.line([(x + 6, 7), (x + 6, 13)], SEAM)
-    p.rect(6 * T, 0, 2 * T, 3, SEAM)
+    # ---- floor: two boards a tile and nothing else. Cells 3-5 have a joint or a knot
+    def floor(cx, joint=None):
+        x = cx * T
+        p.rect(x, 0, T, T, FLOOR)
+        p.rect(x, 9, T, 1, SEAM); p.rect(x, 19, T, 1, SEAM)
+        if joint is not None:
+            p.rect(x + joint, 0 if cx % 2 else 10, 1, 10, SEAM)
+    for cx, joint in enumerate((None, 13, 6, 9, 16, None, None, 13)):
+        floor(cx, joint)
+    p.rect(3 * T + 3, 14, 5, 2, SEAM); p.rect(4 * T + 4, 4, 6, 1, SEAM); p.rect(4 * T + 6, 6, 3, 1, SEAM)
+    p.rect(5 * T + 9, 4, 4, 2, SEAM); p.rect(5 * T + 5, 14, 5, 1, SEAM)
+    p.rect(6 * T, 0, 2 * T, 5, SHADE); p.rect(6 * T, 0, 2 * T, 2, SEAM)
 
-    # ---- wall: flat, a rail along its foot
-    p.rect(0, T, 5 * T, 2 * T, WALL)
-    p.rect(0, T, 5 * T, 1, TRIM)
+    # ---- wall: striped paper, a gold rail, wooden panels
     for i in range(5):
-        x, y = i * T, 2 * T
-        p.rect(x, y + 11, T, 1, LINE); p.rect(x + 1, y + 13, 8, 3, LINE); p.rect(x + 11, y + 13, 8, 3, LINE); p.rect(x, y + 18, T, 2, TRIM)
-    # one tile in a while has a few bricks (Terraria's grey brick)
-    x, y = 3 * T, T
-    p.line([(x + 3, y + 8), (x + 13, y + 8)], LINE); p.line([(x + 8, y + 8), (x + 8, y + 12)], LINE); p.line([(x + 6, y + 12), (x + 16, y + 12)], LINE)
-    # the window: a house in Terraria has glass at the back
+        x, y = i * T, T
+        p.rect(x, y, T, T, PAPER)
+        for k in (0, 10):
+            p.rect(x + k, y, 5, T, STRIPE)
+        p.rect(x, y, T, 2, WOOD[1]); p.rect(x, y + 2, T, 1, SEAM)
+        p.rect(x, y + 17, T, 2, GOLD[1]); p.rect(x, y + 19, T, 1, WOOD[2])
+        y = 2 * T
+        p.rect(x, y, T, T, WOOD[1])
+        p.rect(x + 3, y + 3, 14, 10, WOOD[2]); p.rect(x + 4, y + 4, 13, 9, WOOD[0]); p.rect(x + 4, y + 4, 12, 8, WOOD[1])
+        p.rect(x, y, 1, 16, WOOD[2])
+        p.rect(x, y + 16, T, 1, WOOD[0]); p.rect(x, y + 17, T, 3, WOOD[2])
+    for i in range(3):
+        p.art(i * T + 6, T + 8, ['a.a', 'aaa', '.a.'], {'a': LEAF})
+    # once in a while the paper's coming off
+    p.rect(3 * T + 8, T + 4, 7, 9, STRIPE); p.art(3 * T + 7, T + 4, ['.....kkk', '....kwkk', '...kww..', '..kwww..', '.kwww...', '.www....'], {'k': SEAM, 'w': LEAF})
+    # a window: there's a house out there, with the light on
     x, y = 4 * T, T
-    p.rect(x + 3, y + 5, 14, 15, TRIM); p.rect(x + 3, y + 20, 14, 4, TRIM); p.rect(x + 1, y + 24, 18, 2, TRIM)
-    p.rect(x + 5, y + 7, 10, 16, K); p.rect(x + 9, y + 7, 2, 16, TRIM); p.rect(x + 5, y + 14, 10, 2, TRIM)
+    p.rect(x + 2, y + 3, 16, 15, K); p.rect(x + 3, y + 4, 14, 13, GOLD[1]); p.rect(x + 5, y + 6, 10, 9, NIGHT)
+    p.ell(x + 10, y + 7, 4, 4, GOLD[0]); p.rect(x + 5, y + 13, 10, 2, BRICK); p.rect(x + 9, y + 6, 2, 9, GOLD[1])
 
-    # ---- carpet: flat, one line round it
+    # ---- carpet
     p.rect(5 * T, T, 3 * T, 3 * T, RUG)
-    p.d.rectangle([5 * T, T, 8 * T - 1, 4 * T - 1], outline=c(SEAM)); p.d.rectangle([5 * T + 2, T + 2, 8 * T - 3, 4 * T - 3], outline=c(RUGL))
+    for j in range(3):
+        for i in range(3):
+            x, y = (5 + i) * T, (1 + j) * T
+            p.art(x + 7, y + 7, ['..aa..', '.aaaa.', 'aa..aa', 'aa..aa', '.aaaa.', '..aa..'], {'a': RUGL})
+    p.d.rectangle([5 * T, T, 8 * T - 1, 4 * T - 1], outline=c(SEAM)); p.d.rectangle([5 * T + 2, T + 2, 8 * T - 3, 4 * T - 3], outline=c(GOLD[1]))
 
-    # ---- past the walls there's nothing; a two pixel line where the floor ends
-    p.rect(0, 3 * T, 5 * T, T, K)
-    p.rect(0, 3 * T + 18, T, 2, TRIM); p.rect(T, 3 * T, 2, T, TRIM); p.rect(3 * T - 2, 3 * T, 2, T, TRIM); p.rect(3 * T, 3 * T, T, 2, TRIM)
+    # ---- past the walls: night, a brick here and there, and a line where the house ends
+    def night(x, y, brick):
+        p.rect(x, y, T, T, NIGHT)
+        if brick:
+            p.rect(x + 3, y + 5, 7, 1, BRICK); p.rect(x + 11, y + 10, 7, 1, BRICK)
+    for i in range(5):
+        night(i * T, 3 * T, True)
+    night(4 * T, 5 * T, True); night(5 * T, 5 * T, False)
+    p.rect(0, 3 * T + 18, T, 2, EDGE); p.rect(T, 3 * T, 2, T, EDGE); p.rect(3 * T - 2, 3 * T, 2, T, EDGE); p.rect(3 * T, 3 * T, T, 2, EDGE)
 
-    # ---- things that stand on the floor
-    def put(cx, cy, draw):
-        q = Pix(T, T); draw(q); q.outline(K); p.im.paste(q.im, (cx * T, cy * T))
+    # ---- things that stand on the floor, made the way the enemies are
+    def put(cx, cy, *pieces):
+        q = Pix(T, T)
+        for draw, mat in pieces:
+            layer(q, draw, mat)
+        p.im.paste(q.im, (cx * T, cy * T))
+        return cx * T, cy * T
+    box = lambda x, y, w, h: lambda q: q.rect(x, y, w, h, WHITE)
+    PURPLE, DARK = (LEAF, EDGE, STRIPE), (K, K, K)
 
-    def crate(q):
-        q.rect(2, 3, 16, 15, WOOD); q.rect(4, 8, 12, 1, K); q.line([(5, 10), (14, 16)], K); q.line([(14, 10), (5, 16)], K)
-    put(0, 4, crate)
-    def low(q):
-        q.rect(6, 0, 8, 14, TRIM); q.rect(3, 14, 14, 4, TRIM); q.rect(4, 14, 12, 1, K); q.rect(9, 0, 1, 14, LINE)
-    put(1, 4, low)
-    def high(q):
-        q.ell(5, 1, 10, 10, WH); q.rect(3, 11, 14, 4, TRIM); q.rect(6, 15, 8, 5, TRIM); q.rect(6, 15, 8, 1, K); q.rect(9, 16, 1, 4, LINE)
-    put(2, 4, high)
-    for px in (5, 14):
-        p.rect(2 * T + px, 5 * T - 1, 1, 1, K)
-    p.rect(2 * T + 6, 5 * T - 1, 8, 1, TRIM); p.rect(2 * T + 9, 5 * T - 1, 1, 1, LINE)
-    def pot(q):
-        q.rect(6, 1, 8, 6, WOOD); q.rect(4, 1, 12, 3, WOOD); q.ell(3, 5, 14, 14, WOOD); q.rect(5, 4, 10, 1, K); q.rect(4, 11, 12, 2, GOLD)
-    put(3, 4, pot)
-    def books(q):
-        for i, (col, w, x) in enumerate(((RUGL, 15, 2), (WOOD, 12, 5), (TRIM, 14, 3))):
-            y = 13 - i * 5; q.rect(x, y, w, 5, col); q.rect(x + 3, y + 1, w - 3, 2, WH); q.rect(x, y + 4, w, 1, K)
-    put(4, 4, books)
-    def box(q):
-        q.rect(2, 3, 16, 15, WOOD); q.rect(2, 8, 16, 2, GOLD); q.rect(2, 3, 2, 15, GOLD); q.rect(16, 3, 2, 15, GOLD); q.rect(8, 7, 4, 6, GOLD); q.rect(9, 9, 2, 2, K)
-    put(5, 4, box)
-    def opened(q):
-        q.rect(2, 1, 16, 17, WOOD); q.rect(4, 3, 12, 6, K); q.rect(2, 9, 16, 2, GOLD); q.rect(2, 1, 2, 17, GOLD); q.rect(16, 1, 2, 17, GOLD)
-    put(6, 4, opened)
-    def sign(q):
-        q.rect(9, 11, 2, 7, WOOD); q.rect(2, 2, 16, 10, WOOD); q.rect(4, 5, 12, 1, K); q.rect(4, 8, 8, 1, K)
-    put(7, 4, sign)
+    put(0, 4, (box(2, 2, 16, 6), WOOD), (box(2, 9, 16, 9), WOOD), (box(8, 2, 4, 8), GOLD))
+    # the pillar: a newel post with a lamp on it, two cells high
+    put(1, 4, (box(6, -2, 8, 15), WOOD), (box(3, 14, 14, 4), WOOD), (box(5, 11, 10, 3), GOLD))
+    x, y = put(2, 4, (box(6, 12, 8, 12), WOOD), (box(4, 10, 12, 3), GOLD), (lambda q: q.ell(5, 1, 10, 10, WHITE), PURPLE))
+    p.rect(x + 7, y + 3, 3, 2, WHITE)
+    x, y = put(3, 4, (lambda q: q.ell(3, 5, 14, 14, WHITE), WOOD), (box(6, 3, 8, 4), WOOD), (box(5, 1, 10, 3), WOOD))
+    p.line([(x + 12, y + 8), (x + 10, y + 11), (x + 13, y + 13), (x + 11, y + 16)], GOLD[1])
+    x, y = put(4, 4, (box(2, 14, 15, 4), PURPLE), (box(4, 9, 13, 4), (RUGL, RUGL, RUG)), (box(2, 4, 14, 4), GOLD))
+    for i, w in ((14, 11), (9, 9), (4, 10)):
+        p.rect(x + 6, y + i + 1, w - 1, 2, WHITE)
+    x, y = put(5, 4, (box(2, 9, 16, 9), WOOD), (box(2, 3, 16, 6), WOOD), (box(3, 3, 2, 15), GOLD), (box(15, 3, 2, 15), GOLD), (box(8, 7, 4, 5), GOLD))
+    p.rect(x + 9, y + 9, 2, 2, K)
+    put(6, 4, (box(2, 1, 16, 9), WOOD), (box(4, 3, 12, 6), DARK), (box(2, 10, 16, 8), WOOD), (box(3, 10, 2, 8), GOLD), (box(15, 10, 2, 8), GOLD))
+    x, y = put(7, 4, (box(8, 11, 4, 7), WOOD), (box(2, 2, 16, 10), WOOD))
+    p.rect(x + 5, y + 5, 10, 1, WOOD[2]); p.rect(x + 5, y + 8, 7, 1, WOOD[2])
+    # Terraria's torch, burning the dark's colour
     for k in range(4):
-        def torch(q, k=k):
-            s = (0, 1, 0, -1)[k]
-            q.rect(9, 9, 2, 9, WOOD); q.rect(6, 17, 8, 2, WOOD)
-            q.poly([(6, 8), (7, 4), (10 + s, 0), (13, 4), (13, 8), (11, 10), (8, 10)], RUGL); q.rect(9, 5, 2, 4, WH)
-        put(k, 5, torch)
-    p.rect(4 * T, 5 * T, 2 * T, T, K)
+        s = (0, 1, 0, -1)[k]
+        x, y = put(k, 5, (box(8, 10, 4, 7), WOOD), (box(5, 16, 10, 2), GOLD), (lambda q: q.poly([(5, 8), (7, 4), (10 + s, 1), (12, 4), (14, 8), (12, 11), (7, 11)], WHITE), PURPLE))
+        p.rect(x + 8, y + 7, 3, 3, WHITE); p.dot(x + 9 + s, y + 5, WHITE)
+    # the door
     x, y = 6 * T, 5 * T
-    p.rect(x, y, 2 * T, T, K); p.rect(x + 2, y + 1, 17, 19, WOOD); p.rect(x + 21, y + 1, 17, 19, WOOD); p.rect(x + 15, y + 9, 2, 3, GOLD); p.rect(x + 23, y + 9, 2, 3, GOLD)
+    p.rect(x, y, 2 * T, T, K)
+    for i, a in ((0, 2), (1, 21)):
+        layer(p, lambda q: q.rect(x + a, y + 1, 17, 18, WHITE), WOOD); layer(p, lambda q: q.rect(x + a + 4, y + 4, 9, 12, WHITE), WOOD)
+        layer(p, lambda q: q.rect(x + (15 if i == 0 else 23), y + 9, 2, 3, WHITE), GOLD)
     return p
 
 
@@ -103,7 +120,7 @@ def room(sheet_im, rows, foes=(), zoom=3, hero=None):
     at = lambda x, y: rows[y][x] if 0 <= y < H and 0 <= x < len(rows[y]) else '#'
     wall = lambda x, y: at(x, y) == '#'
     cell = lambda a, b: sheet_im.crop((a * T, b * T, a * T + T, b * T + T))
-    out = Image.new('RGBA', (W * T, H * T), (0, 0, 0, 255))
+    out = Image.new('RGBA', (W * T, H * T), (14, 10, 30, 255))
     def put(im, x, y):
         out.alpha_composite(im, (x * T, y * T)) if y >= 0 else None
     later = []
@@ -156,9 +173,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 if __name__ == '__main__':
     out = os.path.join(HERE, '..', '..', 'DarkWorld', 'Tiles'); os.makedirs(out, exist_ok=True)
     p = tiles()
-    tileset(p, os.path.join(out, 'House.png'))
+    tileset(p, os.path.join(out, 'House.png'), 24)
     if len(sys.argv) > 1:
         F = os.path.join(HERE, '..', '..', 'DarkWorld', 'Foes') + '/'
         rows = ["####################", "####################", "####################", "###..t........t..###", "###...rrrrrrrr...###", "#..o..rrrrrrrr..o..#", "#.....rrrrrrrr.....#",
                 "#..b..rrrrrrrr..p..#", "#.....rrrrrrrr..c..#", "####...........#####", "####..i.....B..#####", "####################"]
-        room(p.im, rows, [(F + 'Clock.png', 0, 200, 132, False), (F + 'Chair.png', 0, 134, 150, True), (F + 'Chest.png', 0, 268, 150, False), (F + 'Slime.png', 0, 110, 205, True), (F + 'Zombie.png', 0, 262, 200, False), (F + 'Eye.png', 0, 210, 190, False)]).save(sys.argv[1])
+        room(p.im, rows, [(F + 'Clock.png', 0, 200, 132, False), (F + 'Chair.png', 0, 120, 165, False), (F + 'Mimic.png', 0, 290, 165, False), (F + 'Slime.png', 2, 110, 232, False), (F + 'Zombie.png', 2, 240, 235, False), (F + 'Eye.png', 0, 185, 205, False)]).save(sys.argv[1])

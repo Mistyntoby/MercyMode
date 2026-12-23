@@ -343,10 +343,10 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			new("* {0} asks whom he should announce.", "* {0} wants a name.", "Name", "Give him\na name",
 				"* You give your name and three titles. {0} adds a fourth.", "* You say your name again. {0} heard you, thank you."),
-			new("* {0} has been standing all night.", "* {0} is worn out.", "Offer seat", "Offer him\na seat",
-				"* You offer {0} a seat. He sits on himself. He weeps.", "* {0} would rather stand. He's on duty."),
-			new("* {0}'s wig has slipped over his eyes.", "* {0} can't see.", "Fix wig", "Straighten\nit",
-				"* You set the wig straight. {0} pretends it never happened.", "* You touch his wig. It was perfect. It WAS."),
+			new("* {0} has waited up all night.", "* {0} is worn out.", "Offer seat", "Offer him\na seat",
+				"* You offer {0} a seat. He's sitting in himself. He weeps.", "* {0} has one, thank you. He grew it."),
+			new("* {0}'s foot has gone to sleep.", "* {0}'s foot is asleep.", "Wake foot", "Shake\nit",
+				"* You shake his foot. {0} pretends it never happened.", "* You grab his foot. It was awake. It kicks."),
 		};
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			// The bell: rings with a way out
@@ -357,7 +357,7 @@ namespace MercyMode.DarkWorld.Chapters
 
 	public class UnblinkEnemy : DarkEnemy
 	{
-		protected override string Arrival => "* UNBLINK has his eye on you!";
+		protected override string Arrival => "* UNBLINK sees you!";
 		protected override string CheckText => "* Night watchman. Hasn't blinked since the move.";
 		protected override string[] Bubbles => new[] { "I see you.", "I see EVERYTHING.", "Papers, please.", "[tremble]Must... not... blink.[/tremble]", "Move along!" };
 		protected override Trouble[] Troubles => new Trouble[]
@@ -380,7 +380,7 @@ namespace MercyMode.DarkWorld.Chapters
 	{
 		private static readonly Color Gold = new(255, 215, 80);
 
-		protected override string Arrival => "* LADY CLASP opened up shop!";
+		protected override string Arrival => "* LADY CLASP is open!";
 		protected override string CheckText => "* Everything has its price. She has everything.";
 		protected override string[] Bubbles => new[] { "No refunds!", "What tongue?", "Darling, you're DROOLING.", "[wave]Finest wares![/wave]", "Cash only." };
 		protected override Trouble[] Troubles => new Trouble[]
@@ -424,7 +424,7 @@ namespace MercyMode.DarkWorld.Chapters
 	{
 		private static readonly Color Gel = new(80, 150, 255);
 
-		protected override string Arrival => "* SURGE rode in on the king!";
+		protected override string Arrival => "* SURGE rode in!";
 		protected override string CheckText => "* The ninja's called SURGE. The king is called sir.";
 		protected override string[] Bubbles => new[] { "[wave]Cowabunga![/wave]", "He's not mad, he's hungry!", "Left! No, HIS left!", "Hang ten!", "*blorp*" };
 		protected override Trouble[] Troubles => new Trouble[]
@@ -447,7 +447,7 @@ namespace MercyMode.DarkWorld.Chapters
 	{
 		private static readonly Color Brass = new(255, 200, 70), Face = new(255, 244, 220);
 
-		protected override string Arrival => "* OLD TOCK stopped the evening!";
+		protected override string Arrival => "* OLD TOCK struck!";
 		protected override string CheckText => "* He has counted every second you weren't home.";
 		protected override string[] Bubbles => new[] { "Tick.", "TOCK.", "You are LATE.", "[shake]SIT. DOWN.[/shake]", "Soup's on.", "Eleven seconds!" };
 		protected override Trouble[] Troubles => new Trouble[]

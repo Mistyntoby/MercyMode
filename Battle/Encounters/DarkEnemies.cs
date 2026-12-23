@@ -121,6 +121,22 @@ namespace MercyMode.Battle.Encounters
 			base.Spare();
 		}
 
+		/// <summary>A drawn sheet at its own size, where its pixels are as big as the player's; only a giant is shrunk.</summary>
+		public override float DrawScale(Rectangle frame) =>
+			Kind?.Sprite == null ? base.DrawScale(frame) : Math.Min(1f, Math.Min(236f / Math.Max(1, frame.Height), 230f / Math.Max(1, frame.Width)));
+
+		/// <summary>The big ones stand higher, so that their feet aren't behind the player's panel.</summary>
+		public override Vector2 DrawCenter
+		{
+			get
+			{
+				Vector2 at = base.DrawCenter;
+				if (CustomSprite(out _, out Rectangle frame))
+					at.Y = Math.Min(at.Y, 290f - frame.Height * DrawScale(frame) / 2f);
+				return at;
+			}
+		}
+
 		public override bool CustomSprite(out Texture2D texture, out Rectangle frame)
 		{
 			texture = Main.dedServ ? null : Kind?.Sheet;
