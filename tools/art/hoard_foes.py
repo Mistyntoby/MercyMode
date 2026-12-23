@@ -153,8 +153,151 @@ def silver(riled, k=0):
     return q
 
 
+PIG = ('#ffc4d0', '#f08aa4', '#b04a72')
+NAVY = ('#6f8ae0', '#40539c', '#283264')
+GLASS = ('#ffffff', '#a8d8f0', '#5c8cc0')
+CHERRY = ('#ff9aa8', '#f0384c', '#a01838')
+CORK = ('#f0cc8c', '#c89a5a', '#86603c')
+
+
+def snout(riled, k=0):
+    """A piggy bank on guard duty, all chest: one coin showing in the slot in her back. Riled, she puts her head down."""
+    p = Pix(62, 60)
+    if riled:
+        # far legs, galloping
+        layer(p, tube([(42, 38), (51, 42), (56, 50 - k)], 6, 4), NAVY); layer(p, rows(53, 49 - k, ['.aaaa', 'aaaaa', 'aa.aa']), BLACK)
+        layer(p, tube([(24, 40), (17, 47), (8, 47 + k)], 6, 4), NAVY); layer(p, rows(3, 45 + k, ['aaaa.', 'aaaaa', 'aa.aa']), BLACK)
+        # her coin, on its way out
+        layer(p, rows(37, 3 + k, ['..aaa..', '.aaaaa.', 'aaaaaaa', 'aaaaaaa', 'aaaaaaa', '.aaaaa.', '..aaa..']), GOLD); p.rect(40, 5 + k, 1, 3, GOLD[2])
+        # tail, then the barrel of her, uphill
+        layer(p, tube([(53, 24), (58, 21), (56, 17), (60, 14)], 2), PIG)
+        layer(p, blob([(18, 34), (20, 23), (30, 15), (43, 14), (53, 22), (54, 34), (47, 43), (33, 45), (22, 42)]), NAVY)
+        p.line([(35, 15), (43, 15)], INK, 2)
+        for x, y in ((29, 36), (34, 39), (40, 40)): p.rect(x, y, 2, 2, GOLD[0])
+        # near legs
+        layer(p, tube([(46, 40), (45, 48), (52, 55)], 6, 4), NAVY); layer(p, rows(50, 53, ['.aaaa', 'aaaaa', 'aa.aa']), BLACK)
+        layer(p, tube([(28, 42), (22, 51), (14, 54)], 6, 4), NAVY); layer(p, rows(9, 52, ['.aaaa', 'aaaaa', 'aa.aa']), BLACK)
+        hx, hy = 3, 22
+    else:
+        # legs: one planted, one kicked up in a march
+        layer(p, tube([(38, 44), (41, 51), (39, 56)], 6, 4), NAVY); layer(p, rows(34, 55, ['..aaaa', '.aaaaa', 'aaa.aa']), BLACK)
+        layer(p, tube([(30, 44), (20, 45 - k), (11, 41 - k)], 6, 4), NAVY); layer(p, rows(6, 37 - k, ['aaa.', 'aaaa', '.aaa', 'aaaa', 'aaa.']), BLACK)
+        layer(p, tube([(52, 38), (57, 36), (55, 32), (59, 30)], 2), PIG)
+        # a chest like a barrel, held so high she's bent backwards; the coin she's guarding shows
+        layer(p, rows(44, 15, ['..aaa..', '.aaaaa.', 'aaaaaaa', 'aaaaaaa', 'aaaaaaa', '.aaaaa.', '..aaa..']), GOLD); p.rect(47, 17, 1, 3, GOLD[2])
+        layer(p, blob([(22, 34), (23, 24), (32, 19), (44, 19), (53, 27), (53, 38), (46, 47), (34, 48), (25, 43)]), NAVY)
+        p.line([(43, 20), (50, 23)], INK, 2)
+        for x, y in ((26, 28), (25, 33), (27, 38)): p.rect(x, y, 2, 2, GOLD[0])
+        layer(p, rows(40, 27, ['a.a.a', 'aaaaa', '.aaa.']), GOLD, False)
+        hx, hy = 8, 4
+    # head: ear, cheeks, a great big snout, a cap pulled down
+    x, y = hx, hy
+    layer(p, blob([(x + 6, y + 10), (x + 11, y + 5), (x + 20, y + 5), (x + 25, y + 11), (x + 24, y + 19), (x + 17, y + 23), (x + 9, y + 21), (x + 6, y + 16)]), PIG)
+    layer(p, rows(x + 20, y + 7, ['.aaaa', 'aaaaa', 'aaaaa', '.aaaa', '..aaa', '...aa']), PIG)
+    layer(p, rows(x + 1, y + 11, ['.aaaaaaa', 'aaaaaaaa', 'aaaaaaaa', 'aaaaaaaa', 'aaaaaaaa', '.aaaaaaa']), PIG)
+    p.rect(x + 2, y + 13, 1, 2, PIG[2]); p.rect(x + 5, y + 13, 1, 2, PIG[2])
+    if riled:
+        p.art(x + 10, y + 9, ['kk...', 'rrkk.', 'rrr..'], {'k': INK, 'r': RED})
+        p.art(x + 5, y + 18, ['kkkkkkk', 'wkwkwkw', 'kkkkkkk'], {'k': INK, 'w': '#ffffff'})
+    else:
+        p.art(x + 10, y + 10, ['kkkkk', '.wk..'], {'k': INK, 'w': '#ffffff'})
+        p.art(x + 6, y + 19, ['kkkkkk'], {'k': INK})
+    # a crack somebody glued
+    p.art(x + 17, y + 12, ['k..', '.k.', 'k..', '.kk'], {'k': PIG[2]})
+    layer(p, rows(x + 7, y, ['...aaaaaaaaa..', '.aaaaaaaaaaaaa', 'aaaaaaaaaaaaaa', '.aaaaaaaaaaaa.']), NAVY); p.rect(x + 12, y + 1, 3, 2, GOLD[0])
+    layer(p, rows(x + 3, y + 4, ['aaaaaaaaaaaaaa', '.aaaaaaaaaaa..']), BLACK)
+    if not riled:
+        # a salute, so hard her elbow points at the ceiling
+        layer(p, tube([(34, 26), (40, 14), (31, 9)], 5, 4), NAVY); layer(p, rows(26, 7, ['aaaa', 'aaaa', 'aaaa']), BLACK)
+    return p
+
+
+def sip(riled, k=0):
+    """The potion that's always about to be used: on its marks, in its bottle. Riled, the cork's gone and there's no stopping it."""
+    p = Pix(62, 64)
+    if riled:
+        # the fizz
+        layer(p, blob([(28, 18), (20, 12 - k), (22, 4), (29, 7 + k), (34, 2), (40, 7 - k), (47, 5), (46, 13), (39, 19)]), CHERRY)
+        for x, y in ((14, 6 + k), (52, 10 - k), (17, 16 - k)): layer(p, rows(x, y, ['.a.', 'aaa', '.a.']), CHERRY)
+        layer(p, rows(51, 1 + k, ['aaaa', 'aaaa', 'aaa.']), CORK)
+        # leaping: arms and legs flung out
+        layer(p, tube([(40, 47), (50, 47), (56, 56 - k)], 5, 4), CHERRY); layer(p, rows(53, 55 - k, ['.aaaa.', 'aaaaaa', '.aaaaa']), LIN)
+        layer(p, tube([(41, 33), (50, 31), (55, 23)], 4, 3), CHERRY); layer(p, rows(53, 19, ['aa.a', 'aaaa', '.aaa']), CHERRY)
+        neck = [(27, 27), (28, 17), (39, 17), (40, 27)]
+        body = [(20, 39), (23, 31), (30, 27), (38, 27), (45, 32), (47, 41), (43, 49), (33, 52), (24, 49)]
+        full = 31
+    else:
+        # back leg stretched out behind, front knee under the chin
+        layer(p, tube([(43, 43), (50, 49), (56, 57)], 5, 4), CHERRY); layer(p, rows(55, 53, ['..aa', '.aaa', 'aaaa', 'aaaa', '.aaa', '..aa', '...a']), LIN)
+        layer(p, tube([(26, 42), (16, 47), (14, 58)], 4, 3), CHERRY)
+        neck = [(17, 30), (10, 22), (18, 15), (26, 24)]
+        body = [(19, 40), (18, 32), (25, 25), (36, 23), (46, 27), (51, 36), (48, 45), (38, 49), (27, 48)]
+        full = 33
+    # the bottle: glass, and what's in it lies level however it leans
+    layer(p, blob(body), GLASS)
+    q = Pix(p.w, p.h); blob([(x + (1.8 if x < 33 else -1.8), y + (1.8 if y < 38 else -1.8)) for x, y in body])(q)
+    for y in range(p.h):
+        for x in range(p.w):
+            if q.im.getpixel((x, y))[3] and y >= full + (k and x % 6 < 3):
+                p.dot(x, y, CHERRY[0] if y == full + (k and x % 6 < 3) else CHERRY[1])
+    layer(p, poly(neck), GLASS)
+    if riled:
+        layer(p, rows(26, 15, ['a' * 16, 'a' * 16, 'a' * 16]), GLASS)
+        p.art(24, 35, ['kk......kk', 'wwkk..kkww', 'wkww..wwkw', '.ww....ww.', '..........', '.kkkkkkkk.', '.kwwwwwwk.', '..kCCCCk..', '...kkkk...'], {'k': INK, 'w': '#ffffff', 'C': CHERRY[2]})
+        layer(p, tube([(25, 34), (14, 35), (7, 27 + k)], 4, 3), CHERRY); layer(p, rows(4, 23 + k, ['a.aa', 'aaaa', 'aaa.']), CHERRY)
+        layer(p, tube([(28, 49), (19, 53), (10, 50 + k)], 5, 4), CHERRY); layer(p, rows(4, 47 + k, ['.aa..', 'aaaa.', 'aaaaa', '.aaaa', '..aa.']), LIN)
+    else:
+        layer(p, poly([(9, 24), (6, 20), (15, 11), (20, 16)]), GLASS)
+        layer(p, poly([(6, 18), (3, 14), (9, 8), (13, 12)]), CORK)
+        p.art(23, 33, ['ww...ww', 'wk...wk', 'wk...wk', '.......', '..kkk..'], {'k': INK, 'w': '#ffffff'})
+        # near leg, bent under it, and near hand on the line
+        layer(p, tube([(36, 46), (24, 48), (31, 57)], 5, 4), CHERRY); layer(p, rows(24, 57, ['..aaaaa', 'aaaaaaa', 'aaaaaaa']), LIN)
+        layer(p, tube([(23, 41), (13, 46 + k), (8, 58)], 4, 3), CHERRY); layer(p, rows(5, 57, ['.aaa', 'aaaa', 'a.aa']), CHERRY)
+    for x, y in ((39, 28), (41, 30)) if not riled else ((38, 30), (40, 32)):
+        p.rect(x, y, 2, 2, '#ffffff')
+    # the string and tag it's had on since the shelf
+    if riled: layer(p, rows(41, 20, ['aa...', '.aaaa', '..aaa', '..aaa']), CORK)
+    else: layer(p, rows(17, 24, ['a...', '.aaa', '.aaa', '.aaa']), CORK)
+    return p
+
+
+def turnkey(riled, k=0):
+    """A golden key in a doorman's coat. The key's his spine, his head's the ring, and its teeth are what he's biting back."""
+    p = Pix(60, 66)
+    if riled:
+        # stiff as a key, thrown back, both hands up against the lock
+        layer(p, tube([(34, 47), (44, 52), (41, 61)], 4, 3), NAVY); layer(p, rows(36, 60, ['..aaaa', 'aaaaaa', 'aaaaaa']), GOLD)
+        layer(p, tube([(30, 47), (24, 54), (21, 61)], 4, 3), NAVY); layer(p, rows(16, 60, ['..aaaa', 'aaaaaa', 'aaaaaa']), GOLD)
+        layer(p, tube([(35, 28), (23, 24), (11, 22 + k)], 4, 3), NAVY); glove(p, 6, 19 + k)
+        layer(p, poly([(33, 23), (41, 24), (43, 35), (52, 43), (50, 50), (45, 47), (42, 53), (37, 48), (32, 52), (26, 48), (30, 36)]), NAVY)
+        layer(p, tube([(43, 12), (38, 26), (33, 40)], 4), GOLD)
+        for i in (0, 1): layer(p, rows(38 - i * 2, 31 + i * 6, ['aaaa', 'aaaa', 'a.a.']), GOLD)
+        layer(p, tube([(34, 31), (22, 36), (10, 36 - k)], 5, 3), NAVY); glove(p, 5, 33 - k)
+        x, y = 32, 1
+    else:
+        # knees together, toes in, bent over double and wringing his hands
+        layer(p, tube([(39, 47), (31, 53), (38, 61)], 4, 3), NAVY); layer(p, rows(33, 60, ['..aaaa', 'aaaaaa', 'aaaaaa']), GOLD)
+        layer(p, tube([(33, 47), (29, 53), (23, 61)], 4, 3), NAVY); layer(p, rows(20, 60, ['aaaa..', 'aaaaaa', 'aaaaaa']), GOLD)
+        layer(p, poly([(28, 22), (37, 20), (46, 27), (49, 38), (54, 51), (48, 48), (45, 54), (40, 48), (34, 52), (28, 47), (33, 36), (27, 28)]), NAVY)
+        layer(p, tube([(18, 17), (28, 18), (38, 24), (42, 35), (41, 45)], 4), GOLD)
+        for a, b in ((44, 27), (46, 34)): layer(p, rows(a, b, ['aaaa', 'aaaa', '.a.a']), GOLD)
+        layer(p, tube([(35, 28), (31, 38), (20, 36)], 5, 3), NAVY); layer(p, tube([(29, 25), (24, 31), (17, 33)], 4, 3), NAVY)
+        glove(p, 14 - k, 31); glove(p, 15 + k, 34)
+        x, y = 4, 6
+    # the ring, with a face in the hole of it
+    layer(p, rows(x, y, ['......aaaa......', '....aaaaaaaa....', '.aaaaaaaaaaaaaa.', 'aaaaaaaaaaaaaaaa', 'aaaaaaaaaaaaaaaa', '.aaaaaaaaaaaaaa.', '..aaaaaaaaaaaa..', '..aaaaaaaaaaaa..', '.aaaaaaaaaaaaaa.', 'aaaaaaaaaaaaaaaa', 'aaaaaaaaaaaaaaaa', '.aaaaaaaaaaaaaa.', '....aaaaaaaa....', '......aaaa......']), GOLD)
+    p.art(x + 3, y + 3, ['..kkkkkk..', '.kkkkkkkk.', '.kkkkkkkk.', '.kkkkkkkk.', '.kkkkkkkk.', '.kkkkkkkk.', '.kkkkkkkk.', '..kkkkkk..'], {'k': INK})
+    if riled: p.art(x + 5, y + 4, ['r...r', '.r.r.', '.....', 'wwwww', 'w.w.w'], {'r': RED, 'w': '#ffffff'})
+    else:
+        p.art(x + 4, y + 5, ['ww..ww', 'w...w.', '......', '.wwww.'], {'w': '#ffffff'})
+    if not riled: p.art(x + 17, y - 2 + k, ['.s', 'ss', 'ss'], {'s': GLASS[1]})
+    else:
+        for a, b in ((-5, 2 - k), (-3, 9 + k), (19, 3 + k)): p.art(x + a, y + b, ['.s', 'ss', 'ss'], {'s': GLASS[1]})
+    return p
+
+
 HERE = os.path.dirname(os.path.abspath(__file__))
-CAST = {'Brimful': brimful, 'Silver': silver}
+CAST = {'Brimful': brimful, 'Silver': silver, 'Snout': snout, 'Sip': sip, 'Turnkey': turnkey}
 
 
 def frames(f):
