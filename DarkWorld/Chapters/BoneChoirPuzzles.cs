@@ -39,6 +39,11 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public void Draw(Vector2 feet, int n)
 		{
+			if (DrDraw.Traced != null)
+			{
+				DrDraw.Trace("strip", Path, feet.X, feet.Y, n, Of);
+				return;
+			}
 			sheet ??= ModContent.Request<Texture2D>("MercyMode/DarkWorld/Tiles/" + Path, AssetRequestMode.ImmediateLoad);
 			Texture2D t = sheet.Value;
 			int w = t.Width / Of;

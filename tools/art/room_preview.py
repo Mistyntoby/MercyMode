@@ -80,6 +80,9 @@ def picture(w, h, start, todo):
             if t != (255,) * 4:
                 r, g, b, q = a.split(); a = Image.merge('RGBA', [c.point(lambda v, m=m: v * m // 255) for c, m in zip((r, g, b), t)] + [q])
             put(im, scaled(a), round(round(x - a.width / 4) * Z), round((y - a0.height / 2) * Z))
+        elif k[0] == 'strip':
+            a, x, y = load('DarkWorld/Tiles/' + k[1]), float(k[2]), float(k[3]); w0 = a.width // int(k[5])
+            a = a.crop((int(k[4]) * w0, 0, int(k[4]) * w0 + w0, a.height)); put(im, scaled(a), round((x - w0 / 4) * Z), round((y - a.height / 2) * Z))
         elif k[0] == 'rect':
             bar(im, *map(float, k[1:5]), colour(k[5]))
         elif k[0] == 'line':

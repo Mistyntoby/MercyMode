@@ -769,7 +769,12 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override void Draw(ChapterMap m, Vector2 cam, Vector2 view, int age)
 		{
-			if (drawn == null || of != m || version != m.Version || drawn.IsDisposed)
+			if (DrDraw.Traced != null)
+			{
+				Color[] all = Paint(m, out int wide, out int tall);
+				DrDraw.Trace("floor", Grain, wide, tall, Convert.ToBase64String(all.SelectMany(c => new[] { c.R, c.G, c.B, c.A }).ToArray()));
+			}
+			else if (drawn == null || of != m || version != m.Version || drawn.IsDisposed)
 			{
 				drawn?.Dispose();
 				Color[] px = Paint(m, out int w, out int h);
@@ -777,7 +782,8 @@ namespace MercyMode.DarkWorld.Chapters
 				drawn.SetData(px);
 				(of, version) = (m, m.Version);
 			}
-			DrDraw.Sb.Draw(drawn, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, Grain, SpriteEffects.None, 0f);
+			if (DrDraw.Traced == null)
+				DrDraw.Sb.Draw(drawn, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, Grain, SpriteEffects.None, 0f);
 			foreach (Point p in m.All('S'))
 				TextMap.DrawStar(p.X * T + T / 2f, p.Y * T + T / 2f, age);
 			// (What's worth keeping down here is in a violin case)
@@ -864,7 +870,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static int Tall(int x, int left, int right)
 		{
 			const int Gone = 40;
-			int wide = right - left, end = Math.Round(wide * Grain / T) % 2 != 0 ? x - left : right - 1 - x, round = Math.Min(end, wide - 1 - end);
+			int wide = right - left, end = Math.Round(wide * Grain / T) % 2 != 0 ? x - left : right - 1 - x, round = Math.Max(0, Math.Min(end, wide - 1 - end));
 			if (wide > 100 && end < Gone)
 				return WallTall - (int)((Gone - end) * (Gone - end) / 50f + 0.5f) - x / 3 * 7 % 5 / 3;
 			return WallTall - (round < corner.Length ? corner[round] : 0);

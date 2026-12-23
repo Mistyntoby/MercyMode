@@ -30,87 +30,97 @@ def face(p, x, y, rows):
             if ch != '.': p.dots(INK[ch], (x + i, y + j))
 
 
-# One brow up, one eye on you and one on the ceiling: he's listening to himself
+# A skull that's mostly mouth, eyes on the ceiling: he's listening to himself
 TIBIAS = """
-....kkkkkkkk....
-..kkcccccccckk..
-.kcccccccccccCk.
-kccccccccccccCCk
-kCCCCCCCCCCCCCCk
-.kwwwwwddddwwsk.
-.kddddwwwwwwwsdk
-kwkkkkwwkkkkkssk
-kkwwkkwkkwwwkksk
-kkwkkkwkkwkwkksk
-kwkkkwwwkkkkkssk
-kwwwwkdwwkkkwsdk
-kswwkkwwwwwwsdk.
-.kdwwwwwkkwwsk..
-..kwwwwkRRkssk..
-..kkwkwkkkksdk..
-...kssssssddk...
-....kkkkkkkk....
+......kkkkkkkk....
+...kkkcccccccckk..
+..kcccccccccccCCk.
+.kcccccccccccCCCCk
+.kCCCCCCCCCCCCCCkk
+.kwwwwwwwwwwwwwsk.
+kwwwwwwwwwwwwwssk.
+kkkkwwwkkkkwwwssk.
+kkWkkwkkWWkkwwsdk.
+kkkkkwkkkkkkwssdk.
+.kkkwwkkkkkkwsdk..
+.kwwkkwkkkkwwsdk..
+..kwkkwwwwwwsdk...
+..kwwwwwwwwsdk....
+..kwkwkwkwksk.....
+..kkkkkkkkkdk.....
+...kkRRRkkkdk.....
+...kwkwkwkdk......
+...kwwwwwssk......
+....kkkkkkk.......
 """
 TIBIAS_RILED = """
-....kkkkkkkk....
-..kkcccccccckk..
-.kcccccccccccCk.
-kccccccccccccCCk
-kCCCCCCCCCCCCCCk
-.kddwwwwwwwddsk.
-kwkkddwwwddkkssk
-kkkkkkdwdkkkkksk
-kkkrwkkwkkrwkksk
-kwkkkkwwkkkkkssk
-kswwwkdwwwwwwsdk
-kwwwkkkwwwwwdsk.
-kwkwwkwwkwkwssk.
-kkkwkkkwkkkkksk.
-kkkkkkkkkkkkssk.
-kkRRRRRkkkkssk..
-kkkwkwwkwkwssk..
-.kswwwwwwwsdk...
-..kkkkkkkkkk....
+......kkkkkkkk....
+...kkkcccccccckk..
+..kcccccccccccCCk.
+.kcccccccccccCCCCk
+.kCCCCCCCCCCCCCCkk
+.kwwwwwwwwwwwwwsk.
+kwwwwwwwwwwwwwssk.
+kkkwwwwwwkkkwwssk.
+kkkkwwkkkkkkwwsdk.
+kkrkkwkkrrkkwssdk.
+.kkkwwkkkkkkwsdk..
+.kwwkkwkkkkwwsdk..
+..kwkkwwwwwwsdk...
+..kwkwkwkwksk.....
+..kkkkkkkkkdk.....
+..kkkkkkkkkdk.....
+..kkkRRRkkkdk.....
+..kkRRRRRkkdk.....
+...kwkwkwkdk......
+...kwwwwwssk......
+....kkkkkkk.......
 """
-# Lids down, lashes out, and her lips done: she has waited longer for worse audiences
+# Two lids down, and her teeth together: she has waited longer for worse audiences
 MEZZA = """
-....kkkkkkkk....
-..kkqqqqqqqqkk..
-.kqqqqqqqqqqqtk.
-kqqqqqqqqqqqqqtk
-kqVVqqqqqVVVqqtk
-kVvvvqqqVvvvVqtk
-kvvvvkqqvvvvvktk
-kkkkkqqqkkkkkkkk
-kqgkkqqqqgkkqktk
-kqqqqqkqqqqqqttk
-ktqqqkkqqqqqttk.
-.ktqqqqqqqkqtk..
-..kqqqRqRqqttk..
-..ktqRrkrRqtk...
-...kqqRRRqtk....
-....kttttkk.....
-.....kkkk.......
+.....kkkkkkkk.....
+...kkqqqqqqqqkk...
+..kqqqqqqqqqqqtk..
+.kqqqqqqqqqqqqqtk.
+.kqqqqqqqqqqqqqtk.
+kqqqqqqqqqqqqqqttk
+kqqqqqqqqqqqqqqttk
+kvvqqqqvvvvqqqqttk
+kvvvqqvvvvvvqqqttk
+kvvvqqvvvvvvqqqttk
+kkkkqqkkkkkkkqqtk.
+.kqqkkqqqqqqkqttk.
+.kqkkqqqqqqqqttk..
+.kqqqqqqqqqqttk...
+..kqqqqqqqqtk.....
+..kqkqkqkqktk.....
+...kkkkkkkktk.....
+...kqkqkqkttk.....
+...kqqqqqttk......
+....kkkkkk........
 """
 MEZZA_RILED = """
-....kkkkkkkk....
-..kkqqqqqqqqkk..
-.kqqqqqqqqqqqtk.
-kVqqqqqqqqqqVqtk
-kkVVqqqqqqVVkktk
-kvkkVVqqVVkkkvtk
-kvkkkkqqkkkkkvtk
-kkkrkkqkkkrkktkk
-kqkkkqqqkkkkqttk
-kqqqqkqkqqqqttk.
-kttqqqqqqqqtttk.
-.kqkqqkqqkqttk..
-.kkkkkkkkkkktk..
-.kkkkkkkkkkttk..
-.kkkRRRRkkkttk..
-.kqkqqkqqkqttk..
-..kqqqqqqqttk...
-...kkkkkkkkk....
+.....kkkkkkkk.....
+...kkqqqqqqqqkk...
+..kqqqqqqqqqqqtk..
+.kqqqqqqqqqqqqqtk.
+.kqqqqqqqqqqqqqtk.
+kqqqqqqqqqqqqqqttk
+kkvvqqqqqqvvvqqttk
+kkkvvqvvvkkkkkqttk
+kkrkkqkkrrkkkkqttk
+.kkkqqkkkkkkkqttk.
+.kkqkqqkkkkkqqttk.
+.kqkkqqqqqqqqttk..
+.kqqqqqqqqqqttk...
+..kqkqkqkqktk.....
+..kkkkkkkkktk.....
+..kkkkkkkkktk.....
+..kkkRRRkkktk.....
+..kkRRRRRkktk.....
+...kqkqkqktk......
+...kqqqqqttk......
+....kkkkkk........
 """
 # A worried brow, and big eyes from reading in the dark
 PAIGE = """
@@ -121,7 +131,7 @@ PAIGE = """
 .kpppppppppppPPk
 kppppqppppppPPPk
 kppqqqqpppppPPPk
-kpqPPqqqpppppPPk
+kpqqqqqqpppppPPk
 kqkkkkqqqppppPPk
 kqqWkkqqqpppPpPk
 kqqbkkqqqqpppPPk
@@ -138,14 +148,14 @@ PAIGE_RILED = """
 .kpLpppppppppPPk
 .kpppppppppppPPk
 kppppqppppppPPPk
-kpPPqqqpppppPPPk
-kqkkPqqqpppppPPk
-kqkkkkqqqppppPPk
-kqqWrkqqqppPPpPk
-kqqkkqqqqqpppPPk
+kppqqqqpppppPPPk
+kqqkkkqqpppppPPk
+kkkkkqqqqppppPPk
+kqWkkqqqqppppPPk
+kqbkkqqqqqpppPPk
 kqqqqqqqqqqpPPk.
 .kqqqqqqqqqqtk..
-.kqqqkkkkqqttk..
+.kqqqkkqqqqttk..
 ..kkqqqqqqttk...
 ....kkkkkkk.....
 """
@@ -174,7 +184,7 @@ def tibias(f):
     p.shape([(18, 18 + y), (22, 18 + y), (23, 21 + y), (18, 21 + y)], GO[0], line=None); p.dots(GO[1], (19, 21 + y), (21, 21 + y))
     # the far hand, up beside his chin: he'd like to say something
     if riled:
-        p.limb([(9, 21), (5, 21), (4, 17 - u)], 3, 2.4, OR); p.shape([(1, 10 - u + 1), (3, 9 - u), (4, 9 - u), (5, 14 - u), (4, 16 - u), (1, 15 - u)], BONE[0], line=K); p.dots(BONE[1], (4, 14 - u), (2, 15 - u))
+        p.limb([(9, 22), (6, 23), (3, 20 - u)], 2.8, 2.4, OR); p.shape([(1, 15 - u), (4, 15 - u), (5, 17 - u), (4, 19 - u), (1, 19 - u)], BONE[0], line=K); p.box(2, 20 - u, 2, 1, BONE[1]); p.box(2, 21 - u, 2, 1, OR[0]); p.box(1, 16 - u, 2, 1, BONE[1]); p.box(1, 18 - u, 2, 1, BONE[1]); p.dots(BONE[1], (4, 18 - u), (4, 17 - u))
     return p
 
 
@@ -193,30 +203,19 @@ def upright(f):
     lid = -2 - u if riled else y
     p.shape([(7, 4 + lid + 2), (9, 1 + lid + 2), (24, 0 + lid + 2 + (2 if riled else 0)), (27, 2 + lid + 2 + (2 if riled else 0)), (27, 5 + y), (8, 6 + lid)], GR[0], line=K); p.path([(10, 3 + lid), (22, 3 + lid + (1 if riled else 0))], GO[0])
     p.shape([(15, 1 + lid), (16, -1 + lid + 1), (18, -1 + lid + 1), (19, 1 + lid)], RE[0], line=K)
-    # lids like fallboards, a monocle, and a moustache cut out of the same brass as his hinges
-    face(p, 8, 6 + (0 if riled else y), """
-GGeeeeeeeGGG.
-eGGGeeeGGGeee
-eeeGeeeGeeeee
-kkkkeeegggggg
-kqrkkeegqrkkg
-ekqqkeegqqqkg
-eeeeeEeeggggg
-eGeeeEeeeeGeg
-gGgeEEeeegGge
-eggggGgggggee
-""" if riled else """
-eeeeeeeeGGGGe
-eeeeeeeGGeeGG
-eGGGGeeeeeeee
-GEEEEeegggggg
-eEEEEkegEEEEg
-kqqkkeegqqkkg
-eqqkeeegqqkqg
-eeeeeEeeggggg
-eeGgEEgGeeeeg
-eGgggggggGeeg
-GgeeeGGeeegGe
+    # two plain eyes: the keyboard's the face
+    face(p, 8, 9 + (0 if riled else y), """
+eeeeeeeeeeee
+kkkkeeekkkkk
+kqkkeeeqqkkk
+eqkkeeeqqkke
+eeeeeeeeeeee
+""" if not riled else """
+kkeeeeeeeekk
+kkkkeeeekkkk
+kqrkkekkqrkk
+eqqkeeekqqke
+eeeeeeeeeeee
 """); gap = 2 + u if riled else 0; ky = 17 + y
     p.slab(7, ky, 14, 8 + gap, K, line=K)
     if riled:
@@ -248,8 +247,9 @@ def mezza(f):
     p.shape([(11, 21 + y), (20, 21 + y), (18, 25), (20, 29), (25, 33), (30, 31), (29, 36), (5, 36), (10, 30), (12, 25)], VI[0]); p.fill([(17, 21 + y), (20, 21 + y), (18, 25), (20, 29), (25, 33), (30, 31), (29, 36), (19, 36), (16, 28)], VI[1]); p.path([(13, 28), (11, 34)], '#c79af8'); p.dots(GO[0], (14, 25 + y), (15, 30), (13, 33), (21, 34))
     # her face
     face(p, 2, 1 + y, MEZZA_RILED if riled else MEZZA)
+    if riled: p.dots(K, (14, 21), (14, 22), (15, 21))
     # a rose at her ear, a comb
-    p.shape([(16, 7 + y), (18, 6 + y), (20, 8 + y), (18, 10 + y), (16, 9 + y)], RE[0], line=K); p.dots(RE[1], (18, 8 + y)); p.dots(GO[0], (17, 12 + y), (17, 13 + y))
+    p.shape([(16, 7 + y), (18, 6 + y), (20, 8 + y), (18, 10 + y), (16, 9 + y)], RE[0], line=K); p.dots(RE[1], (18, 8 + y))
     # the boa, all feathers: round her neck, and one end of it down the front, or thrown up behind her
     def feathers(at):
         for r, col, dx, dy in ((3.4, K, 0, 0), (2.4, RE[1], 0, 0), (1.5, RE[0], -.5, -.6)):
@@ -258,8 +258,8 @@ def mezza(f):
                 p.fill([(x - k, y0 + (i % 2)), (x, y0 - k), (x + k, y0 - (i % 2)), (x + (i % 3) - 1, y0 + k)], col)
     if riled:
         feathers([(20, 21), (23, 20), (26, 18), (27, 15 - u), (28, 12 - u)])
-    oy = 2 if riled else 0
-    feathers([(20, 20 + y + oy), (17, 21 + y + oy), (14, 21 + y + oy), (11, 21 + y + oy)] + ([] if riled else [(10, 23 + y), (11, 26), (10, 28), (11, 31)]))
+    oy = 3 if riled else 2
+    feathers([(20, 20 + y + oy), (17, 21 + y + oy), (14, 22 + y + oy)] + ([(11, 22 + y + oy)] if riled else [(12, 25 + y), (12, 28), (11, 31)]))
     return p
 
 
@@ -322,32 +322,28 @@ def mori(f):
     # the head
     jaw = 4 + u if riled else 0
     if riled:
-        p.shape([(13, 27), (32, 27), (32, 29 + jaw), (29, 32 + jaw), (15, 32 + jaw), (13, 29 + jaw)], BONE[1], line=K); p.box(14, 26, 17, 3 + jaw, K); p.box(18, 28 + jaw, 8, 1, RE[0])
-        p.box(15, 29 + jaw, 15, 2, BONE[0])
-        for x in range(17, 30, 3): p.box(x, 29 + jaw, 1, 2, K)
+        # the jaw, hung from the back of the skull
+        p.shape([(14, 26), (33, 22), (33, 29), (31, 33 + jaw - 4), (28, 32 + jaw), (16, 32 + jaw), (14, 29 + jaw)], BONE[0], line=K); p.fill([(29, 24), (33, 22), (33, 29), (31, 33 + jaw - 4), (28, 31 + jaw), (28, 28)], BONE[1])
+        p.box(14, 26, 14, 3 + jaw, K); p.box(17, 27 + jaw, 8, 2, RE[0])
+        for x in range(16, 27, 3): p.box(x, 28 + jaw, 2, 2, BONE[0])
+        p.box(14, 28 + jaw, 1, 2, K)
     p.shape([(9, 20 + y), (8, 14 + y), (10, 10 + y), (16, 7 + y), (26, 7 + y), (33, 10 + y), (36, 15 + y), (35, 20 + y), (32, 25 + y), (31, 31 + y - (4 if riled else 0)), (14, 31 + y - (4 if riled else 0)), (13, 25 + y)], BONE[0], line=K)
     p.fill([(29, 8 + y), (33, 10 + y), (36, 15 + y), (35, 20 + y), (32, 25 + y), (31, 30 + y - (4 if riled else 0)), (27, 30 + y - (4 if riled else 0)), (30, 22 + y), (32, 14 + y)], BONE[1])
-    p.path([(26, 8 + y), (27, 10 + y), (25, 11 + y)], K)
-    p.shape([(10, 18 + y), (11, 13 + y), (18, 13 + y), (19, 18 + y), (16, 21 + y), (12, 21 + y)], K, line=None); p.shape([(23, 18 + y), (23, 13 + y), (30, 13 + y), (31, 18 + y), (28, 21 + y), (25, 21 + y)], K, line=None)
-    p.fill([(20, 20 + y), (21, 20 + y), (21, 24 + y), (18, 24 + y)], K); p.fill([(22, 21 + y), (24, 24 + y), (22, 24 + y)], K)
-    sh, dk = BONE[1], '#7a6a72'
-    # hollows under the cheekbones, bags under the eyes
-    p.path([(11, 23 + y), (14, 24 + y), (17, 23 + y)], sh); p.path([(24, 23 + y), (28, 24 + y), (31, 22 + y)], dk); p.fill([(14, 25 + y), (16, 27 + y), (15, 29 + y if not riled else 25)], sh); p.path([(29, 25 + y), (28, 28 + y if not riled else 25)], dk)
+    p.shape([(9, 18 + y), (9, 14 + y), (11, 12 + y), (14, 13 + y), (15, 17 + y), (13, 20 + y), (10, 20 + y)], K, line=None); p.shape([(19, 18 + y), (19, 14 + y), (21, 12 + y), (26, 12 + y), (28, 15 + y), (28, 18 + y), (26, 20 + y), (21, 20 + y)], K, line=None)
+    p.fill([(16, 19 + y), (17, 19 + y), (17, 23 + y), (14, 23 + y)], K)
     if riled:
-        p.fill([(8, 9), (12, 10), (19, 15), (18, 17), (10, 13)], WH[0]); p.fill([(22, 15), (30, 9), (34, 7), (32, 12), (24, 17)], WH[0]); p.path([(10, 14), (18, 18)], K); p.path([(24, 18), (32, 13)], K); p.path([(20, 13), (20, 16)], dk); p.path([(22, 13), (21, 15)], dk)
-        for ex in (14, 26): p.box(ex, 18, 3, 2, RE[0]); p.dots(WH[0], (ex, 18))
-        p.box(14, 26, 17, 1, K)
-        for x, h in ((15, 2), (18, 3), (21, 2), (24, 3), (27, 2)): p.box(x, 25, 2, h, BONE[0]); p.dots(sh, (x + 1, 24 + h))
+        # the sockets slant, and somebody's put a light on in them
+        p.fill([(10, 12), (11, 10), (16, 10), (16, 16), (9, 13)], BONE[0]); p.fill([(18, 16), (18, 10), (28, 10), (28, 12)], BONE[0])
+        p.box(11, 16, 2, 2, RE[0]); p.box(21, 16, 4, 2, RE[0])
+        p.box(13, 26, 15, 3, K)
+        for x in range(13, 28, 3): p.box(x, 26, 2, 3, BONE[0])
     else:
-        # one brow up; the eyes are on somebody in the second row
-        p.fill([(8, 13 + y), (12, 11 + y), (19, 13 + y), (18, 15 + y), (12, 13 + y), (9, 15 + y)], WH[0]); p.fill([(22, 11 + y), (27, 8 + y), (33, 10 + y), (34, 13 + y), (28, 10 + y), (23, 13 + y)], WH[0]); p.path([(12, 14 + y), (18, 16 + y)], K)
-        for ex, ey in ((12, 16), (24, 15)):
-            p.box(ex, ey + y, 4, 4, GO[0]); p.box(ex, ey + 1 + y, 2, 2, K); p.dots(WH[0], (ex + 3, ey + y))
-        p.path([(13, 26 + y), (17, 25 + y), (23, 26 + y), (30, 25 + y)], K)
-        for x, h in ((15, 4), (18, 3), (21, 4), (24, 3), (27, 4)): p.box(x, 27 + y, 2, h, WH[0]); p.box(x - 1, 27 + y, 1, 4, K)
-        p.box(29, 27 + y, 1, 3, K)
+        # the eyes are on somebody in the second row
+        p.box(10, 16 + y, 2, 2, GO[0]); p.box(20, 16 + y, 3, 2, GO[0])
+        p.box(13, 26 + y, 15, 1, K)
+        for x in range(15, 28, 3): p.box(x, 27 + y, 1, 3, K)
     # bow tie
-    ty = 33 + y + (1 if riled else 0)
+    ty = 33 + y + (4 if riled else 0)
     p.shape([(27, ty), (31, ty + 1), (35, ty), (35, ty + 4), (31, ty + 3), (27, ty + 4)], RE[0], line=K); p.dots(RE[1], (31, ty + 1), (31, ty + 2), (34, ty + 3))
     # his hands: one with the baton, by his chin or over his head; one asking for quiet
     by = 24 - u if riled else 35 + (1 - u)
