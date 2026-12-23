@@ -525,8 +525,11 @@ namespace MercyMode.DarkWorld
 			}, InterfaceScaleType.None));
 		}
 
-		/// <summary>Screen pixels per map pixel: the screen shows 240 map pixels top to bottom, like Deltarune's 320x240.</summary>
-		public static float Zoom => Math.Max(1, Main.screenHeight) / 240f;
+		/// <summary>
+		/// Screen pixels to a map pixel. A drawn pixel of the player's is one and a half map pixels: that's always a whole number
+		/// of the screen's, or their pixels come out uneven. So there are about 240 map pixels from top to bottom, like Deltarune's 320x240.
+		/// </summary>
+		public static float Zoom => Math.Max(1f, (float)Math.Round(Main.screenHeight / 160f)) / 1.5f;
 
 		public const string LayerName = "MercyMode: Dark World";
 
