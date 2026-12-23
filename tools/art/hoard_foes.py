@@ -326,6 +326,8 @@ def look(path, zoom=5):
 if __name__ == '__main__':
     out = os.path.join(HERE, '../../DarkWorld/Foes/Hoard'); os.makedirs(out, exist_ok=True)
     for name, f in CAST.items():
+        if name == 'Silver':
+            continue  # drawn again in hoard_silver.py
         sheet(frames(f), os.path.join(out, name + '.png'), 18, times=3)
     if len(sys.argv) > 1:
         look(sys.argv[1])
