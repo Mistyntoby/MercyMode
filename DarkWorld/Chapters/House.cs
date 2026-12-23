@@ -14,7 +14,7 @@ namespace MercyMode.DarkWorld.Chapters
 	/// was built, and the Owner only ever drops by to throw things in a chest. So the grandfather clock stopped the evening,
 	/// until they sit down to dinner. (It's the player's house. They're the Owner. Nobody says so until the clock does.)
 	/// </summary>
-	public sealed class EmptyHouse : DarkChapter
+	public sealed partial class EmptyHouse : DarkChapter
 	{
 		public override string Title => "The Empty House";
 
@@ -31,377 +31,142 @@ namespace MercyMode.DarkWorld.Chapters
 			? "* (You fell into a strange, dark place.)\n* (A clock ticks. It won't move.)"
 			: "* (You fell into a strange, dark place.)\n* (It smells like dinner.)";
 
-		private static readonly TileSkin skin = new("MercyMode/DarkWorld/Tiles/House");
-		private static readonly FlatSkin bare = new("MercyMode/DarkWorld/Tiles/House", new Color(127, 119, 173), new Color(101, 92, 149), new Color(84, 76, 128));
-		private static RoomPiece Big(string name, int width = 0, int deep = 0) => new("House/" + name, width, deep);
-		private const string TockDone = "beat:Tock|spared:Tock";
+		public override string[] Maps => new[] { "dinner", "lights", "mirror" };
 
-		public override DarkPlace Build(DarkRecipe r)
-		{
-			// The bigger the room was, the longer the house
-			int wings = r.Size < 140 ? 1 : r.Size < 420 ? 2 : 3;
-			var rooms = new List<DarkMap> { FrontHall(r) };
-			// Ways out are numbered along the route: 1 out of the hall, and so on
-			char way = '1';
-			string before = "hall";
-			string Next(int i) => i < wings ? $"wing{i + 1}" : "dining";
-			for (int i = 0; i < wings; i++)
-			{
-				rooms.Add(Wing(r, i, wings, before, way, Next(i + 1), (char)(way + 1)));
-				before = $"wing{i + 1}";
-				way++;
-			}
-			rooms.Add(Dining(r, before, way));
-			rooms.Add(ClockRoom(r));
-			rooms.Add(Fountain(r));
-			return new DarkPlace("hall", rooms);
-		}
+		public override DarkPlace Build(DarkRecipe r) => new("hall", r.Map switch { "lights" => LightsOut(r), "mirror" => OtherSide(r), _ => Dinner(r) });
 
 		// ---------------------------------------------------------------- the rooms
 
-		private static ChapterMap FrontHall(DarkRecipe r)
+		private static ChapterMap FrontHall(DarkRecipe r, Look look, string next, DarkScene[] settley)
 		{
-			// The Owner's own room, with everything in it grown up. What they never bought is still missing
-			var row = Along(r, 56f);
-			var plan = new[]
+			// The Owner's own room, with everything in it grown up: what they have, in the order it stands in up there, what the
+			// house keeps anyway so that it's never bare, and lines where something's missing
+			Dice dice = r.Dice("house/hall");
+			var row = furniture.Where(p => r.Has(p.family)).ToList();
+			var extra = new Queue<Piece>(dice.Shuffle(fillers).Where(f => row.All(p => p.art != f.art)));
+			while (row.Count < 4)
+				row.Add(extra.Dequeue());
+			var missing = furniture.Where(p => p.always && !r.Has(p.family)).Take(row.Count > 4 ? 1 : 2).ToList();
+			var order = row.Select(p => (p, has: true)).Concat(missing.Select(p => (p, has: false)))
+				.Select(o => (o.p, o.has, at: r.First(o.p.family)?.Along ?? dice.Float())).OrderBy(o => o.at).ToList();
+
+			// The footman has his own place in it: next to the clock, or to where it was
+			int clock = order.FindIndex(o => o.p.art == "Clock"), seat = clock < 0 ? dice.Between(1, order.Count - 1) : clock + (dice.Chance(0.5f) ? 1 : 0);
+			float x = 66f, him = 0f;
+			int gap = dice.Next(order.Count);
+			var places = new List<(Piece p, bool has, float x, float foot)>();
+			for (int i = 0; i <= order.Count; i++)
 			{
-				"#######################",
-				"#######################",
-				"#######################",
-				"#######################",
-				"#######################",
-				"###...............#####",
-				"###...............#####",
-				"###................####",
-				"###...............P.###",
-				"###.................###",
-				"##########..###########",
-				"##########11###########",
-			};
-			// The footman waits by the clock, on whichever side the bed isn't. He used to be able to see it
-			float clock = row.First(x => x.art == "Clock").middle, bed = row.First(x => x.art == "Bed").middle;
-			bool right = clock < 90f || bed < clock && clock < 290f || bed - clock > 100f;
-			int col = Math.Clamp((int)((clock + (right ? 46f : -46f)) / DarkMap.Tile), 4, 16);
-			plan[6] = plan[6].Remove(col, 1).Insert(col, "A");
-			var m = new ChapterMap("hall", bare, plan) { LightSize = 0.5f, LightTint = new Color(206, 186, 255) };
-			m.Way('1', "wing1");
-			Dice sky = r.Dice("house/sky");
-			foreach ((float x, float y) in new[] { (24f, 62f), (38f, 25f), (13f, 121f), (41f, 152f), (416f, 44f), (437f, 92f), (376f, 27f), (446f, 141f) })
-				m.Hang(Big((sky.Chance(0.45f) ? "Star" : "Spark") + sky.Next(3)), x + sky.Next(9) - 4, y + sky.Next(15) - 7);
-			m.Hang(Big("BoardsRight"), 398f, 118f).Hang(Big("BoardsLeft"), 34f, 226f).Hang(Big("Rug"), 214f, 196f, "* (WELCOME HOME, OWNER.)\n* (Nobody has worn it out.)");
-			Furnish(m, r, row);
-			// In the corner the bed isn't in
-			float corner = bed < 130f ? 298f : 102f;
-			if (r.Has(ObjectFamily.Station))
-				m.Stand(Big("Bench", 68, 16), corner, 202f, true, "* (The first things you ever made.)\n* (They've been kept nice.)", "");
+				if (i == seat)
+				{
+					// (Wide enough for the window over him, if there's no other place for it)
+					him = x + 41f;
+					x += 82f;
+				}
+				if (i == order.Count)
+					break;
+				Piece p = order[i].p;
+				places.Add((p, order[i].has, x + p.wide / 2f, 112f + p.deep - 14f + dice.Next(6)));
+				x += p.wide + (i == gap ? 8 + dice.Next(7) : dice.Next(5));
+			}
+
+			// Then the floor, as wide as all that. The light comes down where it reaches further out than the wall does
+			int first = 3, last = (int)Math.Ceiling(x / DarkMap.Tile), far = last + 3 + dice.Next(2), wide = far + 4;
+			int from = dice.Between(0, 1), low = r.Has(ObjectFamily.Station) ? 10 : dice.Between(9, 10), door = dice.Between(first + 5, last - 3), tuck = dice.Between(0, 3);
+			var rows = new List<string>();
+			string Line(int a, int b) => new string('#', a) + new string('.', b - a + 1) + new string('#', wide - b - 1);
+			for (int y = 0; y < 5; y++)
+				rows.Add(new string('#', wide));
+			for (int y = 5; y <= low; y++)
+				rows.Add(Line(first + (y == low ? tuck : 0), y < 6 + from ? last : y == low && low == 10 ? far - 3 : y < 7 + from ? last + 2 : far));
+			for (int y = 0; y < 2; y++)
+				rows.Add(Line(door, door + 1));
+			bool turned = dice.Chance(0.5f);
+			// (Turned round, everything's place is counted from the other side)
+			float X(float at) => turned ? wide * DarkMap.Tile - at : at;
+			void Mark(int y, float at, char c) => rows[y] = rows[y].Remove((int)(at / DarkMap.Tile), 1).Insert((int)(at / DarkMap.Tile), c.ToString());
+			float light = (far - 1) * DarkMap.Tile - 10f;
+			Mark(8, light, 'P');
+			Mark(6, him, 'A');
+			rows[^1] = rows[^1].Replace('.', '1');
+			if (turned)
+				rows = rows.Select(l => new string(l.Reverse().ToArray())).ToList();
+
+			var m = look.Room("hall", rows.ToArray());
+			(m.LightSize, m.LightTint) = (0.5f, look.Light);
+			m.Way('1', next);
+			var things = new Dresser(m, r.Dice("house/walls"));
+			things.Take(X(light), 230f, 62f, 240f);
+			things.Take(X(him), 135f, 56f, 70f);
+			foreach ((Piece p, bool has, float at, float foot) in places)
+			{
+				if (has)
+					m.Stand(Big(p.art, p.wide, p.deep), X(at), foot, true, p.text, "");
+				else
+					m.Sketch(Big(p.art, p.wide, p.deep), X(at), foot, 100f, p.without);
+				things.Take(X(at), foot, p.wide + 6f, p.tall);
+			}
+
+			// The corner that's furthest from the way out
+			float path = (door + 1) * DarkMap.Tile, bottom = (low + 1) * DarkMap.Tile, corner = path > 200f ? 108f + tuck * DarkMap.Tile : last * DarkMap.Tile - 50f;
+			bool bed = places.Any(p => p.p.art == "Bed" && Math.Abs(p.x - corner) < 62f);
+			if (r.Has(ObjectFamily.Station) && !bed)
+				m.Stand(Big("Bench", 68, 16), X(corner), bottom - 14f, true, "* (The first things you ever made.)\n* (They've been kept nice.)", "");
 			else
-				m.Stand(Big("Pot", 26, 10), corner < 200f ? 84f : 306f, 195f, true, "* (A sunflower. It's facing the\nwindow. It's always this time.)", "");
+				m.Stand(Big("Pot", 26, 10), X(corner + (corner < path ? -16f : 16f)), bottom - 13f, true, "* (A sunflower. It's facing the\nwindow. It's always this time.)", "");
+			float rug = path + (corner < path ? 1f : -1f) * dice.Between(-8, 34);
+			if (Math.Abs(rug - corner) < 80f)
+				rug = corner + Math.Sign(path - corner) * 80f;
+			// (Clear of the light, too)
+			rug = Math.Min(rug, light - 86f);
+			m.Hang(Big("Rug"), X(rug), bottom - 9f, "* (WELCOME HOME, OWNER.)\n* (Nobody has worn it out.)");
+
+			// Up on the wall, over the low ones. The window goes first: it's the room's one view
+			float left = turned ? X(x + 4f) : 54f, right = turned ? X(54f) : x + 4f;
+			float Over(string art) => X(places.Where(p => p.p.art == art).Select(p => p.x).DefaultIfEmpty(him).First());
+			things.Hang(Big("Window"), 78f, 72f, Over("Table"), 63f + dice.Next(2), left, right);
+			if (!things.Hang(Big("Shelf"), 64f, 48f, Over("Chest"), 52f - dice.Next(4), left, right))
+				things.Hang(Big("Picture"), 40f, 46f, Over("Chest"), 54f + dice.Next(5), left, right);
+			things.Hang(Big("Lantern"), 22f, 96f, Over("Bed") + 8f, 40f + dice.Next(5), left - 20f, right + 10f);
+
+			// And what's left of the wall behind it all, and the sky
+			foreach ((string art, float at, float y) in new[] { ("BoardsRight", far * DarkMap.Tile + 48f, 106f), ("BoardsLeft", 27f, 214f) })
+			{
+				m.Behind(Big(turned == (art == "BoardsRight") ? "BoardsLeft" : "BoardsRight"), X(at), y);
+				things.Take(X(at), y, 64f, 96f);
+			}
+			things.Take(m.PixelW / 2f, 100f, x - 40f, 100f);
+			things.Strew(d => Big((d.Chance(0.45f) ? "Star" : "Spark") + d.Next(3)), 11, 17f, 9f);
 			m.Put('A', new DarkCast
 			{
 				Key = "Settley", Kind = Settley, When = "!beat:Settley",
-				Scenes = new[]
-				{
-					new DarkScene("* SETTLEY: Dinner is through the\nwing. Do wipe your feet.") { When = "spared:Settley" },
-					new DarkScene("* SETTLEY: The wing is\ndown the path.", "* SETTLEY: I'd show you the way,\nbut I'm holding the hall.") { When = "met:Settley" },
-					new DarkScene("* SETTLEY: Good evening. It is\nalways evening.", "* SETTLEY: I am the footman.\nAlso the chair.",
-						"* SETTLEY: The clock went out to\nstop the evening. He's thorough.", "* SETTLEY: We're expecting the\nOwner for dinner. Any night now.")
-					{
-						Sets = "met:Settley",
-						Ask = "* Are you the guest?", Yes = "I guess", No = "I'm not",
-						IfYes = new DarkScene("* SETTLEY: Splendid. Then I must\nannounce you. LOUDLY.") { Fights = true },
-						IfNo = new DarkScene("* SETTLEY: Ah. A burglar, then.\nIt's all down the path."),
-					},
-				},
+				Scenes = settley,
 			});
 			return m;
 		}
 
-		private static readonly (string art, int wide, int deep, ObjectFamily family, string text, string without)[] furniture =
+		/// <summary>Furniture that stands along the back.</summary>
+		/// <param name="always">Missed when it isn't there.</param>
+		private sealed record Piece(string art, int wide, int deep, int tall, ObjectFamily family, string text, string without, bool always);
+
+		private static readonly Piece[] furniture =
 		{
-			("Clock", 40, 14, ObjectFamily.Clock, "* (A clock with nobody in it.)\n* (He's gone to stop the evening.)", "* (Where a clock would go.)\n* (It's ticking anyway.)"),
-			("Bookcase", 52, 14, ObjectFamily.Book, "* (Every book you've ever put here.)\n* (None of them has been opened.)", "* (Where a bookcase would go.)\n* (A gap for things to read.)"),
-			("Table", 62, 14, ObjectFamily.Table, "* (Your table, laid for one.)\n* (It's only for practice.)", "* (Where a table would go.)\n* (They dust it every day.)"),
-			("Chest", 58, 14, ObjectFamily.Storage, "* (Your chest. It's locked.)\n* (You never lock it.)", "* (Where a chest would go.)\n* (You keep it all in your pockets.)"),
-			("Bed", 52, 44, ObjectFamily.Bed, "* (Your bed. It's been made.)\n* (It's been made every day.)", "* (Where a bed would go.)\n* (Then you'd stay the night.)"),
+			new("Clock", 42, 14, 110, ObjectFamily.Clock, "* (A clock with nobody in it.)\n* (He's gone to stop the evening.)", "* (Where a clock would go.)\n* (It's ticking anyway.)", true),
+			new("Bed", 52, 44, 86, ObjectFamily.Bed, "* (Your bed. It's been made.)\n* (It's been made every day.)", "* (Where a bed would go.)\n* (Then you'd stay the night.)", true),
+			new("Table", 62, 14, 62, ObjectFamily.Table, "* (Your table, laid for one.)\n* (It's only for practice.)", "* (Where a table would go.)\n* (They dust it every day.)", true),
+			new("Chest", 58, 14, 58, ObjectFamily.Storage, "* (Your chest. It's locked.)\n* (You never lock it.)", "* (Where a chest would go.)\n* (You keep it all in your pockets.)", true),
+			new("Bookcase", 52, 14, 84, ObjectFamily.Book, "* (Every book you've ever put here.)\n* (None of them has been opened.)", "* (Where a bookcase would go.)\n* (A gap for things to read.)", true),
+			new("Statue", 38, 14, 100, ObjectFamily.Statue, "* (Your statue. It salutes when\nyou leave. You've never seen it.)", "", false),
 		};
 
-		/// <summary>
-		/// The furniture along the back, in the order it stands in the real room, and where: some of it touching, some with a
-		/// gap, none of it in line. What the real room hasn't got leaves its gap.
-		/// </summary>
-		private static List<(string art, float middle, float foot)> Along(DarkRecipe r, float left)
+		/// <summary>What the house has whether they do or not.</summary>
+		private static readonly Piece[] fillers =
 		{
-			Dice dice = r.Dice("house/furniture");
-			float x = left;
-			int wide = dice.Next(4);
-			return furniture.Select((p, i) => (p, i, at: r.First(p.family)?.Along ?? dice.Float())).OrderBy(x => x.at).ThenBy(x => x.i).Select((o, i) =>
-			{
-				float middle = x + o.p.wide / 2f, foot = 111f + o.p.deep - 14f + dice.Next(7);
-				x += o.p.wide + (i == wide ? 9 + dice.Next(6) : dice.Next(5) - 2);
-				return (o.p.art, middle, foot);
-			}).ToList();
-		}
-
-		private static void Furnish(ChapterMap m, DarkRecipe r, List<(string art, float middle, float foot)> row)
-		{
-			Dice dice = r.Dice("house/walls");
-			// Up on the wall there's room wherever nothing tall stands: each as near its own piece as it gets, or not at all
-			var full = row.Where(p => p.art is "Clock" or "Bookcase").Select(p => (from: p.middle - (p.art == "Clock" ? 25f : 30f), to: p.middle + (p.art == "Clock" ? 25f : 32f))).ToList();
-			full.Add((342f, 999f));
-			bool Hang(string art, float wide, float near, float bottom, string text = "")
-			{
-				foreach (int off in Enumerable.Range(0, 60).SelectMany(i => new[] { i * 3, -i * 3 }))
-				{
-					float from = near + off - wide / 2f;
-					if (from < 48f || full.Any(f => f.from < from + wide && from < f.to))
-						continue;
-					m.Hang(Big(art), near + off, bottom);
-					if (text != "")
-						m.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(near + off - 12f, 96f, 24f, 10f), text));
-					full.Add((from, from + wide));
-					return true;
-				}
-				return false;
-			}
-			float Of(string art) => row.First(p => p.art == art).middle + dice.Next(9) - 4;
-			if (!Hang("Window", 78f, Of("Table"), 65f + dice.Next(4)))
-				Hang("Picture", 40f, Of("Table"), 56f + dice.Next(5));
-			if (!Hang("Shelf", 62f, Of("Chest"), 54f - dice.Next(4)))
-				Hang("Picture", 40f, Of("Chest"), 58f + dice.Next(5));
-			Hang("Lantern", 24f, Of("Bed") + 8f, 58f + dice.Next(6));
-
-			int drawn = 0;
-			foreach ((string art, float middle, float foot) in row)
-			{
-				var p = furniture.First(f => f.art == art);
-				if (r.Has(p.family))
-					m.Stand(Big(art, p.wide, p.deep), middle, foot, true, p.text, "");
-				// Drawn on the wall, where it would go. Two of them is a joke, four is a floor plan
-				else if (drawn++ < 2)
-					m.Sketch(Big(art, p.wide, p.deep), middle, foot, 100f, p.without);
-			}
-		}
-
-		private static ChapterMap Wing(DarkRecipe r, int i, int of, string back, char west, string next, char east)
-		{
-			// A house that's half underground has rooms nobody built
-			bool grown = r.Depth > 0.35f && i > 0;
-			bool last = i == of - 1;
-			string name = $"wing{i + 1}";
-			// The watchman's in the first one, and the lady with the chest in the last
-			string holds = (last ? "cC" : "") + (i == 0 ? "E" : "") + (i == 1 ? "S" : "") + "Z";
-			var maker = new RoomMaker
-			{
-				Shape = grown ? RoomMaker.Style.Cave : i % 2 == 1 ? RoomMaker.Style.Walk : RoomMaker.Style.Hall,
-				Width = 26 + 4 * Math.Min(3, r.Size / 150), Height = 18 + (i % 2) * 2, West = west.ToString(), East = east.ToString(),
-				Holds = holds, Clutter = r.Has(ObjectFamily.Light) ? "oBbpt" : "oBbp", Lots = 4 + i, Carpet = i == 0,
-			};
-			var m = new ChapterMap(name, skin, maker.Make(r, "house/" + name)) { Lively = true };
-			m.Way(west, back).Way(east, next);
-			m.Say('B', "* (A crate of things to sort later.)", "* (It's been later for years.)");
-			m.Say('b', "* (Books. All of them are half read.)");
-			m.Say('p', "* (A pot. There's a coin in it.)", "* (You leave the coin.)");
-			m.Say('S', "* (The hallway goes on and on.)\n* (You feel like someone's home.)");
-			Dice dice = r.Dice("house/props" + i);
-			var things = r.Objects.Where(o => o.Id > 0).ToList();
-			if (things.Count > 0)
-			{
-				RoomObject o = dice.Pick(things);
-				m.Put('Z', o, new DarkScene(o.Count > 1 ? $"* (There were {o.Count} of these upstairs.)\n* (This one's asleep.)" : "* (There's one just like it upstairs.)\n* (This one's asleep.)"));
-			}
-			if (i == 0)
-				m.Put('E', Watchman(r));
-			if (last)
-			{
-				m.Chests("house");
-				m.Put('C', LadyClasp(r));
-			}
-			m.Foes.AddRange(RoomFoes.Pick(r, name, 2 + (r.Size > 300 ? 1 : 0), ObjectFamily.Door));
-			return m;
-		}
-
-		private static DarkCast Watchman(DarkRecipe r) => new()
-		{
-			Key = "Unblink", Kind = Unblink, When = "!beat:Unblink",
-			Scenes = new[]
-			{
-				new DarkScene("* UNBLINK: I closed my eye. Once.\nFor a second. It was lovely.") { When = "spared:Unblink" },
-				new DarkScene(r.Night ? "* UNBLINK: Halt! Night watch." : "* UNBLINK: Halt! Night watch.\nIt's day up there? Not here.", "* UNBLINK: Nobody gets past me.\nI haven't blinked since the move.")
-				{
-					Ask = "* (His eye is very, very red.)", Yes = "Stare", No = "Walk on",
-					IfYes = new DarkScene("* UNBLINK: Oh, you want a\nstaring contest?") { Fights = true },
-					IfNo = new DarkScene("* UNBLINK: ...You may pass.\nI'll be watching. It's my job."),
-				},
-			},
+			new("Dresser", 50, 14, 88, ObjectFamily.Other, "* (A mirror. It shows the room.)\n* (It's being polite about you.)", "", false),
+			new("Stove", 54, 14, 122, ObjectFamily.Other, "* (Something's been simmering here\nsince before you moved in.)", "", false),
+			new("Boxes", 54, 14, 80, ObjectFamily.Other, "* (UNPACK ME, it says. It's been\ncrossed out, and written again.)", "", false),
+			new("Statue", 38, 14, 100, ObjectFamily.Other, "* (Armour. It isn't yours.)\n* (It doesn't think so either.)", "", false),
 		};
-
-		private static DarkCast LadyClasp(DarkRecipe r)
-		{
-			// She's been through the real chest
-			string prize = r.Loot.Select(n => ItemID.Search.TryGetId(n, out int id) ? Lang.GetItemNameValue(id) : "").FirstOrDefault(n => n.Length is > 0 and <= 22);
-			return new DarkCast
-			{
-				Key = "Clasp", Kind = Clasp, When = "!beat:Clasp",
-				Scenes = new[]
-				{
-					new DarkScene("* LADY CLASP: Take what's in the\nlittle chest, darling. On me.") { When = "spared:Clasp" },
-					new DarkScene("* LADY CLASP: Darling! Browse!\nTouch nothing.",
-						prize != null ? $"* LADY CLASP: I have it all. Even\na {prize}." : "* LADY CLASP: The Owner gives me\nEVERYTHING. Never says a word.")
-					{
-						Ask = "* LADY CLASP: Care to trade?", Yes = "Trade", No = "No thanks",
-						IfYes = new DarkScene("* LADY CLASP: Lovely. I'll have\nyou, and you'll have a scar.") { Fights = true },
-						IfNo = new DarkScene("* LADY CLASP: Then mind the\ntongue on your way out. The what?"),
-					},
-				},
-			};
-		}
-
-		private static ChapterMap Dining(DarkRecipe r, string back, char west)
-		{
-			var m = new ChapterMap("dining", skin, new[]
-			{
-				"##########################",
-				"###########888############",
-				"###########...############",
-				"###########...############",
-				"####..................####",
-				"####t................t####",
-				"####...rrrrrrrrrrrr...####",
-				"###....rZrrrrrrrrYr....###",
-				"1......rrrrrrrrrrrr....###",
-				"1......rrrrrTrrrrrr....###",
-				"1......rrrrrrrrrrrr....###",
-				"###....rrrrrrrrrrrr....###",
-				"###....rrrrrrrrrrrr....###",
-				"####.....K......W.....####",
-				"####b................p####",
-				"####........S.........####",
-				"##########################",
-			}.Select(s => s.Replace('1', west)).ToArray());
-			m.Way(west, back).Way('8', "clock");
-			m.Say('b', "* (Cookbooks. All of them say\n\"serves one\".)").Say('p', "* (Someone put flowers in this.)\n* (Someone changes them.)");
-			m.Say('S', "* (The table is set for you.)\n* (You feel expected.)");
-			RoomObject table = r.First(ObjectFamily.Table), seat = r.First(ObjectFamily.Seat);
-			var laid = new DarkScene(table != null ? "* (Your own table. It's set for one,\nwith the good plates.)" : "* (You never did buy a table.)\n* (They've set the floor.)");
-			if (table != null)
-				m.Put('T', table, laid);
-			else
-				m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(m.Mark('T').X - 8f, m.Mark('T').Y - 14f, 16f, 14f)) { Scenes = new[] { laid } });
-			foreach (char c in "ZY")
-				m.Put(c, seat, new DarkScene("* (Nobody's ever sat in it.)\n* (The price is still on.)"));
-			m.Put('K', new DarkCast
-			{
-				Key = "Knocks", Kind = Knocks, When = "!beat:Knocks", Facing = 1,
-				Scenes = new[]
-				{
-					new DarkScene("* MR. KNOCKS: They let me IN.\nThrough a door. My OWN door.") { When = "spared:Knocks" },
-					new DarkScene("* MR. KNOCKS: Knock knock.", "* MR. KNOCKS: I used to live here.\nBefore it was a house.",
-						"* MR. KNOCKS: Every full moon I\ncome home. Someone always screams.")
-					{
-						Ask = "* (He's brought his own door.)", Yes = "Let him in", No = "Scream",
-						IfYes = new DarkScene("* MR. KNOCKS: Really? You first!\nNo, you first! I INSIST!") { Fights = true },
-						IfNo = new DarkScene("* MR. KNOCKS: Yes. Like that."),
-					},
-				},
-			});
-			m.Put('W', new DarkCast
-			{
-				Key = "Surge", Kind = Surge, When = "!beat:Surge",
-				Scenes = new[]
-				{
-					new DarkScene("* SURGE: Dude. The king says you're\nin the will now.") { When = "spared:Surge" },
-					new DarkScene("* SURGE: The king is hungry. The\nking is ALWAYS hungry.", "* SURGE: He ate me in, like, spring?\nNow I drive.")
-					{
-						Ask = "* (The king is looking at you.)", Yes = "Bow", No = "Back away",
-						IfYes = new DarkScene("* SURGE: Oh, he LIKES you!\nHold on to something!") { Fights = true },
-						IfNo = new DarkScene("* SURGE: Smart. He's still\ndigesting a goldfish."),
-					},
-				},
-			});
-			return m;
-		}
-
-		private static ChapterMap ClockRoom(DarkRecipe r)
-		{
-			var m = new ChapterMap("clock", skin,
-				"####################",
-				"########999#########",
-				"########...#########",
-				"########...#########",
-				"########GGG#########",
-				"####............####",
-				"####...rrrrr....####",
-				"###o...rrArr...o####",
-				"###....rrrrr....####",
-				"###....rrrrr....####",
-				"###o...rrrrr...o####",
-				"###t...rrrrr...t####",
-				"####...rrrrr....####",
-				"########...#########",
-				"########...#########",
-				"########888#########");
-			m.Way('8', "dining").Way('9', "fountain");
-			m.Gate(TockDone, "* (Shut tight. The clock is watching.)");
-			string when = r.Night ? "It is always half past seven." : "It is half past seven. It stays so.";
-			m.Put('A', new DarkCast
-			{
-				Key = "Tock", Kind = Tock, When = "!beat:Tock&!spared:Tock",
-				Scenes = new[]
-				{
-					new DarkScene("* OLD TOCK: Sit down.\nThe soup is getting cold.") { When = "met:Tock", Then = new DarkScene
-					{
-						Ask = "* (Get past him?)", Yes = "Fight on", No = "Not yet",
-						IfYes = new DarkScene { Fights = true },
-					} },
-					new DarkScene($"* OLD TOCK: {when}", "* OLD TOCK: I stopped it there. The\nOwner is only a LITTLE late.",
-						"* OLD TOCK: They come. They empty\ntheir pockets. They leave.", "* OLD TOCK: Eleven seconds, on\naverage. I count everything.",
-						"* OLD TOCK: Not tonight. Tonight\nyou'll STAY for dinner. OWNER.")
-					{
-						Sets = "met:Tock", Fights = true,
-					},
-				},
-			});
-			return m;
-		}
-
-		private static ChapterMap Fountain(DarkRecipe r)
-		{
-			var m = new ChapterMap("fountain", skin,
-				"######################",
-				"######################",
-				"######################",
-				"#######........#######",
-				"####....ffFff.....####",
-				"###................###",
-				"###..A..........D..###",
-				"##...o..........o...##",
-				"##..................##",
-				"##...o..........o...##",
-				"###................###",
-				"####.....rrr......####",
-				"#########...##########",
-				"#########...##########",
-				"#########999##########");
-			m.Way('9', "clock");
-			m.Put('A', new DarkCast
-			{
-				Key = "TockAfter", Kind = Tock, When = "spared:Tock", Facing = 1,
-				Scenes = new[]
-				{
-					new DarkScene("* OLD TOCK: Seven thirty-one. I had\nforgotten it came next.", "* OLD TOCK: Go on, then. Out.\nHouses are for leaving, too.", "* OLD TOCK: But stay for twelve\nseconds next time. For me."),
-				},
-			});
-			m.Put('D', new DarkCast
-			{
-				Key = "SettleyAfter", Kind = Settley, When = "spared:Settley",
-				Scenes = new[]
-				{
-					new DarkScene("* SETTLEY: The Owner, leaving!\nThe Owner, LEAVING!", "* SETTLEY: ...I've waited years to\nannounce that properly.") { When = "spared:Tock" },
-					new DarkScene("* SETTLEY: It's very quiet without\nthe ticking."),
-				},
-			});
-			return m;
-		}
 
 		// ---------------------------------------------------------------- who lives there
 
@@ -410,7 +175,8 @@ namespace MercyMode.DarkWorld.Chapters
 		public static readonly FoeKind Unblink = new() { Key = "Unblink", Name = "UNBLINK", Tough = 1.3f, Gait = Gait.Float, Sprite = Art + "Eye", Fight = () => new UnblinkEnemy() };
 		public static readonly FoeKind Clasp = new() { Key = "Clasp", Name = "LADY CLASP", Tough = 1.7f, Strong = 1.1f, Sprite = Art + "Mimic", Fight = () => new ClaspEnemy() };
 		public static readonly FoeKind Knocks = new() { Key = "Knocks", Name = "MR. KNOCKS", Tough = 1.5f, Sprite = Art + "Zombie", Fight = () => new KnocksEnemy() };
-		public static readonly FoeKind Surge = new() { Key = "Surge", Name = "SURGE", Tough = 2f, Strong = 1.1f, Gait = Gait.Hop, Sprite = Art + "Slime", Fight = () => new SurgeEnemy() };
+		public static readonly FoeKind King = new() { Key = "King", Name = "SURGE", Tough = 4f, Strong = 1.2f, Boss = true, Gait = Gait.Hop, Sprite = Art + "Slime", Fight = () => new SurgeEnemy() };
+		public static readonly FoeKind Auction = new() { Key = "Auction", Name = "LADY CLASP", Tough = 4f, Strong = 1.2f, Boss = true, Sprite = Art + "Mimic", Fight = () => new ClaspEnemy { Selling = true } };
 		public static readonly FoeKind Tock = new() { Key = "Tock", Name = "OLD TOCK", Tough = 4f, Strong = 1.2f, Boss = true, Sprite = Art + "Clock", Fight = () => new TockEnemy() };
 	}
 
@@ -461,8 +227,10 @@ namespace MercyMode.DarkWorld.Chapters
 	public class ClaspEnemy : DarkEnemy
 	{
 		private static readonly Color Gold = new(255, 215, 80);
+		/// <summary>In the middle of an auction: with a hammer, and one more way to be rid of things.</summary>
+		public bool Selling;
 
-		protected override string Arrival => "* LADY CLASP is open!";
+		protected override string Arrival => Selling ? "* LADY CLASP opens the bidding!" : "* LADY CLASP is open!";
 		protected override string CheckText => "* Everything has its price. She has everything.";
 		protected override string[] Bubbles => new[] { "No refunds!", "What tongue?", "Darling, you're DROOLING.", "[wave]Finest wares![/wave]", "Cash only." };
 		protected override Trouble[] Troubles => new Trouble[]
@@ -474,7 +242,10 @@ namespace MercyMode.DarkWorld.Chapters
 			new("* {0} is fishing for a compliment.", "* {0} wants flattery.", "Flatter", "Admire her\nhinges",
 				"* You say you've never seen such hinges. {0} fans herself.", "* You flatter her lock. {0} says her eyes are up here."),
 		};
-		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
+		public override EnemyAttack NextAttack(BattleSystem battle) => Selling && Turn % 4 == 3
+			// Going, going
+			? new Slam((p, v) => Shots.Item(ItemID.WoodenHammer, p, v, 1.3f, 1.1f, new Vector2(20f, 20f)), (p, v) => Shots.Item(ItemID.GoldCoin, p, v, 1f, 0.8f, new Vector2(9f)), Hard ? 50 : 64) { Width = 38f, Shards = 4 }.Lasting(TurnTicks)
+			: Cycle(
 			() => new Jaws((p, v) => Shots.Ball(p, v, Color.White, 0.9f, 1.1f), Hard ? 66 : 84).Lasting(TurnTicks),
 			() => new Lobs((p, v) => Shots.Item(ItemID.GoldCoin, p, v, 1.2f, 0.8f, new Vector2(10f)), Hard ? 22 : 30) { MakeSplash = (p, v) => Shots.Ball(p, v, Gold, 0.6f, 0.7f), Splash = 2 }.Lasting(TurnTicks),
 			// Everything must go
@@ -521,7 +292,9 @@ namespace MercyMode.DarkWorld.Chapters
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			() => new Tsunami(Hard ? 84 : 104) { Water = Gel, Speed = Hard ? 1.9f : 1.5f }.Lasting(TurnTicks),
 			() => new Slam((p, v) => Shots.Npc(NPCID.KingSlime, p, v, 0.4f, 1.1f, new Vector2(44f, 30f)), (p, v) => Shots.Ball(p, v, Gel, 0.7f), Hard ? 58 : 74) { Width = 50f, Shards = 2 }.WithSoul(SoulMode.Blue).Lasting(TurnTicks),
-			() => new Ricochet((p, v) => Shots.Item(ItemID.Shuriken, p, v, 0.9f, 0.9f, new Vector2(12f), rotate: true), Hard ? 26 : 36) { Speed = Hard ? 2.8f : 2.3f }.Lasting(TurnTicks));
+			() => new Ricochet((p, v) => Shots.Item(ItemID.Shuriken, p, v, 0.9f, 0.9f, new Vector2(12f), rotate: true), Hard ? 26 : 36) { Speed = Hard ? 2.8f : 2.3f }.Lasting(TurnTicks),
+			// What he ate: the spoon, and the rest of the week
+			() => new Lobs((p, v) => Shots.Item(ItemID.Bowl, p, v, 1f, 0.8f, new Vector2(12f)), Hard ? 22 : 30) { MakeSplash = (p, v) => Shots.Ball(p, v, Gel, 0.6f, 0.7f), Splash = 3 }.Lasting(TurnTicks));
 	}
 
 	/// <summary>The boss: he fights with his pendulum and his own two hands.</summary>

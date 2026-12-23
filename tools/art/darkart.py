@@ -180,3 +180,45 @@ def contact(sheets, path, zoom=2, bg=(24, 20, 44, 255)):
             out.paste(j, (f * (i.width * zoom + 8), y), j)
         y += h * zoom + 16
     out.save(path)
+
+
+# ------------------------------------------------------------------ people, a drawn pixel to a map pixel
+# (Two tones to a material. A limb grows out of the body: no line where it's joined, only a fold where it lies on its own cloth.)
+
+def body(p, draw, cloth, on=None, line=INK, join=None, folds=()):
+    """
+    A piece of somebody. <draw> gives its shape, <cloth> is (light, dark) of what it's made of, and <on> draws on it, kept
+    inside. <join>: (x, y, r) of a shoulder or hip, round which there's no line. <folds>: more (light, dark)s that it only
+    folds against.
+    """
+    q = Pix(p.w, p.h)
+    draw(q)
+    mask = q.im.getchannel('A')
+    q.im.paste(Image.new('RGBA', q.im.size, c(cloth[0])), (0, 0), mask)
+    if on:
+        o = Pix(p.w, p.h)
+        on(o)
+        q.im.paste(o.im, (0, 0), Image.composite(o.im.getchannel('A'), Image.new('L', o.im.size, 0), mask))
+    if line:
+        bare = q.im.copy()
+        q.outline(line)
+        fold = {c(t): c(b) for a, b in [cloth, *folds] for t in (a, b)}
+        for y in range(p.h):
+            for x in range(p.w):
+                if not q.im.getpixel((x, y))[3] or bare.getpixel((x, y))[3]:
+                    continue
+                under = p.im.getpixel((x, y))
+                if join and under[3] and (x - join[0]) ** 2 + (y - join[1]) ** 2 <= join[2] ** 2:
+                    q.im.putpixel((x, y), CLEAR)
+                elif under in fold:
+                    q.im.putpixel((x, y), fold[under])
+    p.im.alpha_composite(q.im)
+
+
+def tube(p, pts, wide, end, cloth, line=INK, join=0, light=(-1, -1), folds=(), on=None):
+    """A sleeve, a leg or a piece of bent wood: dark underneath, lit from the side <light>. <join>: how far from its start there's no line."""
+    def lit(o):
+        limb(o, [(x + light[0], y + light[1]) for x, y in pts], max(1.6, wide - 1.5), cloth[0], max(1.4, end - 1.5))
+        if on:
+            on(o)
+    body(p, lambda q: limb(q, pts, wide, cloth[1], end), (cloth[1], cloth[1]), lit, line, (*pts[0], join) if join else None, (cloth, *folds))

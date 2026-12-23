@@ -5,7 +5,13 @@ DarkWorld/Foes/Bodies.txt, so that the game can dye the coat and put any object 
 """
 import os, sys
 from darkart import *
-from house_foes import blob, bent, poly, HAND, LIN, BLACK
+
+LIN = ('#ffffff', '#ffffff', '#b9b4e0')
+BLACK = (INK, INK, INK)
+HAND = ['.aaa.', 'aaaaa', 'aaaaa', '.aaa.']
+blob = lambda pts: lambda q: q.poly(curve(pts + [pts[0]], 6), '#ffffff')
+bent = lambda pts, wide, end=None: lambda q: limb(q, pts, wide, '#ffffff', end)
+poly = lambda pts: lambda q: q.poly(pts, '#ffffff')
 
 # Colours standing in for the coat's, the scarf's and so on: the letters the game knows them by
 COAT, SCARF, SHOE = ('#010101', '#020202', '#030303'), ('#040404', '#040404', '#050505'), ('#060606', '#060606', '#070707')

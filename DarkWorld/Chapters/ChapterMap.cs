@@ -22,11 +22,16 @@ namespace MercyMode.DarkWorld.Chapters
 		public readonly string[] Rows;
 		public readonly int Width, Height;
 		public readonly TileSkin Skin;
+		/// <summary>The light its furniture is in: the same pieces make a dark house, or a pink one.</summary>
+		public Color Tint = Color.White;
+		/// <summary>Its furniture has red where it had blue, and blue where it had red.</summary>
+		public bool Rose;
 		public readonly List<DarkCast> Cast = new();
 		private readonly List<(Costume what, Vector2 feet, RectangleF box)> props = new();
 		private readonly List<(float x, float bottom, float width)> fountains = new();
 		private readonly List<(RoomPiece art, Vector2 feet)> behind = new();
 		private readonly List<(RoomPiece art, Vector2 feet, bool lines, RectangleF box)> pieces = new();
+		private readonly List<(RoomPiece art, Vector2 feet)> under = new();
 		private readonly List<(RoomPiece art, Vector2 feet, float floor)> sketches = new();
 		private string gate;
 		private char[,] live;
@@ -203,6 +208,13 @@ namespace MercyMode.DarkWorld.Chapters
 			return this;
 		}
 
+		/// <summary>What there is behind the room, out in the black: the floor lies over it.</summary>
+		public ChapterMap Behind(RoomPiece art, float x, float bottom)
+		{
+			under.Add((art, new Vector2(x, bottom)));
+			return this;
+		}
+
 		/// <summary>A big thing that isn't there: only its lines, on the black, down to where the floor starts.</summary>
 		public ChapterMap Sketch(RoomPiece art, float x, float bottom, float floor, string text)
 		{
@@ -219,7 +231,8 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			var box = new RectangleF(x - art.Width / 2f, bottom - art.Deep, art.Width, art.Deep);
 			pieces.Add((art, new Vector2(x, bottom), !owned, box));
-			Things.Add(new DarkThing(ThingKind.Look, new RectangleF(box.X, box.Y - 2f, box.W, box.H + 4f), owned ? text : without));
+			if ((owned ? text : without) != "")
+				Things.Add(new DarkThing(ThingKind.Look, new RectangleF(box.X, box.Y - 2f, box.W, box.H + 4f), owned ? text : without));
 			return this;
 		}
 
@@ -256,15 +269,17 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override void Draw(Vector2 cam, Vector2 view, int age)
 		{
+			foreach ((RoomPiece art, Vector2 feet) in under)
+				art.Draw(feet, false, tint: Tint, rose: Rose);
 			Skin.Draw(this, cam, view, age);
 			foreach ((RoomPiece art, Vector2 feet) in behind)
-				art.Draw(feet, false);
+				art.Draw(feet, false, tint: Tint, rose: Rose);
 			foreach ((RoomPiece art, Vector2 feet, float floor) in sketches)
-				art.Draw(feet, true, floor);
+				art.Draw(feet, true, floor, Tint, Rose);
 			foreach (DarkGadget g in Gadgets)
 				g.Draw(age);
 			foreach (var p in pieces)
-				Actors.Add((p.feet.Y, () => p.art.Draw(p.feet, p.lines)));
+				Actors.Add((p.feet.Y, () => p.art.Draw(p.feet, p.lines, tint: Tint, rose: Rose)));
 			foreach ((float x, float bottom, float w) in fountains)
 				TextMap.DrawFountain(x, bottom, w, age);
 			foreach (DarkCast c in Cast)
@@ -275,7 +290,7 @@ namespace MercyMode.DarkWorld.Chapters
 			DrawActors(float.MinValue, DarkWorldSystem.Feet.Y);
 		}
 
-		private static void DrawSheet(Texture2D t, Vector2 feet, int frame, bool flip)
+		internal static void DrawSheet(Texture2D t, Vector2 feet, int frame, bool flip)
 		{
 			var from = new Rectangle(0, frame * (t.Height / 4), t.Width, t.Height / 4);
 			DrDraw.Sb.Draw(t, DarkWorldSystem.OnPixels(feet), from, Color.White, 0f, new Vector2(from.Width / 2f, from.Height), DarkFoe.Scale, flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
