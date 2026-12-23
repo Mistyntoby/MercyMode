@@ -91,11 +91,13 @@ namespace MercyMode.DarkWorld.Chapters
 							plan[y][x + dx] = c;
 					}
 				ChapterMap m = rose.Room("glass" + which, plan.Select(l => new string(l)).ToArray());
+				// (Shut before the puzzle's made: or there'd be ways to do it that go through the gate)
+				m.Gate("solved:glass" + which, "* (It only opens for two.)");
 				GlassPuzzle g = GlassPuzzle.Make("glass" + which, m, dice, middle, from, which switch { 1 => 6, 2 => 14, _ => 9 }, which switch { 1 => 14, 2 => 40, _ => 30 }, last);
 				if (g == null)
 					continue;
 				g.DrawMark = (at, other, on) => (other ? its : mine).Draw(new Vector2(at.X * DarkMap.Tile + 10f, at.Y * DarkMap.Tile + 18f), false, tint: Color.White * (on ? 1f : 0.75f));
-				m.With(g).Gate("solved:glass" + which, "* (It only opens for two.)");
+				m.With(g);
 				if (which == 1)
 					m.Way('1', "hall").Way('2', "backwards");
 				else if (which == 2)
