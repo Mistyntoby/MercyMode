@@ -10,7 +10,7 @@ PAL = dict(k=K, t=T, d=D, c=C, r=R, w=W, s=S, h=H)
 
 class Room(Pix):
     """A canvas with a margin, so a hand can go left of nothing."""
-    X, Y = 6, 8
+    X, Y = 18, 8
 
     def __init__(self, w, h):
         super().__init__(w, h)
@@ -21,8 +21,10 @@ class Room(Pix):
     def line(self, pts, col, width=1): super().line([(x + self.X, y + self.Y) for x, y in pts], col, width)
 
 
-def piece(p, pts, col, on=(), line=K, smooth=True):
-    """A flat shape with a line round it. <on>: (points, colour) drawn on it, kept inside."""
+def piece(p, pts, col, on=(), line=K, smooth=True, soft=True):
+    """A flat shape with a line round it. <on>: (points, colour) drawn on it, kept inside.
+    <soft>: where it lies on the same cloth its line is only a fold, so a sleeve grows out of a shoulder. The dark line is
+    for the outside of him, and for where a limb crosses something that isn't coat."""
     q = Room(p.w, p.h)
     q.poly(curve(pts + [pts[0]], 8) if smooth else pts, col)
     mask = q.im.getchannel('A')
@@ -31,7 +33,14 @@ def piece(p, pts, col, on=(), line=K, smooth=True):
         o.line(shape, tone) if len(shape) == 2 else o.poly(shape, tone)
         q.im.paste(o.im, (0, 0), Image.composite(o.im.getchannel('A'), Image.new('L', o.im.size, 0), mask))
     if line:
+        edge = q.im.copy()
         q.outline(line)
+        if soft:
+            cloth = {c(T), c(D)}
+            for y in range(p.h):
+                for x in range(p.w):
+                    if q.im.getpixel((x, y))[3] and not edge.getpixel((x, y))[3] and p.im.getpixel((x, y)) in cloth:
+                        q.im.putpixel((x, y), c(D))
     p.im.alpha_composite(q.im)
 
 
@@ -71,72 +80,79 @@ FACES = [
 CLAW = ['..kk..kk.....', '.kcck.kcck...', '.krrk.krrkkk.', '.kcck.kcckcck', '.krrkkkrrkrrk', 'kkcckkcckkcck', 'cckrrkrrkcrrk', 'rrkccccccccrk', 'kcccckcccrrk.', '.krccckcrrk..', '..kkrrrrkk...', '....kkkk.....']
 
 
+def dip(r):
+    """The hat with the front of its brim a pixel lower."""
+    return [(r[j - 1][:8] if j > 7 else r[j][:8]) + r[j][8:] for j in range(len(r))] + [r[-1][:8] + '.' * (len(r[0]) - 8)]
+
+
 def calm(k=0):
-    p = Room(66, 80)
-    # legs
+    p = Room(84, 80)
+    # the far arm goes behind him: shoulder, elbow out to the side, palm up. That's the one that's selling you something
+    piece(p, [(23, 32), (15, 34), (10, 38), (5, 42), (0, 38), (-2, 42), (5, 49), (8, 49), (14, 44), (22, 44)], T, [
+        ([(23, 36), (15, 39), (9, 45), (6, 45), (-2, 41), (-2, 44), (6, 51), (23, 47)], D), ([(4, 43), (6, 46)], K), ([(17, 34), (22, 37), (17, 44)], D)])
+    piece(p, [(1, 36), (-4, 42), (0, 45), (5, 40)], T, [([(3, 38), (-2, 44), (1, 46), (6, 40)], D)], smooth=False)
+    p.art(-10, 33 - k, ['.kk.kk....', 'kcckcck...', 'krrkrrk.k.', '.kcckcckck', '.krrkrrkck', 'kkkcccccrk', 'cckkccccrk', 'krcccccrk.', '.kkrrrrk..', '...kkkk...'], PAL)
     # legs: one bends, the other's on tiptoe behind, and one of them is slipping
+    stack(p, [(12, 12), (14 - k, 9), (15 - k, 10), (18, 9), (19, 9)], 65)
     stack(p, [(35, 8), (32, 9), (31, 8), (32, 9)], 62)
     p.art(37, 61, TOE, PAL)
-    stack(p, [(12, 12), (14 - k, 9), (15 - k, 10), (18, 9), (19, 9)], 65)
     # the coat, its tail blown out behind
     piece(p, [(20, 34), (30, 32), (38, 35), (40, 42), (39, 47), (43, 52), (51, 55), (44, 57), (41, 59), (36, 56), (32, 60), (26, 56), (21, 58), (15, 57), (18, 50), (19, 45), (18, 39)], T, [
         ([(39, 48), (42, 53), (51, 56), (44, 58), (38, 55)], D),            # inside of the tail
         ([(18, 34), (40, 34), (39, 39), (30, 41), (24, 38), (18, 39)], D),  # under the collar
         ([(33, 50), (36, 58), (33, 60)], D), ([(29, 53), (29, 62), (27, 62)], D), ([(20, 50), (20, 58), (18, 62), (17, 56)], D),
-        ([(24, 38), (23, 61)], K),
     ])
-    # belt, knotted, ends hanging
-    p.art(18, 46, ['kkkkkkkkkkkkkkkkkkkkkk', 'dddddddddddddddddddddk', 'dtdddddddddddddddddddk', 'kkkkkkkkkkkkkkkkkkkkkk'], PAL)
-    p.art(23, 45, ['.kkkkkk', 'kttkdtk', 'ktdkttk', '.kkkkkk', '.ktkdk.', 'ktdkkdk', 'ktk.kdk', 'kdk.kdk', '.k...k.'], PAL)
+    # one lapel, all the way down, and a belt under it
+    p.rect(19, 46, 21, 2, D); p.rect(19, 48, 21, 1, K)
+    p.line([(28, 43), (25, 49), (24, 58)], K); p.line([(27, 44), (24, 49), (23, 56)], D)
     # a pocket with somebody looking out
     p.art(31, 48, ['..kkkk...', '.kcccckk.', 'kcwkcwkck', 'kcwkcwkrk', 'kkkkkkkkk', 'kttttttdk', 'kdttttddk', '.kdddddk.', '..kkkkk..'], PAL)
-    p.dot(26, 53, W); p.dot(26, 54, S)
+    p.dot(21, 51, W); p.dot(21, 52, S)
     # neck
-    stack(p, [(23, 11), (21, 10), (22, 12), (18 - k, 10), (19 - k, 11), (16 - k, 10)], 36)
+    stack(p, [(23, 11), (21, 10), (22 + 2 * k, 12), (18 - k, 10), (19 - k, 11), (16 - k, 10)], 36)
     # collar, up
     piece(p, [(32, 40), (30, 34), (33, 27), (39, 29), (40, 36)], T, [([(33, 27), (36, 34), (32, 41), (28, 36)], D)], smooth=False)
     piece(p, [(23, 42), (17, 38), (14, 30), (18, 29), (22, 35), (26, 38)], T, [([(18, 28), (22, 35), (26, 38), (24, 40), (19, 35)], D)], smooth=False)
     piece(p, [(26, 38), (33, 36), (37, 37), (31, 45), (28, 43), (28, 41)], T, [([(37, 37), (31, 45), (31, 42)], D)], smooth=False)
-    # the arm that's selling you something
-    piece(p, [(20, 37), (24, 41), (23, 48), (17, 52), (10, 51), (8, 47), (14, 46), (17, 41)], T, [
-        ([(24, 41), (23, 49), (17, 53), (9, 52), (12, 49), (18, 48)], D), ([(17, 45), (20, 47)], K), ([(18, 43), (21, 44)], D)])
-    piece(p, [(11, 44), (13, 50), (10, 53), (7, 47)], T, [([(12, 48), (10, 53), (8, 51)], D)], smooth=False)
-    p.art(0, 40 - k, ['.kk..kk..', 'kcckkcck.', 'krrkkrrk.', 'kcck.kcck', '.krrkkrrk', 'kkcccccck', 'ckkrccccr', 'rcrkccccr', '.kkkrrrrk', '....kkkk.'], PAL)
     # head: a copper with a coat of paint
     x, y = 9 - k, 11 + k
     p.art(x, y, [
-        '......kkkkkk......',
-        '....kkwwwwwwkk....',
-        '...kwwwwwwwwwsk...',
-        '..kwwsssssssswsk..',
-        '.kwwswwwwwwwwswsk.',
-        '.kwswwwwwwwwwwssk.',
-        'kwwkkwwwwkkwwwswsk',
-        'kwwkkwwwwkkswwwssk',
-        'kwwkkwwwwkkswwwssk',
-        'kwwkkwwwwkkswwwsrk',
-        'kwswwwwwwwwwwwwsck',
-        'kwwkkwwkkwwkwwscrk',
-        '.kwswkkwwkkwwwccrk',
-        '.kwwswwwwwwwscrck.',
-        '..kwwsssswwcccrk..',
-        '...kswwwwsccrrk...',
-        '....kksssrrrkk....',
-        '......kkkkkk......'], PAL)
-    # the arm holding the hat on
-    piece(p, [(33, 36), (37, 42), (43, 40), (45, 33), (41, 24), (36, 17), (31, 20), (34, 27), (36, 32)], T, [
-        ([(37, 43), (44, 40), (46, 33), (41, 23), (39, 25), (41, 32), (39, 37), (34, 38)], D), ([(35, 31), (39, 33)], K), ([(35, 28), (40, 28)], D), ([(35, 35), (38, 36)], K)])
+        '.....kkkkkk.......',
+        '...kkwwwwwwkkk....',
+        '..kwwwwwwwwwssk...',
+        '.kwwssssssswwssk..',
+        '.kwswwwwwwwwswssk.',
+        'kwwswwwwwwwwwsssk.',
+        'kwwkkwwwwkkwwsswk.',
+        'kwwkkwwwwkkswwsssk',
+        'kwskkwwwwkkswwsssk',
+        '.kwkkwwwwkkswwssrk',
+        'kwswwwwwwwwwwsssck',
+        'kwwkkwwkkwwkwsscrk',
+        'kwwswkkwwkkwwsccrk',
+        '.kswwwwwwwwsscrck.',
+        '..kswsssswscccrk..',
+        '...ksswsssccrrk...',
+        '....kkkkkkkkkk....'], PAL)
+    # the near arm, holding the hat on: up to a sharp elbow, and back
+    piece(p, [(31, 37), (35, 42), (41, 40), (47, 35), (53, 28), (52, 26), (46, 20), (41, 15), (37, 19), (42, 25), (44, 28), (39, 31), (34, 33)], T, [
+        ([(35, 43), (41, 41), (47, 36), (54, 28), (47, 20), (45, 22), (49, 28), (44, 33), (38, 37), (32, 38)], D), ([(43, 28), (46, 30)], K), ([(45, 25), (48, 26)], K)])
     # hat
-    p.art(3 - k, 3 + k, HAT, PAL)
-    piece(p, [(29, 18), (36, 15), (41, 22), (33, 25)], T, [([(41, 22), (33, 25), (35, 22), (38, 17)], D)], smooth=False)
-    p.art(23 - k, 9 + k, ['..kkkkk..kk.', '.kcrccrckcck', '.kkkkkkcckrk', 'kcrcrccrkcck', '.kkkkkkcccrk', 'kcrcrccrccrk', '.kkkkkkccrk.', '..kcrccrrk..', '...kkkkkk...'], PAL)
+    p.art(3 - k, 3 + k, dip(HAT) if k else HAT, PAL)
+    piece(p, [(31, 18), (37, 12), (43, 17), (37, 24)], T, [([(43, 17), (37, 24), (36, 20), (41, 15)], D)], smooth=False)
+    p.art(24 - k, 9 + k, ['..kkkkk..kk.', '.kcrccrckcck', '.kkkkkkcckrk', 'kcrcrccrkcck', '.kkkkkkcccrk', 'kcrcrccrccrk', '.kkkkkkccrk.', '..kcrccrrk..', '...kkkkkk...'], PAL)
     return p
 
 
 def riled(k=0):
-    p = Room(66, 80)
-    stack(p, [(38, 12), (39, 9), (36, 10), (36, 8), (33, 9)], 65)
+    p = Room(84, 80)
+    # the far arm first
+    piece(p, [(24, 33), (17, 34), (9, 37), (6, 33), (3, 26), (-2, 28), (0, 36), (3, 43), (6, 45), (14, 43), (24, 43)], T, [
+        ([(24, 37), (14, 39), (7, 41), (4, 37), (0, 29), (-3, 28), (0, 37), (5, 47), (25, 46)], D), ([(5, 38), (8, 36)], K), ([(5, 41), (8, 40)], K)])
+    piece(p, [(-4, 24), (4, 22), (6, 28), (-2, 30)], T, [([(1, 22), (5, 22), (7, 28), (2, 30)], D)], smooth=False)
+    p.art(-7, 13 + (1 - k), [r[::-1] for r in CLAW], PAL)
     stack(p, [(6, 12), (9, 9), (9, 10), (13, 8), (14, 9)], 65)
+    stack(p, [(38, 12), (39, 9), (36, 10), (36, 8), (33, 9)], 65)
     # the coat's open, and there's everybody
     piece(p, [(22, 34), (30, 32), (37, 34), (42, 41), (44, 49), (53, 53), (55, 57), (46, 59), (41, 57), (12, 57), (4, 59), (8, 53), (13, 48), (16, 40)], D, [
         ([(42, 42), (45, 50), (55, 54), (55, 60), (41, 60)], T), ([(15, 42), (12, 49), (3, 60), (15, 60)], T),
@@ -151,18 +167,14 @@ def riled(k=0):
     piece(p, [(25, 41), (18, 39), (13, 32), (18, 30), (23, 35)], T, [([(18, 29), (23, 35), (26, 41), (19, 36)], D)], smooth=False)
     # head: more paint off, jaw open
     p.art(8, 9 - k, [
-        '......kkkkkk......', '....kkwwwwwwkk....', '...kwwwwwwwwcrk...', '..kwwsssssssccrk..', '.kwkkwwwwwwkkccrk.', '.kwskkwwwwkkwcwsk.',
+        '.....kkkkkk.......', '...kkwwwwwwkkk....', '..kwwwwwwwwscck...', '.kwwsssssswsccrk..', '.kwkkwwwwwwkkccrk.', '.kwskkwwwwkkwcwsk.',
         'kwwwskkwwkkwwwswsk', 'kwswwkkwwkkwwwwssk', 'kwswwwwwwwwwwwwssk', 'kwkkkkkkkkkkkwwsrk', 'kckwkwwkwkwwkwwsck', 'kckkkkkkkkkkkwcsck',
         '.kckrrrrrrrkwwccrk', '.kckkwkwwkkkwscrk.', '..kcckkkkkccccrk..', '...kcccccsccrrk...', '....kkccrrrrkk....', '......kkkkkk......'], PAL)
     # arms up, coppers for claws
-    piece(p, [(35, 37), (40, 41), (46, 38), (50, 31), (50, 24), (44, 23), (43, 30), (39, 33)], T, [
-        ([(40, 42), (46, 39), (51, 31), (51, 23), (47, 23), (47, 31), (42, 37), (36, 38)], D), ([(43, 31), (46, 33)], K), ([(41, 34), (44, 36)], K)])
-    piece(p, [(42, 26), (43, 20), (53, 21), (52, 28)], T, [([(48, 20), (53, 21), (52, 29), (46, 27)], D)], smooth=False)
-    p.art(42, 9 + k, CLAW, PAL)
-    piece(p, [(20, 37), (17, 44), (8, 45), (1, 41), (-1, 34), (4, 33), (8, 38)], T, [
-        ([(20, 39), (17, 45), (8, 46), (0, 41), (6, 42), (13, 41)], D), ([(5, 40), (8, 38)], K)])
-    piece(p, [(-4, 35), (-3, 29), (7, 29), (6, 36)], T, [([(3, 28), (7, 29), (6, 36), (1, 36)], D)], smooth=False)
-    p.art(-5, 18 + (1 - k), [r[::-1] for r in CLAW], PAL)
+    piece(p, [(35, 33), (41, 34), (47, 36), (49, 31), (50, 23), (55, 24), (55, 33), (53, 41), (51, 43), (44, 43), (35, 41)], T, [
+        ([(35, 40), (44, 40), (50, 39), (52, 32), (53, 23), (57, 24), (56, 35), (52, 45), (35, 45)], D), ([(48, 36), (51, 38)], K), ([(46, 39), (49, 40)], K)])
+    piece(p, [(48, 25), (49, 19), (57, 20), (57, 27)], T, [([(54, 19), (58, 20), (58, 27), (53, 27)], D)], smooth=False)
+    p.art(46, 8 + k, CLAW, PAL)
     p.art(5, -6 + 2 * k, HAT, PAL)
     return p
 
