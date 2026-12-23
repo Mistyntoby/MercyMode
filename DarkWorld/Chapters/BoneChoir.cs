@@ -42,6 +42,10 @@ namespace MercyMode.DarkWorld.Chapters
 		private const string GotPage = "beat:Paige|spared:Paige", MoriDone = "beat:Mori|spared:Mori";
 		private static readonly TileSkin blue = new("MercyMode/DarkWorld/Tiles/BoneChoir"), green = new("MercyMode/DarkWorld/Tiles/BoneChoirGreen"), pink = new("MercyMode/DarkWorld/Tiles/BoneChoirPink");
 
+		// (Original, all three: tools/art/bone_choir_music.py)
+		private static readonly DarkTrack rehearsal = new("MercyMode/DarkWorld/Tunes/BoneChoir.ogg"), performance = new("MercyMode/DarkWorld/Tunes/BoneChoirStage.ogg", 0.85f),
+			lastPage = new("MercyMode/DarkWorld/Tunes/BoneChoirRest.ogg");
+
 		/// <summary>A Dungeon is blue, green or pink, and its furniture says which.</summary>
 		private static TileSkin Skin(DarkRecipe r)
 		{
@@ -66,6 +70,9 @@ namespace MercyMode.DarkWorld.Chapters
 			rooms.Add(Library(r, skin));
 			rooms.Add(Stage(r, skin));
 			rooms.Add(Fountain(skin));
+			// The song never gets home, until the fountain
+			foreach (DarkMap m in rooms)
+				m.Music = m.Name == "stage" ? performance : m.Name == "fountain" ? lastPage : rehearsal;
 			return new DarkPlace("foyer", rooms);
 		}
 
