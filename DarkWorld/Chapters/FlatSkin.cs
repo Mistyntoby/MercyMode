@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using MercyMode.Battle;
@@ -40,6 +42,35 @@ namespace MercyMode.DarkWorld.Chapters
 				(of, version) = (m, m.Version);
 			}
 			DrDraw.Sb.Draw(drawn, Vector2.Zero, Color.White);
+			if (Props != null)
+				Small(m, age);
+		}
+
+		/// <summary>
+		/// A folder in DarkWorld/Tiles with pictures for the letters that aren't floor: Gate (as wide as two tiles, for the
+		/// 'G's), SmallChest and SmallChestOpen ('c'). Without one a flat room only has a star.
+		/// </summary>
+		public string Props { get; init; }
+		private readonly Dictionary<string, RoomPiece> props = new();
+
+		private RoomPiece Prop(string name) => props.TryGetValue(name, out RoomPiece p) ? p : props[name] = new RoomPiece(Props + "/" + name);
+
+		private void Small(ChapterMap m, int age)
+		{
+			for (int y = 0; y < m.Height; y++)
+				for (int x = 0; x < m.Width; x++)
+				{
+					float px = x * T, py = (y + 1) * T;
+					switch (m.At(x, y))
+					{
+						case 'S': TextMap.DrawStar(px + T / 2f, py - T / 2f, age); break;
+						case 'c':
+							bool open = m.Things.Any(t => t.Kind == ThingKind.Chest && (int)(t.Box.X / T) == x && (int)(t.Box.Y / T) == y && DarkTalk.IsOpen(t.Text));
+							Prop(open ? "SmallChestOpen" : "SmallChest").Draw(new Vector2(px + T / 2f, py), false, tint: m.Tint);
+							break;
+						case 'G' when !m.GateOpen && m.At(x - 1, y) != 'G' && m.At(x, y + 1) != 'G': Prop("Gate").Draw(new Vector2(px + T, py), false, tint: m.Tint); break;
+					}
+				}
 		}
 
 		/// <summary>The whole floor, a pixel to a map pixel.</summary>
@@ -120,6 +151,40 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 	}
 
+	/// <summary>A room with the lights out: as far as they can see, and hardly anything after that.</summary>
+	public sealed class DarkSkin : FlatSkin
+	{
+		private const int R = 104;
+		private static Texture2D hole;
+
+		public DarkSkin(string path, Color floor, Color mark, Color rim) : base(path, floor, mark, rim) { }
+
+		public override void DrawOver(ChapterMap m, Vector2 player)
+		{
+			if (hole == null || hole.IsDisposed)
+			{
+				// Three steps, each a circle that isn't quite one
+				hole = new Texture2D(Main.graphics.GraphicsDevice, R * 2, R * 2);
+				var px = new Color[R * 2 * R * 2];
+				for (int y = 0; y < R * 2; y++)
+					for (int x = 0; x < R * 2; x++)
+					{
+						float dx = x - R + 0.5f, dy = (y - R + 0.5f) * 1.18f, a = (float)Math.Atan2(dy, dx), d = (float)Math.Sqrt(dx * dx + dy * dy) + 2.2f * (float)Math.Sin(a * 5f + 1f) + 1.4f * (float)Math.Sin(a * 11f);
+						px[y * R * 2 + x] = Color.Black * (d < 58f ? 0f : d < 78f ? 0.45f : d < 98f ? 0.72f : 0.88f);
+					}
+				hole.SetData(px);
+			}
+			var at = new Vector2((float)Math.Round(player.X), (float)Math.Round(player.Y - 18f));
+			DrDraw.Sb.Draw(hole, at - new Vector2(R), Color.White);
+			Color dark = Color.Black * 0.88f;
+			const float Far = 900f;
+			DrDraw.Rect(at.X - Far, at.Y - Far, Far * 2f, Far - R, dark);
+			DrDraw.Rect(at.X - Far, at.Y + R, Far * 2f, Far - R, dark);
+			DrDraw.Rect(at.X - Far, at.Y - R, Far - R, R * 2, dark);
+			DrDraw.Rect(at.X + R, at.Y - R, Far - R, R * 2, dark);
+		}
+	}
+
 	/// <summary>
 	/// A big thing in a room: a picture in DarkWorld/Tiles, a pixel of it a map pixel. One that can stand in a room has a
 	/// second picture beside the first, of only its lines.
@@ -131,12 +196,12 @@ namespace MercyMode.DarkWorld.Chapters
 		private Asset<Texture2D> sheet;
 
 		/// <param name="until">Nothing of it below here.</param>
-		public void Draw(Vector2 feet, bool lines, float until = float.MaxValue)
+		public void Draw(Vector2 feet, bool lines, float until = float.MaxValue, Color? tint = null)
 		{
 			sheet ??= ModContent.Request<Texture2D>("MercyMode/DarkWorld/Tiles/" + Path, AssetRequestMode.ImmediateLoad);
 			Texture2D t = sheet.Value;
 			int w = Deep > 0 ? t.Width / 2 : t.Width;
-			DrDraw.Sb.Draw(t, new Vector2((float)Math.Round(feet.X - w / 4f), feet.Y - t.Height / 2f), new Rectangle(lines ? w : 0, 0, w, (int)Math.Min(t.Height, (until - feet.Y) * 2f + t.Height)), Color.White, 0f, Vector2.Zero, 0.5f, SpriteEffects.None, 0f);
+			DrDraw.Sb.Draw(t, new Vector2((float)Math.Round(feet.X - w / 4f), feet.Y - t.Height / 2f), new Rectangle(lines ? w : 0, 0, w, (int)Math.Min(t.Height, (until - feet.Y) * 2f + t.Height)), tint ?? Color.White, 0f, Vector2.Zero, 0.5f, SpriteEffects.None, 0f);
 		}
 	}
 }

@@ -344,7 +344,9 @@ namespace MercyMode.Lab
 				return;
 			bool off = DarkFoes.Off;
 			DarkFoes.Off = true;
-			DarkStory.Begin();
+			DarkStory.Begin(null, new[] { "map:" + (DarkChapters.Recipe?.Map ?? "") });
+			foreach (string need in m.Gadgets.Where(g => g.Needs != null).SelectMany(g => g.Needs.Split('&')))
+				DarkStory.Set(need);
 			Vector2 start = m.Start != Vector2.Zero ? m.Start : m.Arrivals.OrderBy(a => a.Key, StringComparer.Ordinal).First().Value;
 			DarkWorldSystem.LabEnter(place, m, start);
 			try

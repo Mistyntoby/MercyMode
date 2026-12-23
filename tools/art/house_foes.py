@@ -15,7 +15,7 @@ POLY=lambda pts,smooth=True:(lambda q:q.poly(curve(pts+[pts[0]],6) if smooth els
 # (Where a head would be there's only the dark under the curl of the chair, and it's looking at you)
 def shade(p,x,y,riled,u):
     a=lambda i,j,r:p.art(x+i,y+j,r,P2)
-    body(p,POLY([(x+i,y+j) for i,j in ((3,20),(0,15),(0,9),(3,4),(9,1),(16,1),(21,4),(24,9),(24,15),(21,20),(12,23))]),('#2f1f63',K))
+    body(p,POLY([(x+i,y+j) for i,j in ((4,20),(1,15),(2,8),(7,3),(15,0),(24,1),(31,8),(32,18),(28,24),(12,23))]),('#2f1f63',K))
     if riled: a(4,9,['rr.....rr','rrrr.rrrr','.rgr.rgr.','..rr.rr..'])
     elif u: a(4,11,['gggg..gggg'])
     else: a(4,9,['.ggg..ggg.','gggg..gggg','gkkg..gkkg'])
@@ -182,7 +182,9 @@ def mimic(f):
     body(p,POLY(s([(31,14),(36,11),(47,12),(51,16),(50,25),(45,31),(38,32),(33,29),(31,23)])),(GO,WO[0]),lambda o:(
         o.poly(s([(47,10),(54,12),(52,30),(41,34),(45,27)]),WO[0]),o.line(s([(37,13),(45,13)]),WH[0]),[o.dot(i,j+u,WO[1]) for i,j in ((34,14),(47,15),(37,30),(46,28))]))
     if riled:
-        a(32,14+u,['kk.......kk','kkkk...kkkk','.wwkk.kkww.','.wrw...wrw.','..w.....w..']); a(32,22+u,['kkkkkkkkkkkkk','kwwkwwkwwkwwk','kkkkkkkkkkkkk','.kwwkwwkwwkk.','..kkkkkkkkk..'] if not u else ['kkkkkkkkkkkkk','kwwkwwkwwkwwk','.kmrrrrrrrmk.','.kwwkwwkwwkk.','..kkkkkkkkk..'])
+        a(32,14+u,['kk.......kk','kkkk...kkkk','.wwkk.kkww.','.wrw...wrw.','..w.....w..']); a(32,20+u,['..kkkkkkkkk..','.kkwwkwwkwwk.','kkwwwkwwkwwkk','kkkkkkkkkkkkk','kkmmmmmmmmmkk','.kwwkwwkwwwk.','.kkwkwwkwwkk.','...kkmmmkk...','....kmmmk....','...kkmmmkk...','...kkkkkkk...'] if u else ['..kkkkkkkkk..','.kkwwkwwkwwk.','kkwwwkwwkwwkk','kkkkkkkkkkkkk','.kwwkwwkwwwk.','.kkwkwwkwwkk.','...kkmmmkk...','....kmmmk....','...kkmmmkk...','...kkkkkkk...'])
+        for i,j in ((33,19),(45,19),(44,29)): p.dot(i,j+u,WO[1])
+        p.line(s([(46,17),(49,21)]),WO[1]); p.line(s([(30,17),(32,19)]),WO[1])
     else:
         a(31,14+u,['k.kkkk..kkkk.k','.kkkkkkkkkkkk.','.kwwkw..wwkwk.','.kwkkw..wkkwk.','..wkkw..wkkw..','...ww....ww...'] if not u else ['..............','..............','..............','kkkkkk..kkkkkk','.kkkk....kkkk.','k.k.k....k.k.k'])
         a(37,23+u,['.kk.','kkkk','kkkk','.kk.','.kk.','kkkk'])

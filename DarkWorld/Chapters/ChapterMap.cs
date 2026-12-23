@@ -22,6 +22,8 @@ namespace MercyMode.DarkWorld.Chapters
 		public readonly string[] Rows;
 		public readonly int Width, Height;
 		public readonly TileSkin Skin;
+		/// <summary>The light its furniture is in: the same pieces make a dark house, or a pink one.</summary>
+		public Color Tint = Color.White;
 		public readonly List<DarkCast> Cast = new();
 		private readonly List<(Costume what, Vector2 feet, RectangleF box)> props = new();
 		private readonly List<(float x, float bottom, float width)> fountains = new();
@@ -265,16 +267,16 @@ namespace MercyMode.DarkWorld.Chapters
 		public override void Draw(Vector2 cam, Vector2 view, int age)
 		{
 			foreach ((RoomPiece art, Vector2 feet) in under)
-				art.Draw(feet, false);
+				art.Draw(feet, false, tint: Tint);
 			Skin.Draw(this, cam, view, age);
 			foreach ((RoomPiece art, Vector2 feet) in behind)
-				art.Draw(feet, false);
+				art.Draw(feet, false, tint: Tint);
 			foreach ((RoomPiece art, Vector2 feet, float floor) in sketches)
-				art.Draw(feet, true, floor);
+				art.Draw(feet, true, floor, Tint);
 			foreach (DarkGadget g in Gadgets)
 				g.Draw(age);
 			foreach (var p in pieces)
-				Actors.Add((p.feet.Y, () => p.art.Draw(p.feet, p.lines)));
+				Actors.Add((p.feet.Y, () => p.art.Draw(p.feet, p.lines, tint: Tint)));
 			foreach ((float x, float bottom, float w) in fountains)
 				TextMap.DrawFountain(x, bottom, w, age);
 			foreach (DarkCast c in Cast)
@@ -285,7 +287,7 @@ namespace MercyMode.DarkWorld.Chapters
 			DrawActors(float.MinValue, DarkWorldSystem.Feet.Y);
 		}
 
-		private static void DrawSheet(Texture2D t, Vector2 feet, int frame, bool flip)
+		internal static void DrawSheet(Texture2D t, Vector2 feet, int frame, bool flip)
 		{
 			var from = new Rectangle(0, frame * (t.Height / 4), t.Width, t.Height / 4);
 			DrDraw.Sb.Draw(t, DarkWorldSystem.OnPixels(feet), from, Color.White, 0f, new Vector2(from.Width / 2f, from.Height), DarkFoe.Scale, flip ? SpriteEffects.FlipHorizontally : SpriteEffects.None, 0f);
