@@ -218,11 +218,8 @@ def brimful(f):
     # a small chest for a head, its lid open a slit. Three marks: two eyes in there, and the moustache on the wood
     t = y - up
     p.slab(13, 15 + t, 20, 13, WOO[0]); p.box(30, 16 + t, 2, 11, WOO[1]); p.box(14, 16 + t, 18, 4, K); p.box(14, 20 + t, 18, 1, GOL[1])
-    # (the same bands and boards as the lid and the belly: it's a chest, and not skin)
-    p.box(14, 20 + t, 18, 2, GOL[0]); p.box(14, 21 + t, 18, 1, GOL[1])
-    for x in (14, 28):
-        p.box(x - 1, 20 + t, 5, 8, K); p.box(x, 20 + t, 3, 7, GOL[0]); p.box(x + 2, 21 + t, 1, 6, GOL[1])
-    p.box(18, 24 + t, 9, 1, WOO[1])
+    # (the same gold edge as the lid and the belly: it's a chest, and not skin)
+    p.slab(12, 19 + t, 22, 4, GOL[0]); p.box(13, 21 + t, 20, 1, GOL[1])
     if riled:
         art(p, 15, 17 + t, ['cc...cccc..', '.cc.cccc...', '..c.cc.....'], c='#ff6048')
     else:
