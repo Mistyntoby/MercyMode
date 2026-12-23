@@ -6,7 +6,7 @@ using Terraria.ID;
 namespace MercyMode.Battle
 {
 	/// <summary>
-	/// Things put away for later: a row of them slides in along a shelf and freezes there, each in its block of ice, with room
+	/// Things put away: a row of them slides in along a shelf and freezes there, each in its block of ice, with room
 	/// for one more somewhere. They're solid to the touch. When the shelf's turn comes the ice shakes, cracks, and it all falls.
 	/// </summary>
 	public class ColdShelves : RepeatingAttack
