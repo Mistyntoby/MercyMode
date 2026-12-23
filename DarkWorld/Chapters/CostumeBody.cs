@@ -24,16 +24,30 @@ namespace MercyMode.DarkWorld
 		/// <summary>The object goes over the body and not between its hands.</summary>
 		public bool OnTop { get; private init; }
 
-		/// <summary>Has the object on the back; over the head when riled.</summary>
+		/// <summary>How big the thing can be, in drawn pixels.</summary>
+		public Point Most { get; private init; }
+
+		/// <summary>It's heavy: he wears it, with his head out of the top.</summary>
 		public const string Porter = "Porter";
-		/// <summary>Wears it for a hat.</summary>
-		public const string Dandy = "Dandy";
-		/// <summary>In a hooded cape, holding on to it.</summary>
+		/// <summary>It's wide: three of them have it on their heads.</summary>
+		public const string Crew = "Crew";
+		/// <summary>It's long: he stands it on its end and leans on it.</summary>
+		public const string Bearer = "Bearer";
+		/// <summary>It floats, and so does he.</summary>
 		public const string Warden = "Warden";
-		/// <summary>For a creature, no head of its own: a coat on long legs, and a cape without any.</summary>
+		/// <summary>It's a house: somebody small lives under it.</summary>
+		public const string Lodger = "Lodger";
+		/// <summary>It's a hat.</summary>
+		public const string Dandy = "Dandy";
+		/// <summary>For a creature, no head of its own: a coat on two legs, and a cape without any.</summary>
 		public const string Strider = "Strider", Drifter = "Drifter";
 		/// <summary>What the first chapters call them.</summary>
 		public const string Coat = Dandy, Squat = Porter, Cape = Warden;
+
+		private static Point Room(string body) => body switch
+		{
+			Porter => new(18, 15), Crew => new(21, 13), Bearer => new(12, 20), Warden => new(12, 16), Lodger => new(15, 16), Dandy => new(15, 14), _ => new(19, 16),
+		};
 
 		private static Dictionary<string, CostumeBody> all;
 		internal static IReadOnlyDictionary<string, CostumeBody> All => all ??= Read(Encoding.ASCII.GetString(ModContent.GetFileBytes("MercyMode/DarkWorld/Foes/Bodies.txt")));
@@ -53,7 +67,7 @@ namespace MercyMode.DarkWorld
 					front.Add(both[1]);
 				}
 				if (!found.TryGetValue(head[0], out CostumeBody body))
-					found[head[0]] = body = new CostumeBody { OnTop = head[0] is Dandy or Strider or Drifter };
+					found[head[0]] = body = new CostumeBody { OnTop = head[0] is Dandy or Strider or Drifter, Most = Room(head[0]) };
 				body.Frames[int.Parse(head[1])] = new Frame { Back = back.ToArray(), Front = front.ToArray(), X = int.Parse(head[2]), Y = int.Parse(head[3]) };
 			}
 			return found;
@@ -71,7 +85,7 @@ namespace MercyMode.DarkWorld
 		};
 		internal static readonly (Color light, Color dark)[] Scarves =
 		{
-			(new(242, 169, 34), new(164, 98, 63)), (new(255, 74, 94), new(176, 30, 60)), (Color.White, new(185, 180, 224)),
+			(new(242, 169, 34), new(164, 98, 63)), (new(255, 74, 94), new(176, 30, 60)), (new(255, 158, 196), new(192, 88, 140)),
 		};
 
 		/// <summary>What a letter is in this coat; the scarf goes by the coat too, so that they never match.</summary>
@@ -80,6 +94,8 @@ namespace MercyMode.DarkWorld
 			'L' => Coats[coat].light, 'M' => Coats[coat].middle, 'D' => Coats[coat].dark,
 			'A' => Scarves[scarf].light, 'a' => Scarves[scarf].dark,
 			'B' => new Color(240, 232, 255), 'b' or 'S' => new Color(185, 180, 224), 'W' or 'T' => Color.White,
+			// (Where a head would be: the darkest of the coat, and always on its way to violet, never brown and never black)
+			'H' => coat == 4 ? new Color(52, 30, 100) : Color.Lerp(Coats[coat].dark, new Color(38, 24, 92), 0.7f),
 			'E' => riled ? new Color(255, 74, 94) : new Color(255, 226, 122),
 			_ => Costume.Ink,
 		};
