@@ -197,19 +197,19 @@ def crane():
 
 def drift():
     """What has blown up against the back of the dock, where there'd be a wall. Things have been lost in it."""
-    p = Draw(164, 50, 1); far, mid, lit, rim = '#2b3a72', '#3b4f8f', '#526bae', '#86a2d8'
+    p = Draw(176, 60, 1); far, mid, lit, rim = '#2b3a72', '#3b4f8f', '#526bae', '#86a2d8'
     def bank(hills, col, top, thick):
-        for x in range(164):
-            e = min(1, min(x, 163 - x) / 22); y = 50 - (max(h * math.exp(-((x - at) / w) ** 2) for at, w, h in hills) + .7 * math.sin(x * .5)) * e * (2 - e)
-            if 50 - y > 3:
-                p.box(x, round(y), 1, 50 - round(y), col); p.box(x, round(y), 1, thick, top)
-    bank([(44, 34, 44), (112, 30, 38), (76, 60, 26)], far, mid, 2)
+        for x in range(176):
+            e = min(1, min(x, 175 - x) / 22); y = 60 - (max(h * math.exp(-((x - at) / w) ** 2) for at, w, h in hills) + .7 * math.sin(x * .5)) * e * (2 - e)
+            if 60 - y > 3:
+                p.box(x, round(y), 1, 60 - round(y), col); p.box(x, round(y), 1, thick, top)
+    bank([(42, 34, 54), (122, 34, 49), (84, 60, 34)], far, mid, 2)
     # a skip, a lamp post and a mast, up to their necks
-    p.slab(118, 18, 24, 26, mid, line='#1b2550'); p.box(118, 20, 24, 2, lit)
-    for x in (122, 130, 138):
-        p.path([(x, 25), (x, 42)], far)
-    bank([(14, 22, 27), (64, 24, 22), (104, 22, 17), (148, 26, 24)], mid, rim, 2)
-    for x, y, n in ((22, 38, 12), (58, 35, 10), (70, 40, 8), (138, 36, 10), (98, 41, 9)):
+    p.slab(128, 22, 24, 26, mid, line='#1b2550'); p.box(128, 24, 24, 2, lit)
+    for x in (132, 140, 148):
+        p.path([(x, 29), (x, 48)], far)
+    bank([(18, 24, 36), (66, 24, 24), (112, 22, 20), (160, 24, 32)], mid, rim, 2)
+    for x, y, n in ((22, 40, 12), (12, 47, 9), (60, 44, 10), (72, 49, 8), (150, 42, 10), (160, 48, 9), (106, 50, 9)):
         p.box(x, y, n, 1, lit); p.box(x + 3, y + 2, n - 2, 1, lit)
     return p
 
