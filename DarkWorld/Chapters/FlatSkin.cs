@@ -82,6 +82,9 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Pictures in there for other solid letters. A row of the same letter is one of them, over the middle of it.</summary>
 		public Dictionary<char, string> Letters { get; init; } = new();
 
+		/// <summary>A wall behind the floor. Null: only the black.</summary>
+		public Wallpaper Paper { get; init; }
+
 		/// <summary>The small things in a room, by their first tile. (A row has different ones of a kind in it.)</summary>
 		private List<(int x, int y, string art)> Little(ChapterMap m)
 		{
@@ -153,7 +156,7 @@ namespace MercyMode.DarkWorld.Chapters
 						run++;
 					switch (c)
 					{
-						case 'S': TextMap.DrawStar(px + T / 2f, py - T / 2f, age); break;
+						case 'S': m.DrawSave(x, y); break;
 						case 'c':
 							bool open = m.Things.Any(t => t.Kind == ThingKind.Chest && (int)(t.Box.X / T) == x && (int)(t.Box.Y / T) == y && DarkTalk.IsOpen(t.Text));
 							Prop(m, open ? "SmallChestOpen" : "SmallChest", px + T / 2f, py - 2f);
@@ -201,6 +204,8 @@ namespace MercyMode.DarkWorld.Chapters
 						for (int i = 0; i < deep && y + i < h; i++)
 							over[(y + i) * w + x] = i < first ? near : far;
 					}
+			if (Paper is Wallpaper paper)
+				paper.Hang(m, px, over, w, h, Grain);
 			return (over, w, h);
 		}
 
@@ -291,6 +296,109 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 	}
 
+	/// <summary>
+	/// The wall at the back of a room, in the player's own pixels: as high as somebody and a half, torn off along the top, a
+	/// board along its foot, and a pattern that's another one in every room.
+	/// </summary>
+	public sealed record Wallpaper(Color Wall, Color Pattern, Color Board, Color Shine)
+	{
+		private const int Patterns = 6;
+
+		internal void Hang(ChapterMap m, Color[] floor, Color[] over, int w, int h, float grain)
+		{
+			// (By the room's name, so that rooms next to each other don't match)
+			var ups = new int[w * h];
+			int kind = (m.Paper ?? m.Name.Sum(c => c)) % Patterns, shift = m.Name.Length * 7;
+			for (int x = 0; x < w; x++)
+			{
+				float mx = x * grain + shift * 9f;
+				// (Torn: slow waves, and a notch here and there)
+				int tall = (int)Math.Round((93f + 5f * Math.Sin(mx * 0.031f) + 5f * Math.Sin(mx * 0.083f + 1f) - ((int)(mx / 11f) * 7 % 5 == 0 ? 4f : 0f)) / grain), foot = -1;
+				for (int y = h - 1; y >= 0; y--)
+				{
+					if (floor[y * w + x].A > 0)
+						foot = y;
+					int up = foot - y;
+					if (foot < 0 || up <= 0 || up > tall || over[y * w + x].A > 0)
+						continue;
+					ups[y * w + x] = up;
+					// (A way out at the back of a room goes through the wall: a dark arch)
+					float side = Doorway(m, x * grain, y * grain, foot * grain);
+					if (side < 1f && up > 1)
+					{
+						over[y * w + x] = side < 0.8f ? new Color(18, 12, 34) : Shine;
+						continue;
+					}
+					over[y * w + x] = up == tall ? Shine : up is 1 or 6 ? Board : up == 5 ? Shine : up < 5 ? Board : Print(kind, x + shift, up) ? Pattern : Wall;
+				}
+			}
+			Openings(floor, over, ups, w, h, grain);
+		}
+
+		/// <summary>Where a path goes up through the wall there's an opening: it has sides, and it's darker the further in.</summary>
+		private void Openings(Color[] floor, Color[] over, int[] ups, int w, int h, float grain)
+		{
+			int widest = (int)(66f / grain), side = (int)Math.Round(4.5f / grain);
+			for (int y = 0; y < h; y++)
+				for (int x = 1; x < w; x++)
+				{
+					if (ups[y * w + x] > 0 || ups[y * w + x - 1] == 0)
+						continue;
+					int to = x;
+					while (to < w && ups[y * w + to] == 0)
+						to++;
+					// (Between two real pieces of wall, not where an edge bends; and with floor in it)
+					int left = x - 7 < 0 ? 0 : ups[y * w + x - 7], right = to + 6 >= w ? 0 : ups[y * w + to + 6];
+					if (left > 4 && right > 4 && to - x <= widest && floor[y * w + (x + to) / 2].A > 0)
+					{
+						float dark = Math.Min(1f, Math.Max(left, right) * grain / 46f);
+						for (int i = x; i < to; i++)
+							over[y * w + i] = i - x < side || to - 1 - i < side ? Color.Lerp(Wall, new Color(18, 12, 34), 0.6f) : Color.Lerp(over[y * w + i], new Color(18, 12, 34), 0.25f + 0.55f * dark);
+						over[y * w + x - 1] = over[y * w + to] = Shine;
+					}
+					x = to;
+				}
+		}
+
+		/// <summary>How far this is from the middle of a doorway, 1 being its edge; more than that if there's none.</summary>
+		private static float Doorway(ChapterMap m, float x, float y, float foot)
+		{
+			const int T = DarkMap.Tile;
+			int ty = (int)((foot + 5f) / T), from = (int)(x / T), to = from;
+			if (ty < 1 || !char.IsDigit(m.At(from, ty)))
+				return 2f;
+			while (char.IsDigit(m.At(from - 1, ty)))
+				from--;
+			while (char.IsDigit(m.At(to + 1, ty)))
+				to++;
+			// (One tile of it: that way out is at the side)
+			if (to == from)
+				return 2f;
+			float half = (to - from + 1) * T / 2f - 1f, up = foot - y, across = Math.Abs(x - (from + to + 1) * T / 2f) / half;
+			return up < 38f ? across : (float)Math.Sqrt(across * across + Math.Pow((up - 38f) / 24f, 2));
+		}
+
+		private static bool Print(int kind, int x, int up)
+		{
+			int row = up / 12, a = (x + row % 2 * 8) % 16 - 8, b = up % 12 - 6;
+			return kind switch
+			{
+				// Stripes, one thick and one thin
+				0 => x % 14 < 5 || x % 14 == 9,
+				// Diamonds
+				1 => Math.Abs(a) + Math.Abs(b) is 3 or 0,
+				// Panels
+				2 => x % 26 is 3 or 22 && up is > 10 and < 44 || x % 26 is >= 3 and <= 22 && up is 10 or 44,
+				// Moons
+				3 => a * a + b * b <= 9 && (a - 2) * (a - 2) + (b - 1) * (b - 1) > 6,
+				// Tiles, like a kitchen's
+				4 => x % 11 == 0 || up % 11 == 0,
+				// A spring of something, over and over
+				_ => a == 0 && b is > -4 and < 4 || Math.Abs(a) == b && b is > 0 and < 4,
+			};
+		}
+	}
+
 	/// <summary>A room with the lights out: as far as they can see, and hardly anything after that.</summary>
 	public sealed class DarkSkin : FlatSkin
 	{
@@ -312,13 +420,13 @@ namespace MercyMode.DarkWorld.Chapters
 					for (int x = 0; x < R * 2; x++)
 					{
 						float dx = x - R + 0.5f, dy = (y - R + 0.5f) * 1.18f, a = (float)Math.Atan2(dy, dx), d = (float)Math.Sqrt(dx * dx + dy * dy) + 2.2f * (float)Math.Sin(a * 5f + 1f) + 1.4f * (float)Math.Sin(a * 11f);
-						px[y * R * 2 + x] = Color.Black * (d < 58f ? 0f : d < 78f ? 0.4f : d < 98f ? 0.62f : 0.76f);
+						px[y * R * 2 + x] = Color.Black * (d < 58f ? 0f : d < 78f ? 0.3f : d < 98f ? 0.48f : 0.6f);
 					}
 				hole.SetData(px);
 			}
 			var at = new Vector2((float)Math.Round(player.X), (float)Math.Round(player.Y - 18f));
 			DrDraw.Sb.Draw(hole, at - new Vector2(R), Color.White);
-			Color dark = Color.Black * 0.76f;
+			Color dark = Color.Black * 0.6f;
 			const float Far = 900f;
 			DrDraw.Rect(at.X - Far, at.Y - Far, Far * 2f, Far - R, dark);
 			DrDraw.Rect(at.X - Far, at.Y + R, Far * 2f, Far - R, dark);

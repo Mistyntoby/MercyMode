@@ -12,7 +12,7 @@ it doesn't.
 """
 import math, os, random, sys
 from small import *
-from house_more import FARS, HANG, STAND, VERSIONS, cut, hole
+from house_more import FARS, HANG, INSIDE, filled, STAND, VERSIONS, cut, hole
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../DarkWorld/Tiles/House')
 
@@ -507,7 +507,7 @@ for i in range(3):
 
 
 def make():
-    done = {n: f() for n, f in FLAT.items()}
+    done = {n: filled(f(), *INSIDE[n]) if n in INSIDE else f() for n, f in FLAT.items()}
     for name, f in THINGS.items():
         p = f(); two = Draw(p.w * 2, p.h)
         two.p.paste(p.p); two.p.paste(lines(p).p, p.w)

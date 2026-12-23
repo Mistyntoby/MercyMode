@@ -160,6 +160,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Dice dice = r.Dice("house/breakfast");
 			var p = new FloorPlan(21, 15).Fill(6, 6, 16, 12).Fill(0, 9, 5, 10).Fill(0, 9, 0, 10, '3');
 			ChapterMap m = violet.Room("breakfast", p.Rows);
+			m.Paper = 4;
 			m.Way('3', "dining");
 			// Round the table, clockwise
 			var seats = new[] { new Point(10, 8), new Point(12, 8), new Point(14, 9), new Point(12, 11), new Point(10, 11), new Point(8, 9) };

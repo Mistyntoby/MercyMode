@@ -3,7 +3,6 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using MercyMode.Battle;
 using MercyMode.DarkWorld;
-using MercyMode.Deltarune;
 using Terraria;
 using Terraria.GameContent.Drawing;
 using Terraria.ID;
@@ -13,7 +12,7 @@ using Terraria.ObjectData;
 
 namespace MercyMode.SavePoints
 {
-	/// <summary>The SAVE point as an item: put it down anywhere there's floor.</summary>
+	/// <summary>The SAVE point as an item, a star in a bottle: put it down anywhere there's floor.</summary>
 	public class SavePoint : ModItem
 	{
 		public override void SetDefaults()
@@ -37,8 +36,8 @@ namespace MercyMode.SavePoints
 
 	/// <summary>
 	/// A placed SAVE point, 2x2. Right click: full heal (not in a boss fight or an event, <see cref="HealLock"/>), spawn set
-	/// here, and a line about the place (<see cref="SavePointText"/>). Drawn as Deltarune's own star when the player has the
-	/// game; SavePointTile.png is original art for everyone else.
+	/// here, and a line about the place (<see cref="SavePointText"/>). It's a star in a bottle (<see cref="SaveBottle"/>), bigger
+	/// than its tiles; it only comes out when it heals. SavePointTile.png is what's under the cursor while placing it.
 	/// </summary>
 	public class SavePointTile : ModTile
 	{
@@ -53,8 +52,8 @@ namespace MercyMode.SavePoints
 			TileObjectData.newTile.LavaDeath = false;
 			TileObjectData.newTile.CoordinateHeights = new[] { 16, 16 };
 			TileObjectData.addTile(Type);
-			AnimationFrameHeight = 36;
-			DustType = DustID.YellowTorch;
+			DustType = DustID.Glass;
+			HitSound = SoundID.Shatter;
 			AddMapEntry(new Color(255, 230, 90), CreateMapEntryName());
 		}
 
@@ -95,6 +94,7 @@ namespace MercyMode.SavePoints
 					p.Heal(missing);
 				DarkFountain.Sound("heal", SoundID.Item4, p.Center);
 				text = SavePointText.For(p);
+				SaveBottle.TouchTile(spawn.X, spawn.Y - 2);
 			}
 			else
 			{
@@ -145,8 +145,6 @@ namespace MercyMode.SavePoints
 
 		// ---------------------------------------------------------------- drawing
 
-		private static DrSprite Real => DeltaruneAssets.Sprite("spr_savepoint");
-
 		public override void ModifyLight(int i, int j, ref float r, ref float g, ref float b)
 		{
 			r = 0.8f;
@@ -154,20 +152,8 @@ namespace MercyMode.SavePoints
 			b = 0.3f;
 		}
 
-		public override void AnimateTile(ref int frame, ref int frameCounter)
-		{
-			// 6 frames a second, the game's own rate for its star
-			if (++frameCounter >= 10)
-			{
-				frameCounter = 0;
-				frame = (frame + 1) % 6;
-			}
-		}
-
 		public override bool PreDraw(int i, int j, SpriteBatch spriteBatch)
 		{
-			if (Real == null)
-				return true;
 			Tile tile = Main.tile[i, j];
 			if (tile.TileFrameX == 0 && tile.TileFrameY == 0 && TileDrawing.IsVisible(tile))
 				Main.instance.TilesRenderer.AddSpecialLegacyPoint(i, j);
@@ -176,14 +162,9 @@ namespace MercyMode.SavePoints
 
 		public override void SpecialDraw(int i, int j, SpriteBatch spriteBatch)
 		{
-			DrSprite star = Real;
-			if (star == null)
-				return;
-			// Doubled like Terraria's own pixels (40x38: a little over the 2x2 tiles), standing on the floor
 			Vector2 off = Main.drawToScreen ? Vector2.Zero : new Vector2(Main.offScreenRange);
 			var at = new Vector2(i * 16 + 16, j * 16 + 32) - Main.screenPosition + off;
-			Texture2D frame = star.Frame((int)(Main.GameUpdateCount / 10));
-			spriteBatch.Draw(frame, new Vector2((int)at.X, (int)at.Y), null, Color.White, 0f, new Vector2(star.Width / 2f, star.Height), 2f, SpriteEffects.None, 0f);
+			SaveBottle.DrawTile(spriteBatch, i, j, new Vector2((int)at.X, (int)at.Y));
 		}
 	}
 
