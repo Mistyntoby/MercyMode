@@ -1,8 +1,12 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Input;
+using MercyMode.Battle;
+using Phase = MercyMode.Battle.BattleSystem.Phase;
 using MercyMode.DarkWorld;
 using Terraria;
 using Terraria.ID;
@@ -12,17 +16,20 @@ namespace MercyMode.Lab
 {
 	/// <summary>
 	/// Plays a scripted demo in the windowed lab for screen recordings, when the game is started with MERCYMODE_DEMO set
-	/// (MERCYMODE_DEMO=darkworld). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
+	/// (MERCYMODE_DEMO=darkworld, fall for the way in, seal for a room that stays dark and its fountain being sealed, cyber for a walk through Cyber World, foes for its enemies and everything Z works on, talk for the battle's text boxes, or all). Never runs otherwise. It builds a room next to the player and plays the Dark Fountain
 	/// start to end, then walks around the Dark World and back out. Each step is written to demo-log.txt in the save
 	/// folder with the time, so a recording can be cut into clips.
 	/// </summary>
 	public class DemoSystem : ModSystem
 	{
 		private static readonly string Wanted = Environment.GetEnvironmentVariable("MERCYMODE_DEMO");
+		/// <summary>MERCYMODE_DEMO_DARK=1: midnight, and no light in the demo's room.</summary>
+		private static readonly bool Dark = Environment.GetEnvironmentVariable("MERCYMODE_DEMO_DARK") == "1";
 		public static bool Enabled => !Main.dedServ && !string.IsNullOrWhiteSpace(Wanted);
 
 		private IEnumerator script;
-		private int ticks;
+		private int ticks, clock;
+		private bool finished;
 		private static string logPath;
 		private static DateTime started;
 
@@ -41,12 +48,12 @@ namespace MercyMode.Lab
 			if (!Enabled || Main.gameMenu || P == null || !P.active)
 				return;
 			ticks++;
-			// Nothing gets in the way of the camera: no enemies (a touch would start a battle), always noon
+			// Nothing gets in the way of the camera: no enemies (a touch would start a battle), always noon (or midnight)
 			foreach (NPC n in Main.npc)
-				if (n.active && !n.townNPC && !n.friendly)
+				if (n.active && !n.townNPC && !n.friendly && n != guest && n.ModNPC is not DarkFoeNpc)
 					n.active = false;
-			Main.dayTime = true;
-			Main.time = 27000;
+			Main.dayTime = !Dark;
+			Main.time = Dark ? 16200 : 27000;
 			Main.raining = false;
 			Main.cloudAlpha = 0f;
 			if (script == null)
@@ -61,12 +68,26 @@ namespace MercyMode.Lab
 				File.WriteAllText(logPath, "");
 				script = Wanted.Trim().ToLowerInvariant() switch
 				{
+					"talk" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon)),
+					"all" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon), DarkWorldDemo()),
+					"fall" => FallDemo(),
+					"seal" => SealDemo(),
+					"fountain" => FountainDemo(),
+					"cyber" => CyberDemo(),
+					"foes" => FoesDemo(),
 					_ => DarkWorldDemo(),
 				};
 			}
+			if (DemoRecorder.Wanted && !finished)
+				DemoRecorder.Tick = clock++;
+			// (The battle has already updated this tick, so it has seen these)
+			BattleSystem.OldScriptKeys.Clear();
+			BattleSystem.OldScriptKeys.UnionWith(BattleSystem.ScriptKeys);
 			if (!script.MoveNext())
 			{
 				Log("DONE");
+				finished = true;
+				DemoRecorder.Close();
 				script = Empty();
 			}
 		}
@@ -88,6 +109,70 @@ namespace MercyMode.Lab
 				yield return null;
 		}
 
+
+		private static IEnumerator InTurn(params IEnumerator[] parts)
+		{
+			foreach (IEnumerator part in parts)
+				while (part.MoveNext())
+					yield return null;
+		}
+
+		// ------------------------------------------------------------------ the text box demo
+
+		/// <summary>Who the talk demo fights (every other enemy is cleared away).</summary>
+		private static NPC guest;
+
+		private static IEnumerable Press(Keys k)
+		{
+			BattleSystem.ScriptKeys.Add(k);
+			yield return null;
+			yield return null;
+			BattleSystem.ScriptKeys.Remove(k);
+			yield return null;
+		}
+
+		/// <summary>One enemy's battle text and what it says on its turn: Tim's portrait lines and question, or a speech bubble. Nothing is skipped, so the typing shows.</summary>
+		private IEnumerator TalkDemo(int type)
+		{
+			Log("talk " + NPCID.Search.GetName(type));
+			guest = Main.npc[NPC.NewNPC(P.GetSource_FromThis(), (int)P.Center.X + 200, (int)P.Center.Y - 40, type)];
+			BattleSystem.QueueStart(guest, 20);
+			for (int i = 0; i < 300 && !BattleSystem.Active; i++)
+				yield return null;
+			BattleSystem b = BattleSystem.Instance;
+			Phase was = Phase.None;
+			int since = 0, turns = 0;
+			for (int i = 0; i < 60 * 40 && BattleSystem.Active; i++)
+			{
+				if (b.LabPhase != was)
+				{
+					was = b.LabPhase;
+					since = 0;
+					Log("  " + was);
+					if (was == Phase.EnemyTurn && ++turns >= 1)
+						break;
+				}
+				since++;
+				if (was == Phase.Menu && since > 130)
+				{
+					// Tim's second conversation has the question
+					b.LabTarget.Turn = 1;
+					foreach (object o in Press(b.LabMenuChoice == 4 ? Keys.Z : Keys.Right))
+						yield return o;
+				}
+				else if (was is Phase.Talk or Phase.Choice or Phase.Message && since % 150 == 149)
+					foreach (object o in Press(Keys.Z))
+						yield return o;
+				yield return null;
+			}
+			BattleSystem.ScriptKeys.Clear();
+			guest.active = false;
+			guest = null;
+			for (int i = 0; i < 600 && BattleSystem.Active; i++)
+				yield return null;
+			foreach (object o in Wait(60))
+				yield return o;
+		}
 
 		// ------------------------------------------------------------------ the Dark World demo
 
@@ -145,6 +230,7 @@ namespace MercyMode.Lab
 			int guard = 0;
 			while (p.velocity.Y < -0.5f && guard++ < 60)
 				yield return null;
+			DarkWorldSystem.NextPlace = new DarkPlace("test", new[] { TextMap.Test() });
 			why = DarkFountain.TryBegin(p);
 			if (why != null)
 			{
@@ -158,7 +244,10 @@ namespace MercyMode.Lab
 			Log("stab (sound: fountainmake)");
 			while (DarkFountain.Phase == FountainPhase.Stab)
 				yield return null;
-			Log("bubbles");
+			Log("beam");
+			while (DarkFountain.Phase == FountainPhase.Beam)
+				yield return null;
+			Log("bubbles (sound: fountainnoise)");
 			while (DarkFountain.Phase == FountainPhase.Bubbles)
 				yield return null;
 			Log("flood");
@@ -166,6 +255,9 @@ namespace MercyMode.Lab
 				yield return null;
 
 			// 4. The Dark World: read the text, walk, talk to the star, leave through the fountain
+			Log("fall");
+			while (DarkFall.Active)
+				yield return null;
 			Log("dark-world");
 			var keys = DarkWorldSystem.ScriptKeys;
 			foreach (object o in Wait(110))
@@ -181,8 +273,8 @@ namespace MercyMode.Lab
 			foreach (object o in Hold(25, Keys.Up, Keys.Right))
 				yield return o;
 			Log("walk-to-star");
-			// Below the star: x 290, feet y 110 (from about 350, 278)
-			foreach (object o in Steer(new Vector2(290f, 110f), run: false))
+			// Below the star (from about 210, 198)
+			foreach (object o in Steer(new Vector2(190f, 114f), run: false))
 				yield return o;
 			foreach (object o in Tap(Keys.Z))
 				yield return o;
@@ -192,11 +284,11 @@ namespace MercyMode.Lab
 			foreach (object o in Tap(Keys.Z))
 				yield return o;
 			Log("run");
-			foreach (object o in Steer(new Vector2(560f, 190f), run: true))
+			foreach (object o in Steer(new Vector2(340f, 158f), run: true))
 				yield return o;
-			foreach (object o in Steer(new Vector2(350f, 70f), run: true))
+			foreach (object o in Steer(new Vector2(210f, 70f), run: true))
 				yield return o;
-			foreach (object o in Steer(new Vector2(350f, 54f), run: false))
+			foreach (object o in Steer(new Vector2(210f, 54f), run: false))
 				yield return o;
 			foreach (object o in Wait(30))
 				yield return o;
@@ -209,6 +301,337 @@ namespace MercyMode.Lab
 			Log("back");
 			foreach (object o in Wait(120))
 				yield return o;
+			// The quick fall, the second time
+			Log("fall-quick");
+			DarkFountain.EnterDirectly(p);
+			while (DarkFall.Active)
+				yield return null;
+			foreach (object o in Wait(60))
+				yield return o;
+		}
+
+		/// <summary>Only the way in, the long one and the quick one.</summary>
+		private static IEnumerator FallDemo()
+		{
+			for (int i = 0; i < 2; i++)
+			{
+				Log("fall");
+				DarkFountain.EnterDirectly(P);
+				while (DarkFall.Active)
+					yield return null;
+				foreach (object o in Wait(20))
+					yield return o;
+				DarkFountain.Reset();
+			}
+			Log("back");
+			foreach (object o in Wait(10))
+				yield return o;
+		}
+
+		/// <summary>
+		/// A dark room from outside with its door opening, in through it, back out without sealing, in again, and the seal as
+		/// if someone else did it.
+		/// </summary>
+		private static IEnumerator SealDemo()
+		{
+			Player p = P;
+			Point feet = p.Bottom.ToTileCoordinates();
+			// Gravestones nearby make a graveyard (grey fog over everything): clear them for the camera
+			for (int gx = feet.X - 120; gx < feet.X + 120; gx++)
+				for (int gy = feet.Y - 60; gy < feet.Y + 40; gy++)
+					if (WorldGen.InWorld(gx, gy) && Main.tile[gx, gy].HasTile && Main.tile[gx, gy].TileType == TileID.Tombstones)
+						WorldGen.KillTile(gx, gy, noItem: true);
+			foreach (object o in Wait(240))
+				yield return o;
+			int left = feet.X - W / 2, high = feet.Y - 40;
+			BuildRoom(left, high);
+			Vector2 home = new((left + 6) * 16f, (high + H) * 16f);
+			p.Bottom = home;
+			p.velocity = Vector2.Zero;
+			// A grassy bump in the floor, like a real cave's
+			foreach (Point g in new[] { new Point(9, 1), new Point(10, 1), new Point(11, 1), new Point(10, 2) })
+			{
+				WorldGen.PlaceTile(left + g.X, high + H - g.Y, TileID.Dirt, mute: true, forced: true);
+				Main.tile[left + g.X, high + H - g.Y].TileType = TileID.Grass;
+			}
+			WorldGen.RangeFrame(left + 7, high + H - 4, left + 14, high + H + 1);
+			Room room = RoomScanner.Scan(RoomScanner.StartFor(p));
+			if (!room.Enclosed)
+			{
+				Log("FAILED: " + room.Reason);
+				yield break;
+			}
+			// A door in the right wall, and a clear path to it
+			int x = room.Bounds.Right, floor = room.Bounds.Bottom;
+			for (int y = floor - 3; y < floor; y++)
+				WorldGen.KillTile(x, y, noItem: true);
+			WorldGen.PlaceTile(x, floor - 1, TileID.ClosedDoor, mute: true, forced: true);
+			for (int i = 1; i < 14; i++)
+			{
+				if (!Main.tile[x + i, floor].HasTile)
+					WorldGen.PlaceTile(x + i, floor, TileID.Stone, mute: true, forced: true);
+				for (int y = floor - 5; y < floor; y++)
+					if (Main.tile[x + i, y].HasTile)
+						WorldGen.KillTile(x + i, y, noItem: true);
+			}
+			// Half blocks and slopes in the floor, walls and roof
+			int l = room.Bounds.Left, top = room.Bounds.Top;
+			foreach (int hx in new[] { x - 3, x - 4 })
+			{
+				Tile half = Main.tile[hx, floor];
+				half.IsHalfBlock = true;
+			}
+			Tile a = Main.tile[x - 7, floor], b = Main.tile[x - 6, top - 1], c = Main.tile[x, floor - 5], d = Main.tile[l, floor];
+			a.Slope = d.Slope = SlopeType.SlopeDownLeft;
+			b.Slope = SlopeType.SlopeUpRight;
+			c.IsHalfBlock = true;
+			foreach (object o in Wait(20))
+				yield return o;
+			// The darkness fills it, half blocks and all
+			Log("fills " + DarkFountain.BeginFillHere(p));
+			while (DarkFountain.Active && !DarkWorldSystem.Active)
+				yield return null;
+			DarkWorldSystem.Exit();
+			while (DarkFountain.Active)
+				yield return null;
+			p.Bottom = new Vector2((x + 9) * 16f, floor * 16f);
+			p.velocity = Vector2.Zero;
+			p.direction = -1;
+			foreach (object o in Wait(60))
+				yield return o;
+			Log("door opens: " + WorldGen.OpenDoor(x, floor - 2, 1));
+			foreach (object o in Wait(330))
+				yield return o;
+			Log("walks in");
+			for (int i = 0; i < 240 && !DarkFountain.Active; i++)
+			{
+				p.position.X -= 2f;
+				yield return null;
+			}
+			while (DarkFountain.Active && !DarkWorldSystem.Active)
+				yield return null;
+			while (DarkFall.Active)
+				yield return null;
+			Log("landed");
+			foreach (object o in Wait(100))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			foreach (object o in Wait(40))
+				yield return o;
+			Log("the light");
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			foreach (object o in Wait(200))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			while (DarkFountain.Active)
+				yield return null;
+			Log("back in the dark room");
+			foreach (object o in Wait(100))
+				yield return o;
+			DarkFountain.GoBackIn(p, DarkRooms.All[0]);
+			while (!DarkWorldSystem.Active || DarkFall.Active)
+				yield return null;
+			foreach (object o in Wait(100))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			Log("seal");
+			DarkSeal.Begin(p, elsewhere: true);
+			while (DarkWorldSystem.Active)
+				yield return null;
+			Log("sealed, cut off: " + DarkSeal.CutOff);
+			while (DarkFountain.Active)
+				yield return null;
+			Log("back");
+			foreach (object o in Wait(60))
+				yield return o;
+		}
+
+		/// <summary>Around the first room, then around the fountain's, up to it and through the seal.</summary>
+		private static IEnumerator FountainDemo()
+		{
+			DarkFoes.Off = true;
+			DarkFountain.EnterDirectly(P);
+			while (DarkFall.Active)
+				yield return null;
+			Log("first room");
+			foreach (object o in Hold(40, Keys.Right))
+				yield return o;
+			DarkWorldSystem.Show(DarkSeal.Stage(), new Vector2(90f, 222f));
+			Log("fountain's room");
+			foreach (object o in Hold(60, Keys.Right))
+				yield return o;
+			foreach (object o in Wait(40))
+				yield return o;
+			foreach (object o in Hold(30, Keys.Left, Keys.Up))
+				yield return o;
+			foreach (object o in Hold(25, Keys.Right))
+				yield return o;
+			foreach (object o in Hold(60, Keys.Up))
+				yield return o;
+			foreach (object o in Wait(60))
+				yield return o;
+			Log("Z at " + DarkWorldSystem.Pos);
+			while (!DarkSeal.Shining && DarkWorldSystem.Active)
+			{
+				foreach (object o in Tap(Keys.Z))
+					yield return o;
+				foreach (object o in Wait(30))
+					yield return o;
+			}
+			Log("seal");
+			while (DarkWorldSystem.Active)
+				yield return null;
+			Log("sealed");
+			foreach (object o in Wait(60))
+				yield return o;
+		}
+
+		/// <summary>Cyber World from the landing to the Dark Fountain and out.</summary>
+		private static IEnumerator CyberDemo()
+		{
+			Log("cyber: " + CyberWorld.Status);
+			DarkFoes.Off = true;
+			DarkFountain.EnterDirectly(P);
+			while (DarkFall.Active)
+				yield return null;
+			Log("landed in " + DarkWorldSystem.Map.Name);
+			foreach (object o in Wait(110))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			string room = "";
+			foreach (object o in DarkRoute.Play(40))
+			{
+				if (DarkWorldSystem.Map.Name != room)
+					Log(room = DarkWorldSystem.Map.Name);
+				yield return o;
+			}
+			Log("at the fountain");
+			foreach (object o in Wait(240))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			while (DarkFountain.Active)
+				yield return null;
+			Log("back");
+			foreach (object o in Wait(60))
+				yield return o;
+		}
+
+		/// <summary>Every room of Cyber World: Z at each thing in it, then a battle with each kind of enemy (three turns of ACT, Check).</summary>
+		private static IEnumerator FoesDemo()
+		{
+			Log("cyber: " + CyberWorld.Status);
+			P.GetModPlayer<DarkChests>().Opened.Clear();
+			DarkFountain.EnterDirectly(P);
+			while (DarkFall.Active)
+				yield return null;
+			foreach (object o in Wait(110))
+				yield return o;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			var met = new HashSet<FoeKind>();
+			string room = "";
+			foreach (object walk in DarkRoute.Play(40))
+			{
+				if (DarkWorldSystem.Map.Name != room)
+				{
+					DarkMap map = DarkWorldSystem.Map;
+					Log(room = map.Name);
+					DarkWorldSystem.ScriptKeys.Clear();
+					Vector2 back = DarkWorldSystem.Pos;
+					DarkFoes.Off = true;
+					foreach (DarkThing t in map.Things.Where(t => t.Kind != ThingKind.Fountain))
+					{
+						if (DarkRoute.Beside(map, t) is not (Vector2 at, DarkWalk.Way way))
+						{
+							Log($"  {t.Kind}: OUT OF REACH");
+							continue;
+						}
+						DarkWorldSystem.Pos = at;
+						foreach (object o in Wait(45))
+							yield return o;
+						for (int time = 0; time < (t.More != "" && t.Kind == ThingKind.Look ? 2 : 1); time++)
+						{
+							DarkWorldSystem.Walk.Facing = way;
+							foreach (object o in Tap(Keys.Z))
+								yield return o;
+							for (int page = 0; page < 4 && DarkWorldSystem.Text != ""; page++)
+							{
+								Log($"  {t.Kind}: {DarkWorldSystem.Text.Replace("\n", " / ")}{(DarkTalk.Asking ? " [asks]" : "")}");
+								foreach (object o in Tap(Keys.X))
+									yield return o;
+								foreach (object o in Wait(80))
+									yield return o;
+								foreach (object o in Tap(Keys.Z))
+									yield return o;
+							}
+						}
+					}
+					DarkFoes.Off = false;
+					DarkFoes.ComeIn(map);
+					foreach (FoeKind kind in map.Foes.Distinct().Where(met.Add).ToList())
+					{
+						DarkFoe foe = DarkFoes.In(map).FirstOrDefault(f => f.Kind == kind);
+						if (foe == null)
+							continue;
+						// In sight first, to see it wander, notice and come
+						DarkWorldSystem.Pos = foe.Pos + new Vector2(0f, 12f);
+						for (int d = 70; d > 0; d -= 5)
+							if (new[] { new Vector2(d, 0f), new Vector2(-d, 0f), new Vector2(0f, d), new Vector2(0f, -d) }
+								.Select(v => foe.Pos + v).FirstOrDefault(v => !map.Blocked(DarkWorldSystem.Box(v))) is Vector2 v && v != default)
+							{
+								DarkWorldSystem.Pos = v;
+								break;
+							}
+						for (int i = 0; i < 60 * 8 && !BattleSystem.Active; i++)
+							yield return null;
+						Log($"  {kind}: battle {BattleSystem.Active}");
+						if (!BattleSystem.Active)
+							continue;
+						BattleSystem b = BattleSystem.Instance;
+						int turns = 0, since = 0;
+						Phase was = Phase.None;
+						for (int i = 0; i < 60 * 90 && BattleSystem.Active && turns < 4; i++)
+						{
+							P.statLife = P.statLifeMax2;
+							if (b.LabPhase != was)
+							{
+								was = b.LabPhase;
+								since = 0;
+								Log("    " + was);
+								if (was == Phase.Menu)
+									turns++;
+							}
+							if (turns < 4 && was != Phase.EnemyTurn && ++since % 50 == 49)
+								foreach (object o in Press(was == Phase.Menu && b.LabMenuChoice != 1 ? Keys.Right : Keys.Z))
+									yield return o;
+							yield return null;
+						}
+						foreach (NPC n in Main.npc.Where(n => n.active && n.ModNPC is DarkFoeNpc).ToList())
+							n.StrikeInstantKill();
+						for (int i = 0; i < 60 * 10 && BattleSystem.Active; i++)
+							foreach (object o in Press(Keys.Z))
+								yield return o;
+						Log($"  {kind}: over {!BattleSystem.Active}");
+						foreach (object o in Wait(60))
+							yield return o;
+					}
+					DarkFoes.Off = true;
+					DarkWorldSystem.Pos = back;
+				}
+				yield return walk;
+			}
+			DarkFoes.Off = false;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			while (DarkFountain.Active)
+				yield return null;
+			Log("back");
 		}
 
 		private static IEnumerable Tap(Keys k)
@@ -235,16 +658,18 @@ namespace MercyMode.Lab
 			for (int i = 0; i < 600 && DarkWorldSystem.Active; i++)
 			{
 				Vector2 d = to - DarkWorldSystem.Pos;
+				// (A step is up to 4.5 px when running)
+				float near = run ? 5f : 2f;
 				keys.Clear();
 				if (run)
 					keys.Add(Keys.X);
-				if (d.X > 2f)
+				if (d.X > near)
 					keys.Add(Keys.Right);
-				else if (d.X < -2f)
+				else if (d.X < -near)
 					keys.Add(Keys.Left);
-				if (d.Y > 2f)
+				if (d.Y > near)
 					keys.Add(Keys.Down);
-				else if (d.Y < -2f)
+				else if (d.Y < -near)
 					keys.Add(Keys.Up);
 				if (keys.Count <= (run ? 1 : 0))
 					break;
@@ -311,6 +736,8 @@ namespace MercyMode.Lab
 				for (int y = t - 2; y <= t + H + 3; y++)
 					WorldGen.SquareWallFrame(x, y);
 			WorldGen.OpenDoor(l - 1, t + H - 2, 1);
+			if (Dark)
+				return;
 			WorldGen.PlaceTile(l + 3, t + 2, TileID.Torches, mute: true);
 			WorldGen.PlaceTile(l + W - 4, t + 2, TileID.Torches, mute: true);
 			WorldGen.PlaceTile(l + 12, t + 1, TileID.Torches, mute: true);

@@ -509,6 +509,8 @@ namespace MercyMode.Battle
 			if (e == null)
 				return;
 			e.Out = true;
+			// (Someone else's spare: it counts as beaten for the battle, but only the one who spared gets the luck)
+			NoteRewardBeaten(e);
 			WithEnemy(e, PlayEnemySpared);
 		}
 

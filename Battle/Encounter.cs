@@ -91,7 +91,14 @@ namespace MercyMode.Battle
 			}
 		}
 
-		public bool Alive => Members().Any(m => m.active && m.life > 0);
+		/// <summary>
+		/// Any member still standing. A segment whose head (realLife) is gone doesn't count: frozen, it can't run the AI
+		/// that would remove it (Calamity's worms keep their last life value until then).
+		/// </summary>
+		public bool Alive => Members().Any(m => m.active && m.life > 0 && HeadAlive(m));
+
+		private static bool HeadAlive(NPC m) => m.realLife < 0 || m.realLife == m.whoAmI || m.realLife >= Main.maxNPCs
+			|| Main.npc[m.realLife].active && Main.npc[m.realLife].life > 0;
 
 		/// <summary>Members with their own health pool (worm segments share their head's).</summary>
 		public IEnumerable<NPC> HealthPools() => Members().Where(m => m.active && (m.realLife < 0 || m.realLife == m.whoAmI));
@@ -253,17 +260,12 @@ namespace MercyMode.Battle
 		{
 			get
 			{
-				// Bosses can't be spared: no MERCY at all
-				if (IsBoss)
-					return 0f;
 				if (mercy < 0f)
 					mercy = Npc.GetGlobalNPC<MercyGlobalNPC>().Mercy;
 				return mercy;
 			}
 			set
 			{
-				if (IsBoss)
-					return;
 				float before = Mercy;
 				mercy = MathHelper.Clamp(value, 0f, 100f);
 				if (Npc.active)
@@ -277,21 +279,41 @@ namespace MercyMode.Battle
 		public void SetMercyQuiet(float value) => mercy = MathHelper.Clamp(value, 0f, 100f);
 
 		/// <summary>
-		/// Bosses' ACTs give this share of their listed MERCY, so sparing a boss takes about as many turns as beating it
-		/// (around 6-8 instead of 4).
+		/// Bosses' ACTs give this share of their listed MERCY, and a repeated ACT falls off as 1/(uses+1) instead of
+		/// halving. With three ACTs worth ~95 listed, that's about 5 rounds (~14 ACT turns, each one an attack to dodge)
+		/// to reach 100%, about as long as beating the boss, and only if FIGHT is left alone (see
+		/// <see cref="HurtByFight"/>).
 		/// </summary>
-		public const float BossMercyScale = 0.65f;
+		public const float BossMercyScale = 0.5f;
 
-		/// <summary>Adds MERCY, halving it each time the same act is repeated. Returns what was actually gained.</summary>
+		/// <summary>Share of a boss's MERCY that a FIGHT turn against it keeps: attacking it undoes the trust.</summary>
+		public const float BossFightMercyKeep = 0.5f;
+
+		/// <summary>The enemy turn number of the last FIGHT that cost this boss MERCY (one cut per player turn).</summary>
+		private int mercyCutTurn = -1;
+
+		/// <summary>
+		/// A FIGHT hit on a boss halves its MERCY, once per player turn (a multi-hit FIGHT doesn't zero it). Regular
+		/// enemies keep theirs, as before.
+		/// </summary>
+		public void HurtByFight()
+		{
+			if (!IsBoss || mercyCutTurn == Turn || Mercy <= 0f)
+				return;
+			mercyCutTurn = Turn;
+			Mercy *= BossFightMercyKeep;
+		}
+
+		/// <summary>
+		/// Adds MERCY. Regular enemies halve it each time the same act is repeated; bosses get
+		/// <see cref="BossMercyScale"/> of it, falling off as 1/(uses+1). Returns what was actually gained.
+		/// </summary>
 		protected float GainMercy(string actName, float amount)
 		{
-			// Bosses can't be spared: their ACTs are flavour (no MERCY, and no "no effect" line either)
-			if (IsBoss)
-				return amount * BossMercyScale;
 			ActUses.TryGetValue(actName, out int uses);
 			ActUses[actName] = uses + 1;
 			float before = Mercy;
-			Mercy = before + amount / (1 << Math.Min(uses, 4));
+			Mercy = before + (IsBoss ? amount * BossMercyScale / (uses + 1) : amount / (1 << Math.Min(uses, 4)));
 			float gained = Mercy - before;
 			BattleSystem.Instance.ShowMercyGain(gained);
 			return gained;
@@ -539,6 +561,34 @@ namespace MercyMode.Battle
 			|| Terraria.GameContent.Events.DD2Event.Ongoing || NPC.LunarApocalypseIsUp;
 
 		/// <summary>Whether touching/hitting this (root) NPC starts a battle.</summary>
+		/// <summary>
+		/// Other mods' bosses that a battle can't finish, so they stay ordinary fights. Calamity's Providence, Devourer of
+		/// Gods and Supreme Calamitas turn invulnerable or refuse to die in their own code (phase changes, entrances), and
+		/// a frozen battle never lets that code move on: FIGHT left them at 1 HP forever (lab: calamity).
+		/// </summary>
+		private static readonly (string Mod, string Npc)[] NeverBattleModded =
+		{
+			("CalamityMod", "Providence"),
+			("CalamityMod", "DevourerofGodsHead"), ("CalamityMod", "DevourerofGodsBody"), ("CalamityMod", "DevourerofGodsTail"),
+			("CalamityMod", "SupremeCalamitas"),
+		};
+
+		private static HashSet<int> neverBattleTypes;
+
+		public static bool ModdedNeverBattle(NPC root)
+		{
+			if (root.ModNPC == null)
+				return false;
+			if (neverBattleTypes == null)
+			{
+				neverBattleTypes = new HashSet<int>();
+				foreach (var (mod, npc) in NeverBattleModded)
+					if (ModLoader.TryGetMod(mod, out Mod m) && m.TryFind(npc, out ModNPC mn))
+						neverBattleTypes.Add(mn.Type);
+			}
+			return neverBattleTypes.Contains(root.type);
+		}
+
 		public static bool Eligible(NPC root)
 		{
 			if (!root.active || root.life <= 0 || root.friendly || root.townNPC || NPCID.Sets.ActsLikeTownNPC[root.type])
@@ -549,6 +599,8 @@ namespace MercyMode.Battle
 				return false;
 			// The Moon Lord rises for a second before its head and hands exist (core ai[0] = -1)
 			if (root.type == NPCID.MoonLordCore && root.ai[0] < 0f)
+				return false;
+			if (ModdedNeverBattle(root))
 				return false;
 			if (IsBossFight(root))
 				return true;

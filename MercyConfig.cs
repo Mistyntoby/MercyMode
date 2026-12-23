@@ -61,6 +61,17 @@ namespace MercyMode
 		[DefaultValue(true)]
 		public bool BattlesWithEnemies;
 
+		/// <summary>
+		/// What starts a battle by itself: touching or hitting anything (Automatic), only bosses (regular enemies need the
+		/// Start Battle key), or nothing but the key. Boulders always roll into a battle.
+		/// </summary>
+		[DefaultValue(Battle.BattleTriggerMode.Automatic)]
+		public Battle.BattleTriggerMode BattleTrigger;
+
+		/// <summary>Small bonuses at the end of a battle: luck for a SPARE, coins for a no-hit win and for grazing.</summary>
+		[DefaultValue(true)]
+		public bool BattleRewards;
+
 		/// <summary>Automatic: by the order players joined the server (the first is Kris cyan).</summary>
 		[DefaultValue(PartyColorChoice.Automatic)]
 		public PartyColorChoice PartyColor;

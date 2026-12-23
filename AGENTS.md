@@ -57,17 +57,20 @@ dotnet tModLoader.dll -tmlsavedirectory "%USERPROFILE%\tml-lab" -skipselect "You
   - `BattleSystem.Enemies.cs` — enemy squads: gathering, formation, targeting, combined enemy turns, squad morale.
   - `Encounters/Armies.cs` — event armies (goblins, pirates, moons, Martians...).
   - `BattleCommand.cs` — `/mmbattle` developer/test commands.
+  - `BattleTrigger.cs` — what starts a battle (config mode), the Start Battle key and its target marker, the enemy-battles toggle key, and which hits start one. `ShotOrigin.cs` — which projectiles came from a weapon.
+  - `BattleSystem.Rewards.cs` — end-of-battle bonuses (Lucky for a spare, coins for a no-hit win and grazes).
   - `Net/BattleNet.cs`, `Net/NetSystems.cs`, `BattleSystem.Net.cs` — multiplayer party battles (server round: choose, act in order, shared bullet box; colours; join prompt; outside view).
   - `Net/DuelNet.cs`, `BattleSystem.Duel.cs` — PvP duels: a PvP hit opens a challenge (join key, 0/2 → 2/2); alternate turns against the other player (drawn live, backed by a stand-in NPC at index 200 that is never synced); the waiting player builds the bullet box attack live from pieces based on their weapons; real death, or SPARE at 100% MERCY.
 - `Deltarune/` — local Deltarune asset discovery/loading, `/drassets`, and GameMaker `data.win` reader.
   - `DeltaruneAssets.cs` — discovers a local install and loads sprites, fonts, sounds, and music with fallbacks.
   - `DataWin.cs` — binary asset reader; its file header records the UndertaleModTool/GPL-3.0 basis.
   - `AssetsCommand.cs` — `/drassets` status and reload command.
-- `DarkWorld/` — the Dark Fountain and the Dark World (single-player): `RoomScanner.cs` (closed-room flood fill),
-  `DarkKnife.cs` (+ original `DarkKnife.png`), `DarkFountain.cs` (jump-stab, darkness fill, fades),
-  `DarkFountainPlayer.cs` (K key, player lock), `DarkWorldSystem.cs` + `DarkMap.cs` (top-down overlay and its text
-  map), `DarkWorldCommand.cs` (`/darkworld`). Lab scenarios `dark-room`, `dark-fountain` (`Lab/LabSystem.DarkWorld.cs`).
-- `Lab/LabSystem.cs`, `tools/lab/` — headless lab runner and launch scripts.
+- `DarkWorld/` — the Dark Fountain and the Dark World (single-player): `RoomScanner.cs` (closed-room flood fill), `RoomBuilder.cs` (`/darkworld build`),
+  `DarkKnife.cs` (Deltarune's sprite if installed, else original `DarkKnife.png`), `DarkFountain.cs` (jump-stab, darkness fill, fades),
+  `DarkFountainPlayer.cs` (player lock), `DarkWorldSystem.cs` (top-down overlay), `DarkMap.cs`, `RoomMap.cs`, `FountainMap.cs`, `TextMap.cs` (its
+  rooms), `CyberWorld.cs` (which rooms), `DarkFoes.cs` and `DarkFoeNpcs.cs` (its enemies; their battles are
+  `Battle/Encounters/DarkEnemies.cs` and `Battle/PatternsDark.cs`), `DarkTalk.cs` (what Z does), `DarkBits.cs` (small life), `DarkWorldCommand.cs` (`/darkworld`). Lab scenarios `dark-room`, `dark-fountain` (`Lab/LabSystem.DarkWorld.cs`).
+- `Lab/LabSystem.cs`, `tools/lab/` — headless lab runner and launch scripts. `Lab/LabDyingBoss.cs` is a lab-only boss (loaded only when the lab runs) that dies like Calamity's.
 - `Localization/en-US_Mods.MercyMode.hjson` — English localization strings.
 - `MODLOG.md` — project design/technical notes, decompile-derived gameplay values, lab instructions, verified scenarios, and known balance decisions.
 - `MercyMode.txt` — local Claude Code transcript; intentionally ignored by Git and should not be committed.

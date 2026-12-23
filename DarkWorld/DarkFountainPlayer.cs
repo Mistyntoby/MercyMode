@@ -1,39 +1,14 @@
 using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.DataStructures;
-using Terraria.GameInput;
 using Terraria.ModLoader;
 
 namespace MercyMode.DarkWorld
 {
-	/// <summary>The Dark Fountain key, and what the sequence does to the local player (moved, locked, safe).</summary>
+	/// <summary>What the Dark Fountain sequence does to the local player (moved, locked, safe).</summary>
 	public class DarkFountainPlayer : ModPlayer
 	{
-		public static ModKeybind FountainKey;
-
-		public override void Load()
-		{
-			// Its own keybind (Settings > Controls), registered here so the battle keys stay untouched
-			FountainKey = KeybindLoader.RegisterKeybind(Mod, "DarkFountain", "K");
-		}
-
-		public override void Unload() => FountainKey = null;
-
 		private bool Mine => Player.whoAmI == Main.myPlayer;
-
-		public override void ProcessTriggers(TriggersSet triggersSet)
-		{
-			if (!Mine || FountainKey == null || !FountainKey.JustPressed || DarkFountain.Active)
-				return;
-			if (Main.drawingPlayerChat || Main.editSign || Main.editChest || Main.ingameOptionsWindow || Main.playerInventory)
-				return;
-			// Only says something when the knife's in hand, so K stays quiet otherwise
-			if (Player.HeldItem.type != ModContent.ItemType<DarkKnife>())
-				return;
-			string why = DarkFountain.TryBegin(Player);
-			if (!string.IsNullOrEmpty(why))
-				DarkFountain.Say(why);
-		}
 
 		public override void SetControls()
 		{
@@ -52,14 +27,71 @@ namespace MercyMode.DarkWorld
 			if (!Mine || !DarkFountain.Active)
 				return;
 			Player.direction = DarkFountain.Facing;
-			if (DarkFountain.Phase is FountainPhase.Hover or FountainPhase.Plunge or FountainPhase.Stab)
+			if (DarkFountain.HoldingKnife)
 				Player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, DarkFountain.ArmRotation);
 		}
 
 		public override void FrameEffects()
 		{
-			if (Mine && DarkFountain.Phase is FountainPhase.Hover or FountainPhase.Plunge or FountainPhase.Stab)
+			if (Mine && DarkFountain.HoldingKnife)
 				Player.SetCompositeArmFront(true, Player.CompositeArmStretchAmount.Full, DarkFountain.ArmRotation);
+		}
+
+		/// <summary>
+		/// The hunch over the knife. Here and not in an update: Terraria zeroes the heights every time it draws a player, just
+		/// before this. <see cref="TransformDrawData"/> puts them back.
+		/// </summary>
+		public override void ModifyDrawInfo(ref PlayerDrawSet drawInfo)
+		{
+			if (!Mine || DarkWorldSystem.DrawingPlayer || !DarkFountain.Straining(out Vector2 head, out Vector2 body))
+				return;
+			hunched = true;
+			Player.headPosition = head;
+			Player.bodyPosition = body;
+		}
+
+		private bool hunched;
+
+		/// <summary>
+		/// In the flash the player is stark white and black, like Kris: every piece Terraria is about to draw swapped for a
+		/// two-colour version of itself, faded as the beam needs.
+		/// </summary>
+		public override void TransformDrawData(ref PlayerDrawSet drawInfo)
+		{
+			if (hunched)
+			{
+				hunched = false;
+				Player.headPosition = Player.bodyPosition = Vector2.Zero;
+			}
+			// (The battle screen draws them its own way, afterimages and all)
+			if (Battle.BattleSystem.DrawingHero)
+				return;
+			if (DarkWorldSystem.DrawingPlayer)
+			{
+				DarkSeal.Recolour(ref drawInfo);
+				DarkFall.Recolour(ref drawInfo);
+				return;
+			}
+			if (!Mine)
+				return;
+			// No afterimages (some armor leaves them): in the flash each would be another solid white player
+			if (DarkFountain.Active && drawInfo.shadow != 0f)
+			{
+				drawInfo.DrawDataCache.Clear();
+				return;
+			}
+			if (!DarkFountain.Ghost(out Color tint))
+				return;
+			for (int i = 0; i < drawInfo.DrawDataCache.Count; i++)
+			{
+				DrawData d = drawInfo.DrawDataCache[i];
+				if (d.texture == null)
+					continue;
+				d.texture = Battle.WhiteMask.Stark(d.texture);
+				d.color = tint;
+				d.shader = 0;
+				drawInfo.DrawDataCache[i] = d;
+			}
 		}
 
 		public override void PostUpdateEquips()
@@ -73,12 +105,15 @@ namespace MercyMode.DarkWorld
 
 		public override bool CanBeHitByProjectile(Projectile proj) => !(Mine && DarkFountain.Active);
 
-		public override bool ImmuneTo(PlayerDeathReason damageSource, int cooldownCounter, bool dodgeable) => Mine && DarkFountain.Active;
+		public override bool ImmuneTo(PlayerDeathReason damageSource, int cooldownCounter, bool dodgeable) =>
+			Mine && DarkFountain.Active && !Battle.BattleSystem.HurtingPlayer;
 
 		public override void OnEnterWorld()
 		{
-			if (Mine)
-				DarkFountain.Reset();
+			if (!Mine)
+				return;
+			DarkFountain.Reset();
+			RoomBuilder.Forget();
 		}
 	}
 }

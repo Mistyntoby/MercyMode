@@ -212,14 +212,26 @@ namespace MercyMode.Lab
 				("frames", Frames),
 				("eye-rips", EyeRips),
 				("first-strike", FirstStrike),
+				("shot-origin", ShotOriginTest),
+				("calamity", CalamityBosses),
+				("jojo", JoJoStands),
+				("hotkey", HotkeyStart),
+				("modded-death", ModdedDeath),
 				("everyone-talks", EveryoneTalks),
 				("twins-summoned", TwinsSummoned),
 				("twins-change", TwinsChange),
 				("lose-despawns", LoseDespawns),
 				("balance", Balance),
 				("test-kits", TestKits),
+				("dark-build", DarkBuild),
 				("dark-room", DarkRoom),
 				("dark-fountain", DarkFountainRun),
+				("dark-stays", DarkStays),
+				("dark-walk", DarkWalkThrough),
+				("dark-reader", DarkReader),
+				("dark-cyber", DarkCyber),
+				("dark-foes", DarkFoesRun),
+				("dark-things", DarkThings),
 			};
 			string want = Wanted.Trim().ToLowerInvariant();
 			foreach (var s in all)
@@ -431,7 +443,7 @@ namespace MercyMode.Lab
 		private static List<Encounter> Living() => B.LabEnemies.Where(e => !e.Out && e.E.Alive).Select(e => e.E).ToList();
 
 		/// <summary>FIGHT the n-th enemy with the first weapon, after dropping it to 1 HP so any hit kills.</summary>
-		private IEnumerable FightAndKill(int index)
+		private IEnumerable FightAndKill(int index, bool checkKilled = true)
 		{
 			Encounter target = Living()[index];
 			foreach (NPC m in target.Members())
@@ -452,7 +464,32 @@ namespace MercyMode.Lab
 				down.Remove(Keys.Z);
 				yield return null;
 			}
-			Check(!target.Alive, $"{target.Name} survived the hit with 1 HP");
+			if (checkKilled)
+				Check(!target.Alive, $"{target.Name} survived the hit with 1 HP");
+		}
+
+		/// <summary>
+		/// A modded boss that refuses to die on the lethal hit (and plays its death in its AI): the battle ends anyway and
+		/// it dies in the world afterwards. Also the stage a modded boss is sized against.
+		/// </summary>
+		private IEnumerable ModdedDeath()
+		{
+			yield return Until(() => !BattleSystem.Active, "no battle", 60 * 10);
+			ClearEnemies();
+			int type = ModContent.NPCType<LabDyingBoss>();
+			var (turnDamage, hp, defense) = BattleSystem.BossStage(type);
+			Log($"  modded boss stage: {Lang.GetNPCNameValue(TestLoadoutPlayer.ProgressStage() ?? 0)} ({hp:0} HP, {defense:0} defense, {turnDamage:0} a turn)");
+			yield return StartWith(type);
+			Check(B.LabTarget is GenericBoss, $"the lab boss is {B.LabTarget?.GetType().Name}");
+			NPC boss = B.LabTarget.Npc;
+			yield return Menu();
+			yield return FightAndKill(0, checkKilled: false);
+			var dying = boss.ModNPC as LabDyingBoss;
+			Log($"  after the lethal hit: dying {dying?.Dying}, life {boss.life}, invulnerable {boss.dontTakeDamage}");
+			Check(dying?.Dying == true, "the lab boss didn't refuse to die (the test isn't testing anything)");
+			yield return Until(() => !BattleSystem.Active, "the battle ending after the refused death", 60 * 20);
+			yield return Until(() => !boss.active, "the boss finishing its death in the world", 60 * 5);
+			Log("  the battle ended and the boss died in the world");
 		}
 
 		private IEnumerable Spare(int index)
@@ -653,21 +690,64 @@ namespace MercyMode.Lab
 			yield return WaitForEnd();
 		}
 
-		/// <summary>Bosses can't be spared: MERCY stays at 0, and SPARE just says it won't back down.</summary>
+		/// <summary>
+		/// Bosses can be spared, but only the hard way: an ACT gives half its listed MERCY, SPARE below 100% is refused,
+		/// a FIGHT turn halves the MERCY (once, however many bolts land), and at 100% SPARE ends the fight.
+		/// </summary>
 		private IEnumerable BossSpare()
 		{
 			yield return StartWith(NPCID.EyeofCthulhu);
 			yield return Menu();
-			B.LabTarget.Mercy = 100f;
-			Check(B.LabTarget.Mercy == 0f, $"a boss got MERCY ({B.LabTarget.Mercy})");
+			Encounter eye = B.LabTarget;
+			Check(eye.Mercy == 0f, $"the Eye started with MERCY ({eye.Mercy})");
+
+			// ACT: the first non-Check act (Stare back, 30 listed) gives 15
+			yield return Choose(1);
+			yield return PickEnemy(0);
+			yield return Until(() => B.LabPhase == Phase.ActSelect, "the ACT list", skipText: false);
+			yield return Press(Keys.Right);
+			yield return Press(Keys.Z);
+			yield return Until(() => B.LabPhase != Phase.ActSelect, "the act running", skipText: false);
+			Log($"  one ACT on the Eye: MERCY {eye.Mercy:0.##}");
+			Check(eye.Mercy > 0f && eye.Mercy <= 30f * Encounter.BossMercyScale + 0.01f, $"expected 0 < MERCY <= {30f * Encounter.BossMercyScale}, got {eye.Mercy}");
+			yield return Menu();
+
+			// Below 100%: refused
+			eye.Mercy = 60f;
 			yield return Spare(0);
 			yield return Until(() => B.LabPhase == Phase.Message, "the spare message", skipText: false);
 			// (The raw line: the text box wraps it across lines)
 			Check(B.LabRawText.Contains("won't back down"), $"expected the boss to refuse, got \"{B.LabRawText}\"");
-			Check(Main.npc.Any(n => n.active && n.type == NPCID.EyeofCthulhu), "the Eye was spared anyway");
+			Check(Main.npc.Any(n => n.active && n.type == NPCID.EyeofCthulhu), "the Eye was spared below 100% MERCY");
 			yield return Menu();
-			yield return FightAndKill(0);
+
+			// FIGHT (it survives: full HP): MERCY halves once
+			yield return Choose(0);
+			yield return Until(() => B.LabPhase == Phase.WeaponSelect, "the weapon list", skipText: false);
+			yield return Press(Keys.Z);
+			yield return PickEnemy(0);
+			yield return Until(() => B.LabPhase == Phase.FightBar, "the FIGHT bar", skipText: false);
+			int t = 0;
+			while (B.LabPhase == Phase.FightBar)
+			{
+				Check(++t < 60 * 20, "the FIGHT bar never finished");
+				down.Add(Keys.Z);
+				yield return null;
+				down.Remove(Keys.Z);
+				yield return null;
+			}
+			Log($"  after a FIGHT turn: MERCY {eye.Mercy:0.##}, HP {eye.Npc.life}/{eye.Npc.lifeMax}");
+			Check(eye.Npc.life < eye.Npc.lifeMax, "the FIGHT turn never hit");
+			Check(Math.Abs(eye.Mercy - 60f * Encounter.BossFightMercyKeep) < 0.01f, $"expected MERCY {60f * Encounter.BossFightMercyKeep} after one FIGHT turn, got {eye.Mercy}");
+			yield return Menu();
+
+			// 100%: spared
+			eye.Mercy = 100f;
+			yield return Spare(0);
+			yield return Until(() => B.LabPhase == Phase.Message, "the spare message", skipText: false);
+			Check(B.LabRawText.Contains("spared"), $"expected the spare line, got \"{B.LabRawText}\"");
 			yield return WaitForEnd();
+			Check(!Main.npc.Any(n => n.active && n.type == NPCID.EyeofCthulhu), "the Eye is still around after the spare");
 		}
 
 		/// <summary>A swing or shot from before the battle (or still in the world) never hurts the enemy during it.</summary>
@@ -1014,6 +1094,229 @@ namespace MercyMode.Lab
 			};
 			foreach (var (label, types) in bosses)
 				yield return SweepAttacks(label, 9, types);
+		}
+
+		/// <summary>
+		/// JoJoStands (only with it loaded: lab.ps1 -ExtraMods JoJoStands): a stand summoned through the mod's own
+		/// MyPlayer.SpawnStand, and what it spawns, don't start battles when they hit; the mod's Viral Bow (which passes the
+		/// player, not the item use, as its source) still does.
+		/// </summary>
+		private static ModPlayer FindModPlayer(Mod mod, string name)
+		{
+			foreach (ModPlayer m in P.ModPlayers)
+				if (m.Mod == mod && m.Name == name)
+					return m;
+			return null;
+		}
+
+		private IEnumerable JoJoStands()
+		{
+			if (!ModLoader.TryGetMod("JoJoStands", out Mod jojo))
+			{
+				Log("  SKIP: JoJoStands isn't loaded");
+				yield break;
+			}
+			ModPlayer mp = FindModPlayer(jojo, "MyPlayer");
+			Check(mp != null, "no JoJoStands MyPlayer");
+			Type t = mp.GetType();
+			foreach (MethodInfo m in t.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Where(m => m.Name.Contains("SpawnStand")))
+				Log($"  {m.Name}({string.Join(", ", m.GetParameters().Select(x => x.ParameterType.Name + " " + x.Name))})");
+			foreach (FieldInfo f in t.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Where(f => f.Name.Contains("Stand") && (f.FieldType == typeof(Item) || f.FieldType.Name.Contains("Item"))))
+				Log($"  field {f.FieldType.Name} {f.Name}");
+			foreach (PropertyInfo f in t.GetProperties(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).Where(f => f.Name.Contains("Stand")))
+				Log($"  prop {f.PropertyType.Name} {f.Name}");
+
+			// Put a stand in the stand slot and summon it the mod's way
+			string standItem = new[] { "StarPlatinumT1", "TheWorldT1", "GoldExperienceT1", "KillerQueenT1" }.FirstOrDefault(n => jojo.TryFind(n, out ModItem _));
+			Check(standItem != null, "no tier 1 stand item found");
+			jojo.TryFind(standItem, out ModItem si);
+			Item stand = new Item(si.Type);
+			object slot = t.GetField("StandSlot", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(mp)
+				?? t.GetProperty("StandSlot", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.GetValue(mp);
+			Log($"  stand slot object: {slot?.GetType().FullName ?? "none"}");
+			if (slot is Item)
+				t.GetField("StandSlot", BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)?.SetValue(mp, stand);
+			else if (slot != null)
+			{
+				PropertyInfo itemProp = slot.GetType().GetProperty("SlotItem") ?? slot.GetType().GetProperty("Item");
+				FieldInfo itemField = slot.GetType().GetField("SlotItem") ?? slot.GetType().GetField("Item");
+				if (itemProp != null && itemProp.CanWrite) itemProp.SetValue(slot, stand);
+				else itemField?.SetValue(slot, stand);
+				Log($"  stand slot item set via {(itemProp != null ? itemProp.Name : itemField?.Name ?? "nothing")}");
+			}
+			var before = Main.projectile.Where(p => p.active).Select(p => p.whoAmI).ToHashSet();
+			MethodInfo spawn = t.GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic).FirstOrDefault(m => m.Name == "SpawnStand");
+			Check(spawn != null, "no SpawnStand");
+			object[] args = spawn.GetParameters().Select(x => x.ParameterType.IsValueType ? Activator.CreateInstance(x.ParameterType) : null).ToArray();
+			try
+			{
+				spawn.Invoke(mp, args);
+			}
+			catch (Exception e)
+			{
+				Log("  SpawnStand threw: " + (e.InnerException ?? e).Message);
+			}
+			var seenTypes = new HashSet<string>();
+			var spawned = new List<Projectile>();
+			for (int w = 0; w < 30; w++)
+			{
+				foreach (Projectile p in Main.projectile)
+					if (p.active && !before.Contains(p.whoAmI) && p.ModProjectile?.Mod == jojo && !spawned.Contains(p))
+						spawned.Add(p);
+				yield return null;
+			}
+			Log($"  after: {string.Join(", ", t.GetFields(BindingFlags.Instance | BindingFlags.Public).Where(f => f.FieldType == typeof(bool) && f.Name.ToLowerInvariant().Contains("stand")).Select(f => f.Name + "=" + f.GetValue(mp)))}");
+			spawned = spawned.Where(p => p.active).Concat(spawned.Where(p => !p.active)).ToList();
+			Log($"  spawned: {string.Join(", ", spawned.Select(p => $"{p.ModProjectile.Name} minion={p.minion} slots={p.minionSlots} battles={ShotOrigin.StartsBattles(p)}"))}");
+			Check(spawned.Count > 0, $"summoning {standItem} spawned nothing");
+			Check(spawned.All(p => !ShotOrigin.StartsBattles(p)), "a stand (or its punches) would start battles");
+
+			// The stand's punches: Fists projectiles the stand spawns from itself (StandDamageClass, not minions, so the old
+			// summon check let them start battles)
+			if (jojo.TryFind("Fists", out ModProjectile fists))
+			{
+				Projectile punch = Main.projectile[Projectile.NewProjectile(spawned[0].GetSource_FromThis(), spawned[0].Center, Vector2.UnitX * 8f, fists.Type, 20, 0f, P.whoAmI)];
+				bool oldRule = !punch.npcProj && !BattleSystem.IsSummonOf(punch, punch.owner);
+				Log($"  stand punch ({fists.Name}): minion={punch.minion}, old rule starts battles {oldRule}, now {ShotOrigin.StartsBattles(punch)}");
+				Check(!ShotOrigin.StartsBattles(punch), "the stand's punch would start battles");
+				spawned.Add(punch);
+			}
+
+			// The stand hitting an enemy: no battle
+			int idx = NPC.NewNPC(P.GetSource_FromThis(), (int)P.Center.X + 64, (int)P.Center.Y, NPCID.Zombie);
+			NPC z = Main.npc[idx];
+			z.lifeMax = z.life = 500;
+			var hit = new NPC.HitInfo { Damage = 10, HitDirection = 1 };
+			ModContent.GetInstance<BattleFreezeNPC>().OnHitByProjectile(z, spawned[0], hit, 10);
+			yield return Wait(40);
+			Check(!BattleSystem.Active, "the stand's hit started a battle");
+
+			// JoJoStands' Viral Bow passes the player as the source: mid-shot, that still counts as a weapon
+			if (jojo.TryFind("ViralBow", out ModItem vb))
+			{
+				P.inventory[9].SetDefaults(vb.Type);
+				int was = P.selectedItem;
+				P.selectedItem = 9;
+				P.itemAnimation = P.itemAnimationMax = 20;
+				Projectile arrow = Main.projectile[Projectile.NewProjectile(P.GetSource_FromThis(), P.Center, Vector2.UnitX, ProjectileID.WoodenArrowFriendly, 10, 0f, P.whoAmI)];
+				P.itemAnimation = 0;
+				Projectile idle = Main.projectile[Projectile.NewProjectile(P.GetSource_FromThis(), P.Center, Vector2.UnitX, ProjectileID.WoodenArrowFriendly, 10, 0f, P.whoAmI)];
+				Log($"  Viral Bow style shot mid-swing: {ShotOrigin.StartsBattles(arrow)}, same spawn with no swing: {ShotOrigin.StartsBattles(idle)}");
+				Check(ShotOrigin.StartsBattles(arrow), "a player-sourced shot mid-swing doesn't start battles");
+				Check(!ShotOrigin.StartsBattles(idle), "a player-sourced projectile with no swing starts battles");
+				arrow.Kill();
+				idle.Kill();
+				P.selectedItem = was;
+				P.inventory[9].TurnToAir();
+			}
+			z.active = false;
+			foreach (Projectile p in spawned)
+				p.Kill();
+		}
+
+		/// <summary>
+		/// Calamity's bosses (only with CalamityMod loaded: lab.ps1 -ExtraMods CalamityMod): each one starts a battle,
+		/// plays three enemy turns without crashing, and can be finished with FIGHT. Logs the encounter used, a bullet's
+		/// damage and the FIGHT scale so the balance can be checked.
+		/// </summary>
+		private IEnumerable CalamityBosses()
+		{
+			if (!ModLoader.TryGetMod("CalamityMod", out Mod cal))
+			{
+				Log("  SKIP: CalamityMod isn't loaded");
+				yield break;
+			}
+			string[] names =
+			{
+				"DesertScourgeHead", "Crabulon", "HiveMind", "PerforatorHive", "SlimeGodCore", "Cryogen", "AquaticScourgeHead",
+				"BrimstoneElemental", "CalamitasClone", "Leviathan", "AstrumAureus", "PlaguebringerGoliath", "RavagerBody",
+				"AstrumDeusHead", "ProfanedGuardianCommander", "Bumblefuck", "Providence", "StormWeaverHead", "CeaselessVoid",
+				"Signus", "Polterghast", "OldDuke", "DevourerofGodsHead", "Yharon", "AresBody", "ThanatosHead", "Apollo",
+				"SupremeCalamitas", "PrimordialWyrmHead",
+			};
+			int started = 0, failedToStart = 0;
+			var problems = new List<string>();
+			foreach (string name in names)
+			{
+				if (!cal.TryFind(name, out ModNPC mn))
+				{
+					Log($"  {name}: not in this Calamity version");
+					continue;
+				}
+				if (EncounterRegistry.ModdedNeverBattle(ContentSamples.NpcsByNetId[mn.Type]))
+				{
+					Log($"  {name}: left as a normal fight (ModdedNeverBattle)");
+					continue;
+				}
+				yield return TryStartWith(mn.Type);
+				if (lastStartFailed != 0)
+				{
+					failedToStart++;
+					// The Aquatic Scourge is passive (no contact damage) until provoked, like a critter: no battle is right
+					if (name != "AquaticScourgeHead")
+						problems.Add($"{name} didn't start a battle");
+					Log($"  {name}: NO BATTLE (eligible {EncounterRegistry.Eligible(EncounterRegistry.ResolveRoot(Main.npc.FirstOrDefault(n => n.active && n.type == mn.Type) ?? new NPC()))})");
+					foreach (NPC n in Main.npc)
+						if (n.active && !n.townNPC)
+							n.active = false;
+					yield return Wait(30);
+					continue;
+				}
+				started++;
+				Encounter e = B.LabTarget;
+				Log($"  {name}: {e.GetType().Name} \"{e.Name}\" {e.Life}/{e.LifeMax} HP, {e.Members().Count()} member(s), " +
+					$"bullet {BattleSystem.BossBulletDamage(e, 0.8f, 0)} dmg vs {P.statLifeMax2} HP, FIGHT x{BattleSystem.HitScale(e):0.0}");
+				var seen = new List<string>();
+				for (int i = 0; i < 3 && BattleSystem.Active; i++)
+				{
+					yield return Menu();
+					if (!BattleSystem.Active)
+						break;
+					Heal();
+					e.DesperationUsed = true;
+					yield return Choose(4);
+					yield return Until(() => B.LabPhase is Phase.EnemyTurn or Phase.None or Phase.Outro, "the enemy turn");
+					seen.Add(B.LabAttack is Combo ? "Combo" : B.LabAttack?.GetType().Name ?? "?");
+					int ticks = 0;
+					while (B.LabPhase == Phase.EnemyTurn)
+					{
+						Heal();
+						Check(++ticks < 60 * 40, $"{name}'s turn {i} never ended");
+						yield return null;
+					}
+				}
+				Log($"    attacks: {string.Join(" ", seen)}");
+				// Finish it with FIGHT (the boss at 1 HP)
+				yield return Menu();
+				if (BattleSystem.Active)
+				{
+					foreach (NPC m in e.Members())
+						m.life = 1;
+					Heal();
+					yield return Choose(0);
+					yield return Until(() => B.LabPhase is Phase.WeaponSelect or Phase.EnemySelect or Phase.FightBar, "the FIGHT menu", skipText: false);
+					int guard = 0;
+					while (BattleSystem.Active && B.LabPhase is Phase.WeaponSelect or Phase.EnemySelect or Phase.FightBar or Phase.FightResult && guard++ < 60 * 20)
+					{
+						down.Add(Keys.Z);
+						yield return null;
+						down.Remove(Keys.Z);
+						yield return null;
+					}
+					yield return Until(() => B.LabPhase is Phase.Menu or Phase.EnemyTurn or Phase.EnemyTalk or Phase.EnemyIntro or Phase.Outro or Phase.None, "after the FIGHT");
+					Log($"    after FIGHT at 1 HP: alive {e.Alive}, phase {B.LabPhase}, life {e.Life}, members " +
+						string.Join(",", e.Members().Take(4).Select(m => $"{m.ModNPC?.Name ?? m.TypeName}#{m.whoAmI} {m.life} rl{m.realLife} dtd{m.dontTakeDamage} imm{m.immortal}")));
+					if (e.Alive)
+						problems.Add($"{name} survived FIGHT at 1 HP");
+				}
+				foreach (NPC n in Main.npc)
+					if (n.active && !n.townNPC)
+						n.active = false;
+				yield return Until(() => !BattleSystem.Active, "the battle ending", 60 * 30);
+				yield return Wait(30);
+			}
+			Log($"  Calamity: {started} battles, {failedToStart} didn't start");
+			Check(problems.Count == 0, string.Join("; ", problems));
 		}
 
 		/// <summary>Every Queen Bee move, healthy and below half HP.</summary>
@@ -1755,6 +2058,32 @@ namespace MercyMode.Lab
 			}
 		}
 
+		/// <summary>
+		/// Only a weapon's shots start battles: an arrow fired by an item use (and what it spawns) does, the same arrow
+		/// spawned by the player some other way (an accessory, another mod's stand) and a minion don't.
+		/// </summary>
+		private IEnumerable ShotOriginTest()
+		{
+			Item bow = new Item(ItemID.WoodenBow);
+			Projectile Spawn(Terraria.DataStructures.IEntitySource src, int type)
+				=> Main.projectile[Projectile.NewProjectile(src, P.Center, Vector2.UnitX, type, 10, 0f, P.whoAmI)];
+			Projectile shot = Spawn(new Terraria.DataStructures.EntitySource_ItemUse_WithAmmo(P, bow, ItemID.WoodenArrow), ProjectileID.WoodenArrowFriendly);
+			Projectile child = Spawn(shot.GetSource_FromThis(), ProjectileID.WoodenArrowFriendly);
+			Projectile stray = Spawn(P.GetSource_FromThis(), ProjectileID.WoodenArrowFriendly);
+			Projectile minion = Spawn(new Terraria.DataStructures.EntitySource_ItemUse(P, new Item(ItemID.SlimeStaff)), ProjectileID.BabySlime);
+			Log($"  item-use arrow {ShotOrigin.StartsBattles(shot)}, its child {ShotOrigin.StartsBattles(child)}, " +
+				$"player-spawned arrow {ShotOrigin.StartsBattles(stray)}, minion {ShotOrigin.StartsBattles(minion)}");
+			Check(ShotOrigin.StartsBattles(shot), "a bow's arrow doesn't start battles");
+			Check(ShotOrigin.StartsBattles(child), "a projectile spawned by a bow's arrow doesn't start battles");
+			Check(!ShotOrigin.StartsBattles(stray), "an arrow that no weapon fired starts battles");
+			Check(!ShotOrigin.StartsBattles(minion), "a minion starts battles");
+			shot.sentry = true;
+			Check(!ShotOrigin.StartsBattles(shot), "a sentry starts battles");
+			foreach (Projectile p in new[] { shot, child, stray, minion })
+				p.Kill();
+			yield return Wait(2);
+		}
+
 		/// <summary>Hitting an enemy to start the battle lands a FIGHT hit before the panel comes up.</summary>
 		private IEnumerable FirstStrike()
 		{
@@ -1920,11 +2249,14 @@ namespace MercyMode.Lab
 			}
 			Check(B.LabPhase == Phase.Choice, $"never got to the question (phase {B.LabPhase})");
 			Log($"  question: {B.LabRawText} [{string.Join(" / ", B.LabQuestion.Answers.Select(a => a.Option))}]");
-			// The third answer ("What hat?"): MERCY, and he forgets to attack
+			// The third answer ("What hat?"): MERCY, and he forgets to attack. Where it sits depends on the layout (a row
+			// under the first two, or beside them), so head down, then right, until the heart's on it.
 			for (int i = 0; i < 60; i++)
 				yield return null;
-			foreach (object o in Press(Keys.Down))
-				yield return o;
+			for (int tries = 0; tries < 4 && B.LabChoiceIndex != 2; tries++)
+				foreach (object o in Press(B.LabChoiceIndex < 2 && tries == 0 ? Keys.Down : Keys.Right))
+					yield return o;
+			Check(B.LabChoiceIndex == 2, $"couldn't get the heart to the third answer (on {B.LabChoiceIndex})");
 			foreach (object o in Press(Keys.Z))
 				yield return o;
 			yield return Until(() => B.LabPhase is Phase.EnemyTurn or Phase.EnemyIntro, "the enemy turn");
@@ -1993,6 +2325,128 @@ namespace MercyMode.Lab
 		}
 
 		/// <summary>A rolling boulder that hits you starts a battle with it; break it and it's gone.</summary>
+		/// <summary>Removes every enemy in the world (leftovers from earlier scenarios would join the next squad).</summary>
+		private static void ClearEnemies()
+		{
+			foreach (NPC n in Main.ActiveNPCs)
+				if (!n.townNPC && !n.friendly)
+					n.active = false;
+		}
+
+		private static NPC SpawnNear(int type, float dx, float dy)
+		{
+			int idx = NPC.NewNPC(P.GetSource_FromThis(), (int)(P.Center.X + dx), (int)(P.Center.Y + dy), type);
+			return Main.npc[idx];
+		}
+
+		/// <summary>
+		/// Battle trigger modes: in hotkey mode touching or hitting an enemy is an ordinary hit and the Start Battle key
+		/// starts the battle; bosses still start on contact in HotkeyForEnemies. Then the rewards for a no-hit spare.
+		/// </summary>
+		private IEnumerable HotkeyStart()
+		{
+			var cfg = ModContent.GetInstance<MercyConfig>();
+			BattleTriggerMode savedMode = cfg.BattleTrigger;
+			try
+			{
+				yield return Until(() => !BattleSystem.Active, "no battle", 60 * 10);
+				yield return Wait(200);
+				ClearEnemies();
+				cfg.BattleTrigger = BattleTriggerMode.HotkeyOnly;
+				NPC z = SpawnNear(NPCID.Zombie, 120, -10);
+				z.lifeMax = z.life = 500;
+				var freeze = z.GetGlobalNPC<BattleFreezeNPC>();
+				Check(BattleSystem.CanStart(z, P), "the zombie couldn't start a battle at all");
+				Vector2 spot = z.Center;
+				z.Center = P.Center;
+				int cooldown = -1;
+				bool hurts = freeze.CanHitPlayer(z, P, ref cooldown);
+				freeze.OnHitByItem(z, P, P.HeldItem ?? new Item(), default, 1);
+				yield return Wait(30);
+				Log($"  hotkey only: touch hurts {hurts}, battle {BattleSystem.Active}");
+				Check(hurts, "touching the zombie didn't hurt like an ordinary hit");
+				Check(!BattleSystem.Active, "touching or hitting the zombie started a battle in hotkey mode");
+
+				z.Center = spot;
+				z.velocity = Vector2.Zero;
+				NPC target = BattleTrigger.FindTarget(P, z.Center + new Vector2(20f, 0f));
+				Log($"  aimed at the zombie: found {target?.FullName ?? "nothing"}");
+				Check(target == z, "the Start Battle key didn't find the zombie");
+				Check(BattleTrigger.FindTarget(P, P.Center + new Vector2(3000f, 0f)) == z, "the nearest-to-cursor pick ignored the zombie");
+				// Out of reach: nothing
+				NPC far = SpawnNear(NPCID.Zombie, BattleTrigger.Range + 400f, -10);
+				Check(BattleTrigger.FindTarget(P, far.Center) != far, "picked a zombie out of reach");
+				far.active = false;
+				Check(BattleTrigger.StartFromHotkey(P, z.Center), "the Start Battle key didn't start a battle");
+				yield return Until(() => BattleSystem.Active, "the battle starting", 60 * 5);
+				Check(B.LabTarget?.Npc == z, $"the battle is against {B.LabTarget?.Name}");
+				Check(!B.LabFirstStrike, "a hotkey battle opened with a first strike");
+
+				// No hits, then SPARE: Lucky and the no-hit coins
+				yield return Menu();
+				foreach (Encounter e in Living())
+					e.Mercy = 100f;
+				int coinsBefore = CoinsAround();
+				P.ClearBuff(BuffID.Lucky);
+				yield return Spare(0);
+				yield return WaitForEnd();
+				yield return Wait(5);
+				Log($"  rewards: \"{B.LabLastReward}\", lucky {P.HasBuff(BuffID.Lucky)}, coin items {coinsBefore} -> {CoinsAround()}");
+				Check(P.HasBuff(BuffID.Lucky), "no Lucky buff after the spare");
+				Check(B.LabLastReward.Contains("NO HIT"), "no no-hit bonus");
+
+				// A FIGHT kill counts too (no luck without a spare)
+				yield return Wait(200);
+				ClearEnemies();
+				NPC z3 = SpawnNear(NPCID.Zombie, 120, -10);
+				Check(BattleTrigger.StartFromHotkey(P, z3.Center), "the Start Battle key didn't start the second battle");
+				yield return Until(() => BattleSystem.Active, "the second battle starting", 60 * 5);
+				yield return Menu();
+				yield return FightAndKill(0);
+				yield return WaitForEnd();
+				Log($"  kill rewards: \"{B.LabLastReward}\"");
+				Check(B.LabLastReward.StartsWith("NO HIT"), "a no-hit FIGHT win gave no bonus (or a spare's luck)");
+
+				// Bosses still start on contact in HotkeyForEnemies; regular enemies don't
+				cfg.BattleTrigger = BattleTriggerMode.HotkeyForEnemies;
+				yield return Wait(200);
+				ClearEnemies();
+				NPC z2 = SpawnNear(NPCID.Zombie, 120, -10);
+				z2.Center = P.Center;
+				hurts = z2.GetGlobalNPC<BattleFreezeNPC>().CanHitPlayer(z2, P, ref cooldown);
+				yield return Wait(30);
+				Check(hurts && !BattleSystem.Active, "a regular enemy's touch started a battle in HotkeyForEnemies");
+				z2.active = false;
+				NPC eye = SpawnNear(NPCID.EyeofCthulhu, 160, -40);
+				eye.Center = P.Center;
+				eye.GetGlobalNPC<BattleFreezeNPC>().CanHitPlayer(eye, P, ref cooldown);
+				yield return Until(() => BattleSystem.Active, "the boss battle starting on contact", 60 * 5);
+				Log($"  hotkey for enemies: zombie touch ignored, Eye touch started {B.LabTarget?.Name}");
+				yield return Menu();
+				foreach (NPC m in B.LabTarget.Members().ToList())
+					m.active = false;
+				yield return WaitForEnd();
+				Check(B.LabLastReward == "", "rewards for a battle that wasn't won");
+			}
+			finally
+			{
+				cfg.BattleTrigger = savedMode;
+			}
+		}
+
+		/// <summary>Coin items lying around the player (bonus coins pop out there when the inventory can't take them).</summary>
+		private static int CoinsAround()
+		{
+			int n = 0;
+			foreach (Item it in Main.item)
+				if (it.active && it.IsACoin)
+					n += it.stack;
+			foreach (Item it in P.inventory)
+				if (it != null && !it.IsAir && it.IsACoin)
+					n += it.stack;
+			return n;
+		}
+
 		private IEnumerable BoulderBattle()
 		{
 			yield return Until(() => !BattleSystem.Active, "no battle", 60 * 10);

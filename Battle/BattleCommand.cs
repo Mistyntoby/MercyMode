@@ -51,6 +51,7 @@ namespace MercyMode.Battle
 			caller.Reply("Other:", h);
 			caller.Reply("  /mmbattle join  - join a battle nearby (multiplayer; same as the Join Battle key)", t);
 			caller.Reply("  /mmbattle night  |  clear", t);
+			caller.Reply("  /mmbattle spawnnpc <name>  - spawn an enemy without a battle   |   hotkey  - what the Start Battle key sees", t);
 			caller.Reply("  /drassets  - which Deltarune assets loaded", g);
 		}
 
@@ -101,6 +102,11 @@ namespace MercyMode.Battle
 					// Attacks are picked by turn number, so this chooses the next enemy attack
 					BattleSystem.Instance.Encounter.Turn = Math.Max(0, turn);
 					caller.Reply($"* The next enemy turn uses attack {turn}.", MercyMode.TextWhite);
+					return;
+				case "hotkey":
+					// What the Start Battle key sees: its binding, the mode, and the enemy it would pick at the cursor
+					foreach (string line in BattleTrigger.Diagnose(player))
+						caller.Reply(line, MercyMode.TextWhite);
 					return;
 				case "night":
 					Main.dayTime = false;

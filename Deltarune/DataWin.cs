@@ -45,7 +45,7 @@ namespace MercyMode.Deltarune
 		public byte[] Data;
 	}
 
-	public sealed class DataWin : IDisposable
+	public sealed partial class DataWin : IDisposable
 	{
 		public readonly string Path;
 		private readonly FileStream fs;

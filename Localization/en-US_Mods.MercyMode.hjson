@@ -7,7 +7,8 @@ Keybinds: {
 	BattleLeft.DisplayName: Battle: Left
 	BattleRight.DisplayName: Battle: Right
 	BattleBuffs.DisplayName: Battle: Show / Hide Buffs
-	DarkFountain.DisplayName: Dark Fountain (jump, then press with the knife)
+	StartBattle.DisplayName: Start Battle (enemy nearest the cursor)
+	ToggleEnemyBattles.DisplayName: Toggle Battles With Regular Enemies
 }
 
 Items: {
@@ -16,7 +17,7 @@ Items: {
 		Tooltip:
 			'''
 			A plain knife. It feels heavier than it should.
-			In a closed-in room: jump, then press the Dark Fountain key (K) to stab the floor
+			In a closed-in room: jump, then right click to stab the floor
 			'''
 	}
 }
@@ -33,6 +34,22 @@ Configs: {
 		BattlesWithEnemies: {
 			Label: Battles with regular enemies too
 			Tooltip: Slimes, zombies, Demon Eyes and other regular enemies also start battles when you touch or hit them. Turn off to keep battles for bosses only.
+		}
+
+		BattleTrigger: {
+			Label: What starts a battle
+			Tooltip:
+				'''
+				Automatic: touching or hitting an enemy starts a battle.
+				Hotkey For Enemies: bosses still start on contact; regular enemies only with the Start Battle key.
+				Hotkey Only: only the Start Battle key starts battles.
+				The Start Battle key (V by default) picks the enemy nearest your cursor, within 30 tiles and in sight. Boulders always start a battle.
+				'''
+		}
+
+		BattleRewards: {
+			Label: Battle rewards
+			Tooltip: Lucky for 2 minutes for sparing (5 for a boss), and bonus coins for winning without getting hit (more if you grazed a lot). On top of the normal loot.
 		}
 
 		FightDamageMultiplier: {
@@ -112,6 +129,25 @@ Configs: {
 
 		BossMusicBoost: {
 			Label: Boss Music Boost
+			Tooltip: ""
+		}
+	}
+
+	BattleTriggerMode: {
+		Tooltip: ""
+
+		Automatic: {
+			Label: Automatic (touch or hit)
+			Tooltip: ""
+		}
+
+		HotkeyForEnemies: {
+			Label: Hotkey for enemies, bosses on contact
+			Tooltip: ""
+		}
+
+		HotkeyOnly: {
+			Label: Hotkey only
 			Tooltip: ""
 		}
 	}
@@ -218,4 +254,11 @@ Configs: {
 			Tooltip: ""
 		}
 	}
+}
+
+NPCs: {
+	LabDyingBoss.DisplayName: Lab Dying Boss
+	Naglet.DisplayName: Naglet
+	Cordell.DisplayName: Cordell
+	Whirrby.DisplayName: Whirrby
 }

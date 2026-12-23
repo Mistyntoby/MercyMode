@@ -72,8 +72,34 @@ namespace MercyMode.Battle
 			return mask;
 		}
 
+		private static readonly Dictionary<Texture2D, Texture2D> starkCache = new();
+
+		/// <summary>White where the texture is light and black where it's dark, nothing in between.</summary>
+		public static Texture2D Stark(Texture2D tex)
+		{
+			if (tex == null)
+				return null;
+			if (starkCache.TryGetValue(tex, out var mask) && !mask.IsDisposed)
+				return mask;
+			var data = new Color[tex.Width * tex.Height];
+			tex.GetData(data);
+			for (int i = 0; i < data.Length; i++)
+			{
+				Color c = data[i];
+				byte v = Math.Max(c.R, Math.Max(c.G, c.B)) > c.A * 0.45f ? c.A : (byte)0;
+				data[i] = new Color(v, v, v, c.A);
+			}
+			mask = new Texture2D(Main.graphics.GraphicsDevice, tex.Width, tex.Height);
+			mask.SetData(data);
+			starkCache[tex] = mask;
+			return mask;
+		}
+
 		public static void Clear()
 		{
+			foreach (var m in starkCache.Values)
+				m.Dispose();
+			starkCache.Clear();
 			foreach (var m in brightCache.Values)
 				m.Dispose();
 			brightCache.Clear();
