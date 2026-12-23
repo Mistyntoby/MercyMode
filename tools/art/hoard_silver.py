@@ -48,6 +48,8 @@ def stack(p, coins, y):
         copper(p, x, y, w); y -= 3
 
 
+# A copper seen half from the side, for a foot on its toes
+TOE = ['..kkkk..', '.krcccck', 'krrkccck', 'krcckcck', 'kcccccrk', '.kcccrk.', '..kkkk..']
 HAT = [
         '.............kkkk...........',
         '.........kkkkhhhhkkk........',
@@ -72,8 +74,10 @@ CLAW = ['..kk..kk.....', '.kcck.kcck...', '.krrk.krrkkk.', '.kcck.kcckcck', '.kr
 def calm(k=0):
     p = Room(66, 80)
     # legs
-    stack(p, [(30, 11), (32, 8), (30, 9), (33, 9), (31, 9)], 68)
-    stack(p, [(16, 11), (18, 9), (14, 11), (19, 8), (18, 9)], 68)
+    # legs: one bends, the other's on tiptoe behind, and one of them is slipping
+    stack(p, [(35, 8), (32, 9), (31, 8), (32, 9)], 62)
+    p.art(37, 61, TOE, PAL)
+    stack(p, [(12, 12), (14 - k, 9), (15 - k, 10), (18, 9), (19, 9)], 65)
     # the coat, its tail blown out behind
     piece(p, [(20, 34), (30, 32), (38, 35), (40, 42), (39, 47), (43, 52), (51, 55), (44, 57), (41, 59), (36, 56), (32, 60), (26, 56), (21, 58), (15, 57), (18, 50), (19, 45), (18, 39)], T, [
         ([(39, 48), (42, 53), (51, 56), (44, 58), (38, 55)], D),            # inside of the tail
@@ -83,12 +87,12 @@ def calm(k=0):
     ])
     # belt, knotted, ends hanging
     p.art(18, 46, ['kkkkkkkkkkkkkkkkkkkkkk', 'dddddddddddddddddddddk', 'dtdddddddddddddddddddk', 'kkkkkkkkkkkkkkkkkkkkkk'], PAL)
-    p.art(24, 45, ['.kkkk..', 'kttddk.', 'ktdddk.', 'kkddkk.', '.ktkdk.', 'ktdkkdk', 'ktkkkdk', 'kdk.kkk', '.k.....'], PAL)
+    p.art(23, 45, ['.kkkkkk', 'kttkdtk', 'ktdkttk', '.kkkkkk', '.ktkdk.', 'ktdkkdk', 'ktk.kdk', 'kdk.kdk', '.k...k.'], PAL)
     # a pocket with somebody looking out
     p.art(31, 48, ['..kkkk...', '.kcccckk.', 'kcwkcwkck', 'kcwkcwkrk', 'kkkkkkkkk', 'kttttttdk', 'kdttttddk', '.kdddddk.', '..kkkkk..'], PAL)
     p.dot(26, 53, W); p.dot(26, 54, S)
     # neck
-    stack(p, [(23, 11), (21, 10), (22, 12), (18, 10), (19, 11), (16, 10)], 36)
+    stack(p, [(23, 11), (21, 10), (22, 12), (18 - k, 10), (19 - k, 11), (16 - k, 10)], 36)
     # collar, up
     piece(p, [(32, 40), (30, 34), (33, 27), (39, 29), (40, 36)], T, [([(33, 27), (36, 34), (32, 41), (28, 36)], D)], smooth=False)
     piece(p, [(23, 42), (17, 38), (14, 30), (18, 29), (22, 35), (26, 38)], T, [([(18, 28), (22, 35), (26, 38), (24, 40), (19, 35)], D)], smooth=False)
@@ -99,7 +103,7 @@ def calm(k=0):
     piece(p, [(11, 44), (13, 50), (10, 53), (7, 47)], T, [([(12, 48), (10, 53), (8, 51)], D)], smooth=False)
     p.art(0, 40 - k, ['.kk..kk..', 'kcckkcck.', 'krrkkrrk.', 'kcck.kcck', '.krrkkrrk', 'kkcccccck', 'ckkrccccr', 'rcrkccccr', '.kkkrrrrk', '....kkkk.'], PAL)
     # head: a copper with a coat of paint
-    x, y = 9, 11
+    x, y = 9 - k, 11 + k
     p.art(x, y, [
         '......kkkkkk......',
         '....kkwwwwwwkk....',
@@ -123,16 +127,16 @@ def calm(k=0):
     piece(p, [(33, 36), (37, 42), (43, 40), (45, 33), (41, 24), (36, 17), (31, 20), (34, 27), (36, 32)], T, [
         ([(37, 43), (44, 40), (46, 33), (41, 23), (39, 25), (41, 32), (39, 37), (34, 38)], D), ([(35, 31), (39, 33)], K), ([(35, 28), (40, 28)], D), ([(35, 35), (38, 36)], K)])
     # hat
-    p.art(3, 3 + k, HAT, PAL)
+    p.art(3 - k, 3 + k, HAT, PAL)
     piece(p, [(29, 18), (36, 15), (41, 22), (33, 25)], T, [([(41, 22), (33, 25), (35, 22), (38, 17)], D)], smooth=False)
-    p.art(23, 9 + k, ['..kkkkk..kk.', '.kcrccrckcck', '.kkkkkkcckrk', 'kcrcrccrkcck', '.kkkkkkcccrk', 'kcrcrccrccrk', '.kkkkkkccrk.', '..kcrccrrk..', '...kkkkkk...'], PAL)
+    p.art(23 - k, 9 + k, ['..kkkkk..kk.', '.kcrccrckcck', '.kkkkkkcckrk', 'kcrcrccrkcck', '.kkkkkkcccrk', 'kcrcrccrccrk', '.kkkkkkccrk.', '..kcrccrrk..', '...kkkkkk...'], PAL)
     return p
 
 
 def riled(k=0):
     p = Room(66, 80)
-    stack(p, [(33, 11), (36, 8), (33, 10), (37, 9), (34, 9)], 68)
-    stack(p, [(14, 11), (12, 9), (15, 10), (12, 9), (15, 9)], 68)
+    stack(p, [(38, 12), (39, 9), (36, 10), (36, 8), (33, 9)], 65)
+    stack(p, [(6, 12), (9, 9), (9, 10), (13, 8), (14, 9)], 65)
     # the coat's open, and there's everybody
     piece(p, [(22, 34), (30, 32), (37, 34), (42, 41), (44, 49), (53, 53), (55, 57), (46, 59), (41, 57), (12, 57), (4, 59), (8, 53), (13, 48), (16, 40)], D, [
         ([(42, 42), (45, 50), (55, 54), (55, 60), (41, 60)], T), ([(15, 42), (12, 49), (3, 60), (15, 60)], T),
