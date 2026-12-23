@@ -158,7 +158,7 @@ namespace MercyMode.DarkWorld
 				return;
 			Pillar(age, top: true);
 			foreach (Speck s in specks)
-				DrDraw.Rect(s.Pos.X / 2f, s.Pos.Y / 2f, 1f, 1f, Color.White * s.Alpha);
+				DrDraw.Rect(s.Pos.X / 2f, s.Pos.Y / 2f, 1f, 1f, DarkWorldSystem.Map.LightTint * s.Alpha);
 			float white = White;
 			if (white > 0f)
 				DrDraw.Additive(() => DrDraw.Rect(-10000f, -10000f, 20000f, 20000f, Color.White * Math.Min(1f, white)));
@@ -168,6 +168,7 @@ namespace MercyMode.DarkWorld
 		private static void Pillar(int age, bool top)
 		{
 			Vector2 at = DarkWorldSystem.Map.Start;
+			Color tint = DarkWorldSystem.Map.LightTint;
 			float far = Rising ? 0f : Math.Clamp((Vector2.Distance(at, DarkWorldSystem.Pos) * 2f - 30f) / 1500f, 0f, 0.3f);
 			for (int i = 0; i < 3; i++)
 			{
@@ -175,16 +176,16 @@ namespace MercyMode.DarkWorld
 				float size = DarkWorldSystem.Map.LightSize, wide = (1f - 0.15f * i + sway * 0.05f) * size;
 				float alpha = top ? (0.4f - far + sway * 0.01f) / 3f : (0.7f - far + sway * 0.01f) / 2f;
 				if (DeltaruneAssets.Sprite("spr_dtrans_lightpillar") is not DrSprite s)
-					Shape(at, wide, FootH * size * (top ? Inside : 1f), top, Color.White * alpha);
+					Shape(at, wide, FootH * size * (top ? Inside : 1f), top, tint * alpha);
 				else if (!top)
-					DrDraw.Sprite("spr_dtrans_lightpillar", 0, at.X, at.Y, Color.White, new Vector2(wide, size), 0f, alpha);
+					DrDraw.Sprite("spr_dtrans_lightpillar", 0, at.X, at.Y, tint, new Vector2(wide, size), 0f, alpha);
 				else
 				{
 					// The straight part goes up as far as ever; only its round foot is as flat as the light it stands in
 					Texture2D t = s.Frame(1);
 					float foot = size * Inside, above = 224f - Straight, joint = at.Y - above * foot;
-					DrDraw.Sb.Draw(t, new Vector2(at.X, joint), new Rectangle(0, 0, t.Width, Straight), Color.White * alpha, 0f, new Vector2(s.Origin.X, Straight), new Vector2(wide, (joint - at.Y + Tall) / Straight), SpriteEffects.None, 0f);
-					DrDraw.Sb.Draw(t, new Vector2(at.X, joint), new Rectangle(0, Straight, t.Width, t.Height - Straight), Color.White * alpha, 0f, new Vector2(s.Origin.X, 0f), new Vector2(wide, foot), SpriteEffects.None, 0f);
+					DrDraw.Sb.Draw(t, new Vector2(at.X, joint), new Rectangle(0, 0, t.Width, Straight), tint * alpha, 0f, new Vector2(s.Origin.X, Straight), new Vector2(wide, (joint - at.Y + Tall) / Straight), SpriteEffects.None, 0f);
+					DrDraw.Sb.Draw(t, new Vector2(at.X, joint), new Rectangle(0, Straight, t.Width, t.Height - Straight), tint * alpha, 0f, new Vector2(s.Origin.X, 0f), new Vector2(wide, foot), SpriteEffects.None, 0f);
 				}
 			}
 		}

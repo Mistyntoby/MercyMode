@@ -764,6 +764,10 @@ Resolution 640x480. All sizes below in those pixels.
 ## Dark Worlds made from the room (2026-12-23)
 
 - `docs/dark-chapters.md` is how it works and how to write a chapter. One chapter so far: The Empty House, which any room can be.
+- `DarkHistory` (saved with the world) lists every fountain: its number goes into the recipe's seed and the last map in that room
+  isn't picked again, so sealing one and making another gives another place. `DarkStage` walks people about, `DarkStory` counts.
+- Puzzles are `DarkGadget`s on a map; the usual ones are in `Chapters/Puzzles.cs`. The lab plays each one's `Solution` with real keys.
+- Rooms look like chapter 1's dark bedroom: `FlatSkin` rounds the map's tiles off into one line, `RoomPiece`s stand anywhere.
 - `DarkRecipe.Read` runs as the knife lands: furniture by family, chest contents (they stay in the chests), biome, depth, size, and who
   lives in the biome from the Bestiary (modded enemies too). Saved with the dark room, with the chapter's name and the story's flags.
 - Generated enemies: `Costume` turns an item's or an enemy's own sprite into a Darkner sheet as it's first drawn (7 colours, EPX
