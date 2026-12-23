@@ -46,6 +46,14 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override void Draw(ChapterMap m, Vector2 cam, Vector2 view, int age)
 		{
+			if (DrDraw.Traced != null)
+			{
+				var (px, w, h) = Coarse(m, Paint(m), 1f);
+				DrDraw.Trace("floor", Grain, w, h, Convert.ToBase64String(px.SelectMany(c => new[] { c.R, c.G, c.B, c.A }).ToArray()));
+				if (Props != null)
+					Small(m, age);
+				return;
+			}
 			if (drawn == null || of != m || version != m.Version || drawn[0].IsDisposed)
 			{
 				foreach (Texture2D t in drawn ?? Array.Empty<Texture2D>())
@@ -238,6 +246,8 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override void DrawOver(ChapterMap m, Vector2 player)
 		{
+			if (DrDraw.Traced != null)
+				return;
 			if (hole == null || hole.IsDisposed)
 			{
 				// Three steps, each a circle that isn't quite one
@@ -276,6 +286,8 @@ namespace MercyMode.DarkWorld.Chapters
 		public bool Single { get; init; }
 		/// <summary>It doesn't stand on anything: how far up and down it drifts, in map pixels, a step at a time.</summary>
 		public float Floats { get; init; }
+		/// <summary>How far off the floor it hangs, in map pixels. It's still in the way down there.</summary>
+		public float Lift { get; init; }
 		/// <summary>It's far away: how much of their way across the room it comes along.</summary>
 		public float Far { get; init; }
 		/// <summary>It leans this far to each side and back, in map pixels, taking its time.</summary>
@@ -298,9 +310,15 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <param name="until">Nothing of it below here.</param>
 		public void Draw(Vector2 feet, bool lines, float until = float.MaxValue, Color? tint = null, bool rose = false)
 		{
+			const float step = 1.5f;
+			feet.Y -= Lift;
+			if (DrDraw.Traced != null)
+			{
+				DrDraw.Trace("piece", Path, feet.X, feet.Y, lines, until, rose, Deep > 0 && !Single, (tint ?? Color.White).PackedValue);
+				return;
+			}
 			sheet ??= ModContent.Request<Texture2D>("MercyMode/DarkWorld/Tiles/" + Path, AssetRequestMode.ImmediateLoad);
 			Texture2D t = rose ? Other(sheet.Value) : sheet.Value;
-			const float step = 1.5f;
 			if (Floats > 0f)
 				feet.Y += (float)Math.Round(Math.Sin(Main.GameUpdateCount / 60.0 * Math.PI * 2 / 5) * Floats / step) * step;
 			if (Sways > 0f)

@@ -28,12 +28,15 @@ namespace MercyMode.DarkWorld.Chapters
 			};
 		}
 
-		/// <summary>What can be held is held, what makes a fine hat is a hat, and the rest has to be carried.</summary>
+		/// <summary>By what the thing does: heavy, wide, long, afloat, a house, or a hat.</summary>
 		private static string BodyOf(ObjectFamily f) => f switch
 		{
-			ObjectFamily.Light or ObjectFamily.Banner or ObjectFamily.Picture or ObjectFamily.Other => CostumeBody.Warden,
-			ObjectFamily.Clock or ObjectFamily.Seat or ObjectFamily.Plant or ObjectFamily.Door => CostumeBody.Dandy,
-			_ => CostumeBody.Porter,
+			ObjectFamily.Storage or ObjectFamily.Station or ObjectFamily.Statue or ObjectFamily.Machine => CostumeBody.Porter,
+			ObjectFamily.Bed or ObjectFamily.Table or ObjectFamily.Music => CostumeBody.Crew,
+			ObjectFamily.Door or ObjectFamily.Banner or ObjectFamily.Clock => CostumeBody.Bearer,
+			ObjectFamily.Light or ObjectFamily.Book or ObjectFamily.Picture => CostumeBody.Warden,
+			ObjectFamily.Seat or ObjectFamily.Water or ObjectFamily.Trap => CostumeBody.Lodger,
+			_ => CostumeBody.Dandy,
 		};
 
 		/// <summary>One of Terraria's enemies, by its type.</summary>
@@ -59,9 +62,12 @@ namespace MercyMode.DarkWorld.Chapters
 			var objects = new Queue<FoeKind>(dice.Shuffle(r.Objects.Where(o => o.Id > 0 && !not.Contains(o.Family)).GroupBy(o => o.Family).Select(g => g.First())).Select(Of));
 			var locals = new Queue<FoeKind>(dice.Shuffle(r.LocalIds).Select(Of).Where(k => k != null));
 			var found = new List<FoeKind>();
+			var spare = new List<FoeKind>();
 			for (bool thing = dice.Chance(0.6f); found.Count < count && objects.Count + locals.Count > 0; thing = !thing)
 				if ((thing ? objects : locals).TryDequeue(out FoeKind k) && found.All(f => f.Name != k.Name))
-					found.Add(k);
+					// (No two on the same legs, if there's anybody else)
+					(found.All(f => f.Costume?.Body != k.Costume?.Body) ? found : spare).Add(k);
+			found.AddRange(spare.Where(k => found.All(f => f.Name != k.Name)).Take(count - found.Count));
 			return found;
 		}
 	}

@@ -250,6 +250,7 @@ namespace MercyMode.Lab
 				("dark-chapters", DarkChaptersRun),
 				("dark-film", DarkFilmRun),
 				("dark-chapter-fights", DarkChapterFights),
+				("dark-pictures", DarkPictures),
 			};
 			string want = Wanted.Trim().ToLowerInvariant();
 			foreach (var s in all)

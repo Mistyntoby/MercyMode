@@ -113,12 +113,12 @@ namespace MercyMode.DarkWorld.Chapters
 					m.Hang(glass, middle, bottom);
 				things.Take(middle, m.PixelH, 40f, m.PixelH);
 				// The same thing on both sides, as far as the glass knows
-				(string art, int w0, int deep, int tall)[] pairs = { ("Dresser", 50, 14, 88), ("Bookcase", 52, 14, 84), ("Statue", 38, 14, 100), ("Coats", 38, 12, 88), ("Door", 50, 12, 92) };
+				(string art, int w0, int deep, int tall)[] pairs = { ("Dresser", 39, 12, 66), ("Bookcase", 42, 12, 60), ("Statue", 32, 12, 72), ("Coats", 36, 10, 66), ("Door", 40, 10, 66) };
 				float spot = (which == 1 ? 7f : which == 2 ? 3.4f : 7.5f) * DarkMap.Tile;
 				var pair = dice.Pick(pairs);
 				foreach (float x in new[] { spot, wide * DarkMap.Tile - spot })
 				{
-					m.Hang(Big(pair.art), x, y0 * DarkMap.Tile - 3f);
+					m.Hang(Big(pair.art, pair.w0, 1), x, y0 * DarkMap.Tile - 3f);
 					things.Take(x, y0 * DarkMap.Tile - 3f, pair.w0 + 4f, pair.tall);
 				}
 				Finish(m, things, dice, 1, 9);
@@ -130,7 +130,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Backwards(DarkRecipe r, Stock stock)
 		{
 			Dice dice = r.Dice("house/backwards");
-			int wide = 34 + Math.Min(6, r.Size / 90), dip = dice.Between(12, 14), a = dice.Between(9, 12), b = wide - dice.Between(10, 13);
+			int wide = 31 + Math.Min(4, r.Size / 120), dip = dice.Between(11, 13), a = dice.Between(9, 12), b = wide - dice.Between(10, 13);
 			var p = new FloorPlan(wide, dip + 5).Fill(4, 0, 5, 7).Fill(4, 0, 5, 0, '2').Fill(3, 6, a + 2, 8).Fill(a, 6, a + 2, dip + 2).Fill(a, dip, b + 2, dip + 2).Fill(b, 6, b + 2, dip + 2).Fill(b, 6, wide - 4, 8).Fill(wide - 6, 0, wide - 5, 7).Fill(wide - 6, 0, wide - 5, 0, '3')
 				.Put((a + b) / 2 + 1, dip + 1, 'K');
 			ChapterMap m = rose.Room("backwards", p.Rows);
@@ -159,12 +159,12 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Vanity(DarkRecipe r, Stock stock)
 		{
 			Dice dice = r.Dice("house/vanity");
-			var p = new FloorPlan(20, 15).Fill(3, 5, 14, 11).Fill(14, 8, 19, 9).Fill(19, 8, 19, 9, '8').Put(6, 7, 'U').Put(4, 10, 'c');
+			var p = new FloorPlan(18, 12).Fill(4, 5, 12, 9).Fill(13, 8, 17, 9).Fill(17, 8, 17, 9, '8').Put(6, 7, 'U').Put(4, 9, 'c');
 			ChapterMap m = rose.Room("vanity", p.Rows);
 			m.Way('8', "glass2").Chests("house");
 			var things = Clear(m, dice);
-			m.Stand(Big("Dresser", 50, 14), 128f, 112f, true, "* (LOT 10. One watchman.)\n* (He'd want to know.)", "");
-			things.Take(128f, 112f, 54f, 88f);
+			m.Stand(Big("Dresser", 39, 12), 130f, 111f, true, "* (LOT 10. One watchman.)\n* (He'd want to know.)", "");
+			things.Take(130f, 111f, 43f, 66f);
 			stock.Along(m, things, 6, false, "Dresser");
 			m.Put('U', new DarkCast
 			{
@@ -187,19 +187,19 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Bidding(DarkRecipe r, Stock stock)
 		{
 			Dice dice = r.Dice("house/auction");
-			var p = new FloorPlan(31, 21).Fill(3, 6, 27, 14).Fill(5, 15, 25, 16).Fill(8, 16, 9, 20).Fill(8, 20, 9, 20, '6').Fill(22, 0, 23, 5).Fill(22, 5, 23, 5, 'G').Fill(22, 0, 23, 0, '7')
-				.Put(15, 8, 'C').Put(19, 13, 'K').Put(12, 9, 'D');
+			var p = new FloorPlan(30, 18).Fill(5, 6, 24, 12).Fill(7, 13, 22, 13).Fill(9, 14, 10, 17).Fill(9, 17, 10, 17, '6').Fill(21, 0, 22, 5).Fill(21, 5, 22, 5, 'G').Fill(21, 0, 22, 0, '7')
+				.Put(15, 8, 'C').Put(19, 12, 'K').Put(12, 8, 'D');
 			// The public: chairs, and one of them's taken
 			for (int x = 8; x <= 21; x++)
-				for (int y = 11; y <= 13; y += 2)
+				for (int y = 10; y <= 12; y += 2)
 					if (x != 19 && dice.Chance(0.36f) && p.Rows[y][x - 1] != 'b' && p.Rows[y][x - 1] != 'K' && p.Rows[y][x + 1] != 'K')
 						p.Put(x, y, 'b');
 			ChapterMap m = rose.Room("auction", p.Rows);
 			m.Way('6', "steps").Way('7', "fountain");
 			m.Gate("beat:Auction|spared:Auction", "* (THIS WAY OUT, LOT 13.)");
 			var things = Clear(m, dice, "CKD");
-			m.Stand(Big("Easel", 42, 12), 354f, 182f, true, "* (LOT 9. It's a drawing of you.)\n* (She's got your nose right.)", "");
-			things.Take(354f, 182f, 46f, 76f);
+			m.Stand(Big("Easel", 36, 10), 354f, 178f, true, "* (LOT 9. It's a drawing of you.)\n* (She's got your nose right.)", "");
+			things.Take(354f, 178f, 40f, 63f);
 			stock.Along(m, things, 7, false, "Dresser");
 			m.Put('C', new DarkCast
 			{
