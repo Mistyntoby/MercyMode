@@ -9,11 +9,19 @@ using Terraria.ModLoader;
 
 namespace MercyMode.DarkWorld
 {
-	/// <summary>A track in the game's own mus folder, with the volume and pitch it's played at (1 is as recorded).</summary>
-	public sealed record DarkTrack(string File, float Volume = 1f, float Pitch = 1f);
+	/// <summary>
+	/// A track, with the volume and pitch it's played at (1 is as recorded): a file in Deltarune's own mus folder by its bare
+	/// name, or one of this mod's by its path ("MercyMode/DarkWorld/Tunes/BoneChoir.ogg"). It loops from end to end.
+	/// </summary>
+	public sealed record DarkTrack(string File, float Volume = 1f, float Pitch = 1f)
+	{
+		/// <summary>It comes with the mod.</summary>
+		public bool Ours => File.Contains('/');
+		public bool Exists => Ours ? ModContent.FileExists(File) : CyberWorld.MusicPath(File) != null;
+	}
 
 	/// <summary>
-	/// The Dark World's music, from the player's own Deltarune: a room's track loops until a room asks for another. A track is
+	/// The Dark World's music, from the player's own Deltarune or the chapter's own: a room's track loops until a room asks for another. A track is
 	/// decoded when it's first wanted (off the main thread, it starts late rather than stalling) and dropped with the next.
 	/// </summary>
 	public class DarkMusic : ModSystem
@@ -64,9 +72,15 @@ namespace MercyMode.DarkWorld
 		{
 			if (decodingTrack != wanted)
 			{
-				string path = CyberWorld.MusicPath(wanted.File);
 				decodingTrack = wanted;
-				decoding = path == null ? null : Task.Run(() => AudioDecoder.DecodeOgg(File.ReadAllBytes(path)));
+				decoding = null;
+				if (wanted.Exists)
+				{
+					// (The mod's own files are read here: tModLoader's reader isn't for other threads)
+					byte[] ours = wanted.Ours ? ModContent.GetFileBytes(wanted.File) : null;
+					string path = wanted.Ours ? null : CyberWorld.MusicPath(wanted.File);
+					decoding = Task.Run(() => AudioDecoder.DecodeOgg(ours ?? File.ReadAllBytes(path)));
+				}
 			}
 			if (decoding == null || !decoding.IsCompleted)
 				return;

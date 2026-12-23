@@ -24,6 +24,9 @@ namespace MercyMode.Lab
 		/// <summary>What's wrong, all of it, rather than one a run.</summary>
 		private static readonly HashSet<string> wrong = new();
 
+		/// <summary>Tunes already listened to this run.</summary>
+		private static readonly HashSet<string> tunes = new();
+
 		private static void Note(bool ok, string what)
 		{
 			if (!ok)
@@ -37,6 +40,7 @@ namespace MercyMode.Lab
 			DarkFountain.Reset();
 			Check(DarkChapters.All.Count > 0, "no chapters");
 			wrong.Clear();
+			tunes.Clear();
 
 			// Who lives where, off the Bestiary
 			foreach (DarkBiome biome in Enum.GetValues<DarkBiome>())
@@ -230,6 +234,18 @@ namespace MercyMode.Lab
 			}
 			foreach (DarkMap m in place.Rooms.Values)
 			{
+				Note(m.Music == null || m.Music.Ours && m.Music.Exists, $"{c.Name}, {m.Name}: no {m.Music?.File} in the mod");
+				if (m.Music?.Exists == true && tunes.Add(m.Music.File))
+					try
+					{
+						var (pcm, rate, channels) = Deltarune.AudioDecoder.DecodeOgg(Terraria.ModLoader.ModContent.GetFileBytes(m.Music.File));
+						Log($"    {m.Music.File}: {pcm.Length / 2f / channels / rate:0.0} s");
+						Note(pcm.Length > 0, $"{m.Music.File} is empty");
+					}
+					catch (Exception e)
+					{
+						Note(false, $"{m.Music.File} can't be played: {e.Message}");
+					}
 				foreach (FoeKind k in m.Foes)
 					kinds.TryAdd(k.Key, k);
 				List<Vector2> spots = DarkFoes.Spots(m, m.Foes.Count);
