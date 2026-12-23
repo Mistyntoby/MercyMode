@@ -584,3 +584,31 @@ Resolution 640x480. All sizes below in those pixels.
   fall in from the top of the screen (Kris jumps up from a doorway), and the shake on landing is 3, not 8.
 - `MERCYMODE_DEMO=fall` plays only the way in, both versions. `MERCYMODE_DEMO_RECORD=60` records every tick, to look at smoothness:
   at 30 pictures a second something that moves every other tick looks perfect.
+
+## SAVE points (2026-12-22)
+
+- `SavePoints/`: the item (5 Fallen Stars + a Life Crystal at an anvil), the 2x2 tile, the texts and the text box. Lab: `save-point`.
+- Right click: full heal, spawn set there, two pages about the place (`SavePointText.Place`: 28 places, most particular first;
+  lines in the localization file under `SavePoint`), as `obj_savepoint` does: one line of scenery, then "The power of ...".
+- `HealLock`: no heal with a boss alive anywhere, in a lunar pillar's area, or in an event the player is standing in (invasion
+  within 3000 px, Pumpkin/Frost Moon and eclipse on the surface, Old One's Army). The spawn still gets set. A Blood Moon doesn't
+  lock it. No cooldown and no Potion Sickness otherwise.
+- Spawn: `Player.CheckSpawn` only takes beds in a proper room. Detoured for our tile: anywhere with 3 x 3 tiles of headroom.
+  Broken star: the world's spawn, like a bed.
+- It does not save the game: Terraria's autosave already does, and saving only the player would let items be duplicated.
+- The box (`SavePointBox`) doesn't hold the player, since the world keeps running: pages turn after 110 ticks or on another right
+  click; walking 12 tiles off, getting hurt or a battle closes it.
+- Deltarune assets: `snd_power`, `snd_save`. The look is original for everyone (next section).
+
+## The star in a bottle (2026-12-23)
+
+- nick on the Dark World's star: "it just looks like a flower". Picked out of three moving mockups: a star caught in a bottle.
+  Same thing in both worlds now, so `spr_savepoint` isn't used for these any more (rooms read from Cyber World are their own).
+- `DarkWorld/SaveBottle.cs` (when which frame, the light, drawing) and `SaveBottle.png`: 92 frames of 64 x 62, saved doubled, made
+  by `tools/art/save_bottle.py`. Run that after changing a pose; it writes the item and the tile too.
+- Idle: leans one way and the other. Near (50 map px, 5 tiles in Terraria): hops at the cork. Left: sinks for a second and a half.
+  Used: out through the neck, a spin, back in, 120 ticks. In Terraria it only comes out if it heals.
+- No face: a chubby yellow star with two tall dark eyes is Mario's.
+- The light on the floor is drawn by rows of the player's pixels, only where the caller says there's floor (`InRoom`).
+- The placed one is bigger than its 2 x 2 tiles (42 x 50 px), and the star jumps about 5 tiles up: under a low ceiling it's drawn
+  over the blocks for a moment.

@@ -105,6 +105,8 @@ namespace MercyMode.Deltarune
 			// Walking there: one foot, then the other
 			["step1"] = new[] { "snd_step1" },
 			["step2"] = new[] { "snd_step2" },
+			// A SAVE point keeping the spawn (SavePoints/)
+			["save"] = new[] { "snd_save" },
 		};
 
 		/// <summary>Sprites the battle screen uses. Missing ones fall back to simple shapes.</summary>
@@ -125,6 +127,8 @@ namespace MercyMode.Deltarune
 			"spr_textbox_top", "spr_textbox_left", "spr_textbox_topleft", "spr_battleblcon_parts",
 			// The Knife's look (chapter 5)
 			"spr_stolen_knife",
+			// The SAVE point (SavePoints/)
+			"spr_savepoint",
 		};
 
 		public static readonly string[] FontNames = { "fnt_mainbig", "fnt_main", "fnt_small", "fnt_dotumche" };

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using MercyMode.Battle;
 using Terraria;
@@ -7,7 +8,7 @@ namespace MercyMode.DarkWorld
 {
 	/// <summary>
 	/// A Dark World map: a grid of 20 px tiles (Deltarune's size), made from text so a new map is just a new string list.
-	/// '#' wall, '.' floor, 'P' start (floor), 'B' crate, 'S' glowing star (talk to it), 'F' fountain (the way out),
+	/// '#' wall, '.' floor, 'P' start (floor), 'B' crate, 'S' SAVE point (talk to it), 'F' fountain (the way out),
 	/// 'o' pillar. Everything except floor is solid. The art is drawn here, nothing from Deltarune.
 	/// </summary>
 	public sealed class DarkMap
@@ -115,14 +116,23 @@ namespace MercyMode.DarkWorld
 						case 'o':
 							DrawPillar(px, py);
 							break;
-						case 'S':
-							DrawStar(px + Tile / 2f, py + Tile / 2f, age);
-							break;
 						case 'F':
 							DrawFountain(px + Tile / 2f, py + Tile, age);
 							break;
 					}
 				}
+			// Once the whole floor is there, for its light
+			bottles.Clear();
+			for (int y = y0; y <= y1; y++)
+				for (int x = x0; x <= x1; x++)
+					if (At(x, y) == 'S')
+					{
+						var foot = new Vector2(x * Tile + Tile / 2f, (y + 1) * Tile - 4f);
+						bottles.Add((foot.Y, SaveBottle.InRoom(foot, DarkWorldSystem.Pos, at => At(at) != '#')));
+					}
+			foreach ((float y, Action draw) in bottles)
+				if (y <= DarkWorldSystem.Pos.Y)
+					draw();
 		}
 
 		/// <summary>Walls: a dark top; where floor is below, a front face; a bright edge where they meet the floor.</summary>
@@ -166,19 +176,6 @@ namespace MercyMode.DarkWorld
 			DrDraw.Rect(px + 13, py - 13, 3, 30, new Color(70, 34, 104));
 		}
 
-		/// <summary>A floating yellow star that bobs and glows (an original stand-in for a save point, and its size: 20 x 19).</summary>
-		private static void DrawStar(float cx, float cy, int age)
-		{
-			float bob = (float)Math.Sin(age / 20f) * 1.5f;
-			DrDraw.Additive(() => DrDraw.Glow(new Vector2(cx, cy + bob), 20f, new Color(255, 230, 90) * 0.5f));
-			for (int i = 0; i < 5; i++)
-			{
-				float a = -MathHelper.PiOver2 + i * MathHelper.TwoPi / 5f + age / 90f;
-				DrDraw.Line(new Vector2(cx, cy + bob), new Vector2(cx, cy + bob) + a.ToRotationVector2() * 10f, 4f, new Color(255, 230, 90));
-			}
-			DrDraw.Rect(cx - 3, cy + bob - 3, 6, 6, Color.White);
-		}
-
 		/// <summary>The way out: a pillar of darkness rising off the top of the screen, with specks drifting up.</summary>
 		private static void DrawFountain(float cx, float bottom, int age)
 		{
@@ -198,7 +195,10 @@ namespace MercyMode.DarkWorld
 			DrDraw.Rect(cx - 11f, bottom - 4f, 22f, 1f, Edge);
 		}
 
-		/// <summary>Things that draw over the player: pillar tops when the player walks behind them.</summary>
+		/// <summary>The SAVE points on the screen, by their feet: some are behind the player and some in front.</summary>
+		private readonly List<(float y, Action draw)> bottles = new();
+
+		/// <summary>Things that draw over the player: pillar tops and SAVE points when the player walks behind them.</summary>
 		public void DrawOver(Vector2 cam, Vector2 view, Vector2 player, int age)
 		{
 			int tx = (int)(player.X / Tile), ty = (int)(player.Y / Tile);
@@ -206,6 +206,9 @@ namespace MercyMode.DarkWorld
 				for (int x = tx - 1; x <= tx + 1; x++)
 					if (At(x, y) == 'o' && player.Y < y * Tile + 2)
 						DrawPillar(x * Tile, y * Tile);
+			foreach ((float y, Action draw) in bottles)
+				if (y > DarkWorldSystem.Pos.Y)
+					draw();
 		}
 	}
 }

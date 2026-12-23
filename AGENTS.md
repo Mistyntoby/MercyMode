@@ -69,6 +69,7 @@ dotnet tModLoader.dll -tmlsavedirectory "%USERPROFILE%\tml-lab" -skipselect "You
   `DarkKnife.cs` (Deltarune's sprite if installed, else original `DarkKnife.png`), `DarkFountain.cs` (jump-stab, darkness fill, fades),
   `DarkFountainPlayer.cs` (player lock), `DarkWorldSystem.cs` + `DarkMap.cs` (top-down overlay and its text
   map), `DarkWorldCommand.cs` (`/darkworld`). Lab scenarios `dark-room`, `dark-fountain` (`Lab/LabSystem.DarkWorld.cs`).
+- `SavePoints/` — the placeable SAVE point (`SavePoint.cs`: item, tile, heal lock, place texts, respawning there; `SavePointBox.cs`: its text box). Its look, shared with the Dark World's, is `DarkWorld/SaveBottle.cs`, drawn by `tools/art/save_bottle.py`. Lab scenario `save-point`.
 - `Lab/LabSystem.cs`, `tools/lab/` — headless lab runner and launch scripts. `Lab/LabDyingBoss.cs` is a lab-only boss (loaded only when the lab runs) that dies like Calamity's.
 - `Localization/en-US_Mods.MercyMode.hjson` — English localization strings.
 - `MODLOG.md` — project design/technical notes, decompile-derived gameplay values, lab instructions, verified scenarios, and known balance decisions.
