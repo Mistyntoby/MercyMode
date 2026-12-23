@@ -78,7 +78,7 @@ namespace MercyMode.Lab
 					{
 						Color[,] thing = Costume.Halve(px.Take(1).SelectMany(c => Enumerable.Repeat(c, side * side)).ToArray(), side, side, Color.White);
 						Color[] art = Costume.Dress(thing, thing, body, creature, creature, side, -1, out int w, out int h);
-						Check(art.Length == w * h && h % 12 == 0 && w is > 60 and < 460 && h / 4 is > 60 and < 330 && art.Any(c => c.A > 0), $"{name} with something {side} wide came out {w} x {h}");
+						Check(art.Length == w * h && h % 12 == 0 && w is > 60 and <= 120 && h / 4 is > 60 and <= 129 && art.Any(c => c.A > 0), $"{name} with something {side} wide came out {w} x {h}");
 					}
 
 			PlaySharedPuzzles();

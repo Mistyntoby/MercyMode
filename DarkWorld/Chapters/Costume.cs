@@ -18,6 +18,8 @@ namespace MercyMode.DarkWorld
 	{
 		private readonly int item, npc;
 		private readonly string body;
+		/// <summary>Which of the <see cref="CostumeBody"/>s it's on; null for an object by itself.</summary>
+		public string Body => body;
 		private readonly bool headOnly;
 		private readonly int coat;
 		private Texture2D sheet;
@@ -31,7 +33,7 @@ namespace MercyMode.DarkWorld
 		public static Costume OfNpc(int type, string body = CostumeBody.Strider, bool headOnly = true, int coat = -1) => new(0, type, body, headOnly, coat);
 
 		internal static readonly Color Ink = new(18, 10, 30);
-		private const int Times = 3, MostColours = 7;
+		private const int Times = 3, MostColours = 5;
 
 		public Texture2D Sheet => sheet ??= Make();
 
@@ -133,23 +135,20 @@ namespace MercyMode.DarkWorld
 			return big;
 		}
 
-		/// <summary>About as big as the body under it can do with.</summary>
-		private static Color[,] Fit(Color[,] art, int growUnder)
+		/// <summary>No bigger than there's room for, and not too small to make out.</summary>
+		private static Color[,] Fit(Color[,] art, Point most)
 		{
-			static int Most(Color[,] a) => Math.Max(a.GetLength(0), a.GetLength(1));
-			if (Most(art) <= growUnder)
+			if (Math.Max(art.GetLength(0), art.GetLength(1)) <= 8)
 				art = Grow(art);
-			if (Most(art) < 16)
-				art = Grow(art);
-			while (Most(art) > 42)
-			{
-				var half = new Color[(art.GetLength(0) + 1) / 2, (art.GetLength(1) + 1) / 2];
-				for (int y = 0; y < half.GetLength(1); y++)
-					for (int x = 0; x < half.GetLength(0); x++)
-						half[x, y] = art[x * 2, y * 2];
-				art = half;
-			}
-			return art;
+			int w = art.GetLength(0), h = art.GetLength(1);
+			float by = Math.Max(1f, Math.Max(w / (float)most.X, h / (float)most.Y));
+			if (by == 1f)
+				return art;
+			var fit = new Color[Math.Max(1, (int)(w / by)), Math.Max(1, (int)(h / by))];
+			for (int y = 0; y < fit.GetLength(1); y++)
+				for (int x = 0; x < fit.GetLength(0); x++)
+					fit[x, y] = art[Math.Min(w - 1, (int)((x + 0.5f) * by)), Math.Min(h - 1, (int)((y + 0.5f) * by))];
+			return Trim(fit, fit.GetLength(1));
 		}
 
 		/// <summary>
@@ -168,7 +167,7 @@ namespace MercyMode.DarkWorld
 				// (A walker on four legs is all head)
 				if (headOnly && art.GetLength(1) > art.GetLength(0) * 1.1f)
 					art = Head(art);
-				art = Fit(FewColours(art, creature, riled), creature ? 20 : 17);
+				art = Fit(FewColours(art, creature, riled), body.Most);
 				if (coat < 0)
 					coat = CoatFor(art, type);
 				int scarf = (coat + 1) % CostumeBody.Scarves.Length;
@@ -204,9 +203,7 @@ namespace MercyMode.DarkWorld
 		/// <summary>An object by itself, with a line round it. It hops a little.</summary>
 		internal static Color[] Thing(Color[,] art, out int outW, out int outH)
 		{
-			art = FewColours(art, false, false);
-			if (Math.Max(art.GetLength(0), art.GetLength(1)) < 14)
-				art = Grow(art);
+			art = Fit(FewColours(art, false, false), new Point(22, 26));
 			int w = art.GetLength(0), h = art.GetLength(1);
 			var frames = new Color[4][,];
 			for (int f = 0; f < 4; f++)
