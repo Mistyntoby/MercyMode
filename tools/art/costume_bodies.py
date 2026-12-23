@@ -4,7 +4,8 @@ the thing does (it's heavy, it's wide, it's long, it floats, it's a hat, it's a 
 its own head. In the player's own pixels, written as text, a letter a pixel, to DarkWorld/Foes/Bodies.txt, so that the game can
 dye the coat and put any object in, a modded one too.
 
-Where a head would be there's the darkest shade of their own coat, and only eyes in it: never a mouth, never black. Angry is the
+Where a head would be there's the darkest shade of their own coat, and only eyes in it: never a mouth, never black, and the
+same two eyes on the side he's going. Who he is comes from the shape of his head: a scarf, a hood, a hat over one eye, a collar. Angry is the
 same feet and the same body with other eyes, and the object somewhere else.
 
   python3 tools/art/costume_bodies.py [preview.png]
@@ -19,12 +20,14 @@ COAT, SCARF, PALE = (CM, CD), (CA, CS), (CW, CB)
 SIZE = 40, 44
 
 
-def eyes(p, x, y, riled, apart=4):
-    """Two lights in the dark."""
+def eyes(p, x, y, riled, w=2, h=3, gap=1):
+    """Two lights in the dark: a pair, close together, on the side of the head that goes first. Angry they lose the corner between them."""
+    for k in (0, w + gap):
+        p.box(x + k, y, w, h, CE)
     if riled:
-        p.dots(CE, (x, y), (x + 1, y + 1), (x + apart + 1, y), (x + apart, y + 1))
-    else:
-        p.box(x, y, 1, 2, CE); p.box(x + apart, y, 1, 2, CE)
+        p.dots(CH, (x + w - 1, y), (x + w + gap, y))
+        if h > 3:
+            p.dots(CH, (x, y), (x + w - 1, y + 1), (x + w + gap, y + 1), (x + 2 * w + gap - 1, y))
 
 
 def shoes(p, *at):
@@ -39,7 +42,10 @@ def porter(f):
     y = 5 if riled else u
     back.limb([(16, 34), (15, 39)], 4, 3.4, COAT); back.limb([(24, 34), (25, 39)], 4, 3.4, (CD, CD)); shoes(back, (14, 41), (26, 41))
     back.shape([(12, 22), (15, 18 + y), (25, 18 + y), (28, 22), (28, 35), (12, 35)], CM); back.fill([(22, 18 + y), (25, 18 + y), (28, 22), (28, 35), (22, 35)], CD)
-    back.shape([(12, 15 + y), (12, 10 + y), (15, 7 + y), (23, 7 + y), (27, 10 + y), (27, 15 + y), (24, 18 + y), (15, 18 + y)], CH); eyes(back, 14, 11 + y, riled)
+    back.shape([(12, 15 + y), (12, 10 + y), (15, 7 + y), (23, 7 + y), (27, 10 + y), (27, 15 + y), (24, 18 + y), (15, 18 + y)], CH)
+    eyes(back, 13, 10 + y, riled)
+    # a scarf up to his eyes, with an end that sticks out behind
+    back.shape([(12, 15 + y), (20, 14 + y), (27, 13 + y), (27, 17 + y), (12, 18 + y)], CA); back.fill([(22, 14 + y), (27, 13 + y), (27, 17 + y), (22, 17 + y)], CS); back.shape([(27, 14 + y), (32, 12 + y), (33, 15 + y), (28, 17 + y)], CS)
     # a cap too small for him
     back.shape([(15, 8 + y), (16, 5 + y), (20, 4 + y), (24, 5 + y), (25, 8 + y)], CA); back.fill([(21, 5 + y), (24, 5 + y), (25, 8 + y), (21, 8 + y)], CS); back.path([(20, 3 + y), (21, 2 + y)], CA)
     # what holds it up, over his shoulders
@@ -56,7 +62,12 @@ def crew(f):
         y = 41 - tall + (1 if (i + u) % 3 == 0 else 0)
         p.shape([(x, 40), (x, y + 4), (x + 3, y), (x + 6, y), (x + 9, y + 4), (x + 9, 40), (x + 6, 39), (x + 3, 40)], (CM, CM, CA)[i]); p.fill([(x + 7, y + 2), (x + 9, y + 4), (x + 9, 40), (x + 7, 39)], (CD, CD, CS)[i])
         p.shape([(x + 1, y + 7), (x + 1, y + 4), (x + 3, y + 3), (x + 6, y + 4), (x + 6, y + 8), (x + 3, y + 9)], CH, line=None)
-        eyes(p, x + 2, y + 5, riled, 3) if riled or i != 2 else p.dots(CE, (x + 2, y + 6), (x + 5, y + 6))
+        # one has ears, one has a tuft, and the one in front has his eyes shut
+        if i == 1:
+            p.shape([(x + 1, y + 2), (x + 1, y - 3), (x + 4, y)], CM)
+        if i == 2:
+            p.path([(x + 4, y - 1), (x + 3, y - 3)], CA); p.path([(x + 5, y - 1), (x + 6, y - 4)], CA)
+        eyes(p, x + 2, y + 5, riled, 1, 2, 1) if riled or i < 2 else p.dots(CE, (x + 1, y + 6), (x + 2, y + 6), (x + 4, y + 6), (x + 5, y + 6))
         if i < 2:
             hx = x + (1 if i == 0 else 6); p.shape([(hx, y + 1), (hx, y - 2), (hx + 2, y - 2), (hx + 2, y + 1)], (CM, CM)[i])
     return back, p, (20 - (2 if riled else 0), 28 + (u if riled else 0))
@@ -69,9 +80,10 @@ def bearer(f):
     y = u + 3
     p.limb([(24, 34), (23, 39)], 3, 2.6, PALE); p.limb([(29, 34), (30, 39)], 3, 2.6, (CB, CB)); shoes(p, (22, 41), (30, 41))
     p.shape([(20, 17 + y), (28, 16 + y), (32, 21 + y), (34, 34), (30, 36), (26, 34), (20, 36), (21, 28)], CM); p.fill([(28, 16 + y), (32, 21 + y), (34, 34), (30, 36), (26, 34), (28, 24)], CD)
-    p.shape([(19, 13 + y), (19, 8 + y), (22, 5 + y), (28, 5 + y), (31, 9 + y), (30, 15 + y), (26, 17 + y), (21, 17 + y)], CH); eyes(p, 20, 10 + y, riled)
-    # a tall soft hat, that has given up
-    p.shape([(18, 7 + y), (20, 3 + y), (26, 1 + y), (33, 3 + y), (35, 8 + y), (32, 7 + y), (31, 9 + y)], CA); p.fill([(28, 2 + y), (33, 3 + y), (35, 8 + y), (32, 7 + y), (30, 8 + y)], CS)
+    p.shape([(19, 13 + y), (19, 8 + y), (22, 5 + y), (28, 5 + y), (31, 9 + y), (30, 15 + y), (26, 17 + y), (21, 17 + y)], CH)
+    # a tall soft hat, that has given up: it's over one of his eyes
+    eyes(p, 20, 10 + y, riled, 2, 4, 2)
+    p.shape([(18, 7 + y), (20, 3 + y), (26, 1 + y), (33, 3 + y), (35, 8 + y), (32, 8 + y), (30, 9 + y if riled else 14 + y), (24, 8 + y if riled else 14 + y), (23, 8 + y)], CA); p.fill([(28, 2 + y), (33, 3 + y), (35, 8 + y), (32, 7 + y), (30, 8 + y)], CS)
     p.limb([(26, 21 + y), (22, 27 + y), (15, 26 + y)], 4, 3.2, COAT); p.oval(11, 24 + y, 5, 5, CA)
     return back, p, (10 - (1 if riled else 0), 38 - (u * 2 + 1 if riled else 0))
 
@@ -83,7 +95,8 @@ def warden(f):
     y = u
     p.shape([(18, 14 + y), (27, 11 + y), (31, 18 + y), (33, 28), (34, 37 + y), (31, 35), (28, 39 - y), (24, 35), (19, 38 + y), (17, 28)], CM); p.fill([(27, 12 + y), (31, 18 + y), (33, 28), (34, 37 + y), (31, 35), (28, 39 - y), (26, 34), (28, 24)], CD)
     p.shape([(15, 14 + y), (17, 7 + y), (23, 3 + y), (30, 3 + y), (33, 3 + y), (32, 9 + y), (30, 16 + y), (25, 19 + y), (18, 18 + y)], CM); p.fill([(28, 4 + y), (33, 3 + y), (32, 9 + y), (30, 16 + y), (25, 19 + y), (27, 11 + y)], CD)
-    p.shape([(15, 14 + y), (17, 9 + y), (22, 8 + y), (25, 12 + y), (24, 17 + y), (18, 18 + y)], CH, line=None); eyes(p, 17, 12 + y, riled)
+    p.shape([(15, 14 + y), (17, 9 + y), (22, 8 + y), (25, 12 + y), (24, 17 + y), (18, 18 + y)], CH, line=None); 
+    eyes(p, 16, 11 + y, riled, 2, 4, 1)
     p.dots(CA, (21, 20 + y), (22, 20 + y), (21, 21 + y), (22, 21 + y))
     p.shape([(23, 21 + y), (27, 24 + y), (20, 30 + y), (13, 31 + y), (12, 27 + y), (18, 25 + y)], CM); p.fill([(12, 28 + y), (13, 31 + y), (15, 30 + y), (14, 27 + y)], CH); p.path([(14, 31 + y), (20, 30 + y), (26, 25 + y)], CD)
     return back, p, ((8, 25 - 2 * u) if riled else (9, 26 - y))
@@ -94,13 +107,19 @@ def lodger(f):
     riled, u = f >= 2, f % 2
     back, p = Draw(*SIZE), Draw(*SIZE)
     # a neck that comes out a long way
-    x, y = (4 - u, 22) if riled else (4, 24 + u)
+    x, y = (4 - u, 23) if riled else (4, 24 + u)
     p.limb([(17, 36), (11, 35), (x + 6, y + 8)], 6, 5, COAT)
     p.shape([(9, 40), (10, 34), (18, 31), (28, 31), (32, 35), (35, 40), (31, 41), (12, 41)], CM); p.fill([(12, 39), (32, 38), (35, 40), (31, 41), (10, 41)], CD); p.path([(16, 32), (27, 32)], CA)
     p.shape([(x + 2, y + 9), (x + 9, y + 8), (x + 10, y + 10), (x + 3, y + 11)], CA)
-    p.shape([(x - 1, y + 6), (x, y + 2), (x + 3, y), (x + 8, y), (x + 10, y + 3), (x + 9, y + 8), (x + 5, y + 10), (x + 1, y + 9)], CH); eyes(p, x + 1, y + 4, riled)
-    for a, b in ((x + 2, x), (x + 7, x + 9)):
-        p.path([(a, y), (b, y - 4)], K); p.box(min(a, b) if a > b else b - 1, y - 6, 2, 2, CA)
+    # its eyes are on the end of the feelers
+    p.path([(x + 3, y), (x + 1, y - 4)], K); p.path([(x + 4, y), (x + 2, y - 4)], CH); p.path([(x + 5, y), (x + 3, y - 4)], K)
+    top = y - (1 if riled else 5)
+    p.path([(x + 6, y), (x + 8, top)], K); p.path([(x + 7, y), (x + 9, top)], CH); p.path([(x + 8, y), (x + 10, top)], K)
+    p.shape([(x - 1, y + 6), (x, y + 2), (x + 3, y), (x + 8, y), (x + 10, y + 3), (x + 9, y + 8), (x + 5, y + 10), (x + 1, y + 9)], CH); p.path([(x + 1, y + 3), (x + 3, y + 1)], CM)
+    for ex, ey in ((x - 1, y - 8), (x + 8, top - 4)):
+        p.oval(ex, ey, 4, 4, CE); p.box(ex, ey + 1, 2, 2, K)
+        if riled:
+            p.box(ex, ey, 4, 1, CH)
     return back, p, (24, 33 - (u if riled else 0))
 
 
@@ -111,7 +130,10 @@ def dandy(f):
     y = u
     p.limb([(18, 33), (17, 39)], 2.8, 2.4, PALE); p.limb([(23, 33), (24, 39)], 2.8, 2.4, (CB, CB)); shoes(p, (16, 41), (24, 41))
     p.shape([(16, 24 + y), (23, 23 + y), (25, 28 + y), (31, 34 + y), (30, 38), (25, 34), (21, 35), (15, 34), (17, 29)], CM); p.fill([(22, 24 + y), (25, 28 + y), (31, 34 + y), (30, 38), (25, 34), (21, 35), (22, 30)], CD)
-    p.shape([(12, 21 + y), (13, 17 + y), (17, 15 + y), (23, 15 + y), (26, 18 + y), (25, 23 + y), (20, 25 + y), (15, 24 + y)], CH); eyes(p, 14, 19 + y, riled)
+    p.shape([(12, 21 + y), (13, 17 + y), (17, 15 + y), (23, 15 + y), (26, 18 + y), (25, 23 + y), (20, 25 + y), (15, 24 + y)], CH); 
+    eyes(p, 13, 18 + y, riled)
+    # a collar that stands up behind his head, wider than he is
+    p.shape([(20, 25 + y), (25, 23 + y), (28, 15 + y), (33, 17 + y), (31, 24 + y), (24, 28 + y)], CA); p.fill([(29, 16 + y), (33, 17 + y), (31, 24 + y), (26, 27 + y)], CS)
     p.shape([(16, 25 + y), (24, 24 + y), (25, 26 + y), (20, 28 + y), (18, 31 + y), (16, 28 + y)], CA)
     if riled:
         p.limb([(18, 28 + y), (13, 31 + y), (8, 29 + y)], 3.4, 2.8, COAT); p.oval(4, 27 + y, 4, 4, CA)

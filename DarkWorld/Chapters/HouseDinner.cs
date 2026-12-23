@@ -221,7 +221,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Counter(DarkRecipe r, Thing sold, Stock stock)
 		{
 			Dice dice = r.Dice("house/counter");
-			var p = new FloorPlan(19, 13).Fill(4, 5, 13, 9).Fill(6, 10, 12, 10).Fill(14, 8, 18, 9).Fill(18, 8, 18, 9, '5').Put(8, 7, 'C').Put(11, 7, 'D').Put(4, 9, 'c');
+			var p = new FloorPlan(19, 13).Fill(4, 5, 13, 9).Fill(6, 10, 12, 10).Fill(14, 8, 18, 9).Fill(18, 8, 18, 9, '5').Put(8, 7, 'C').Put(11, 7, 'D').Put(5, 8, 'c');
 			ChapterMap m = violet.Room("counter", p.Rows);
 			m.Way('5', "doors").Chests("house");
 			var things = Clear(m, dice, "C");

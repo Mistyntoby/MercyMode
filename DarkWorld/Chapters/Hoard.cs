@@ -93,7 +93,7 @@ namespace MercyMode.DarkWorld.Chapters
 			// He's behind the counter, so they talk across it
 			var silver = new DarkCast
 			{
-				Key = "Silver", Kind = Silver, When = "!beat:Silver", Facing = -1, Feet = new Vector2(198f, 109.5f),
+				Key = "Silver", Kind = Silver, When = "!beat:Silver", Facing = -1, Loose = true, Feet = new Vector2(198f, 109.5f),
 				Scenes = new[]
 				{
 					new DarkScene("* MR. SILVER: One copper more\nand we'd be a real silver.", "* MR. SILVER: But then who\nwould I talk to?") { When = "spared:Silver" },
@@ -175,7 +175,7 @@ namespace MercyMode.DarkWorld.Chapters
 				Queuer(r, 4, At(2), line.Scenes(2, name[2], "Don't stand so close. They'll think we're getting somewhere.", $"You want THIS one? That's the one that gets called! You're so brave.", "Tell us what it's like. On the other side.", true)),
 			};
 			// A long one, two people deep: a coin on a stack from the side it doesn't have
-			var top = new CoinTop(new Vector2(372f, 147f), 360f, 42f, 8f, (x, y) => x < 60 && y is >= 129 and < 171);
+			var top = new CoinTop(new Vector2(372f, 147f), 366f, 42f, 8f, (x, y) => x < 60 && y is >= 129 and < 171);
 			var m = new ChapterMap("hall", new BankSkin(BankFloor.Hall, top, new Color(204, 160, 160)) { Line = line, People = people, Board = new Vector2(690f, 34.5f), Rope = new Vector2(690f, 118.5f), Shut = Own("Shutter") },
 				"#####################################",
 				"#####################################",
@@ -244,8 +244,8 @@ namespace MercyMode.DarkWorld.Chapters
 			// Shelves with a lot of dark between them
 			for (int i = 0; i * 165 + 100 < far; i++)
 			{
-				m.Hang(Own("Shelves" + i % 3), 84f + 165f * i, 118.5f);
-				Look(m, 84f + 165f * i, new[] { "* (Jam. The label says FOR GUESTS.)\n* (There have been no guests.)", "* (Keys. Every one of them says\nSPARE.)", "* (A crate of smaller crates.)", "* (A jar with one bean in it.)\n* (The jar next to it is labelled\nOTHER BEAN.)" }[i % 4], "", 84f);
+				m.Hang(Own("Shelves" + i % 4), 84f + 165f * i, 118.5f);
+				Look(m, 84f + 165f * i, new[] { "* (A boat. The label says\nFOR WHEN THERE'S A SEA.)", "* (A present. FROM ME, TO ME,\nLATER.)", "* (A teddy bear, never hugged.)\n* (Mint condition.)", "* (A jar with one bean in it.)\n* (The jar next to it is labelled\nOTHER BEAN.)" }[i % 4], "", 84f);
 			}
 			// Towers of the same thing, two rows of them, never quite where they were
 			var kinds = new List<(string art, int width, string says, string more)>
@@ -357,7 +357,7 @@ namespace MercyMode.DarkWorld.Chapters
 				new DarkScene(TicketLine.Pages(name[1], "It says here they've invented the door.").Concat(TicketLine.Pages(name[0], "Don't tell me how it ends.")).ToArray()) { When = "!waited:1", Sets = "waited:1" },
 				Say(1, "I'd ask the bottle. It hasn't got one."),
 			});
-			var top = new CoinTop(new Vector2(210f, 153f), 132f, 54f, 3.4f, (x, y) => x < 120 && y is >= 135 and < 177 || x is >= 294 and < 346 && y > 160);
+			var top = new CoinTop(new Vector2(210f, 153f), 132f, 54f, 3.4f, (x, y) => x < 120 && y is >= 135 and < 177 || x is >= 290 and < 350 && y > 160);
 			var m = new ChapterMap("waiting", new BankSkin(BankFloor.Waiting, top, new Color(190, 178, 124))
 				{
 					Board = new Vector2(102f, 48f), Says = () => DarkStory.Is(Given) ? "1" : "0", Held = () => DarkStory.Is(Given) ? 0 : 1,
@@ -458,7 +458,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Way('5', "last").Way('6', "fountain");
 			m.Arrivals["6"] = new Vector2(210f, 138f);
 			m.Gate(BrimfulDone, "* (His chair's in the way of the\nback door. So is he.)");
-			m.Behind(Own("FarLast", far: 0.12f), 210f, 262.5f).Behind(Own("Boxes", far: 0.04f), 210f, 132f);
+			m.Behind(Own("FarLast", far: 0.12f), 210f, 262.5f).Behind(Own("Boxes"), 210f, 213f);
 			m.Hang(Own("Dropped"), 283.5f, 195f, "");
 			m.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(273f, 186f, 21f, 12f), "* (A copper on the floor. It looks\nembarrassed.)"));
 			Look(m, 150f, "* (You look in a box. It's empty.)", "* (So is the next one.)\n* (So are all of them.)", 50f, 121f);
@@ -492,7 +492,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Fountain(DarkRecipe r)
 		{
 			var top = new CoinTop(new Vector2(210f, 141f), 134f, 60f, 2f, (x, y) => x is >= 184 and < 236 && y > 141);
-			var m = new ChapterMap("fountain", new BankSkin(BankFloor.Last, top, new Color(160, 186, 210)),
+			var m = new ChapterMap("fountain", new BankSkin(BankFloor.Last, top, new Color(160, 186, 210)) { Light = new Vector2(210f, 100f) },
 				"#####################",
 				"#####################",
 				"#####################",
@@ -507,6 +507,10 @@ namespace MercyMode.DarkWorld.Chapters
 				"#########666#########")
 			{ LightSize = 0.42f, LightTint = new Color(206, 226, 244) };
 			m.Behind(Own("FarLast", far: 0.12f), 210f, 262.5f);
+			// It's got nobody in it when everybody's been fought, and the money still wants to go
+			m.Hang(Own("Trail"), 210f, 189f);
+			m.Stand(Own("Lean0", 24, 9), 114f, 126f, true, "* (It isn't falling over.\nIt's leaning in.)", "");
+			m.Stand(Own("Lean1", 24, 9), 309f, 127.5f, true, "* (This one hasn't made its mind\nup yet.)", "");
 			m.Way('6', "grand");
 			m.Put('A', new DarkCast
 			{

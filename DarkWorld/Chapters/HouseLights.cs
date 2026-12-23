@@ -219,7 +219,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Larder(DarkRecipe r, Stock stock)
 		{
 			Dice dice = r.Dice("house/larder");
-			var p = new FloorPlan(17, 13).Fill(4, 5, 12, 9).Fill(7, 10, 8, 12).Fill(7, 12, 8, 12, '5').Put(10, 7, 'K').Put(4, 9, 'c');
+			var p = new FloorPlan(17, 13).Fill(4, 5, 12, 9).Fill(7, 10, 8, 12).Fill(7, 12, 8, 12, '5').Put(10, 7, 'K').Put(5, 8, 'c');
 			ChapterMap m = night.Room("larder", p.Rows);
 			m.Way('5', "passage").Chests("house");
 			var things = Clear(m, dice, "K");

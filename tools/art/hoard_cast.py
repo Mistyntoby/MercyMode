@@ -121,7 +121,7 @@ def snout(f):
         p.limb([(16, 20 + y), (15, 24 + y), (10, 24 + y)], 4, 3.2, BLU, line=None); p.path([(15, 26 + y), (11, 26 + y)], BLU[1]); p.path([(14, 22 + y), (10, 22 + y)], BLU[1])
         p.box(7, 23 + y, 3, 3, PIN[0]); p.box(6, 26 + y, 5, 7, K); p.box(7, 27 + y, 3, 4, GOL[0]); p.dots('#ffffff', (8, 28 + y), (8, 29 + y))
     else:
-        p.limb([(16, 20), (12, 23), (7, 20)], 4, 3.2, BLU); p.box(4, 19, 3, 3, PIN[0]); p.box(1, 21 + u, 6, 8, K); p.box(2, 22 + u, 4, 5, GOL[0]); p.box(3, 23 + u, 2, 3, '#ffffff')
+        p.limb([(16, 20), (12, 23), (7, 20)], 4, 3.2, BLU, line=BLU[1]); p.box(4, 19, 3, 3, PIN[0]); p.box(1, 21 + u, 6, 8, K); p.box(2, 22 + u, 4, 5, GOL[0]); p.box(3, 23 + u, 2, 3, '#ffffff')
     return p
 
 
@@ -152,7 +152,7 @@ def sip(f):
         art(p, 7, 7, ['....gggg..', 'k..gwwwwg.', 'kk.gkkkkg.', 'wk.gwkkwg.', '....gggg..', '.kkkkkk...', '.kwwwwk...', '..kkkk....'], g=GLA[1]); disc(p, 11 + u, 1.4, 1.6, 1.5, CRK[0], None)
         p.dots(RED[0], (3, 6 - u), (22, 4 + u), (2, 12 + u))
     else:
-        art(p, 7, 8 + y, ['....gggg..', '...gwwwwg.', 'kk.gwkkwg.', 'kk.gwkkwg.', '....gggg..', '..........', '..kkkk....'], g=GLA[1]); p.shape([(10, 3 + y), (10, 1 + y), (13, 1 + y), (13, 3 + y)], CRK[0])
+        art(p, 7, 8 + y, ['....gggg..', '...gwwwwg.', 'wk.gwkkwg.', 'wk.gwkkwg.', '....gggg..', '..........', '..kkkk....'], g=GLA[1]); p.shape([(10, 3 + y), (10, 1 + y), (13, 1 + y), (13, 3 + y)], CRK[0])
     # hands: on its knees, ready to go; or one fist up by its chin
     if not riled:
         p.limb([(8, 19 + y), (4, 23 + y), (7, 27)], 3.6, 3, RED); p.box(6, 27, 4, 3, K); p.box(7, 27, 2, 2, SKI[0])
@@ -177,10 +177,10 @@ def turnkey(f):
     # a plate for a face, and only two eyes and a mouth on it: all he does is look where it's coming from
     p.slab(7 + s, 8 + y, 13, 12, BRA[0]); p.box(17 + s, 9 + y, 2, 10, BRA[1])
     if riled:
-        art(p, 8 + s, 10, ['kkkkkkkk.', 'wwkwwwwk.', 'kwkkwwwk.', 'wwkwwwwk.', 'kkkkkkkk.', '.........', '.kkkkk...', '.kwwwk...', '.kkkkk...'])
+        art(p, 8 + s, 10, ['w...ww....', 'ww.wwww...', 'kw.wkww...', 'ww.wwww...', 'w...ww....', '..........', '.kkkkk....', '.kwwwk....', '.kkkkk....'])
         p.dots('#a8e8ff', (4, 10 + u), (22, 11 - u), (4, 9 + u))
     else:
-        art(p, 8 + s, 11 + y, ['kkkkkkkk.', 'wwkwwwwk.', 'kwkkkwwk.', 'kwkkkwwk.', 'kkkkkkkk.', '.........', '..kkk....', '.....k...']); p.dots('#a8e8ff', (21, 11 + u), (21, 12 + u))
+        art(p, 8 + s, 10 + y, ['w...ww....', 'ww.wwww...', 'kw.kkww...', 'kw.kkww...', 'w...ww....', '..........', '..kkk.....', '.....k....']); p.dots('#a8e8ff', (21, 11 + u), (21, 12 + u))
     # both hands where they can't touch anything; when it gets bad, one's in front of the teeth he hasn't got
     p.limb([(18, 23 + y), (20, 27 + y), (15, 27 + y)], 3.6, 3, GRE); p.shape([(12, 26 + y), (14, 25 + y), (14, 28 + y), (12, 28 + y)], BRA[0])
     if riled:
@@ -197,7 +197,7 @@ def brimful(f):
     # tails, legs, spats
     p.shape([(32, 34), (38, 44), (41, 52), (34, 50), (30, 48)], PUR[1])
     for x in (14, 26):
-        p.shape([(x, 50), (x + 6, 50), (x + 6, 57), (x, 57)], PUR[1]); p.shape([(x - 3, 58), (x - 1, 56), (x + 6, 56), (x + 6, 58)], K); p.box(x, 55, 6, 2, '#ffffff'); p.dots(K, (x + 2, 56))
+        p.shape([(x, 50), (x + 6, 50), (x + 6, 57), (x, 57)], PUR[1]); p.shape([(x - 3, 58), (x - 1, 56), (x + 6, 56), (x + 6, 58)], K); p.box(x, 55, 6, 1, GOL[1])
     # shoulders
     p.shape([(13, 29 + y - up), (20, 26 + y - up), (28, 26 + y - up), (34, 30 + y - up), (36, 40), (32, 46), (12, 42), (11, 35)], PUR[0]); p.fill([(29, 28 + y - up), (34, 30 + y - up), (36, 40), (32, 46), (28, 42)], PUR[1])
     p.fill([(18, 27 + y - up), (24, 27 + y - up), (23, 36), (19, 36)], '#ffffff'); p.path([(17, 28 + y - up), (18, 35)], PUR[1]); p.path([(25, 28 + y - up), (24, 35)], PUR[1])
@@ -215,13 +215,18 @@ def brimful(f):
         p.slab(20, 37 + y, 5, 6, GOL[0]); p.box(22, 39 + y, 1, 2, K)
     # his label
     p.box(17, 46, 8, 4, SKI[0]) if riled else p.box(17, 45, 8, 4, SKI[0]); p.box(18, 47, 5, 1, WOO[1])
-    # a small chest for a head, open a crack. Three marks: two eyes in there, and the moustache on the front of it
+    # a small chest for a head, its lid open a slit. Three marks: two eyes in there, and the moustache on the wood
     t = y - up
-    p.slab(13, 15 + t, 20, 13, WOO[0]); p.box(30, 16 + t, 2, 11, WOO[1]); p.box(14, 15 + t, 18, 8, K); p.box(31, 16 + t, 1, 7, WOO[1])
+    p.slab(13, 15 + t, 20, 13, WOO[0]); p.box(30, 16 + t, 2, 11, WOO[1]); p.box(14, 16 + t, 18, 4, K); p.box(14, 20 + t, 18, 1, GOL[1])
+    # (the same bands and boards as the lid and the belly: it's a chest, and not skin)
+    p.box(14, 20 + t, 18, 2, GOL[0]); p.box(14, 21 + t, 18, 1, GOL[1])
+    for x in (14, 28):
+        p.box(x - 1, 20 + t, 5, 8, K); p.box(x, 20 + t, 3, 7, GOL[0]); p.box(x + 2, 21 + t, 1, 6, GOL[1])
+    p.box(18, 24 + t, 9, 1, WOO[1])
     if riled:
-        art(p, 15, 17 + t, ['c......cc..', 'ccc..cccc..', 'cc..ccccc..', '.c..cccc...'], c='#ff6048')
+        art(p, 15, 17 + t, ['cc...cccc..', '.cc.cccc...', '..c.cc.....'], c='#ff6048')
     else:
-        art(p, 15, 17 + t, ['ggg..ggggg.', 'gkg..gkkgg.', 'gkg..gkkgg.', 'ggg..ggggg.'], g='#ffe890')
+        art(p, 15, 17 + t, ['ggg.ggggg..', 'gkg.ggkgg..', 'ggg.ggggg..'], g='#ffe890')
     # what he waxes: two bits of gold wire
     for d in (-1, 1):
         x = 22.5 + d * 4; e = 0 if d < 0 or riled else 3

@@ -289,7 +289,9 @@ def shelf(k):
             x += w + q.choice((1, 1, 2, 4))
         p.box(2, y, 54, 2, V1); p.box(2, y, 54, 1, V0)
     # the one good thing
-    if k == 0:
+    if k == 3:
+        p.slab(22, 17, 12, 3, V1); p.shape([(20, 30), (20, 22), (23, 20), (33, 20), (36, 22), (36, 30)], PAPER); p.box(27, 28, 3, 2, V2); p.box(22, 23, 1, 5, '#ffffff')
+    elif k == 0:
         p.shape([(16, 26), (43, 25), (38, 31), (21, 31)], V0); p.path([(19, 28), (39, 27)], V1); p.path([(26, 20), (34, 30)], V1)
     elif k == 1:
         p.slab(18, 20, 22, 12, PAPER); p.box(27, 21, 4, 10, V1); p.path([(20, 23), (25, 23)], V1)
@@ -403,19 +405,50 @@ def keys():
 
 
 def boxes():
-    """Every box he has. They're all open."""
-    p = Draw(196, 74); q = random.Random(9)
+    """Every box he has. They're all open. It goes round behind the floor, and down past it."""
+    p = Draw(196, 128); q = random.Random(9)
     cx = 98
     for i in range(17):
-        a = (i - 8) / 8; x = cx + 92 * math.sin(a * 1.25); w = max(3, 12 * math.cos(a * 1.25))
-        up = 10 * (1 - math.cos(a * 1.25))
-        for j in range(5):
-            y = 14 + j * 12 + up * (1 - j / 2.2)
+        a = (i - 8) / 8 * 1.25; x = cx + 90 * math.sin(a); w = max(3, 12 * math.cos(a)); side = 1 - math.cos(a)
+        for j in range(5 + round(side * 5.6)):
+            y = 14 + j * 12 + 8 * side
             p.box(x - w / 2, y, w, 11, S3); p.box(x - w / 2 + 1, y + 1, max(1, w - 2), 9, '#0c1020'); p.box(x - w / 2, y, w, 1, S2)
             if q.random() < .3 and w > 5:
                 p.box(x - w / 2 - 2, y + 2, 3, 9, S2)
     p.slab(80, 0, 36, 13, S1); p.box(83, 3, 30, 7, K)
     for i in range(4): digit(p, 88 + i * 5, 4, 0, GOLD)
+    return p
+
+
+def lean(h, d):
+    """A stack that's heard about the fountain."""
+    p = Draw(40, h * 3 + 8); q = random.Random(h)
+    for i in range(h):
+        x = (6 if d > 0 else 20) + d * 14 * (i / h) ** 2.2 + (i % 3 == 1) * .6; y = p.h - 5 - i * 3
+        p.slab(round(x), y, 14, 4, GOLD); p.box(round(x) + 1, y + 2, 12, 1, '#b07840'); p.box(round(x) + 9, y + 1, 3, 1, '#b07840')
+    x = round((6 if d > 0 else 20) + d * 14); p.oval(x + 1, p.h - h * 3 - 6, 12, 5, GOLD); p.oval(x + 3, p.h - h * 3 - 5, 8, 3, '#fff0b8', line=None)
+    return p
+
+
+def trail():
+    """And the ones that couldn't wait. Every one of them is going uphill."""
+    p = Draw(120, 44)
+    for x, y in ((12, 34), (26, 20), (40, 36), (48, 12), (70, 24), (77, 8), (88, 34), (100, 18), (112, 32)):
+        dx, dy = 60 - x, -14 - y; n = math.hypot(dx, dy); dx, dy = dx / n, dy / n
+        for t in range(3, 10):
+            if t % 3: p.dots('#5474a0', (round(x + 2 - dx * t), round(y + 1 - dy * t)))
+        p.oval(x, y, 5, 4, GOLD); p.dots('#fff0b8', (x + 1, y + 1))
+    return p
+
+
+def foot():
+    """Where the light stands: it's round."""
+    p = Draw(74, 15)
+    for i, col in enumerate(('#78dcff', '#4f9cb8', '#356a7e', '#1c3a46', '#000000')):
+        a, b = 36.5 * (1 - i * .12), 13 * (1 - i * .15)
+        for y in range(15):
+            for x in range(74):
+                if ((x + .5 - 37) / a) ** 2 + (y / b) ** 2 <= 1: p.dots(col, (x, y))
     return p
 
 
@@ -468,13 +501,18 @@ PIECES = dict(
     # the hall
     **{f'Window{n}': (lambda n=n: window(n)) for n in range(2, 9)}, Door=lambda: way_out(False), Shutter=lambda: way_out(True), Runner=runner, FarHall=lambda: far('Hall', 420),
     # the vaults
-    Dirt=lambda: dirt(False), Neat=lambda: dirt(True), Wood=lambda: logs(False), Rolled=lambda: logs(True), Bars=bars, Chairs=chairs,
-    **{f'Shelves{k}': (lambda k=k: shelf(k)) for k in range(3)}, Chest0=lambda: chest_small(False), Chest1=lambda: chest_small(True), FarVaults=lambda: far('Vaults', 420),
+    Dirt=lambda: copper(dirt(False)), Neat=lambda: copper(dirt(True)), Wood=lambda: copper(logs(False)), Rolled=lambda: copper(logs(True)), Bars=bars, Chairs=lambda: copper(chairs()),
+    **{f'Shelves{k}': (lambda k=k: shelf(k)) for k in range(4)}, Chest0=lambda: chest_small(False), Chest1=lambda: chest_small(True), FarVaults=lambda: far('Vaults', 420),
     # the waiting room
     Sofa=sofa, Reception=reception, Fern=fern, Table=table, Fortune=fortune, Stile0=lambda: stile(False), Stile1=lambda: stile(True), FarWaiting=lambda: far('Waiting'),
     Board0=lambda: retone(board(), {G0: W0, G1: W1, G2: W2, G3: W3}),
     # the last door, the grand vault and the fountain
-    Drums=drums, Way=lambda: last_door(False), Bolts=lambda: last_door(True), Boxes=boxes, Keys=keys, Chair=chair, Dropped=dropped, FarLast=lambda: far('Last'))
+    Drums=drums, Way=lambda: last_door(False), Bolts=lambda: last_door(True), Boxes=boxes, Keys=keys, Lean0=lambda: lean(17, 1), Lean1=lambda: lean(11, -1), Trail=trail, Foot=foot, Chair=chair, Dropped=dropped, FarLast=lambda: far('Last'))
+
+
+def copper(p):
+    """Darker than the floor, so it's a thing on it and not a bump in it."""
+    return retone(p, {V0: '#d87c50', V1: '#a44c38', V2: '#6c2c30'})
 
 
 def retone(p, to):

@@ -225,7 +225,14 @@ namespace MercyMode.DarkWorld.Chapters
 	public sealed record CoinTop(Vector2 Middle, float Across, float Down, float Square = 2f, Func<int, int, bool> Way = null)
 	{
 		/// <summary>0 in the middle, 1 at the rim.</summary>
-		public float Out(int x, int y) => (float)Math.Pow(Math.Pow(Math.Abs(x - Middle.X) / Across, Square) + Math.Pow(Math.Abs(y - Middle.Y) / Down, Square), 1f / Square);
+		public float Out(int x, int y)
+		{
+			// (A long one is round at both ends and dead straight in between: a slow curve would show every step)
+			bool isLong = Across > 2.4f * Down && Square > 4f;
+			float end = isLong ? Down * 1.2f : Across, square = isLong ? 2.6f : Square;
+			float across = Math.Max(0f, Math.Abs(x - Middle.X) - Across + end) / end;
+			return (float)Math.Pow(Math.Pow(across, square) + Math.Pow(Math.Abs(y - Middle.Y) / Down, square), 1f / square);
+		}
 		public bool On(int x, int y) => Out(x, y) <= 1f || Way?.Invoke(x, y) == true;
 
 		private static readonly float[] deeper = { 1f, 0.6f, 0.36f, 0.22f, 0.12f };
@@ -255,7 +262,7 @@ namespace MercyMode.DarkWorld.Chapters
 	public sealed class BankSkin : FlatSkin
 	{
 		private static readonly Color Ink = new(26, 20, 40), Paper = new(239, 232, 188), Pale = new(180, 204, 144), Peach = new(224, 176, 136);
-		private static readonly RoomPiece chest = new("Hoard/Chest0"), opened = new("Hoard/Chest1");
+		private static readonly RoomPiece chest = new("Hoard/Chest0"), opened = new("Hoard/Chest1"), round = new("Hoard/Foot");
 
 		private readonly BankFloor floor;
 		/// <summary>Where people walk, by a point every few map pixels.</summary>
@@ -271,6 +278,8 @@ namespace MercyMode.DarkWorld.Chapters
 		public Func<string> Says { get; init; }
 		/// <summary>The middle of the board with the number, and of the foot of what's across the way out.</summary>
 		public Vector2 Board { get; init; }
+		/// <summary>The middle of a fountain's flat bottom, for it to stand on something round.</summary>
+		public Vector2? Light { get; init; }
 		public Vector2 Rope { get; init; }
 		/// <summary>What's across it.</summary>
 		public RoomPiece Shut { get; init; } = new("Hoard/Barrier");
@@ -319,6 +328,8 @@ namespace MercyMode.DarkWorld.Chapters
 			this.age = age;
 			if (Rope != Vector2.Zero && !m.GateOpen)
 				m.Actors.Add((Rope.Y, () => Shut.Draw(Rope, false)));
+			if (Light is Vector2 light)
+				m.Actors.Add((light.Y, () => round.Draw(light + new Vector2(0f, 19f), false)));
 			foreach (Point p in m.All('S'))
 				TextMap.DrawStar((p.X + 0.5f) * DarkMap.Tile, (p.Y + 0.5f) * DarkMap.Tile, age);
 			foreach (DarkThing t in m.Things)
