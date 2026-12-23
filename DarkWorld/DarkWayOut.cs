@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using MercyMode.Battle;
+using MercyMode.Deltarune;
 using Terraria;
 using Terraria.ID;
 
@@ -28,6 +29,9 @@ namespace MercyMode.DarkWorld
 		private const int StepTicks = 22;
 		/// <summary>Half the pillar's foot, and how far the pillar goes up from the middle of it.</summary>
 		private const float FootW = 50f, FootH = 17.5f, Tall = 224f;
+		/// <summary>The pillar ends this much inside the light on the floor; and where in its picture it stops being straight.</summary>
+		private const float Inside = 0.92f;
+		private const int Straight = 208;
 
 		private struct Speck
 		{
@@ -170,8 +174,18 @@ namespace MercyMode.DarkWorld
 				float sway = (float)Math.Sin(Math.Sin(i / 4f + age / 20f));
 				float size = DarkWorldSystem.Map.LightSize, wide = (1f - 0.15f * i + sway * 0.05f) * size;
 				float alpha = top ? (0.4f - far + sway * 0.01f) / 3f : (0.7f - far + sway * 0.01f) / 2f;
-				if (!DrDraw.Sprite("spr_dtrans_lightpillar", top ? 1 : 0, at.X, at.Y, Color.White, new Vector2(wide, top ? 1f : size), 0f, alpha))
-					Shape(at, wide, FootH * size, top, Color.White * alpha);
+				if (DeltaruneAssets.Sprite("spr_dtrans_lightpillar") is not DrSprite s)
+					Shape(at, wide, FootH * size * (top ? Inside : 1f), top, Color.White * alpha);
+				else if (!top)
+					DrDraw.Sprite("spr_dtrans_lightpillar", 0, at.X, at.Y, Color.White, new Vector2(wide, size), 0f, alpha);
+				else
+				{
+					// The straight part goes up as far as ever; only its round foot is as flat as the light it stands in
+					Texture2D t = s.Frame(1);
+					float foot = size * Inside, above = 224f - Straight, joint = at.Y - above * foot;
+					DrDraw.Sb.Draw(t, new Vector2(at.X, joint), new Rectangle(0, 0, t.Width, Straight), Color.White * alpha, 0f, new Vector2(s.Origin.X, Straight), new Vector2(wide, (joint - at.Y + Tall) / Straight), SpriteEffects.None, 0f);
+					DrDraw.Sb.Draw(t, new Vector2(at.X, joint), new Rectangle(0, Straight, t.Width, t.Height - Straight), Color.White * alpha, 0f, new Vector2(s.Origin.X, 0f), new Vector2(wide, foot), SpriteEffects.None, 0f);
+				}
 			}
 		}
 
