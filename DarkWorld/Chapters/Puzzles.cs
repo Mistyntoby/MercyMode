@@ -521,7 +521,9 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>From whichever side there's room.</summary>
 		internal static IEnumerable<PuzzleStep> GoPress(TileGadget g, Point p)
 		{
-			foreach (Way w in new[] { Way.Up, Way.Left, Way.Right, Way.Down })
+			// (Rather from where there's room to stand back)
+			bool Free(Point at) => !g.Map.Blocked(DarkWorldSystem.Box(Middle(at)));
+			foreach (Way w in new[] { Way.Up, Way.Left, Way.Right, Way.Down }.OrderBy(w => Free(p - Dir(w) - Dir(w)) ? 0 : 1))
 				if (!g.Map.Blocked(DarkWorldSystem.Box(Middle(p - Dir(w)))))
 				{
 					yield return PuzzleStep.Walk(Middle(p - Dir(w)));
