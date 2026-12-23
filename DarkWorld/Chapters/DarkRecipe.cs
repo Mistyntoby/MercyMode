@@ -210,6 +210,32 @@ namespace MercyMode.DarkWorld.Chapters
 			_ => new() { BestiaryDatabaseNPCsPopulator.CommonTags.SpawnConditions.Biomes.Surface },
 		};
 
+		/// <summary>A made-up room, for trying chapters out: some furniture, somewhere in the world, the same for each seed.</summary>
+		public static DarkRecipe Sample(int seed)
+		{
+			var dice = new Dice(seed, "sample");
+			var r = new DarkRecipe
+			{
+				Seed = seed, Biome = dice.Pick(Enum.GetValues<DarkBiome>()), FarOut = dice.Float(), Depth = dice.Float(), Size = dice.Between(40, 700),
+				Night = dice.Chance(0.5f), Hardmode = Main.hardMode,
+			};
+			(int, ObjectFamily)[] shop =
+			{
+				(ItemID.WoodenChair, ObjectFamily.Seat), (ItemID.WoodenTable, ObjectFamily.Table), (ItemID.Torch, ObjectFamily.Light), (ItemID.GrandfatherClock, ObjectFamily.Clock),
+				(ItemID.Chest, ObjectFamily.Storage), (ItemID.Bed, ObjectFamily.Bed), (ItemID.WoodenDoor, ObjectFamily.Door), (ItemID.ClayPot, ObjectFamily.Plant),
+				(ItemID.IronAnvil, ObjectFamily.Station), (ItemID.WorkBench, ObjectFamily.Station), (ItemID.Bookcase, ObjectFamily.Book), (ItemID.Piano, ObjectFamily.Music),
+				(ItemID.AngelStatue, ObjectFamily.Statue), (ItemID.Switch, ObjectFamily.Machine), (ItemID.MetalSink, ObjectFamily.Water), (ItemID.RedBanner, ObjectFamily.Banner),
+				(ItemID.DartTrap, ObjectFamily.Trap), (ItemID.Keg, ObjectFamily.Station), (ItemID.TheEyeSeestheEnd, ObjectFamily.Picture),
+			};
+			// (An empty room is a room too)
+			foreach ((int item, ObjectFamily family) in dice.Shuffle(shop).Take(dice.Between(0, 10)))
+				r.Objects.Add(new RoomObject(ItemID.Search.GetName(item), family, dice.Between(1, 5)));
+			int[] things = { ItemID.LifeCrystal, ItemID.HermesBoots, ItemID.GoldBar, ItemID.Rope, ItemID.MagicMirror, ItemID.Bomb };
+			r.Loot = dice.Shuffle(things).Take(dice.Between(0, 4)).Select(ItemID.Search.GetName).ToList();
+			r.Locals = Neighbours(r.Biome);
+			return r;
+		}
+
 		// ---------------------------------------------------------------- saving
 
 		public TagCompound Save() => new()

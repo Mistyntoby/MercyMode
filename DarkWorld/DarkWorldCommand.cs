@@ -1,4 +1,6 @@
+using System.Linq;
 using Microsoft.Xna.Framework;
+using MercyMode.DarkWorld.Chapters;
 using Terraria;
 using Terraria.ModLoader;
 
@@ -32,6 +34,8 @@ namespace MercyMode.DarkWorld
 							(room.PlatformsAsWalls ? ", platforms count as walls" : "") +
 							(room.OpenDoors.Count > 0 ? $", {room.OpenDoors.Count} open door tiles (they'll shut)" : "") + ". Shown in purple.", MercyMode.MercyYellow);
 						ReplyTheme(caller, DarkThemes.Read(room));
+						DarkRecipe r = DarkRecipe.Read(room, p, p.Bottom.ToTileCoordinates());
+						caller.Reply($"* Its chapter: {DarkChapters.For(r)?.Title ?? "none"} ({r.Biome}, {r.Objects.Count} kinds of furniture, {r.Locals.Count} kinds of enemies around).", MercyMode.MercyYellow);
 					}
 					else
 						caller.Reply($"* Not a room: {room.Reason} (checked {room.Count} tiles, shown in red)", MercyMode.Gray);
@@ -62,6 +66,14 @@ namespace MercyMode.DarkWorld
 					Reply(caller, DarkFountain.BeginFillHere(p));
 					return;
 				case "enter":
+					if (args.Length > 1 && DarkChapters.All.FirstOrDefault(c => c.Name.Contains(args[1], System.StringComparison.OrdinalIgnoreCase)) is { } chapter)
+					{
+						// A made-up room; the same number, the same rooms
+						int seed = args.Length > 2 && int.TryParse(args[2], out int n) ? n : Main.rand.Next(10000);
+						caller.Reply($"* {chapter.Title}, number {seed}.", MercyMode.MercyYellow);
+						Reply(caller, DarkFountain.EnterDirectly(p, DarkThemeKind.None, chapter, DarkRecipe.Sample(seed)));
+						return;
+					}
 					Reply(caller, DarkFountain.EnterDirectly(p, args.Length > 1 && System.Enum.TryParse(args[1], true, out DarkThemeKind theme) ? theme : DarkThemeKind.None));
 					return;
 				case "exit":
@@ -95,7 +107,7 @@ namespace MercyMode.DarkWorld
 					caller.Reply("* /darkworld room: check the room you're in and which Dark World it makes", MercyMode.Gray);
 					caller.Reply("* /darkworld stab: the whole jump-stab from where you are, no knife or jump needed", MercyMode.Gray);
 					caller.Reply("* /darkworld fill: skip the stab, darkness fills the room from your feet", MercyMode.Gray);
-					caller.Reply("* /darkworld enter [cyber|tv|flower|card] / exit: straight into / out of the Dark World (the room stays dark)", MercyMode.Gray);
+					caller.Reply("* /darkworld enter [cyber|tv|flower|card|house 12] / exit: straight into / out of the Dark World (the room stays dark)", MercyMode.Gray);
 					caller.Reply("* /darkworld seal: in the Dark World, see the fountain being sealed as if someone else did it", MercyMode.Gray);
 					caller.Reply("* /darkworld clear: every dark room goes back to normal", MercyMode.Gray);
 					return;

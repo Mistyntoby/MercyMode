@@ -87,7 +87,12 @@ namespace MercyMode.DarkWorld.Chapters
 				Exits.Add(new DarkExit(Square(p), room, number.ToString()));
 				middle += new Vector2(p.X + 0.5f, p.Y + 0.5f) * Tile / at.Count;
 			}
-			Vector2 inward = at[0].X == 0 ? Vector2.UnitX : at[0].X == Width - 1 ? -Vector2.UnitX : at[0].Y == 0 ? Vector2.UnitY : -Vector2.UnitY;
+			// Into the room is where there's floor
+			Point mid = at[at.Count / 2];
+			Vector2 inward = -Vector2.UnitY;
+			foreach (Point d in new[] { new Point(1, 0), new Point(-1, 0), new Point(0, 1) })
+				if (At(mid.X + d.X, mid.Y + d.Y) is '.' or 'r')
+					inward = d.ToVector2();
 			Arrivals[number.ToString()] = middle + inward * Tile * 1.5f + new Vector2(0f, DarkWalk.BoxH / 2f);
 			return this;
 		}
@@ -158,9 +163,8 @@ namespace MercyMode.DarkWorld.Chapters
 			foreach (var p in props)
 				if (p.box.Touches(r))
 					return true;
-			// (Someone in the way counts as a gate: they'll move)
 			foreach (DarkCast c in Cast)
-				if (!DarkStory.AllOpen && c.Here && c.Box.Touches(r))
+				if (c.Here && c.Box.Touches(r))
 					return true;
 			return false;
 		}

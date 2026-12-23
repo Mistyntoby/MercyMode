@@ -72,6 +72,24 @@ namespace MercyMode.Battle.Encounters
 			return acts;
 		}
 
+		/// <summary>Everything it can say, and how many lines of how many letters there's room for (the lab reads it all).</summary>
+		internal IEnumerable<(string text, int columns, int lines)> Words(string name)
+		{
+			const int wide = DrDraw.WriterColumns;
+			yield return (CheckText, wide, 2);
+			foreach (string bubble in Bubbles)
+				yield return (bubble, 13, 3);
+			foreach (Trouble t in Troubles)
+			{
+				yield return (Arrival + "\n" + string.Format(t.Line, name), wide, 3);
+				yield return (string.Format(t.Short, name), wide, 1);
+				yield return (string.Format(t.Good, name), wide, 3);
+				yield return (string.Format(t.Bad, name), wide, 3);
+				yield return (t.Act, 10, 1);
+				yield return (t.Description, 11, 3);
+			}
+		}
+
 		private List<string> Try(Trouble t)
 		{
 			bool right = t == Now;

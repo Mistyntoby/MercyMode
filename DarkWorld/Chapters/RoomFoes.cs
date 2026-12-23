@@ -365,7 +365,7 @@ namespace MercyMode.DarkWorld.Chapters
 			return words.Length == 0 ? "STRANGER" : two.Length <= 13 ? two : words[^1].Length <= 13 ? words[^1] : words[^1][..13];
 		}
 
-		protected override string Arrival => $"* {Name} came out of the dark!";
+		protected override string Arrival => $"* {NameOf(sample)} crept up!";
 		protected override string CheckText => "* " + part.Check;
 		protected override string[] Bubbles => part.Says;
 		protected override Trouble[] Troubles => part.Up.Select(u => new Trouble("* {0} " + u.line, "* {0} " + u.brief, u.act, u.desc, "* " + u.good, "* " + u.bad)).ToArray();

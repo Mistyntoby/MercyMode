@@ -206,8 +206,11 @@ namespace MercyMode.DarkWorld.Chapters
 		private bool Open(int x, int y) => x >= 0 && y >= 0 && x < Width && y < Height && (map[x, y] is '.' or 'r' || IsWay(map[x, y]));
 
 		/// <summary>Floor that can be walked to from the first way in: a tile counts with the ones right and below it, so nothing's a squeeze.</summary>
-		private HashSet<Point> Reached()
+		private HashSet<Point> Reached(bool marks = false)
 		{
+			// (Whoever or whatever stands on a mark is wider than a tile)
+			bool Mark(int x, int y) => x >= 0 && x < Width && map[x, y] is >= 'A' and <= 'Z';
+			bool Beside(int x, int y) => marks && (Mark(x - 1, y) || Mark(x + 1, y));
 			var seen = new HashSet<Point>();
 			var next = new Queue<Point>();
 			for (int y = 0; y < Height && next.Count == 0; y++)
@@ -219,7 +222,7 @@ namespace MercyMode.DarkWorld.Chapters
 				foreach (Point d in new[] { new Point(1, 0), new Point(-1, 0), new Point(0, 1), new Point(0, -1) })
 				{
 					Point n = p + d;
-					if (Open(n.X, n.Y) && seen.Add(n))
+					if (Open(n.X, n.Y) && !Beside(n.X, n.Y) && seen.Add(n))
 						next.Enqueue(n);
 				}
 			return seen;
@@ -295,7 +298,7 @@ namespace MercyMode.DarkWorld.Chapters
 				left--;
 			}
 			// With all that in it, everything still has to be in reach
-			HashSet<Point> now = Reached();
+			HashSet<Point> now = Reached(true);
 			return ways.All(now.Contains) && taken.All(t => now.Contains(new Point(t.X, t.Y + 1)) || now.Contains(new Point(t.X, t.Y - 1)));
 		}
 	}

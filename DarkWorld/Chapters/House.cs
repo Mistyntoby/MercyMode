@@ -28,7 +28,7 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 
 		public override string Arrival(DarkRecipe r) => r.Has(ObjectFamily.Clock)
-			? "* (You fell into a strange, dark place.)\n* (A clock is ticking. It isn't moving.)"
+			? "* (You fell into a strange, dark place.)\n* (A clock ticks. It won't move.)"
 			: "* (You fell into a strange, dark place.)\n* (It smells like dinner.)";
 
 		private static readonly TileSkin skin = new("MercyMode/DarkWorld/Tiles/House");
@@ -380,7 +380,7 @@ namespace MercyMode.DarkWorld.Chapters
 	{
 		private static readonly Color Gold = new(255, 215, 80);
 
-		protected override string Arrival => "* LADY CLASP is open for business!";
+		protected override string Arrival => "* LADY CLASP opened up shop!";
 		protected override string CheckText => "* Everything has its price. She has everything.";
 		protected override string[] Bubbles => new[] { "No refunds!", "What tongue?", "Darling, you're DROOLING.", "[wave]Finest wares![/wave]", "Cash only." };
 		protected override Trouble[] Troubles => new Trouble[]
