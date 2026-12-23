@@ -41,8 +41,8 @@ namespace MercyMode.DarkWorld.Chapters
 				Look(m, x, 106f, 34f, Label(what), "* (It came by sledge. It had the best seat.)");
 				x += 58f;
 			}
-			m.Stand(Big("Sledge", 56, 10), 176f, 158f, true, "* (RETURNS: 1. REASON: MELTED. ACTION: )\n* (Nobody has filled that in.)", "");
-			m.Put('A', new DarkCast
+			m.Stand(Big("Sledge", 56, 10), 176f, 150f, true, "* (RETURNS: 1. REASON: MELTED. ACTION: )\n* (Nobody has filled that in.)", "");
+			Person(m, 'A', new DarkCast
 			{
 				Key = "Drifton", Kind = Drifton, When = "!beat:Drifton",
 				Scenes = new[]
@@ -166,7 +166,7 @@ namespace MercyMode.DarkWorld.Chapters
 			var plan = new Plan(28, 14).Fill(4, 5, 2, 7).Fill(4, 12, 2, 1).Fill(4, 13, 2, 1, '4').Fill(6, 4, 15, 9, 'y').Fill(21, 6, 3, 4).Fill(24, 7, 3, 2).Fill(27, 7, 1, 2, '8').Set(22, 6, 'E');
 			var m = new ChapterMap("west", Outside(dark), plan.Rows);
 			m.Way('4', "hub").Way('8', "photo");
-			m.Put('E', new DarkCast
+			Person(m, 'E', new DarkCast
 			{
 				Key = "Flinka", Kind = Flinka, When = "!beat:Flinka",
 				Scenes = new[]
@@ -229,7 +229,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("cold/tents");
 			int close = dice.Next(3);
-			var plan = new Plan(19, 9).Fill(3, 5, 12, 2).Fill(8, 7, 2, 1).Fill(8, 8, 2, 1, '6').Set(14, 5, 'c').Set(3, 5, 'E');
+			var plan = new Plan(19, 9).Fill(3, 5, 12, 2).Fill(8, 7, 2, 1).Fill(8, 8, 2, 1, '6').Set(13, 5, 'c').Set(3, 6, 'E');
 			var m = new ChapterMap("tents", Outside(dark), plan.Rows);
 			m.Way('6', "hub").Chests("coldtents");
 			for (int i = 0; i < 3; i++)
@@ -238,7 +238,7 @@ namespace MercyMode.DarkWorld.Chapters
 				m.Hang(Big("Tent" + (i == close ? 1 : i / 2 * 2)), x, 107f);
 				Look(m, x, 106f, 40f, i == close ? "* (This one's standing a bit closer than the others. It's shut.)" : dice.Pick(new[] { "* (Three feet to the next one. There's a tape measure.)", "* (Somebody in there is snoring at arm's length.)", "* (A hot water bottle, full of ice.)" }));
 			}
-			m.Put('E', new DarkCast { Key = "DriftonTents", Kind = Drifton, When = "spared:Drifton", Facing = 1, Scenes = new[] { new DarkScene("* DRIFTON: That one's mine. It moved in the night. I didn't move it...", "* DRIFTON: I didn't move it back either.") } });
+			Person(m, 'E', new DarkCast { Key = "DriftonTents", Kind = Drifton, When = "spared:Drifton", Facing = 1, Scenes = new[] { new DarkScene("* DRIFTON: That one's mine. It moved in the night. I didn't move it...", "* DRIFTON: I didn't move it back either.") } });
 			return m;
 		}
 

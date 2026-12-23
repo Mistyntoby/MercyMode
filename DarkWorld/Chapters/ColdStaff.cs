@@ -25,7 +25,7 @@ namespace MercyMode.DarkWorld.Chapters
 			var plan = new Plan(16, 9).Fill(3, 5, 9, 3).Fill(12, 6, 3, 2).Fill(15, 6, 1, 2, '1').Set(4, 7, 'P').Set(10, 5, 'E').Fill(6, 5, 1, 3, 'e');
 			var m = new ChapterMap("lockers", Skin(dark, ColdSkin.Wall.Staff), plan.Rows) { LightSize = 0.5f, LightTint = new Color(196, 226, 255) };
 			m.Way('1', "corridor");
-			m.Hang(Big("Lockers"), 96f, 107f);
+			m.Hang(Big("Lockers"), 102f, 110f);
 			Look(m, 86f, 106f, 36f, "* (Lockers. A name on each: COLD, COLDER, KEITH.)", "* (Your card's in the slot already. TOUCHES: {touches}.)");
 			var mine = Wrapped(r);
 			if (mine.Count > 0)
@@ -36,7 +36,7 @@ namespace MercyMode.DarkWorld.Chapters
 			}
 			Look(m, 118f, 106f, 20f, dice.Pick(new[] { "* (Mittens on strings. The strings are three feet long.)", "* (Somebody's lunch. It's a smaller lunch, frozen.)", "* (A photo of a beach, turned to the wall.)" }));
 			m.Step('e', null, new DarkScene("* (One of the lockers is breathing.)", "* FLINKA: Occupied! It's occupied! I'm fine!") { When = "!breath&!beat:Flinka", Sets = "breath" });
-			m.Put('E', new DarkCast
+			Person(m, 'E', new DarkCast
 			{
 				Key = "Flinka", Kind = Flinka, When = "!beat:Flinka",
 				Scenes = new[]
@@ -68,7 +68,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Way('1', "lockers").Way('2', "canteen").Way('3', "boiler").Way('4', "tea").Way('5', "laundry").Gate("solved:tea", "* (LAUNDRY. STAFF WHO HAVE HAD THEIR TEA ONLY.)");
 			m.With(new WarmthPuzzle("corridor", new Point(ice + 2, 6)) { Chilled = new DarkScene("* (There's a draught. You've gone a bit blue.)"), Warmed = new DarkScene("* (A warm patch, by a pipe. Ninety-eight point six again.)") });
 			foreach ((int at, int which) in new[] { (first, swap ? 1 : 0), (second, swap ? 0 : 1), (tea, 2) })
-				m.Hang(Big("Frame" + which), (at + 1) * T, 102f);
+				m.Hang(Big("Frame" + which), (at + 1) * T, 105f);
 			string knock = "* (KNOCK, says the door. It says it on the inside, too.)";
 			Look(m, (first + 2.8f) * T, 104f, 16f, new DarkScene("* (It's been propped open. With a hat.)") { When = "spared:Flinka" }, new DarkScene(knock));
 			Look(m, (second + 2.8f) * T, 104f, 16f, new DarkScene("* (It's been propped open. With an umbrella.)") { When = "spared:Drifton" }, new DarkScene(knock));
@@ -98,7 +98,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Look(m, 118f, 104f, 40f, $"* (TODAY: ICE.)\n* (TOMORROW: {dice.Pick(new[] { "SOUP", "TOAST", "SOMETHING HOT", "PIE" })}.)", "* (TOMORROW has been crossed out for some time.)");
 			Lamp(m, 176f, 84f, 142f, dark);
 			var seat = new DarkScene("* DRIFTON: Oh. You're sitting. You're... that's very next to me.", "* DRIFTON: I've got snowballs. I'm mostly snowballs...") { Fights = true, Sets = "touches+1" };
-			m.Put('E', new DarkCast
+			Person(m, 'E', new DarkCast
 			{
 				Key = "Drifton", Kind = Drifton, When = "!beat:Drifton",
 				Scenes = new[]
@@ -113,7 +113,7 @@ namespace MercyMode.DarkWorld.Chapters
 			});
 			// The one day they're all in the one room
 			if (dark)
-				m.Put('A', new DarkCast { Key = "TagsbyCanteen", Kind = Tagsby, When = "spared:Tagsby", Facing = 1, Scenes = new[] { new DarkScene("* TAGSBY: Everyone's in ONE room. I've measured. It's just about legal.") } });
+				Person(m, 'A', new DarkCast { Key = "TagsbyCanteen", Kind = Tagsby, When = "spared:Tagsby", Facing = 1, Scenes = new[] { new DarkScene("* TAGSBY: Everyone's in ONE room. I've measured. It's just about legal.") } });
 			return m;
 		}
 
@@ -122,7 +122,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Dice dice = r.Dice("cold/boiler");
 			// Cold to get over the ice, warm again to get through the wall behind it
 			int wind = 6 + dice.Next(2), ice = wind + 3 + dice.Next(2), wide = 3 + dice.Next(3), hot = ice + wide + 1, wall = hot + 3;
-			var plan = new Plan(wall + 6, 10).Fill(3, 5, wall + 1, 3).Fill(4, 8, 2, 1).Fill(4, 9, 2, 1, '3').Fill(wind, 5, 2, 2, 'n').Fill(ice, 5, wide, 3, 'y').Fill(hot, dice.Chance(0.5f) ? 5 : 6, 2, 2, 'h')
+			var plan = new Plan(wall + 6, 10).Fill(3, 5, wall + 2, 3).Fill(4, 8, 2, 1).Fill(4, 9, 2, 1, '3').Fill(wind, 5, 2, 2, 'n').Fill(ice, 5, wide, 3, 'y').Fill(hot, dice.Chance(0.5f) ? 5 : 6, 2, 2, 'h')
 				.Fill(wall, 5, 1, 3, 'w').Set(wall + 3, 5, 'c').Set(3, 5, 'A');
 			var m = new ChapterMap("boiler", Skin(dark, ColdSkin.Wall.Staff), plan.Rows);
 			m.Way('3', "corridor").Chests("coldboiler");
@@ -130,7 +130,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Look(m, (hot + 1) * T, 104f, 30f, "* (The boiler. It hasn't been on for years. Its back's still warm.)", "* (Somebody has left a cushion here.)");
 			m.With(new Fan("fan3", (wind + 1) * T, 103f, !dark));
 			m.With(new WarmthPuzzle("boiler", new Point(wall + 2, 6)) { Warm = true, Chilled = Chill(dark), Warmed = new DarkScene("* (Ninety-eight point six again.)"), Wrong = Cracked("boiler") });
-			m.Put('A', new DarkCast
+			Person(m, 'A', new DarkCast
 			{
 				Key = "Tagsby", Kind = Tagsby, When = dark ? "!beat:Tagsby&!spared:Tagsby" : "!beat:Tagsby", Facing = 1,
 				Scenes = new[]
@@ -159,7 +159,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Hang(Big("Urn"), 120f, 107f);
 			Lamp(m, 200f, 76f, 130f, dark);
 			Look(m, 120f, 106f, 50f, "* (TEA AT FOUR.)\n* (There's no clock.)", "* (Everyone's being very fair about it.)");
-			m.Put('A', new DarkCast { Key = "TagsbyTea", Kind = Tagsby, When = "spared:Tagsby", Scenes = new[]
+			Person(m, 'A', new DarkCast { Key = "TagsbyTea", Kind = Tagsby, When = "spared:Tagsby", Scenes = new[]
 			{
 				new DarkScene("* TAGSBY: Marvellous. Same time tomorrow. Whatever time it IS.") { When = "solved:tea" },
 				new DarkScene("* TAGSBY: One to a mark, please. There's no tea. That's not the POINT."),
@@ -181,7 +181,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Say('S', "* (It's quiet. Somebody has folded their blanket.)\n* (You feel like holding on.)");
 			Look(m, 178f, 106f, 20f, "* (Scratches on the floor. The beds have been moved.)", "* (All of them, the same night.)");
 			Look(m, 92f, 134f, 36f, dice.Pick(new[] { "* (Made very neatly. The pillow has a pillow.)", "* (There's a sleep mask on the lamp.)", "* (A bedtime book: THERMOMETERS OF THE WORLD.)" }));
-			m.Put('E', new DarkCast { Key = "FlinkaBeds", Kind = Flinka, When = "spared:Flinka", Scenes = new[] { new DarkScene("* FLINKA: They used to be in a row, all in a row, and it was so warm.", "* FLINKA: I mean cold. I mean it was nice.") } });
+			Person(m, 'E', new DarkCast { Key = "FlinkaBeds", Kind = Flinka, When = "spared:Flinka", Scenes = new[] { new DarkScene("* FLINKA: They used to be in a row, all in a row, and it was so warm.", "* FLINKA: I mean cold. I mean it was nice.") } });
 			return m;
 		}
 
@@ -198,7 +198,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Hang(Big("Dryer"), (hot + 1.5f) * T, 106f).With(new Fan("fan4", (wind + 1.5f) * T, 84f, !dark)).Hang(Big("WarmBack"), (far + 3) * T, 106f);
 			Look(m, (hot + 1.5f) * T, 104f, 40f, "* (A dryer. It's the only one that works, so it's out of bounds.)");
 			var close = new DarkScene("* HALFDAN: Oh, that's nice. That's very nice.", "* HALFDAN: THERE IT GOES! EVERYBODY DOWN!") { Fights = true, Sets = "touches+1" };
-			m.Put('H', new DarkCast
+			Person(m, 'H', new DarkCast
 			{
 				Key = "Halfdan", Kind = Halfdan, When = "!beat:Halfdan&!spared:Halfdan",
 				Scenes = new[]

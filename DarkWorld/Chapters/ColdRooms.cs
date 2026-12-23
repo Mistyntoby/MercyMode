@@ -91,6 +91,26 @@ namespace MercyMode.DarkWorld.Chapters
 			return m;
 		}
 
+		/// <summary>Puts somebody on a mark, with both feet well on the floor: in from the front and the sides, however wide they are.</summary>
+		private static ChapterMap Person(ChapterMap m, char mark, DarkCast who)
+		{
+			m.Put(mark, who);
+			float half = who.Kind == Keepsake ? 44f : 27f;
+			Vector2 at = who.Feet;
+			bool Off(float x, float y) => m.At((int)Math.Floor(x / T), (int)Math.Floor(y / T)) == '#';
+			for (int i = 0; i < 40 && Off(at.X - half, at.Y); i++)
+				at.X++;
+			for (int i = 0; i < 40 && Off(at.X + half, at.Y); i++)
+				at.X--;
+			if (Off(at.X, at.Y + 8f))
+				at.Y -= 7f;
+			Vector2 by = at - who.Feet;
+			DarkThing talk = m.Things[^1];
+			m.Things[^1] = talk with { Box = new RectangleF(talk.Box.X + by.X, talk.Box.Y + by.Y, talk.Box.W, talk.Box.H) };
+			who.Feet = at;
+			return m;
+		}
+
 		/// <summary>Something that won't stay down: it hangs a little over its own shadow.</summary>
 		private static ChapterMap Adrift(ChapterMap m, string art, float x, float bottom)
 		{
@@ -136,10 +156,10 @@ namespace MercyMode.DarkWorld.Chapters
 				Adrift(m, art, 194f, 112f);
 				Look(m, 194f, 106f, 34f, Label(what), "* (It's yours. You keep your hands in your pockets.)");
 			}
-			m.Stand(Big("Pallet", 46, 12), 88f, 116f, true, "* (Ice blocks, three feet apart. Nearly.)", "");
+			m.Stand(Big("Pallet", 46, 12), 92f, 118f, true, "* (Ice blocks, three feet apart. Nearly.)", "");
 			m.Stand(Big("Thermometer", 22, 10), 262f, 116f, true, "* (It goes up to TOASTY. Under that somebody has drawn a skull.)", "");
-			m.Stand(Big("Conveyor", 78, 12), 104f, 158f, true, "* (HEAVY, it says. You try it.)\n* (You decide to respect it.)", "");
-			m.Put('A', new DarkCast { Key = "Tagsby", Kind = Tagsby, When = "!beat:Tagsby&!inside", Scenes = Measured() });
+			m.Stand(Big("Conveyor", 78, 12), 108f, 150f, true, "* (HEAVY, it says. You try it.)\n* (You decide to respect it.)", "");
+			Person(m, 'A', new DarkCast { Key = "Tagsby", Kind = Tagsby, When = "!beat:Tagsby&!inside", Scenes = Measured() });
 			return m;
 		}
 
@@ -178,7 +198,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Look(m, 206f, 104f, 30f, "* (PLEASE QUEUE. NOT LIKE THAT.)", "* (One mark each. It doesn't say who has to be somebody.)");
 			m.Hang(Big("Rack" + dice.Next(3)), 112f, 106f);
 			Look(m, 112f, 106f, 40f, "* (Left mittens, mostly. They're very well behaved.)");
-			m.Put('A', new DarkCast
+			Person(m, 'A', new DarkCast
 			{
 				Key = "TagsbyQueue", Kind = Tagsby, When = "!beat:Tagsby",
 				Scenes = new[]
@@ -236,7 +256,7 @@ namespace MercyMode.DarkWorld.Chapters
 				else if (i % 2 == 0)
 					Look(m, x, 124f, 40f, dice.Pick(new[] { "* (Carrots, sorted by whose nose they are.)", "* (Coal. EYES, says the label. Under that: BUTTONS.)", "* (Left mittens. Nobody knows what happens to the right ones.)", "* (Top hats. They all have a name in them.)" }));
 			}
-			m.Put('E', new DarkCast { Key = "Flinka", Kind = Flinka, When = "!beat:Flinka&!nine", Scenes = Fluffy() });
+			Person(m, 'E', new DarkCast { Key = "Flinka", Kind = Flinka, When = "!beat:Flinka&!nine", Scenes = Fluffy() });
 			m.Foes.AddRange(RoomFoes.Pick(r, "cold/racks", 2 + (r.Size > 300 ? 1 : 0), ObjectFamily.Door));
 			return m;
 		}
@@ -275,12 +295,12 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Hang(Big("Rack" + dice.Next(3)), 464f, 144f);
 			Look(m, 280f, 104f, 30f, "* (AISLE NINE. ICE, SINGLE.)", "* (If it goes wrong, walk out and in again. Everybody does.)");
 			Look(m, 464f, 142f, 50f, "* (Snow, neatly bagged. Somebody has written ARMS on one.)");
-			m.Put('A', new DarkCast { Key = "TagsbyNine", Kind = Tagsby, When = "!beat:Tagsby", Facing = 1, Scenes = new[]
+			Person(m, 'A', new DarkCast { Key = "TagsbyNine", Kind = Tagsby, When = "!beat:Tagsby", Facing = 1, Scenes = new[]
 			{
 				new DarkScene("* TAGSBY: Beautiful. I could look at that gap ALL day.") { When = "solved:nine" },
 				new DarkScene("* TAGSBY: Three feet! One on EACH mark! And one of them's you!"),
 			} });
-			m.Put('E', new DarkCast { Key = "FlinkaNine", Kind = Flinka, When = "spared:Flinka", Scenes = new[]
+			Person(m, 'E', new DarkCast { Key = "FlinkaNine", Kind = Flinka, When = "spared:Flinka", Scenes = new[]
 			{
 				new DarkScene("* FLINKA: They were touching, they were, and nothing happened!", "* FLINKA: They're ice, I know they're ice, but still.") { When = "solved:nine" },
 				Fluffy()[0],
@@ -324,7 +344,7 @@ namespace MercyMode.DarkWorld.Chapters
 			rows[7] = rows[7].Replace('o', '.');
 			var m = new ChapterMap("shelf", Skin(dark), rows);
 			m.Way('4', "aisle");
-			m.Hang(Big("Lift"), 56f, 122f);
+			m.Hang(Big("Lift"), 54f, 127f);
 			Look(m, 72f, 118f, 16f,
 				new DarkScene("* (The fourth light says: IT ISN'T CONNECTED. I'M JUST SHY.)") { When = "pressed" },
 				new DarkScene("* (1: HERE. 2: UP. 3: PLEASE DON'T PRESS 3.)") { Ask = "* (There's a button for 3.)", Yes = "Press 3", No = "Don't", IfYes = new DarkScene("* (A fourth light comes on. It says: I ASKED NICELY.)") { Sets = "pressed" } });
@@ -351,7 +371,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Look(m, (far + 4) * T, 122f, 30f,
 				new DarkScene("* FLINKA: That's my spot, and it isn't hugging, it's leaning, it's different!") { When = "spared:Flinka" },
 				new DarkScene("* (It's warm at the back. Somebody has left a cushion here.)"));
-			m.Put('E', new DarkCast { Key = "FlinkaShelf", Kind = Flinka, When = "spared:Flinka&solved:nine", Scenes = Fluffy().Take(1).ToArray() });
+			Person(m, 'E', new DarkCast { Key = "FlinkaShelf", Kind = Flinka, When = "spared:Flinka&solved:nine", Scenes = Fluffy().Take(1).ToArray() });
 			m.Chests("coldshelf");
 			m.With(new WarmthPuzzle("shelf", new Point(far + 2, 7)) { Chilled = Chill(dark), Warmed = new DarkScene("* (Ninety-eight point six again.)"), Wrong = Cracked("shelf") });
 			return m;
@@ -365,7 +385,7 @@ namespace MercyMode.DarkWorld.Chapters
 			bool near = dice.Chance(0.5f);
 			var plan = new Plan(far + 14, 11).Fill(1, 7, far, 3).Fill(2, 6, 4, 4).Fill(nook, 4, 4, 2, 'n').Fill(nook + 1, 6, 2, 1, 'w')
 				.Fill(pipe, near ? 7 : 8, 4, 2, 'h').Fill(ice, 7, wide, 3, 'y').Fill(far, 6, 8, 4).Fill(far + 5, 7, 2, 2, 'h')
-				.Fill(far + 8, 7, 5, 2).Fill(far + 9, 7, 1, 2, 'G').Fill(0, 7, 1, 2, '5').Fill(far + 13, 7, 1, 2, '6').Set(3, 6, 'S').Set(far + 2, 6, 'E').Set(far + 8, 7, 'H');
+				.Fill(far + 8, 7, 5, 2).Fill(far + 10, 7, 1, 2, 'G').Fill(0, 7, 1, 2, '5').Fill(far + 13, 7, 1, 2, '6').Set(3, 6, 'S').Set(far + 2, 6, 'E').Set(far + 8, 7, 'H');
 			var m = new ChapterMap("coldrun", Skin(dark), plan.Rows) { Lively = true };
 			m.Way('5', "aisle").Way('6', "quiet").Gate("beat:Halfdan|spared:Halfdan", "* (Frozen shut, round somebody.)");
 			m.Say('S', "* (There's a draught, and a drip.)\n* (You feel warm, and sorry.)");
@@ -374,7 +394,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Hang(Big("Hook"), (ice + 1) * T, 100f).Hang(Big("Hook"), (ice + wide - 1) * T + 4f, 112f);
 			Look(m, (ice - 1.5f) * T, 142f, 26f, "* (CAUTION. FLOOR MAY BE THINNER THAN IT LOOKS. SO MAY STAFF.)");
 			m.Hang(Big("Sign"), (ice - 1.5f) * T, 118f);
-			m.Put('E', new DarkCast
+			Person(m, 'E', new DarkCast
 			{
 				Key = "Drifton", Kind = Drifton, When = "!beat:Drifton&!last",
 				Scenes = new[]
@@ -390,7 +410,7 @@ namespace MercyMode.DarkWorld.Chapters
 				},
 			});
 			var close = new DarkScene("* HALFDAN: Oh, that's nice. That's very nice.", "* HALFDAN: IT'S COMING LOOSE! EVERYBODY DOWN!") { Fights = true };
-			m.Put('H', new DarkCast
+			Person(m, 'H', new DarkCast
 			{
 				Key = "Halfdan", Kind = Halfdan, When = "!beat:Halfdan&!spared:Halfdan",
 				Scenes = new[]
@@ -416,16 +436,16 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Quiet(bool dark, string from, string to, string only)
 		{
 			// (Nothing in here is up to the dice. It's always the same)
-			var plan = new Plan(17, 11).Fill(1, 6, 2, 2).Fill(3, 5, 11, 4).Fill(11, 9, 2, 1).Fill(0, 6, 1, 2, '6').Fill(11, 10, 2, 1, '7').Fill(2, 6, 1, 2, 'e').Set(13, 8, 'A');
+			var plan = new Plan(17, 11).Fill(1, 6, 2, 2).Fill(3, 5, 11, 4).Fill(11, 9, 2, 1).Fill(0, 6, 1, 2, '6').Fill(11, 10, 2, 1, '7').Fill(2, 6, 1, 2, 'e').Set(13, 5, 'A');
 			var m = new ChapterMap("quiet", Skin(dark, ColdSkin.Wall.Paper), plan.Rows);
 			m.Way('6', from).Way('7', to);
 			m.Hang(Big("Heights"), 122f, 105f);
 			Look(m, 122f, 106f, 22f, "* (Pencil marks, up the frame. Heights. They go up all winter.)", "* (Then one very low, in red. It says: STILL COUNTS.)");
 			m.Stand(Big("HatStand", 20, 10), 82f, 112f, true, "* (A hat on a stand. It's been brushed today.)", "").Stand(Big("Dresser", 50, 12), 190f, 113f, true, "* (The good carrots. She's kept the receipt.)", "");
-			m.Stand(Big("Armchair", 40, 14), 226f, 150f, true, "* (It faces the bucket.)", "");
+			m.Stand(Big("Armchair", 40, 14), 214f, 152f, true, "* (It faces the bucket.)", "");
 			Lamp(m, 150f, 78f, 152f, dark);
 			m.Stand(Big("Bucket", 30, 12), 150f, 158f, true, "* (LUMPKIN. DO NOT SPILL. DO NOT DRINK. DO NOT STIR.)", "");
-			m.Put('A', new DarkCast { Key = "TagsbyHers", Kind = Tagsby, When = "!beat:Tagsby", Facing = 1, Scenes = new[] { new DarkScene("* TAGSBY: Quickly. Don't look at anything. I never do.", "* TAGSBY: I never look at the hat. It's a very good HAT.") } });
+			Person(m, 'A', new DarkCast { Key = "TagsbyHers", Kind = Tagsby, When = "!beat:Tagsby", Facing = 1, Scenes = new[] { new DarkScene("* TAGSBY: Quickly. Don't look at anything. I never do.", "* TAGSBY: I never look at the hat. It's a very good HAT.") } });
 			m.Step('e', null,
 				new DarkScene(only, "* TAGSBY: Quickly. Don't look at anything. I never do.") { When = "!hers&!beat:Tagsby", Sets = "hers" },
 				new DarkScene("* (There's no way round. The way on is through somebody's room.)") { When = "!hers", Sets = "hers" });
@@ -445,7 +465,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Look(m, 160f, 84f, 30f, "* (THE QUEUE FOR MISS KEEPSAKE STARTS HERE. IT ALSO ENDS HERE.)", "* (The marks are drawn touching. It looks like a mistake.)");
 			m.Say('S', "* (It's nearly warm in here.)\n* (You feel like holding on.)");
 			var here = new[] { (Flinka, "spared:Flinka"), (Drifton, "spared:Drifton"), (Halfdan, "spared:Halfdan") };
-			m.Put('A', new DarkCast { Key = "TagsbyLast", Kind = Tagsby, When = "!beat:Tagsby", Scenes = new[]
+			Person(m, 'A', new DarkCast { Key = "TagsbyLast", Kind = Tagsby, When = "!beat:Tagsby", Scenes = new[]
 			{
 				new DarkScene("* TAGSBY: ...Nobody move. I'm not saying that because of the RULES.") { When = "solved:last" },
 				new DarkScene("* TAGSBY: It says touching. It's PRINTED. I can't argue with PRINT."),
@@ -483,7 +503,7 @@ namespace MercyMode.DarkWorld.Chapters
 			var m = new ChapterMap("machine", Skin(dark, ColdSkin.Wall.Works), plan.Rows);
 			m.Way(way, from).Way('9', "fountain");
 			m.Gate(BossDone, "* (Frozen shut. The hum gets louder when you touch it.)");
-			m.Hang(Big("Works"), at + 170f, 127f);
+			m.Hang(Big("Works"), at + 170f, 130f);
 			if (!dark)
 				Light(m, at + 160f, 138f, 60f, 22f);
 			Look(m, at + 160f, 124f, 40f, dark ? "* (Off. She does it by hand on days like this.)" : "* (Fresh ice. One block a minute. Clunk.)");
@@ -493,10 +513,10 @@ namespace MercyMode.DarkWorld.Chapters
 			{
 				m.Stand(Big("Square" + dice.Next(4), 26, 8), x, 142f + dice.Next(4), true, i % 3 == 1 ? "* (Nice hat. Wrong everything else.)" : "* (Another square snowman.)", "");
 				if (x > 120f && dice.Chance(0.7f))
-					m.Hang(Big("Square" + dice.Next(4)), x + 15f, 131f + dice.Next(3));
+					m.Hang(Big("Square" + dice.Next(4)), x + 15f, 144f);
 				x += Math.Max(30f, 58f - i * 8f) + dice.Next(6);
 			}
-			m.Stand(Big("Square0", 26, 10), at + 22f, 196f, true, "* (She's tried freezing the bucket. They all came out square.)", "").Stand(Big("Square3", 26, 10), at + 200f, 195f, true, "* (She's tried freezing the bucket. They all came out square.)", "").Stand(Big("Square2", 26, 10), at + 170f, 198f, true, "* (The label says: NEARLY.)", "");
+			m.Stand(Big("Square0", 26, 10), at + 22f, 188f, true, "* (She's tried freezing the bucket. They all came out square.)", "").Stand(Big("Square3", 26, 10), at + 200f, 187f, true, "* (She's tried freezing the bucket. They all came out square.)", "").Stand(Big("Square2", 26, 10), at + 170f, 189f, true, "* (The label says: NEARLY.)", "");
 			var fight = new DarkScene("* MISS KEEPSAKE: And now you walk in, dear.", "* MISS KEEPSAKE: At ninety-eight degrees. Breathing.", "* MISS KEEPSAKE: Hold still. I'll bring you down to something sensible.") { Fights = true };
 			DarkScene Card(string when, params string[] says) => new(says) { When = when, Then = fight };
 			// The card comes last, and it's a different one for how they got here
@@ -512,7 +532,7 @@ namespace MercyMode.DarkWorld.Chapters
 			foreach (DarkScene s in story.Skip(1).Take(4))
 				s.Sets = "told";
 			var her = new DarkCast { Key = "Keepsake", Kind = Keepsake, When = "!beat:Keepsake&!spared:Keepsake", Scenes = story };
-			m.Put('A', her);
+			Person(m, 'A', her);
 			m.Step('k', her, story.Skip(1).Select(s => new DarkScene(s.Pages) { When = "!told&!beat:Keepsake&!spared:Keepsake" + (s.When != null ? "&" + s.When : "&!met:Keepsake"), Sets = s.Sets, Then = s.Then }).ToArray());
 			return m;
 		}
@@ -520,24 +540,24 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Fountain(DarkRecipe r, bool dark)
 		{
 			var plan = new Plan(20, 13).Fill(6, 4, 8, 1).Fill(4, 5, 12, 5).Fill(9, 10, 2, 2).Fill(9, 12, 2, 1, '9').Fill(8, 5, 4, 1, 'f').Set(9, 5, 'F').Fill(9, 10, 2, 1, 'e')
-				.Set(5, 6, 'A').Set(7, 7, 'L').Set(5, 8, 'E').Set(14, 6, 'H').Set(12, 7, 'Y').Set(14, 9, 'B');
+				.Set(5, 6, 'A').Set(8, 7, 'L').Set(5, 8, 'E').Set(14, 6, 'H').Set(12, 7, 'Y').Set(14, 9, 'B');
 			// (Even with the power out there's light enough here)
 			var m = new ChapterMap("fountain", Skin(false, ColdSkin.Wall.Night), plan.Rows);
 			m.Way('9', "machine");
 			const string Up = "spared:Keepsake", Down = "beat:Keepsake";
 			DarkCast After(string who, FoeKind kind, string when, int facing, params DarkScene[] scenes) => new() { Key = who + "After", Kind = kind, When = when, Facing = facing, Scenes = scenes };
-			m.Put('A', After("Keepsake", Keepsake, Up, 1, new DarkScene("* MISS KEEPSAKE: It was him all the time. He was only ever water.", "* MISS KEEPSAKE: Mind the step. And... come here a moment. Quickly.", "* MISS KEEPSAKE: There.")));
-			m.Put('L', After("Lumpkin", Lumpkin, Up, 1, new DarkScene("* LUMPKIN: Hi! Do you run? You look like you run!")));
-			m.Put('E', After("Flinka", Flinka, "spared:Flinka", 1,
+			Person(m, 'A', After("Keepsake", Keepsake, Up, 1, new DarkScene("* MISS KEEPSAKE: It was him all the time. He was only ever water.", "* MISS KEEPSAKE: Mind the step. And... come here a moment. Quickly.", "* MISS KEEPSAKE: There.")));
+			Person(m, 'L', After("Lumpkin", Lumpkin, Up, 1, new DarkScene("* LUMPKIN: Hi! Do you run? You look like you run!")));
+			Person(m, 'E', After("Flinka", Flinka, "spared:Flinka", 1,
 				new DarkScene("* FLINKA: The best four seconds, he says, he says do it again!") { When = Up },
 				new DarkScene("* FLINKA: The humming stopped. Everything's dripping.", "* FLINKA: Somebody hold the bucket, please, I can't, I'm warm.")));
-			m.Put('H', After("Halfdan", Halfdan, "spared:Halfdan", -1,
+			Person(m, 'H', After("Halfdan", Halfdan, "spared:Halfdan", -1,
 				new DarkScene("* HALFDAN: AAAAAAAARGE!", "* HALFDAN: There. That's been stuck in there for ages.") { When = Up },
 				new DarkScene("* HALFDAN: I had the rest of the word ready.", "* HALFDAN: It doesn't seem the moment.")));
-			m.Put('Y', After("Drifton", Drifton, "spared:Drifton", -1,
+			Person(m, 'Y', After("Drifton", Drifton, "spared:Drifton", -1,
 				new DarkScene("* DRIFTON: I've given him my umbrella. I'm not crying. I'm...") { When = Up },
 				new DarkScene("* DRIFTON: Give him here.", "* DRIFTON: Does anyone know how much of him was snow...")));
-			m.Put('B', After("Tagsby", Tagsby, "spared:Tagsby", -1,
+			Person(m, 'B', After("Tagsby", Tagsby, "spared:Tagsby", -1,
 				new DarkScene("* TAGSBY: Final count. I make it {touches}. Then the packing.", "* TAGSBY: I lost count at the PACKING.") { When = Up },
 				new DarkScene("* TAGSBY: Three feet, everybody.", "* TAGSBY: ...Please? Somebody say three feet.")));
 			// Everybody who's there says their bit, one after another

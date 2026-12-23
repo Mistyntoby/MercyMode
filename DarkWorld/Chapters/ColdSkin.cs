@@ -231,7 +231,7 @@ namespace MercyMode.DarkWorld.Chapters
 				case 'h':
 					return (x + (int)(2.4f * Math.Sin(y * 0.45f))) % 10 == 4 && (y + x / 10 * 4) % 10 < 6 ? glow : Color.Lerp(floor, Hex(0xd8809a), 0.62f);
 			}
-			int step = mx < Glow ? 0 : Math.Clamp(1 + (int)((mx - Glow + (my - 130f) * 0.5f) / 58f), 0, 3);
+			int step = Math.Clamp(1 + (int)Math.Floor(Math.Max(-9999f, mx - Glow + (my - 130f) * 0.5f) / 58f), 0, 3);
 			Color Warm(Color a) => step > 0 ? Color.Lerp(a, Hex(0xe8b7c8), step * 0.16f) : a;
 			// The odd dent
 			int cx = x / 23, cy = y / 17;

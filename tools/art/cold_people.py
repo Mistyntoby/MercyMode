@@ -36,12 +36,13 @@ def tagsby(f):
     p.shape([(8 + hx, 14 + y), (8 + hx, 9 + y), (18 + hx, 8 + y), (20 + hx, 11 + y), (19 + hx, 16 + y), (15 + hx, 18 + y), (10 + hx, 17 + y)], N)
     p.fill([(18 + hx, 9 + y), (20 + hx, 11 + y), (19 + hx, 16 + y), (15 + hx, 18 + y), (17 + hx, 14 + y)], ND)
     p.fill([(8 + hx, 10 + y), (13 + hx, 10 + y), (14 + hx, 13 + y), (12 + hx, 16 + y), (9 + hx, 16 + y), (8 + hx, 14 + y)], W)
-    p.dots(S, (12 + hx, 15 + y), (11 + hx, 16 + y)); p.box(11 + hx, (13 if riled else 11) + y, 1, 2 if riled else 3, K)
+    p.dots(S, (12 + hx, 15 + y), (11 + hx, 16 + y))
     if riled:
-        p.path([(9 + hx, 13), (13 + hx, 11)], K)
+        p.box(9 + hx, 11, 5, 5, W); p.path([(9 + hx, 13), (12 + hx, 11)], K); p.box(10 + hx, 13, 2, 2, K)
         p.shape([(3 + hx, 12), (8 + hx, 11), (8 + hx, 13)], O); p.shape([(5 + hx, 17), (8 + hx, 15), (9 + hx, 17)], O); p.box(6 + hx, 14, 3, 2, RD)
     else:
-        p.shape([(4, 14 + y), (8, 12 + y), (9, 15 + y), (5, 15 + y)], O); p.dots(OD, (6, 15 + y), (7, 15 + y), (8, 15 + y))
+        p.box(9, 11 + y, 5, 5, W); p.box(9, 12 + y, 4, 1, K); p.box(10, 13 + y, 2, 1, K)
+        p.shape([(3, 14 + y), (8, 12 + y), (9, 15 + y), (5, 15 + y)], O); p.dots(OD, (6, 15 + y), (7, 15 + y), (8, 15 + y))
     # the cap: soft on top, and a hard peak
     p.shape([(7 + hx, 6 + y), (8 + hx, 3 + y), (13 + hx, 1 + y), (20 + hx, 2 + y), (22 + hx, 4 + y), (19 + hx, 8 + y), (8 + hx, 8 + y)], R); p.fill([(18 + hx, 3 + y), (22 + hx, 4 + y), (19 + hx, 8 + y), (14 + hx, 8 + y)], RD)
     p.box(8 + hx, 7 + y, 11, 1, RD); p.shape([(4 + hx, 9 + y), (6 + hx, 8 + y), (13 + hx, 8 + y), (12 + hx, 9 + y)], RD); p.box(10 + hx, 4 + y, 2, 2, O)
@@ -73,10 +74,10 @@ def flinka(f):
     p.fill([(6 + hx, 11 + y), (9 + hx, 9 + y), (14 + hx, 9 + y), (15 + hx, 14 + y), (12 + hx, 18 + y), (8 + hx, 18 + y), (6 + hx, 16 + y)], C)
     p.shape([(3 + hx, 13 + y), (5 + hx, 11 + y), (8 + hx, 12 + y), (8 + hx, 14 + y), (6 + hx, 15 + y), (4 + hx, 15 + y)], P); p.dots(W, (5 + hx, 12 + y))
     if riled:
-        p.box(8 + hx, 10, 1, 2, K); p.box(13 + hx, 10, 1, 2, K); p.path([(6 + hx, 8), (9 + hx, 10)], K); p.path([(12 + hx, 10), (15 + hx, 8)], K)
-        p.box(9 + hx, 16, 4, 2, K); p.dots(W, (9 + hx, 16), (12 + hx, 16)); p.dots(P, (10 + hx, 17), (11 + hx, 17))
+        p.box(10 + hx, 10, 1, 2, K); p.box(13 + hx, 10, 2, 2, K); p.dots(K, (9 + hx, 9), (15 + hx, 9))
+        p.box(8 + hx, 16, 4, 2, K); p.box(9 + hx, 17, 2, 1, P)
     else:
-        p.box(9, 10 + y, 1, 2, K); p.box(13, 10 + y, 1, 2, K); p.dots(FD, (12, 8 + y), (13, 8 + y), (9, 8 + y)); p.dots(K, (9, 16 + y), (10, 17 + y), (11, 16 + y))
+        p.box(10, 9 + y, 1, 3, K); p.box(13, 9 + y, 2, 3, K); p.dots(W, (13, 9 + y)); p.box(9, 16 + y, 3, 1, K)
     # the arm across, and a mitten: holding on, or held up
     if riled:
         p.limb([(18, 21), (14, 26), (6, 24)], 5, 4, (F, FD)); p.shape([(1 - u, 24), (1 - u, 20), (3 - u, 18), (5 - u, 19), (6 - u, 24), (4 - u, 26)], R); p.dots(W, (2 - u, 20), (3 - u, 22), (2 - u, 24)); p.dots(RD, (5 - u, 23), (5 - u, 24), (4 - u, 25))
@@ -102,11 +103,14 @@ def drifton(f):
     p.dots(K, (15, 22 + y), (15, 25 + y), (14, 30), (14, 33))
     p.shape([(11, 13 + y), (12, 9 + y), (15, 7 + y), (19, 7 + y), (22, 10 + y), (22, 15 + y), (19, 18 + y), (14, 18 + y), (11, 16 + y)], W); p.fill([(21, 9 + y), (22, 15 + y), (19, 18 + y), (14, 18 + y), (19, 14 + y)], S)
     # carrot, eyes, coal
-    p.shape([(6, 13 + y), (11, 12 + y), (12, 14 + y), (10, 15 + y)], O); p.dots(OD, (9, 15 + y), (10, 15 + y), (11, 14 + y))
     if riled:
-        p.dots(K, (12, 9), (13, 10), (14, 11), (13, 11), (18, 9), (17, 10), (16, 11), (17, 11), (14, 15), (16, 15), (18, 14)); p.box(13, 16, 6, 1, K); p.dots(W, (14, 16), (16, 16))
+        p.shape([(4, 11), (11, 12), (11, 14), (8, 14)], O, line=OD)
     else:
-        p.box(13, 10 + y, 1, 2, K); p.box(17, 10 + y, 1, 2, K); p.dots(K, (13, 17 + y), (15, 16 + y), (17, 16 + y))
+        p.shape([(11, 12 + y), (11, 14 + y), (8, 15 + y), (3, 16 + y), (7, 13 + y)], O, line=OD)
+    if riled:
+        p.box(13, 10, 2, 2, K); p.box(17, 10, 2, 2, K); p.dots(K, (12, 9), (19, 9))
+    else:
+        p.box(13, 10 + y, 2, 2, K); p.box(17, 10 + y, 2, 2, K)
     # scarf
     p.shape([(12, 18 + y), (22, 17 + y), (22, 20 + y), (13, 20 + y)], R); p.dots(W, (15, 19 + y), (19, 18 + y)); p.shape([(20, 20 + y), (23, 19 + y), (27, 23 + y), (26, 27), (23, 25 + y)], R); p.fill([(24, 24 + y), (26, 24 + y), (26, 26 + y), (24, 25 + y)], RD); p.dots(W, (23, 22 + y))
     if riled:
@@ -132,12 +136,10 @@ def halfdan(f):
     # skull
     p.shape([(9 + hx, 15 + y), (9 + hx, 8 + y), (19 + hx, 8 + y), (20 + hx, 13 + y), (18 + hx, 17 + y), (11 + hx, 17 + y)], B); p.fill([(18 + hx, 9 + y), (20 + hx, 13 + y), (18 + hx, 17 + y), (16 + hx, 16 + y)], M)
     p.box(10 + hx, 11 + y, 3, 3, K); p.box(15 + hx, 11 + y, 3, 3, K); p.dots(R if riled else I, (11 + hx, 12 + y), (16 + hx, 12 + y)); p.dots(K, (13 + hx, 14 + y))
-    if riled:
-        p.dots(K, (9, 10), (12, 10), (13, 10), (16, 10))
     # beard, all the way down
     p.shape([(8 + hx, 16 + y), (11 + hx, 15 + y), (17 + hx, 15 + y), (20 + hx, 14 + y), (20 + hx, 20 + y), (17, 26), (13, 29), (10, 25), (8 + hx, 21 + y)], O); p.fill([(18 + hx, 17 + y), (20 + hx, 16 + y), (20 + hx, 20 + y), (17, 26), (13, 29), (14, 24)], OD); p.path([(11, 21 + y), (12, 25)], OD)
     m = 4 if riled else 3
-    p.box(11 + hx, 17 + y, 5, m, K); p.dots(B, (12 + hx, 17 + y), (14 + hx, 17 + y)); p.box(12 + hx, 16 + y + m, 3, 1, OD)
+    p.box(11 + hx, 17 + y, 5, m, K); p.dots(B, (12 + hx, 17 + y), (14 + hx, 17 + y))
     # helmet
     p.shape([(8 + hx, 8 + y), (9 + hx, 5 + y), (13 + hx, 3 + y), (17 + hx, 4 + y), (20 + hx, 8 + y)], M); p.fill([(16 + hx, 4 + y), (20 + hx, 8 + y), (15 + hx, 8 + y)], ID); p.shape([(7 + hx, 8 + y), (21 + hx, 8 + y), (21 + hx, 9 + y), (7 + hx, 9 + y)], ID); p.dots(M, (10 + hx, 8 + y), (14 + hx, 8 + y), (18 + hx, 8 + y))
     p.shape([(7 + hx, 6 + y), (4 + hx, 5 + y), (3 + hx, 1 + y), (5 + hx, 3 + y), (8 + hx, 4 + y)], B); p.shape([(20 + hx, 4 + y), (23 + hx, 3 + y), (24 + hx, 0 + y), (25 + hx, 4 + y), (21 + hx, 7 + y)], B); p.dots(M, (22 + hx, 6 + y), (24 + hx, 4 + y))
@@ -162,8 +164,8 @@ def lumpkin(f):
     p.shape([(4, 31), (9, 30), (20, 30), (24, 32), (18, 33), (7, 33)], I, line=None)
     p.shape([(8, 20), (19, 20), (20, 24), (22, 32), (6, 32), (7, 24)], W); p.fill([(18, 21), (20, 24), (22, 32), (10, 32), (17, 28)], S); p.path([(8, 23), (18, 23)], S); p.path([(7, 28), (15, 28)], S)
     p.shape([(7, 14 + y), (8, 10 + y), (18, 10 + y), (20, 14 + y), (19, 18 + y), (16, 21), (10, 21), (7, 18 + y)], W); p.fill([(18, 11 + y), (20, 14 + y), (19, 18 + y), (16, 21), (11, 21), (17, 17 + y)], S)
-    p.box(9, 13 + y, 2, 2, K); p.box(14, 13 + y, 2, 2, K); p.dots(W, (9, 13 + y), (14, 13 + y)); p.shape([(3, 18 + y), (9, 16 + y), (9, 18 + y)], O, line=OD)
-    p.box(12, 19 + y, 5, 1, K); p.dots(K, (17, 18 + y)); p.box(13, 20 + y, 3, 1, R)
+    p.box(9, 13 + y, 2, 3, K); p.box(13, 13 + y, 2, 3, K); p.dots(W, (9, 13 + y), (13, 13 + y)); p.shape([(3, 18 + y), (9, 16 + y), (9, 18 + y)], O, line=OD)
+    p.box(11, 18 + y, 4, 2, K); p.box(12, 19 + y, 2, 1, R)
     p.shape([(5, 9 + y), (21, 7 + y), (22, 9 + y), (6, 11 + y)], ND); p.shape([(9, 8 + y), (8, 1 + y), (18, 0 + y), (19, 7 + y)], N); p.fill([(16, 1 + y), (18, 1 + y), (19, 7 + y), (16, 7 + y)], ND); p.box(9, 6 + y, 10, 2, R)
     p.path([(8, 25), (4, 22), (3, 19)], T); p.dots(T, (2, 20), (4, 18)); p.path([(20, 25), (23, 20), (24, 15 - u)], T); p.dots(T, (23, 14 - u), (25, 16 - u), (25, 13 - u))
     return p
@@ -214,17 +216,16 @@ def keepsake(f):
     # fur, face, and hair out of a cone
     p.shape([(20, 22 + y), (23, 19 + y), (31, 19 + y), (34, 22 + y), (32, 25 + y), (28, 24 + y), (24, 26 + y), (21, 25 + y)], W); p.fill([(32, 21 + y), (34, 22 + y), (32, 25 + y), (28, 24 + y), (24, 26 + y), (24, 24 + y), (29, 22 + y)], S)
     hx = -1 if riled else 0
-    p.shape([(20 + hx, 17 + y), (20 + hx, 11 + y), (31 + hx, 11 + y), (31 + hx, 17 + y), (27 + hx, 21 + y), (23 + hx, 21 + y)], I); p.fill([(29 + hx, 12 + y), (31 + hx, 12 + y), (31 + hx, 17 + y), (27 + hx, 21 + y), (25 + hx, 21 + y), (28 + hx, 17 + y)], ID)
+    p.shape([(20 + hx, 17 + y), (20 + hx, 11 + y), (31 + hx, 11 + y), (31 + hx, 17 + y), (27 + hx, 21 + y), (23 + hx, 21 + y)], I); p.fill([(30 + hx, 14 + y), (31 + hx, 14 + y), (31 + hx, 17 + y), (27 + hx, 21 + y), (26 + hx, 21 + y), (30 + hx, 17 + y)], ID)
     if riled:
-        p.box(21 + hx, 14, 2, 2, W); p.box(26 + hx, 14, 2, 2, W); p.dots(P, (22 + hx, 15), (26 + hx, 15));
-        p.box(22 + hx, 18, 5, 2, K); p.dots(W, (23 + hx, 18), (25 + hx, 18), (24 + hx, 19))
+        p.box(21 + hx, 14, 2, 1, K); p.box(25 + hx, 14, 3, 1, K); p.dots(K, (28 + hx, 13), (22 + hx, 15)); p.dots(P, (21 + hx, 15), (26 + hx, 15)); p.dots(W, (25 + hx, 15), (27 + hx, 15))
+        p.box(22 + hx, 18, 4, 1, PD)
     else:
-        p.box(21, 14 + y, 2, 1, K); p.box(26, 14 + y, 2, 1, K); p.dots(W, (22, 15 + y), (26, 15 + y)); p.dots(K, (21, 15 + y), (27, 15 + y)); p.dots(P, (23, 18 + y), (24, 18 + y)); p.dots(PD, (23, 19 + y))
+        p.box(20, 14 + y, 2, 1, K); p.box(24, 14 + y, 4, 1, K); p.box(20, 15 + y, 1, 1, PD); p.box(21, 15 + y, 1, 1, W); p.box(24, 15 + y, 2, 1, PD); p.box(26, 15 + y, 1, 1, W); p.dots(K, (28, 13 + y))
+        p.box(22, 18 + y, 2, 1, P); p.dots(PD, (22, 19 + y))
     p.shape([(18 + hx, 13 + y), (18 + hx, 10 + y), (22 + hx, 8 + y), (31 + hx, 8 + y), (34 + hx, 11 + y), (33 + hx, 15 + y), (31 + hx, 16 + y), (30 + hx, 12 + y), (24 + hx, 11 + y)], W); p.fill([(32 + hx, 10 + y), (34 + hx, 11 + y), (33 + hx, 15 + y), (31 + hx, 16 + y), (31 + hx, 12 + y)], S)
     p.shape([(20 + hx, 8 + y), (21 + hx, 5 + y), (30 + hx, 4 + y), (32 + hx, 7 + y), (30 + hx, 9 + y), (22 + hx, 10 + y)], W); p.path([(23 + hx, 9 + y), (29 + hx, 8 + y), (31 + hx, 6 + y)], S)
     p.shape([(23 + hx, 4 + y), (25 + hx, 2 + y), (28 + hx, 1 + y), (30 + hx, 0 + y), (29 + hx, 4 + y), (25 + hx, 5 + y)], W); p.path([(25 + hx, 5 + y), (28 + hx, 4 + y)], S)
-    if riled:
-        p.path([(21 + hx, 13), (23 + hx, 14)], K); p.path([(26 + hx, 14), (28 + hx, 13)], K)
     # its near arm: down like a chair's, or a fist on its own lid
     if riled:
         p.limb([(9, 49), (3, 48), (4, 42)], 6, 5, (I, ID)); p.shape([(1, 41), (1, 37 + u), (3, 35 + u), (8, 35 + u), (9, 39), (7, 42)], I); p.dots(ID, (3, 37 + u), (5, 37 + u), (7, 37 + u), (3, 38 + u), (5, 38 + u)); p.dots(W, (2, 48), (3, 51))
