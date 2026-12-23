@@ -33,6 +33,8 @@ namespace MercyMode.DarkWorld.Chapters
 		public Dictionary<char, string[]> Letters;
 		/// <summary>Which pattern its wallpaper has; null: any.</summary>
 		public int? Paper;
+		/// <summary>What shines by itself this time it's drawn: these go over everything, a dark room's darkness too.</summary>
+		public readonly List<Action> Glows = new();
 		private readonly List<(Costume what, Vector2 feet, RectangleF box)> props = new();
 		private readonly List<(float x, float bottom, float width)> fountains = new();
 		private readonly List<(RoomPiece art, Vector2 feet)> behind = new();
@@ -393,6 +395,9 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			DrawActors(player.Y, float.MaxValue);
 			Skin.DrawOver(this, player);
+			foreach (Action glow in Glows)
+				glow();
+			Glows.Clear();
 			foreach (DarkGadget g in Gadgets)
 				g.DrawOver(player, age);
 		}
