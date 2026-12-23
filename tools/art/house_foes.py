@@ -12,6 +12,13 @@ PU=('#8656ea','#4a2ba0'); WO=('#c4814e','#74402f'); WH=('#f6f2ff','#a89edb'); RE
 P2=dict(k=K,p=PU[0],d=PU[1],t=WO[0],b=WO[1],w=WH[0],s=WH[1],r=RE[0],m=RE[1],g=GO)
 NB=('#5a78d2','#2c3c86'); IR=('#58b8f4','#2a62b4'); RT=('#a8c860','#587c40'); GR=(WH[1],PU[1]); GE=('#5a9cf0','#2c5cba'); PK=('#ee6a92','#a42e62')
 POLY=lambda pts,smooth=True:(lambda q:q.poly(curve(pts+[pts[0]],6) if smooth else pts,'#ffffff'))
+# (Where a head would be there's only the dark under the curl of the chair, and it's looking at you)
+def shade(p,x,y,riled,u):
+    a=lambda i,j,r:p.art(x+i,y+j,r,P2)
+    body(p,POLY([(x+i,y+j) for i,j in ((3,20),(0,15),(0,9),(3,4),(9,1),(16,1),(21,4),(24,9),(24,15),(21,20),(12,23))]),('#2f1f63',K))
+    if riled: a(4,9,['rr.....rr','rrrr.rrrr','.rgr.rgr.','..rr.rr..'])
+    elif u: a(4,11,['gggg..gggg'])
+    else: a(4,9,['.ggg..ggg.','gggg..gggg','gkkg..gkkg'])
 def chair(f):
     riled,u=f>=2,f%2
     p=Pix(72,74); a=lambda x,y,r:p.art(x,y,r,P2)
@@ -60,31 +67,8 @@ def chair(f):
         tube(p,[(25,55),(27,62),(26,69)],7,4,WH); p.line([(21,55),(28,56)],GO,2)
         a(13-u,66,['.......kkkkkkk','.....kkkkggkkk','..kkkkkkkkkkkk','.kpkkkkkkkkkkk','kkkkkkkkkkkkkk'])
     body(p,POLY([(37,44+u),(47,42+u),(51,50),(49,56),(43,55),(39,57),(36,51)]),PU,lambda o:(o.poly([(46,42),(53,48),(50,58),(44,58)],PU[1]),o.line([(40,52),(40,58)],PU[1])),join=(43,44+u,8))
-    # head: all of him that's in the shade, hair like stuffing coming out
     hx,hy=int(20+lean),10+u
-    a(hx,hy,[
-     '.......kk..kk........',
-     '...kk.kkkkkkkkk.kk...',
-     '..kkkkkkdkkkkkkkkkk..',
-     '...kkkddkkkkddkkkkkk.',
-     '.kkkkkkkkkkkkkddkkkk.',
-     'kkkkkkkkkkkkkkkkkdkkk',
-     '.kkkkkkkkkkkkkkkkkkkk',
-     '.kkkkkkkkkkkkkkkkkdk.',
-     '..kkkkkkkkkkkkkkkkkkk',
-     '.kkkkkkkkkkkkkkkkdkkk',
-     'kkkkkkkkkkkkkkkkkkkk.',
-     '.kkkkkkkkkkkkkkkkkk..',
-     '..kkkkkkkkkkkkkkkkkk.',
-     '..kkkkkkkkkkkkkkkk...',
-     '...kkkkkkkkkkkkk.....',
-     '.....kkkkkkkkk.......'])
-    if not riled:
-        a(hx+3,hy+6,['gggg..gggg','.wkg...wkg','.gg....gg.'] if not u else ['..........','gggg..gggg','.gg....gg.'])
-        a(hx+4,hy+11,['.ssss.','s....s'] ); a(hx+1,hy+9,['ss'])
-    else:
-        a(hx+3,hy+5,['rr.....rr.','.rrr.rrr..','.wwr.rww..','.kw...kw..'])
-        a(hx+2,hy+10,['wswswsw','kkrrkkk','swswsws'] if not u else ['wswswsw','swswsws','.......'])
+    shade(p,hx,hy-3,riled,u)
     # ruff and jabot
     a(hx+4,hy+15,['..kkkkkkkkkk...','.kwwkwwkwwwkk..','kwswwswwswwswk.','kwwswwswwswwsk.','.kskwskwskwsk..','..k.kswwsk.k...','....kwswwk.....','.....kswsk.....','......kwk......','.......k.......'])
     glove=['..kk.kk...','.kwwkwwkk.','kkwwkwwkwk','kwkwwwwkwk','kwwwwwwwwk','.kswwwwsk.','..kssssk..']
@@ -136,9 +120,9 @@ def slime(f):
         a(43,60+u,['.kkkkkkkkkk..','kkkkkkkkkkkk.','.kwwwwwwwwwwk','.kwkkkwwwwssk','..kwkkwwwssk.','...kwwwwssk..','....kkkkkk...'] if not u else ['.............','.............','.kkkkkkkkkkk.','kkkkkkkkkkkkk','.kwkkwwwwssk.','..kkkkkkkkk..','.............'])
         pa(22,69+u,['jj.....jj','..jjjjj..']); pa(46,69+u,['jj.....jj','..jjjjj..'])
         pa(20,76+u,['.............kkkkkkkkk.............','.......kkkkkk.........kkkkkk.......','...kkkk.....................kkkk...','.kkk...........................kkk.','kk...............................kk','k.......jjj.............jjj.......k','...........jjjjjjjjjjjjj...........'])
-    # the reins: his own scarf, through the corners of the king's mouth
-    for l in ([(18,77+u if riled else 80+u),(11,68+u),(20,53+u),(34,45+u)],[(59 if riled else 56,77+u if riled else 80+u),(65,66+u),(64,52+u),(56,44+u)]):
-        tube(p,l,3,3,RE,line=None,light=(0,1))
+    # the reins: his own scarf, from the corners of the king's mouth up to his hands. When it matters, one hand has both
+    reins=lambda:[tube(p,l,3,3,RE,line=None,light=(0,1)) for l in ([[(18,77+u),(10,66+u),(18,50+u),(44,45+u),(66,37+u)],[(59,77+u),(66,64+u),(69,50+u),(67,37+u)]] if riled else [[(18,80+u),(10,68+u),(16,53+u),(26,47+u),(37,44+u)],[(56,80+u),(66,66+u),(66,53+u),(61,47+u),(54,44+u)]])]
+    if riled: reins()
     # the ninja: legs, a skirt of a coat, sleeves too big
     nx=-3 if riled else 0; s=lambda pts:[(x+nx,y+u) for x,y in pts]
     tube(p,s([(50,37),(60,41),(60,49)]),7,5,(PU[1],PU[1])); a(53+nx,48+u,['..kkkkkkk','.krrrrrmk','krrrrrmmk','kkkkkkkkk'])
@@ -158,11 +142,12 @@ def slime(f):
     cy=0; a(34+nx,cy,['.kk....kk....kk.','kggk..kggk..kggk','.kggkkgrrgkkgbk.','.kgggggrrggggbk.','.kgbbbbbbbbbbbk.','..kkkkkkkkkkkk..'])
     # far sleeve
     if riled:
-        tube(p,s([(52,29),(63,31),(71,25)]),8,9,(PU[1],PU[1])); a(70+nx,19+u,['.kkkk.','kwwwwk','kwwwsk','kwwssk','.kkkk.'])
+        tube(p,s([(52,29),(62,30),(67,35)]),8,8,(PU[1],PU[1])); a(66+nx,33+u,['.kkkkk.','kwkwkwk','kwkwkwk','kswswsk','.kkkkk.'])
         body(p,lambda q:limb(q,s([(41,29),(30,31),(21,29)]),8,'#ffffff',11),PU,lambda o:limb(o,s([(42,33),(30,36),(20,34)]),5,PU[1],7),join=(*s([(42,29)])[0],6))
         a(2+nx+3,24+u,['kkkkkkkk.kkk..','kwwwwwwwkwwwk.','.kkkkkwwwwwwsk','.....kwkwkwssk','.....kswkwksk.','......kkkkkk..'])
         a(17+nx,25+u,['rr','rr','rr','rm','mm','mm'])
     else:
+        reins()
         body(p,lambda q:limb(q,s([(51,29),(59,35),(55,40)]),8,'#ffffff',9),PU,lambda o:limb(o,s([(55,30),(63,36),(57,44)]),7,PU[1],7),join=(*s([(50,29)])[0],5)); a(50+nx,40+u,['.kkkk..','kwkwkwk','kwkwkwk','kswswsk','.kkkkk.'])
         body(p,lambda q:limb(q,s([(41,29),(33,35),(36,40)]),8,'#ffffff',9),PU,lambda o:limb(o,s([(43,32),(35,39),(37,45)]),5,PU[1],6),join=(*s([(42,29)])[0],5)); a(34+nx,40+u,['..kkkk.','kwkwkwk','kwkwkwk','kswswsk','.kkkkk.'])
     return p
@@ -186,21 +171,22 @@ def mimic(f):
     # her: a gown off the shoulder
     s=lambda pts:[(x,y+u) for x,y in pts]
     if riled:       # far arm, up
-        tube(p,s([(54,40),(66,38),(74,30),(73,22)]),7,4,(PU[1],PU[1])); a(68,12+u,['..kk.kk...','.kwkkwk.kk','kwwkwwkkwk','kswkwwkwwk','.kwwwwwwsk','.kswwwssk.','..kkkkkk..'])
+        tube(p,s([(54,41),(68,46),(75,33)]),7,5,(PU[1],PU[1])); p.line(s([(72,33),(77,34)]),GO,2); a(70,25+u,['.kkkkkk.','kwwwwwwk','kwkwkwsk','kwkwkwsk','kswkswsk','.kk.kk..'])
     body(p,POLY(s([(38,56),(39,46),(37,41),(44,36),(52,36),(59,41),(58,48),(61,56)])),PU,lambda o:(
         o.poly(s([(36,34),(56,34),(55,40),(47,45),(39,42)]),WH[0]),o.poly(s([(50,34),(58,36),(56,41),(48,45)]),WH[1]),o.poly(s([(53,44),(62,40),(64,58),(54,58)]),PU[1]),o.line(s([(46,46),(45,56)]),PU[1])))
-    # hair: up, and down one side
-    body(p,POLY(s([(34,10),(42,4),(51,5),(57,12),(58,22),(61,30),(58,37),(52,33),(50,27),(42,28),(34,22)])),(K,K),lambda o:(
-        o.line(s([(40,8),(47,7),(52,11)]),PU[1],2),o.line(s([(53,16),(55,25),(57,32)]),PU[1],2),o.line(s([(47,11),(51,16)]),PU[1])))
-    a(47,-1+u,['...kkkk..','..kkddkk.','.kkdkkkkk','.kkkkkkkk','..kkkkkk.','.ggggg...']); 
-    # face
-    body(p,POLY(s([(32,14),(35,11),(45,11),(49,16),(49,24),(44,30),(38,31),(34,28),(31,22)])),WH,lambda o:(o.poly(s([(46,10),(52,12),(50,28),(40,33),(44,26)]),WH[1])))
-    a(31,9+u,['...kkkkkkkkkkkkkkk.','..kkkkkkkkkkkkkkkkk','.kkkkkkkkkkkkkkkkkk','.kkkk....kkkkkkkkkk','..k.........kkkkkkk','..............kkkkk','...............kkkk'])
+    # hair: her own tongue, or somebody's, put up in a roll with everything she's ever swallowed for pins
+    body(p,POLY(s([(33,15),(29,10),(32,5),(40,3),(50,3),(58,7),(61,14),(59,20),(63,27),(61,36),(54,36),(52,28),(48,16),(40,13)])),RE,lambda o:(
+        o.poly(s([(52,0),(64,8),(66,30),(60,40),(54,38),(57,28),(54,18),(56,9)]),RE[1]),o.line(curve(s([(33,8),(40,4),(48,5),(53,11)])),RE[1]),o.line(curve(s([(38,11),(44,9),(50,14),(54,24),(57,33)])),RE[1])))
+    a(39,u,['..g...g...g','..gg.ggg.gg','..ggggmgggb','..bbbbbbbbb']); a(55,11+u,['.gg.','ggbg','gbbg','.gg.']); a(57,24+u,['ww','ws'])
+    # her face is the lock
+    body(p,POLY(s([(31,14),(36,11),(47,12),(51,16),(50,25),(45,31),(38,32),(33,29),(31,23)])),(GO,WO[0]),lambda o:(
+        o.poly(s([(47,10),(54,12),(52,30),(41,34),(45,27)]),WO[0]),o.line(s([(37,13),(45,13)]),WH[0]),[o.dot(i,j+u,WO[1]) for i,j in ((34,14),(47,15),(37,30),(46,28))]))
     if riled:
-        a(32,16+u,['kk......kk.','.kkk..kkk..','.krk..krk..']); a(32,22+u,['kkkkkkkkkkkk','kwkwwkwwkwwk','.kkkkkkkkkk.','.kwwkwwkwwk.','..kkkkkkkk..'] if not u else ['kkkkkkkkkkkk','kwkwwkwwkwwk','.krrrrrrrmk.','.kwkwwkwwkk.','..kkkkkkk...'])
+        a(32,14+u,['kk.......kk','kkkk...kkkk','.wwkk.kkww.','.wrw...wrw.','..w.....w..']); a(32,22+u,['kkkkkkkkkkkkk','kwwkwwkwwkwwk','kkkkkkkkkkkkk','.kwwkwwkwwkk.','..kkkkkkkkk..'] if not u else ['kkkkkkkkkkkkk','kwwkwwkwwkwwk','.kmrrrrrrrmk.','.kwwkwwkwwkk.','..kkkkkkkkk..'])
     else:
-        a(32,16+u,['rrrr..rrrrr','kkkk..kkkkk','.kd.....kd..'] if not u else ['rrrr..rrrrr','rrrr..rrrrr','kkkk..kkkkk']); a(41,22+u,['..','ss']) ; a(34,24+u,['.r.rr','rrrrr','.mmm.']); p.dot(41,24+u,K); a(32,20+u,['s','s'])
-    a(48,24+u,['.g.','ggg','gbg','.g.'])
+        a(31,14+u,['k.kkkk..kkkk.k','.kkkkkkkkkkkk.','.kwwkw..wwkwk.','.kwkkw..wkkwk.','..wkkw..wkkw..','...ww....ww...'] if not u else ['..............','..............','..............','kkkkkk..kkkkkk','.kkkk....kkkk.','k.k.k....k.k.k'])
+        a(37,23+u,['.kk.','kkkk','kkkk','.kk.','.kk.','kkkk'])
+    a(50,24+u,['.w.','wws','.s.'])
     for i in range(5): p.dot(41+3*i-(i==4),38+u-(i in(0,4))+(i==2),GO)
     # the box, bellied like a dresser
     body(p,POLY([(20,56),(76,56),(78,66),(73,79),(23,79),(18,66)]),WO,lambda o:(o.poly([(62,54),(82,54),(80,82),(60,82),(66,70)],WO[1]),o.rect(16,74,64,8,WO[1]),[o.line([(x,y),(x+w,y)],WO[1]) for x,y,w in ((31,62,8),(27,70,12),(50,71,9),(56,63,7))]))
@@ -214,10 +200,10 @@ def mimic(f):
     if riled:
         for x in range(24,74,8): a(x,47+(x//8)%2,['..k..','.kwk.','.kwk.','kwwsk','kkkkk'])
         tube(p,[(46,51),(34,49),(29,58),(18,60),(9,55),(3,61-2*u)],9,4,RE); p.line(curve([(44,53),(33,52),(28,60),(17,62),(10,58)]),RE[1])
-        # near arm: from the shoulder, up to claw
-        body(p,lambda q:limb(q,s([(41,42),(29,45),(18,40),(14,31)]),8,'#ffffff',5),PU,lambda o:limb(o,s([(42,46),(29,49),(16,43),(12,33)]),6,PU[1],4),join=(43,43+u,6))
-        p.line(s([(11,30),(18,29)]),GO,2)
-        a(8,21+u,['...kk.kk..','kk.kwkkwk.','kwkkwwkwwk','kwwkwwkwsk','kswwwwwwk.','.kswwwssk.','..kkkkkk..'])
+        # near arm: out, elbow and all, at you. The other hand's about to shut the lid on this
+        body(p,lambda q:(limb(q,s([(41,42),(31,48)]),9,'#ffffff',8),limb(q,s([(31,48),(17,35)]),8,'#ffffff',5)),PU,lambda o:(o.poly(s([(42,47),(31,52),(26,48),(15,38),(13,42),(30,60)]),PU[1]),o.line(s([(33,45),(30,46)]),PU[1])),join=(43,43+u,6))
+        p.line(s([(15,37),(20,33)]),GO,2)
+        a(3,26+u,['.kk..........','kwwkkk.......','.kwwwwkkkk...','..kkkwwwwwk..','....kwkwkwwk.','...kswkwkwwk.','....kswkswsk.','.....kkkkkk..'])
     else:
         # far elbow on the counter, and her chin on that hand
         body(p,lambda q:limb(q,[(54,43+u),(56,51),(44,50),(35,40+u)],8,'#ffffff',5),PU,lambda o:limb(o,[(58,44+u),(59,54),(44,54),(37,42+u)],6,PU[1],3),join=(54,42+u,6))
@@ -225,7 +211,7 @@ def mimic(f):
         # near arm: from the other shoulder along the counter, and the hand's out for your coin
         body(p,lambda q:limb(q,[(40,43+u),(34,50),(24,50),(15,46)],8,'#ffffff',5),PU,lambda o:limb(o,[(42,47+u),(34,54),(23,54),(14,49)],6,PU[1],4),join=(41,43+u,6))
         p.line([(17,43),(15,50)],GO,2)
-        a(3,42,['kk.......kk.','kwkkk.kkkwwk','kwwwwkwwwwwk','.kwwwwwwwwsk','..kswwwwssk.','...kkkkkkk..']); a(5,34-2*u,['.kkkk.','kggggk','kgbggk','kgbggk','kggggk','.kkkk.'])
+        a(3,42,['kk.......kk.','kwkkk.kkkwwk','kwwwwkwwwwwk','.kwwwwwwwwsk','..kswwwwssk.','...kkkkkkk..']); a(5,33-2*u,['..kkk..','.kgggk.','kggwgbk','kgwggbk','kggggbk','.kgbbk.','..kkk..'])
     return p
 
 
@@ -267,11 +253,11 @@ def zombie(f):
         a(kx,45+u,['..kkkkkkk.','.kzkzzzzzk','kzzzkzzzzk','kZkzzzzZzk','kzzkzzZZk.','.kZkZZZk..','..kkkkk...'])
     else:
         far=[(48,58),(59,63),(64,73)]
-        tube(p,far,8,5,(GR[1],GR[1])); a(57,73,['...kkkkkkk.','.kkZZZkZZZk','kZkZZkZZZZk','kkkkkkkkkkk'])
+        tube(p,far,8,5,GR); a(57,73,['...kkkkkkk.','.kkZZZkZZZk','kZkZZkZZZZk','kkkkkkkkkkk'])
         # far arm up
-        tube(p,[(49,42),(62,38),(65,21)],8,5,(PU[1],PU[1]))
-        body(p,POLY([(32,40),(46,37),(56,42),(62,50),(75,54-2*u),(68,58),(76,66-u),(64,64),(60,71),(52,63),(40,64),(33,60),(34,50)]),PU,lambda o:(
-            o.poly([(50,38),(62,46),(78,54),(76,70),(58,72),(52,58)],PU[1]),o.poly([(30,42),(39,43),(40,54),(38,66),(32,64)],WH[0]),o.line([(40,42),(41,54),(40,65)],K)))
+        tube(p,[(49,42),(60,41),(68,32),(64,17)],8,6,(PU[1],PU[1])); p.line([(61,19),(67,18)],WH[1],2)
+        body(p,POLY([(32,40),(46,37),(56,42),(62,47),(76,47-2*u),(69,52),(77,58-u),(65,57),(60,63),(52,61),(40,64),(33,60),(34,50)]),PU,lambda o:(
+            o.poly([(50,38),(62,44),(80,46),(78,62),(58,66),(52,58)],PU[1]),o.poly([(30,42),(39,43),(40,54),(38,66),(32,64)],WH[0]),o.line([(40,42),(41,54),(40,65)],K)))
         body(p,lambda q:limb(q,[(42,60),(30,64),(26,74)],10,'#ffffff',7),GR,lambda o:(limb(o,[(45,63),(34,67),(29,76)],6,GR[1],4),o.rect(29,66,3,2,RT[0])))
         a(14,73,['....kkkkkkkkk','.kkktttttttbk','kttttttttbbbk','kkkkkkkkkkkkk'])
         head(22-u,16+u); a(33,41,['kk...kk','krkkkrk','krrkrrk','krkkkmk','kk...kk'])
@@ -280,10 +266,10 @@ def zombie(f):
         body(p,POLY([(1,10+dy),(37,4+dy),(39,9+dy),(36,11+dy),(39,15+dy),(4,22+dy)],False),WO,lambda o:(o.poly([(3,19+dy),(39,12+dy),(40,17+dy),(4,24+dy)],WO[1]),o.poly([(8,12+dy),(20,10+dy),(21,15+dy),(10,17+dy)],WO[1]),o.poly([(24,9+dy),(33,8+dy),(33,12+dy),(25,14+dy)],WO[1])))
         body(p,POLY([(41,4+dy),(74,0+dy),(76,12+dy),(43,15+dy),(41,11+dy),(44,8+dy)],False),WO,lambda o:(o.poly([(42,12+dy),(76,9+dy),(77,14+dy),(42,18+dy)],WO[1]),o.poly([(47,6+dy),(59,4+dy),(60,9+dy),(49,10+dy)],WO[1]),o.poly([(63,4+dy),(71,3+dy),(72,7+dy),(64,8+dy)],WO[1])))
         for x,y in ((39,1),(41,18),(36,20)): a(x,y+dy,['tb','t.'])
-        a(59,10+dy,['.kkkkkk.','kzzkzzkk','kzzkzzkk','kZzkZzkk','.kkkkkk.'])
+        a(59,11+dy,['.kkkkkkk.','kzzkzzkzk','kzzkzzkzk','kZzkZzkZk','.kzzzzzk.','..kkkkk..'])
         arm=[(41,47),(28,50),(15,40),(17,26)]
         body(p,lambda q:limb(q,arm,10,'#ffffff',6),PU,lambda o:limb(o,[(43,51),(28,54),(13,43),(15,28)],7,PU[1],4),join=(42,46,7))
-        p.line([(14,27),(21,28)],WH[0],2)
+        p.line([(14,27),(18,27)],WH[0],2)
         a(12,16+dy,['.kkkkkkk.','kzzkzzkzk','kzzkzzkzk','kZzkZzkZk','.kzzzzzk.','..kkkkk..'])
     return p
 
@@ -298,7 +284,7 @@ def eye(f):
         tube(p,pts,w,1.5,RE,light=(0,-1))
     # far arm, behind him
     if riled:
-        tube(p,[(44,36+u),(56,38+u),(64,28+u)],6,4,(NB[1],NB[1])); a(60,18+u,['..kk.kk..','.kwkkwkk.','kwwkwwkwk','kswwwwwwk','.kswwwsk.','..kkkkk..'])
+        tube(p,[(44,38+u),(58,45+u),(70,38+u)],7,5,(NB[1],NB[1])); a(68,30+u,['..kk.kk..','.kwkkwkk.','kwwkwwkwk','kswwwwwwk','.kswwwsk.','..kkkkk..'])
     # far leg, back
     far=[(45,52),(53,59),(63,62)] if not riled else [(45,51),(58,54),(65,62)]
     tube(p,far,7,4,(NB[1],NB[1]))
@@ -325,14 +311,14 @@ def eye(f):
     a(21,2+u,['.ggg.','ggkgg','.ggg.','..g..'])
     # muffler
     body(p,POLY([(29,33+u),(37,37+u),(47,33+u),(51,28+u),(53,34+u),(46,40+u),(35,42+u),(28,38+u)]),RE,lambda o:(o.poly([(28,38+u),(36,41+u),(47,37+u),(54,32+u),(50,44),(30,44)],RE[1]),o.line([(38,37+u),(40,41+u)],RE[1])))
-    tube(p,[(48,36+u),(56,41+u),(62,38+2*u)],5,3,RE,light=(0,-1))
+    tube(p,[(48,36+u),(56,41+u),(62,38+2*u)] if not riled else [(47,36+u),(53,39+u),(55,47+2*u)],5,3,RE,light=(0,-1))
     # near arm and the lantern, held out as far as it'll go
     if riled: arm=[(42,39+u),(30,47+u),(17,40+u)]
     else: arm=[(42,40+u),(30,48+u),(16,44+u)]
     ax,ay=arm[-1]
     body(p,lambda q:limb(q,arm,8,'#ffffff',5),NB,lambda o:limb(o,[(x+1,y+4) for x,y in arm],7,NB[1],4),join=(43,40+u,5))
     p.line([(ax+3,ay-3),(ax+2,ay+3)],GO,2)
-    lx=ax-9+(2*u if riled else 0); ly=ay+5
+    lx=ax-10+(2*u if riled else 0); ly=ay+1
     a(lx,ly,['...kkkk...','..kg..gk..','.kg....gk.','kkkkkkkkkk','kggggggggk','.kbwwwwbk.','.kwwggwwk.','.kwggggwk.','.kwggggwk.','.kbwggwbk.','kggggggggk','kkkkkkkkkk'] if not riled else ['...kkkk...','..kg..gk..','.kg....gk.','kkkkkkkkkk','kggggggggk','.kbrrrrbk.','.krrggrrk.','.krggggrk.','.krrggrrk.','.kbrrrrbk.','kggggggggk','kkkkkkkkkk'])
     a(ax-9,ay-4,['..kkkkk..','.kwkwkwk.','kwwkwkwwk','kswkskwwk','.kswswsk.','..kkkkk..'])
     if not riled:

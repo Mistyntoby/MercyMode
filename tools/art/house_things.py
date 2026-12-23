@@ -298,7 +298,7 @@ def stove():
     """A cooking pot nobody has taken off since the evening stopped."""
     p = Pix(58, 92)
     # the pipe goes up, round a corner that wasn't needed
-    p.rect(36, 0, 9, 40, O); p.rect(37, 0, 4, 40, M); p.rect(41, 0, 3, 40, D); slab(p, 34, 12, 13, 5, L); slab(p, 34, 30, 13, 4, L); p.line([(38, 0), (38, 11)], L)
+    p.rect(36, 0, 9, 47, O); p.rect(37, 0, 4, 47, M); p.rect(41, 0, 3, 47, D); slab(p, 34, 12, 13, 5, L); slab(p, 34, 30, 13, 4, L); p.line([(38, 0), (38, 11)], L)
     # pot
     shape(p, [(7, 30), (27, 30), (28, 41), (24, 46), (10, 46), (6, 41)], D); p.poly([(8, 31), (12, 31), (11, 42), (13, 45), (9, 43)], M); shape(p, [(4, 27), (30, 27), (30, 31), (4, 31)], M); runs(p, L, (6, 28, 14)); shape(p, [(9, 26), (13, 22), (22, 22), (26, 26)], M); p.poly([(11, 25), (14, 23), (19, 23), (14, 26)], L); shape(p, [(15, 21), (15, 19), (19, 19), (19, 21)], RD)
     p.line(curve([(24, 21), (27, 16), (23, 11), (27, 5)]), FAINT); p.line(curve([(12, 19), (9, 14), (13, 9)]), FAINT); p.rect(1, 33, 5, 3, D); p.rect(29, 33, 4, 3, D)

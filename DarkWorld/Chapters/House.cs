@@ -138,6 +138,8 @@ namespace MercyMode.DarkWorld.Chapters
 			float rug = path + (corner < path ? 1f : -1f) * dice.Between(-8, 34);
 			if (Math.Abs(rug - corner) < 80f)
 				rug = corner + Math.Sign(path - corner) * 80f;
+			// (Clear of the light, too)
+			rug = Math.Min(rug, light - 86f);
 			m.Hang(Big("Rug"), X(rug), bottom - 9f, "* (WELCOME HOME, OWNER.)\n* (Nobody has worn it out.)");
 
 			// Up on the wall, over the low ones. The window goes first: it's the room's one view

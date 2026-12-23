@@ -70,10 +70,14 @@ namespace MercyMode.DarkWorld.Chapters
 			for (int ty = 0; ty < m.Height; ty++)
 				for (int tx = 0; tx < m.Width; tx++)
 				{
-					int n = (tx * 37 + ty * 61 + tx * ty * 7) % 97, px = tx * T + n % 11, py = ty * T + n % 19;
-					if (n % 7 != 3)
+					// (Scrambled well: anything regular in here shows as a grid)
+					uint n = (uint)(tx * 73856093 ^ ty * 19349663 ^ m.Name.Length * 83492791);
+					n = (n ^ n >> 13) * 1274126177u;
+					n ^= n >> 16;
+					int px = tx * T + (int)(n >> 3) % 17, py = ty * T + (int)(n >> 9) % 19;
+					if (n % 8 != 3)
 						continue;
-					for (int i = 0; i < 4 + n % 5; i++)
+					for (int i = 0; i < 3 + (int)(n >> 15) % 5; i++)
 						if (On(px + i - 3, py) && On(px + i + 3, py) && px + i < w && py < h)
 							paint[(py + (i > 4 ? 1 : 0)) * w + px + i] = mark;
 				}
