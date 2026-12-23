@@ -158,7 +158,8 @@ are about Terraria. In practice:
 - Nothing twice. A `Deck` deals the furniture out: what has stood in one room of a map isn't there for the next, and the lab fails if a
   picture turns up in two (`DarkChapter.Common` may). `Deck.Theme` picks what a hall is about. For rows, `Deck.Row` and
   `ChapterMap.Letters` give different versions, never one next to itself.
-- Something that shines in a room with the lights out goes into `ChapterMap.Glows` while the room is drawing.
+- A room with the lights out (`DarkSkin`) has its floor and wall dimmed, under the furniture and not over it. At least a fifth of the
+  picture stays brighter than a middle tone.
 - `tools/art/darkart.py` has the tools. Look at the result at the game's scale next to a player before it's done.
 - No sheet of your own? `Costume.OfItem(ItemID.X, CostumeBody.Porter)` carries it, `Dandy` wears it as a hat, `Warden` holds it;
   `Costume.OfNpc(NPCID.X)` puts a creature's head on a body, `headOnly: false` all of it, `CostumeBody.Drifter` if it flies. Fine for
@@ -173,4 +174,4 @@ are about Terraria. In practice:
   length, the same again after saving, its tunes.
 - `tools/lab/lab.sh test dark-chapter-fights`: real battles with everyone in them.
 - `MERCYMODE_PICTURES="EmptyHouse 3" tools/lab/lab.sh test dark-pictures`, then `tools/art/room_preview.py`: pictures of every room, without
-  the game. What comes from Terraria's own files is a grey box in them, and there's no darkness. Look at it in the game, too.
+  the game. What comes from Terraria's own files is a grey box in them, and the light round the player is missing. Look at it in the game, too.

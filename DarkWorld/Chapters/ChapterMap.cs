@@ -33,8 +33,6 @@ namespace MercyMode.DarkWorld.Chapters
 		public Dictionary<char, string[]> Letters;
 		/// <summary>Which pattern its wallpaper has; null: any.</summary>
 		public int? Paper;
-		/// <summary>What shines by itself this time it's drawn: these go over everything, a dark room's darkness too.</summary>
-		public readonly List<Action> Glows = new();
 		private readonly List<(Costume what, Vector2 feet, RectangleF box)> props = new();
 		private readonly List<(float x, float bottom, float width)> fountains = new();
 		private readonly List<(RoomPiece art, Vector2 feet)> behind = new();
@@ -263,11 +261,11 @@ namespace MercyMode.DarkWorld.Chapters
 			return x >= 0 && y >= 0 && x < PixelW && y < PixelH && ground[y * (int)PixelW + x];
 		}
 
-		/// <summary>The SAVE point of an 'S': its light now, itself when it's its turn, and once more over the dark.</summary>
+		/// <summary>The SAVE point of an 'S': its light now, itself when it's its turn.</summary>
 		internal void DrawSave(int x, int y)
 		{
 			Vector2 foot = Footing(new Vector2((x + 0.5f) * Tile, (y + 1) * Tile - 4f), 26f, 15f, back: 8f);
-			Actors.Add((foot.Y, SaveBottle.InRoom(foot, DarkWorldSystem.Feet, at => Ground((int)at.X, (int)at.Y), Skin is DarkSkin ? Glows : null)));
+			Actors.Add((foot.Y, SaveBottle.InRoom(foot, DarkWorldSystem.Feet, at => Ground((int)at.X, (int)at.Y))));
 		}
 
 		/// <summary>All of a foot this wide is on the floor, with three of the player's pixels to spare in front and beside it.</summary>
@@ -395,9 +393,6 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			DrawActors(player.Y, float.MaxValue);
 			Skin.DrawOver(this, player);
-			foreach (Action glow in Glows)
-				glow();
-			Glows.Clear();
 			foreach (DarkGadget g in Gadgets)
 				g.DrawOver(player, age);
 		}

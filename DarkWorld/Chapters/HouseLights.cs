@@ -94,12 +94,14 @@ namespace MercyMode.DarkWorld.Chapters
 				{
 					WatchPuzzle.Watcher e = w.Eyes[n];
 					Color light = new Color(190, 220, 255) * 0.13f;
-					float from = foot.Y - 22f, left = e.From * DarkMap.Tile, right = (e.To + 1) * DarkMap.Tile;
+					float from = foot.Y - 22f;
 					for (float y = from; y < bottom; y += 1f)
 					{
 						// (Wide open by the time it's at the floor)
 						float t = Math.Min(1f, (y - from) / (top - from));
-						DrDraw.Rect((float)Math.Round(MathHelper.Lerp(foot.X - 5f, left, t)), y, (float)Math.Round(MathHelper.Lerp(10f, right - left, t)), 1f, y < top ? light * 0.6f : light * 2f);
+						// (And it goes on opening down there: its edge is where the pillar is half way across)
+						float more = y < top ? 10f : 10f - 20f * (y - top) / (bottom - top), left = e.From * DarkMap.Tile + more, right = (e.To + 1) * DarkMap.Tile - more;
+						DrDraw.Rect((float)Math.Round(MathHelper.Lerp(foot.X - 5f, left, t)), y, (float)Math.Round(MathHelper.Lerp(10f, right - left, t)), 1f, light * (y < top ? 1.1f : 1.6f));
 					}
 				}
 				eyes[state].Draw(foot, false);

@@ -45,7 +45,7 @@ namespace MercyMode.DarkWorld.Chapters
 			if (DrDraw.Traced != null)
 			{
 				var (px, w, h) = Coarse(m, Paint(m), 1f);
-				DrDraw.Trace("floor", Grain, w, h, Convert.ToBase64String(px.SelectMany(c => new[] { c.R, c.G, c.B, c.A }).ToArray()));
+				DrDraw.Trace("floor", Grain, w, h, Convert.ToBase64String(px.Select(Shaded).SelectMany(c => new[] { c.R, c.G, c.B, c.A }).ToArray()));
 				if (Props != null)
 					Small(m, age);
 				return;
@@ -66,9 +66,14 @@ namespace MercyMode.DarkWorld.Chapters
 			}
 			double breath = 0.5 + 0.5 * Math.Sin(age / 60.0 * Math.PI * 2 / 6);
 			DrDraw.Sb.Draw(drawn[(int)Math.Round(breath * (drawn.Length - 1))], Vector2.Zero, null, Color.White, 0f, Vector2.Zero, Grain, SpriteEffects.None, 0f);
+			Shade();
 			if (Props != null)
 				Small(m, age);
 		}
+
+		/// <summary>Over the floor and the wall, and under everything that's in the room.</summary>
+		protected virtual void Shade() { }
+		protected virtual Color Shaded(Color c) => c;
 
 		/// <summary>
 		/// A folder in DarkWorld/Tiles with pictures for the letters that aren't floor: Gate (as wide as two tiles, for the
@@ -389,40 +394,45 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 	}
 
-	/// <summary>A room with the lights out: as far as they can see, and hardly anything after that.</summary>
+	/// <summary>
+	/// A room with the lights out: its floor and wall are dim, but for one pool of light round the player. What stands in it isn't
+	/// touched by that, so nothing's cut in two by its edge: the map's tint is what makes the furniture dimmer.
+	/// </summary>
 	public sealed class DarkSkin : FlatSkin
 	{
-		private const int R = 104;
+		private const int R = 78;
+		private const float Dim = 0.26f;
 		private static Texture2D hole;
 
 		public DarkSkin(string path, Color floor, Color mark, Color rim) : base(path, floor, mark, rim) { }
 
-		public override void DrawOver(ChapterMap m, Vector2 player)
+		protected override void Shade()
 		{
-			if (DrDraw.Traced != null)
-				return;
 			if (hole == null || hole.IsDisposed)
 			{
-				// Three steps, each a circle that isn't quite one
+				// A circle that isn't quite one
 				hole = new Texture2D(Main.graphics.GraphicsDevice, R * 2, R * 2);
 				var px = new Color[R * 2 * R * 2];
 				for (int y = 0; y < R * 2; y++)
 					for (int x = 0; x < R * 2; x++)
 					{
 						float dx = x - R + 0.5f, dy = (y - R + 0.5f) * 1.18f, a = (float)Math.Atan2(dy, dx), d = (float)Math.Sqrt(dx * dx + dy * dy) + 2.2f * (float)Math.Sin(a * 5f + 1f) + 1.4f * (float)Math.Sin(a * 11f);
-						px[y * R * 2 + x] = Color.Black * (d < 58f ? 0f : d < 78f ? 0.3f : d < 98f ? 0.48f : 0.6f);
+						px[y * R * 2 + x] = d < 70f ? Color.Transparent : Color.Black * Dim;
 					}
 				hole.SetData(px);
 			}
-			var at = new Vector2((float)Math.Round(player.X), (float)Math.Round(player.Y - 18f));
+			var at = new Vector2((float)Math.Round(DarkWorldSystem.Feet.X), (float)Math.Round(DarkWorldSystem.Feet.Y - 18f));
 			DrDraw.Sb.Draw(hole, at - new Vector2(R), Color.White);
-			Color dark = Color.Black * 0.6f;
+			Color dark = Color.Black * Dim;
 			const float Far = 900f;
 			DrDraw.Rect(at.X - Far, at.Y - Far, Far * 2f, Far - R, dark);
 			DrDraw.Rect(at.X - Far, at.Y + R, Far * 2f, Far - R, dark);
 			DrDraw.Rect(at.X - Far, at.Y - R, Far - R, R * 2, dark);
 			DrDraw.Rect(at.X + R, at.Y - R, Far - R, R * 2, dark);
 		}
+
+		/// <summary>The same for the pictures without the game, where there's nobody for the light to be round.</summary>
+		protected override Color Shaded(Color c) => new((int)(c.R * (1f - Dim)), (int)(c.G * (1f - Dim)), (int)(c.B * (1f - Dim)), (int)c.A);
 	}
 
 	/// <summary>
