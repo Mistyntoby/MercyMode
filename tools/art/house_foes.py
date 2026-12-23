@@ -14,131 +14,145 @@ GOLD = ('#ffe27a', '#f2a922', '#a4623f')
 GEL = ('#8cc8ff', '#3f8cff', '#2450c8')
 PINK = ('#ffa0c4', '#ff4f8a', '#b01e5c')
 BLACK = (INK, INK, INK)
-RED = ('#ff4a5e', '#ff4a5e', '#b01e3c')
+SEAT = ('#ff4a5e', '#ff4a5e', '#b01e3c')
 
 
 # ------------------------------------------------------------------ the chair: a footman who has waited so long that he's
-# the chair. His thighs are the seat, his far arm is the back leg, and the back of it curls over him like a hood
+# the chair. Its back is his hood, the seat is his skirts, its front legs are his
 def chair(f):
-    riled,u=f>=2,f%2
-    p=Pix(30,36); 
-    # far arm: the back leg
-    layer(p,lambda q:limb(q,[(19,17+u),(24,23),(25,32)],3,'#ffffff',2),PLUM)
-    layer(p,rows(23,32,['.aaa','aaaa']),LIN)
-    # chair back, curling into a hood
-    layer(p,rows(9,1+u,[
-     '...aaaaaa....',
-     '.aaaaaaaaaa..',
-     'aaaa....aaaa.',
-     'aa........aaa',
-     '..........aaa',
-     '..........aaa',
-     '..........aaa',
-     '..........aaa',
-     '..........aaa',
-     '..........aaa',
-     '.........aaa.',
-     '.........aaa.',
-     '.........aaa.',
-     '........aaa..',
-     '........aaa..',
-     '........aaa..',
-     '.......aaa...',
-     '.......aaa...']),WOOD)
-    layer(p,rows(7,3+u,['.aa','aaa','aa.']),GOLD)
-    p.poly([(11,3+u),(18,3+u),(19,6+u),(19,13+u),(10,13+u),(10,7+u)],INK)
-    layer(p,rows(11,5+u,['.aaaaa.','aaaaaaa','aaaaaaa','aaaaaaa','aaaaaaa','.aaaaaa','..aaaa.']),BLACK)
-    layer(p,rows(17,22,['aaaa..','aaaaa.','.aaaa.','..aaaa','...aa.','....a.']),PLUM)
-    layer(p,rows(11,13+u,['..aaaaaa.','.aaaaaaaa','.aaaaaaaa','.aaaaaaaa','..aaaaaaa','..aaaaaaa','..aaaaaa.','..aaaaaa.','..aaaaaa.','...aaaaa.','...aaaaaa','....aaaaa','......aaa','.......aa'][:14]),PLUM)
-    # ruff
-    layer(p,rows(10,12+u,['.aa.aa.a.','aaaaaaaaa','.aa.aa.aa']),LIN)
-    layer(p,rows(11,15+u,['aaa','.aa','.aa','..a']),LIN,False)
-    # legs, one over the other
-    layer(p,rows(6,24,['........aaaaa','....aaaaaaaaa','...aaaaaaaaaa','...aaa.......','...aaa.......','...aaa.......','...aaa.......','...aaa.......']),WOOD)
-    layer(p,rows(6,31,['...aaaa','.aaaaaa','aaaaaaa']),PLUM)
-    if not riled:
-        layer(p,rows(2,22,['.....aaaaaaaaaa.','...aaaaaaaaaaaaa','..aaaaaaaaaaaaa.','..aaa...........','.aaa............','.aaa............']),WOOD)
-        layer(p,rows(0,27,['..aaa.','aaaaa.','aaaa..']),PLUM)
-    else:
-        layer(p,rows(1,20,['.aaa............','.aaaaa..........','..aaaaaaaaaaaaa.','....aaaaaaaaaaaa','......aaaaaaaaa.']),WOOD)
-        layer(p,rows(0,17,['aaa.','aaaa','aaaa']),PLUM)
-    # face
-    fy=8+u
+    riled, u = f >= 2, f % 2
+    p = Pix(38, 44)
+    lean = -1 if riled else 0
+    b = 1 + u
+    # the back, curling over him
+    layer(p, rows(10 + lean, b, [
+        '....aaaaaaaa.....',
+        '..aaaaaaaaaaaa...',
+        'aaaaaaaaaaaaaaa..',
+        'aaa..aaaaaaaaaaa.',
+        'a.....aaaaaaaaaa.',
+        '......aaaaaaaaaaa',
+        '......aaaaaaaaaaa'] + ['.....aaaaaaaaaaaa'] * 8 + ['....aaaaaaaaaaaaa'] * 4 + ['...aaaaaaaaaaaaa.'] * 5), WOOD)
+    layer(p, rows(8 + lean, b + 4, ['.aa', 'aaa', 'aa.']), GOLD)
+    # its rails, showing past his side
+    for y in (13, 17):
+        p.rect(23 + lean, b + y, 4, 1, INK)
+    layer(p, rows(24 + lean, b - 1, ['.aa', 'aaa', 'aa.']), GOLD)
+    # his face, in its shade
+    layer(p, rows(12 + lean, b + 4, ['...aaaaaa..', '..aaaaaaaa.', '.aaaaaaaaaa', '.aaaaaaaaaa', '.aaaaaaaaaa', '.aaaaaaaaaa', '..aaaaaaaa.', '...aaaaaa..']), BLACK)
+    fy = b + 6
     if riled:
-        p.art(11,fy-2,['r....r','rr..rr','.r..r.'],{'r':'#ff4a5e'}); p.art(11,fy+2,['xxxxxx','x.xx.x'],{'x':'#ffffff'})
+        p.art(14 + lean, fy, ['r....r', 'rr..rr'], {'r': '#ff4a5e'})
+        p.art(14 + lean, fy + 3, ['wwwwww', 'w.ww.w'], {'w': '#ffffff'})
     else:
-        p.art(12,fy,['e..e','e..e'],{'e':'#ffe27a'})
+        p.art(14 + lean, fy, ['e...e', 'e...e', '.....', '.e.e.', '..e..'], {'e': '#ffe27a'})
+    # legs: the chair's, in his shoes
+    for x, step in ((11, 0), (22, 0)):
+        layer(p, rows(x, 31, ['.aaaa', '.aaaa', '.aaa.', '.aaa.', '..aa.', '..aa.', '.aaa.', '.aaa.']), WOOD)
+        layer(p, rows(x - 3, 39, ['...aaaa', '.aaaaaa', 'aaaaaaa']), PLUM)
+        p.rect(x + 1, 39, 2, 1, GOLD[0])
+    # far arm, hand on his hip
+    layer(p, lambda q: limb(q, [(24, 17 + u), (31, 20 + u), (27, 25 + u)], 4, '#ffffff', 3), PLUM)
+    # coat
+    layer(p, rows(13, 14 + u, ['.aaaaaaaaaa.', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', '.aaaaaaaaaa.', '.aaaaaaaaaa.', '.aaaaaaaaaa.', '.aaaaaaaaaa.', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa', 'aaaaaaaaaaaa'][:11 - u]), PLUM)
+    layer(p, rows(12, 13 + u, ['.aaa.aaa..', 'aaaaaaaaaa', '.aaa.aaa..']), LIN)
+    p.art(15, 17 + u, ['w', 'w'], {'w': '#ffffff'})
+    for y in (18, 20, 22):
+        p.dot(17, y + u, GOLD[0])
+    # the seat: a cushion on its frame, with tassels
+    layer(p, rows(8, 28, ['a' * 22, '.' + 'a' * 20 + '.']), WOOD)
+    layer(p, rows(7, 24, ['..' + 'a' * 20 + '..', '.' + 'a' * 22 + '.', 'a' * 24, '.' + 'a' * 22 + '.']), SEAT)
+    for x in (7, 29):
+        layer(p, rows(x, 27, ['aa', 'aa', 'aa']), GOLD)
     # near arm and the bell
     if riled:
-        layer(p,lambda q:limb(q,[(16,17+u),(9,17+u),(5,10-u)],3,'#ffffff'),PLUM)
-        layer(p,rows(3,7-u,['.aa.','aaaa','aaaa']),LIN)
-        layer(p,rows(1,1-u if not u else 1,['aaaaaa','.aaaa.','.aaaa.','..aa..','..aa..']),GOLD)
+        layer(p, lambda q: limb(q, [(13, 17 + u), (7, 18 + u), (5, 11 - u)], 4, '#ffffff', 3), PLUM)
+        layer(p, rows(3, 8 - u, ['.aaa.', 'aaaaa', 'aaaaa', '.aaa.']), LIN)
+        layer(p, rows(1 + u, 1, ['aaaaaaa', '.aaaaa.', '.aaaaa.', '..aaa..', '...a...'][:5]), GOLD)
     else:
-        layer(p,lambda q:limb(q,[(17,16+u),(14,20+u),(8,18+u)],3,'#ffffff'),PLUM)
-        layer(p,rows(4,15+u,['.aa.','aaaa','aaaa']),LIN)
-        s=u
-        layer(p,rows(3+s,19+u,['..aa..','.aaaa.','.aaaa.','aaaaaa']),GOLD); p.dot(5+s,23+u,GOLD[2]); p.dot(6+s,23+u,GOLD[2])
+        layer(p, lambda q: limb(q, [(13, 17 + u), (8, 21 + u), (5, 17 + u)], 4, '#ffffff', 3), PLUM)
+        layer(p, rows(1 + u, 8 + u, ['...a...', '..aaa..', '.aaaaa.', '.aaaaa.', 'aaaaaaa']), GOLD)
+        layer(p, rows(2, 13 + u, ['.aaa.', 'aaaaa', 'aaaaa', '.aaa.']), LIN)
     return p
 
 
-# ------------------------------------------------------------------ the slime: there's a ninja in every king. This one steers
-def slime(f):
-    riled,u=f>=2,f%2
-    p=Pix(32,34); M=PINK if riled else GEL
-    y=u
-    gel=['..............aaaaaa........',
-         '.........aaaaaaaaaaaa.......',
-         '......aaaaaaaaaaaaaaaa......',
-         '....aaaaaaaaaaaaaaaaaaa.....',
-         '...aaaaa...aaaaaaaaaaaaa....',
-         '..aaaa.......aaaaaaaaaaa....',
-         '..aaa.........aaaaaaaaaaa...',
-         '...............aaaaaaaaaa...',
-         '...............aaaaaaaaaa...',
-         '..............aaaaaaaaaaaa..',
-         '.............aaaaaaaaaaaaa..',
-         '...........aaaaaaaaaaaaaaa..',
-         '.........aaaaaaaaaaaaaaaaaa.',
-         '.......aaaaaaaaaaaaaaaaaaaa.',
-         '.....aaaaaaaaaaaaaaaaaaaaaa.',
-         '....aaaaaaaaaaaaaaaaaaaaaaaa',
-         '...aaaaaaaaaaaaaaaaaaaaaaaaa',
-         '..aaaaaaaaaaaaaaaaaaaaaaaaaa',
-         '..aaaaaaaaaaaaaaaaaaaaaaaaaa',
-         '.aaaaaaaaaaaaaaaaaaaaaaaaaaa',
-         '.aaaaaaaaaaaaaaaaaaaaaaaaaa.',
-         'aaaaaaaaaaaaaaaaaaaaaaaaaaa.',
-         'aaaaaaaaaaaaaaaaaaaaaaaaaa..',
-         '.aaaaaaaaaaaaaaaaaaaaaaaa...']
-    if u: gel=gel[:9]+gel[10:]
-    layer(p,rows(2,9+u,gel),M)
-    # body shadow and shine
-    im=p.im
-    for yy in range(28,33):
-        for x in range(p.w):
-            if im.getpixel((x,yy))==c(M[1]) and yy>=30: im.putpixel((x,yy),c(M[2]))
-    p.art(23,13+u,['aa.','.aa','..a','..a'],{'a':'#ffffff'})
-    p.art(26,24,['a','a','a'],{'a':M[0]})
-    # drip
-    layer(p,rows(3,17+2*u,['.a.','aaa','aaa']),M)
-    # the ninja who steers it
-    y=17+u
-    layer(p,rows(13,y,['...aaaa...','..aaaaaa..','.aaaaaaaa.','.aaaaaaaa.','.aaaaaaaa.','..aaaaaa..','.aaaaaaaa.','aaaaaaaaaa','aaaaaaaaaa','aaaaaaaaaa'][:10]),('#3a3560','#241f42','#241f42'))
-    p.rect(14,y+3,6,2,'#ffd9b0'); 
-    if riled: p.dot(15,y+3,INK);p.dot(16,y+4,INK);p.dot(19,y+3,INK);p.dot(18,y+4,INK)
-    else: p.rect(15,y+3,1,2,INK);p.rect(18,y+3,1,2,INK)
-    p.art(21,y+2,['.rr.','rr.r','.r..'],{'r':'#ff4a5e'}); p.rect(14,y+7,7,1,'#ff4a5e')
-    # sword, out through the gel
+# ------------------------------------------------------------------ the slime: there's a ninja in every king. This one surfs it
+NINJA = {'k': INK, 'v': '#7a63e8', 'V': '#4a37a8', 's': '#ffe0b8', 'r': '#ff4a5e', 'R': '#b01e3c', 'w': '#ffffff', 'g': '#f2a922'}
+
+
+def ninja(p, x, y, riled, u):
+    """Built like chapter 5's flower people: a big head, a face of a few pixels, sleeves far too wide, and a pose."""
+    q = Pix(p.w, p.h)
+    # the band's tails, blowing back
+    q.art(x + 19, y + 2, [['....rrr.', '.rrrrRrr', 'rrrR..rr', '.rrrr...', '..RRrrr.', '....RRr.'], ['........', '.rrr.rrr', 'rrrrrrRr', '.rrr.RR.', '..Rrrr..', '...RRrr.']][u], NINJA)
+    q.art(x + 7, y, [
+        '....kkkkkk...',
+        '..kkkkkkkkkk.',
+        '.kkvvkkkkkkkk',
+        'kkvkkkkkkkkkk',
+        'kkkkkkkkkkkkk',
+        'rrrwwwrrrrrrr',
+        'RRRwwwRRRRRRR',
+        'ssssssssskkkk',
+        'ssssssssskkkk',
+        'ssssssssskkkk',
+        'ssssssssskkkk',
+        '.ssssssskkkk.',
+        '..sssskkkkk..'], NINJA)
     if riled:
-        layer(p,rows(0,y-4+u*2,['aa..........','aaa.........','.aaa........','...aaa......','....aaa.....','......aaa...','.......aaa..','.........aa.']),LIN)
-        layer(p,rows(9,y+3+u*2,['...a','..a.','.a..']),GOLD)
-        p.rect(12,y+5+u,3,2,'#ffd9b0')
+        q.art(x + 7, y + 7, ['.k....k..', '.kk..kk..', '.........', '.krrrk...', '..krk....'], NINJA)
+        body = [
+            '......vvvrrrrrrvvv......',
+            '...vvvvvvvrRrrvvvvvv....',
+            '.vvvvvvvvvvrrvkkvvvvvv..',
+            'vvvvvvvvvvvrv...kvvvvvv.',
+            'vvVVVVkvvvvvv....kVVvvvv',
+            '.VV..k.rrrrrr......kVVV.',
+            '.....vvvvvvvvv..........',
+            '...vvvvvvvvvvvvv........',
+            '..vvvVVVVVVVVvvvv.......',
+            '..kkk........kkkk.......',
+            '.rrrr........rrrr.......']
     else:
-        layer(p,rows(0,y+7,['.aaaaaaaaa.','aaaaaaaaaa.']),LIN); layer(p,rows(10,y+5,['a','a','a','a']),GOLD); p.rect(12,y+7,3,2,'#ffd9b0')
-    # crown
-    x,y=14-u,3+u
-    layer(p,rows(x,y,['a...aa...a','aa.aaaa.aa','aaaaaaaaaa','aaaaaaaaaa','aaaaaaaaaa','.aaaaaaaa.']),GOLD)
-    p.rect(x+4,y+3,2,2,'#ff4a5e'); p.dot(x+1,y+3,'#ff4a5e'); p.dot(x+8,y+3,'#ff4a5e')
+        q.art(x + 7, y + 8, ['.k....k..', '.k....k..', '...k..k..', '....kk...'], NINJA)
+        body = [
+            '......vvvrrrrrrvvv......',
+            '.....vvvvvrRrrvvvvv.....',
+            '....vvvvvvvrrvvvvvvv....',
+            '...vvvvVkvvrvkvvvvvvv...',
+            '..vvvvVk.vvvv.kVvvvvvv..',
+            '..VVVVk.rrrrrr..kVVVVV..',
+            '.......vvvvvvvv.........',
+            '......vvvvvvvvvv........',
+            '.....vvVVVVVVVVvv.......',
+            '.....kkk....kkkk........',
+            '....rrrr....rrrr........']
+    q.art(x, y + 13, body, NINJA)
+    q.outline(INK)
+    p.im.alpha_composite(q.im)
+
+
+def slime(f):
+    riled, u = f >= 2, f % 2
+    p = Pix(50, 50)
+    M = PINK if riled else GEL
+    # the wave, curling over him
+    layer(p, lambda q: q.poly(curve([(8, 47), (7, 43), (12, 40), (21, 39), (32, 38), (37, 33), (39, 26), (36, 20), (29, 17), (21, 17 + u), (14, 20 + u), (11, 25 + u), (9, 20 + u), (11, 15 + u), (18, 11 + u), (27, 9 + u), (37, 11 + u), (44, 17 + u), (47, 27), (48, 38), (46, 47)], 6), '#ffffff'), M)
+    for yy in range(44, 48):
+        for x in range(p.w):
+            if p.im.getpixel((x, yy)) == c(M[1]):
+                p.im.putpixel((x, yy), c(M[2]))
+    p.art(38, 15 + u, ['aa..', '.aa.', '..aa', '...a', '...a'], {'a': '#ffffff'})
+    p.art(43, 28, ['a', 'a', 'a', 'a'], {'a': M[0]})
+    # its crown, on the crest
+    layer(p, rows(22, 1 + u, ['a....a....a', 'aa..aaa..aa', 'aaaaaaaaaaa', 'aaaaaaaaaaa', 'aaaaaaaaaaa', '.aaaaaaaaa.', '.aaaaaaaaa.']), GOLD)
+    p.art(24, 5 + u, ['r..rr..r', '...rr...'], {'r': '#ff4a5e'})
+    if riled:
+        q = Pix(p.w, p.h)
+        q.art(1, 33 + u, ['ww.......g..', '.wwwwwwwwggg', '...wwwwwwg..', '.........g..'], NINJA)
+        q.outline(INK)
+        p.im.alpha_composite(q.im)
+    ninja(p, 10, 19 + u, riled, u)
     return p
 
 
