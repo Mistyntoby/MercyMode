@@ -3,6 +3,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using MercyMode.Battle;
 using ReLogic.Content;
+using Terraria;
 using Terraria.ModLoader;
 
 namespace MercyMode.DarkWorld.Chapters
@@ -10,44 +11,108 @@ namespace MercyMode.DarkWorld.Chapters
 	/// <summary>
 	/// A room the way Deltarune draws a small one: a plain floor of one colour, and nothing but black round it. What makes it
 	/// a room is the big things in it (<see cref="ChapterMap.Stand"/>, <see cref="ChapterMap.Hang"/>).
+	/// The map's tiles only say roughly where the floor is: its edge is one bending line through them, a map pixel to a step.
 	/// </summary>
-	public sealed class FlatSkin : TileSkin
+	public class FlatSkin : TileSkin
 	{
-		private const int T = DarkMap.Tile, Board = 10;
-		private readonly Color floor, mark;
+		private const int T = DarkMap.Tile;
+		private readonly Color floor, mark, rim;
+
+		private Texture2D drawn;
+		private ChapterMap of;
+		private int version;
+
+		/// <summary>How far a corner is rounded off, and how far the edge wanders, in map pixels.</summary>
+		public int Round { get; init; } = 17;
+		public float Wander { get; init; } = 2.5f;
 
 		/// <param name="mark">The odd scratch in the floor.</param>
-		public FlatSkin(string path, Color floor, Color mark) : base(path) => (this.floor, this.mark) = (floor, mark);
-
-		private static bool Open(ChapterMap m, int x, int y) => m.At(x, y) is not ('#' or '/');
+		/// <param name="rim">Between the floor and the black, where the edge bends.</param>
+		public FlatSkin(string path, Color floor, Color mark, Color rim) : base(path) => (this.floor, this.mark, this.rim) = (floor, mark, rim);
 
 		public override void Draw(ChapterMap m, Vector2 cam, Vector2 view, int age)
 		{
-			for (int y = 0; y < m.Height; y++)
-				for (int x = 0; x < m.Width; x++)
+			if (drawn == null || of != m || version != m.Version || drawn.IsDisposed)
+			{
+				drawn?.Dispose();
+				drawn = new Texture2D(Main.graphics.GraphicsDevice, m.Width * T, m.Height * T);
+				drawn.SetData(Paint(m));
+				(of, version) = (m, m.Version);
+			}
+			DrDraw.Sb.Draw(drawn, Vector2.Zero, Color.White);
+		}
+
+		/// <summary>The whole floor, a pixel to a map pixel.</summary>
+		private Color[] Paint(ChapterMap m)
+		{
+			int w = m.Width * T, h = m.Height * T;
+			var on = new float[w * h];
+			for (int y = 0; y < h; y++)
+				for (int x = 0; x < w; x++)
 				{
-					float px = x * T, py = y * T;
-					int n = (x * 37 + y * 61 + x * y * 7) % 97;
-					if (m.At(x, y) == '/')
-						// Each board ends where it likes
-						for (int i = 0; i < T / Board; i++)
-						{
-							int w = 3 + (n * 5 + i * 11) % 15;
-							DrDraw.Rect(Open(m, x - 1, y) ? px : px + T - w, py + i * Board, w, Board, floor);
-						}
-					if (!Open(m, x, y))
-						continue;
-					DrDraw.Rect(px, py, T, T, floor);
-					if (n % 7 == 3)
-						DrDraw.Rect(px + 2 + n % 11, py + 4 + n % 13, 6f, 1f, mark);
-					// Its corners are a little round
-					foreach ((int dx, int dy) in new[] { (-1, -1), (1, -1), (-1, 1), (1, 1) })
-						if (y + dy < m.Height && m.At(x + dx, y) == '#' && m.At(x, y + dy) == '#')
-						{
-							DrDraw.Rect(dx < 0 ? px : px + T - 2, dy < 0 ? py : py + T - 1, 2f, 1f, Color.Black);
-							DrDraw.Rect(dx < 0 ? px : px + T - 1, dy < 0 ? py : py + T - 2, 1f, 2f, Color.Black);
-						}
+					// (Slow waves of different lengths, so no two stretches of an edge are the same)
+					float dx = Wander * ((float)Math.Sin(y * 0.047f + 1.3f) + 0.6f * (float)Math.Sin(y * 0.113f + x * 0.021f)), dy = Wander * 0.6f * (float)Math.Sin(x * 0.041f + 0.7f);
+					int tx = (int)Math.Floor((x + dx) / T), ty = Math.Clamp((int)Math.Floor((y + dy) / T), 0, m.Height - 1);
+					on[y * w + x] = Floor(m.At(tx, ty)) ? 1f : 0f;
 				}
+			on = Soften(Soften(on, w, h), w, h);
+			var paint = new Color[w * h];
+			bool On(int x, int y) => on[Math.Clamp(y, 0, h - 1) * w + Math.Clamp(x, 0, w - 1)] > 0.5f;
+			for (int y = 0; y < h; y++)
+				for (int x = 0; x < w; x++)
+				{
+					if (On(x, y))
+						paint[y * w + x] = Texel(m, x, y);
+					// The pixel in the crook of a step
+					else if ((On(x - 1, y) || On(x + 1, y)) && (On(x, y - 1) || On(x, y + 1)))
+						paint[y * w + x] = rim;
+				}
+			for (int ty = 0; ty < m.Height; ty++)
+				for (int tx = 0; tx < m.Width; tx++)
+				{
+					int n = (tx * 37 + ty * 61 + tx * ty * 7) % 97, px = tx * T + n % 11, py = ty * T + n % 19;
+					if (n % 7 != 3)
+						continue;
+					for (int i = 0; i < 4 + n % 5; i++)
+						if (On(px + i - 3, py) && On(px + i + 3, py) && px + i < w && py < h)
+							paint[(py + (i > 4 ? 1 : 0)) * w + px + i] = mark;
+				}
+			return paint;
+		}
+
+		private static bool Floor(char c) => c != '#';
+
+		/// <summary>The floor's own colour at a map pixel; a skin with a pattern changes it.</summary>
+		protected virtual Color Texel(ChapterMap m, int x, int y) => floor;
+
+		private float[] Soften(float[] a, int w, int h)
+		{
+			var across = new float[a.Length];
+			var down = new float[a.Length];
+			int r = Round / 2;
+			for (int y = 0; y < h; y++)
+			{
+				float sum = 0f;
+				for (int i = -r - 1; i < r; i++)
+					sum += a[y * w + Math.Clamp(i, 0, w - 1)];
+				for (int x = 0; x < w; x++)
+				{
+					sum += a[y * w + Math.Min(x + r, w - 1)] - a[y * w + Math.Max(x - r - 1, 0)];
+					across[y * w + x] = sum / (r * 2 + 1);
+				}
+			}
+			for (int x = 0; x < w; x++)
+			{
+				float sum = 0f;
+				for (int i = -r - 1; i < r; i++)
+					sum += across[Math.Clamp(i, 0, h - 1) * w + x];
+				for (int y = 0; y < h; y++)
+				{
+					sum += across[Math.Min(y + r, h - 1) * w + x] - across[Math.Max(y - r - 1, 0) * w + x];
+					down[y * w + x] = sum / (r * 2 + 1);
+				}
+			}
+			return down;
 		}
 	}
 
@@ -61,12 +126,13 @@ namespace MercyMode.DarkWorld.Chapters
 	{
 		private Asset<Texture2D> sheet;
 
-		public void Draw(Vector2 feet, bool lines)
+		/// <param name="until">Nothing of it below here.</param>
+		public void Draw(Vector2 feet, bool lines, float until = float.MaxValue)
 		{
 			sheet ??= ModContent.Request<Texture2D>("MercyMode/DarkWorld/Tiles/" + Path, AssetRequestMode.ImmediateLoad);
 			Texture2D t = sheet.Value;
 			int w = Deep > 0 ? t.Width / 2 : t.Width;
-			DrDraw.Sb.Draw(t, new Vector2((float)Math.Round(feet.X - w / 4f), feet.Y - t.Height / 2f), new Rectangle(lines ? w : 0, 0, w, t.Height), Color.White, 0f, Vector2.Zero, 0.5f, SpriteEffects.None, 0f);
+			DrDraw.Sb.Draw(t, new Vector2((float)Math.Round(feet.X - w / 4f), feet.Y - t.Height / 2f), new Rectangle(lines ? w : 0, 0, w, (int)Math.Min(t.Height, (until - feet.Y) * 2f + t.Height)), Color.White, 0f, Vector2.Zero, 0.5f, SpriteEffects.None, 0f);
 		}
 	}
 }
