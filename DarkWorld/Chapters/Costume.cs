@@ -10,20 +10,21 @@ namespace MercyMode.DarkWorld
 {
 	/// <summary>
 	/// Something of Terraria's, turned into a Darkner as it's first drawn: its own sprite (from the player's own game, so
-	/// modded ones too) in fewer colours, with a dark line round it, and for an object a face, gloves and shoes. For the many
+	/// modded ones too) in fewer colours, with a dark line round it. An object becomes somebody's head: there's a body in a coat
+	/// under it (<see cref="CostumeBody"/>), and eyes in the dark of it. For the many
 	/// enemies nobody has drawn by hand.
 	/// </summary>
 	public sealed class Costume
 	{
 		private readonly int item, npc;
-		/// <summary>Left as the thing it is.</summary>
-		private bool plain;
+		private readonly CostumeBody body;
+		private readonly int coat;
 		private Texture2D sheet;
 
-		private Costume(int item, int npc) => (this.item, this.npc) = (item, npc);
-		public static Costume OfItem(int type) => new(type, 0);
+		private Costume(int item, int npc, CostumeBody body = null, int coat = 0) => (this.item, this.npc, this.body, this.coat) = (item, npc, body, coat);
+		public static Costume OfItem(int type, CostumeBody body, int coat) => new(type, 0, body, coat);
 		/// <summary>Not a Darkner, only an object out of the room, drawn the same way.</summary>
-		public static Costume OfThing(int type) => new(type, 0) { plain = true };
+		public static Costume OfThing(int type) => new(type, 0);
 		public static Costume OfNpc(int type) => new(0, type);
 
 		private static readonly Color Ink = new(18, 10, 30);
@@ -49,7 +50,7 @@ namespace MercyMode.DarkWorld
 			}
 			var px = new Color[frame.Width * frame.Height];
 			from.GetData(0, frame, px, 0, px.Length);
-			Color[] art = Dress(px, frame.Width, frame.Height, npc == 0 && !plain, out int w, out int h);
+			Color[] art = Dress(px, frame.Width, frame.Height, npc != 0, body, coat, out int w, out int h);
 			var tex = new Texture2D(Main.graphics.GraphicsDevice, w, h);
 			tex.SetData(art);
 			return tex;
@@ -59,7 +60,7 @@ namespace MercyMode.DarkWorld
 		/// The four frames (calm, calm, riled, riled), three texture pixels to a drawn one. Terraria's art is two to one, and
 		/// that's undone first. Pure arithmetic: the lab runs it too.
 		/// </summary>
-		internal static Color[] Dress(Color[] px, int w, int h, bool dressed, out int outW, out int outH)
+		internal static Color[] Dress(Color[] px, int w, int h, bool dark, CostumeBody body, int coat, out int outW, out int outH)
 		{
 			// One pixel for each two by two, and only the part with something in it
 			int nw = Math.Max(1, w / 2), nh = Math.Max(1, h / 2);
@@ -76,16 +77,18 @@ namespace MercyMode.DarkWorld
 				}
 			if (right < 0)
 				(left, right, top, bottom) = (0, 0, 0, 0);
-			// Small things grow: a candle has to look the player in the eye
-			int grow = bottom - top + 1 < 14 ? 2 : 1;
+			// Small things grow: a head has to be bigger than its eyes
+			int grow = Math.Max(right - left, bottom - top) + 1 < (body == null ? 14 : 10) ? 2 : 1;
 			int bw = (right - left + 1) * grow, bh = (bottom - top + 1) * grow;
-			var body = new Color[bw, bh];
+			var thing = new Color[bw, bh];
 			for (int y = 0; y < bh; y++)
 				for (int x = 0; x < bw; x++)
-					body[x, y] = art[left + x / grow, top + y / grow];
-			FewColours(body, bw, bh);
+					thing[x, y] = art[left + x / grow, top + y / grow];
+			FewColours(thing, bw, bh, dark);
 
-			int sideW = dressed ? 6 : 2, feet = dressed ? 4 : 1, cw = bw + sideW * 2 + 2, ch = bh + feet + 4;
+			const int bodyW = 19;
+			int under = body == null ? 0 : Math.Max(body.Calm.Length, body.Riled.Length) - 3;
+			int cw = Math.Max(bw, body == null ? 0 : bodyW + 4) + 8, ch = bh + under + 5;
 			outW = cw * Times;
 			outH = ch * 4 * Times;
 			var sheet = new Color[outW * outH];
@@ -99,48 +102,38 @@ namespace MercyMode.DarkWorld
 					if (x >= 0 && y >= 0 && x < cw && y < ch)
 						c[x, y] = col;
 				}
-				int ox = sideW + 1, oy = 1 + up;
+				// The head bobs over the body; on its own it hops
+				int ox = (cw - bw) / 2 - (riled && body != null ? 2 : 0), oy = ch - 2 - under - bh + (body == null ? -up : up);
 				// Leaning at you when it's cross
-				int Lean(int y) => riled ? -(bh - y) * 3 / Math.Max(12, bh) : 0;
+				int Lean(int y) => riled && body == null ? -(bh - y) * 3 / Math.Max(12, bh) : 0;
 				for (int y = 0; y < bh; y++)
 					for (int x = 0; x < bw; x++)
-						if (body[x, y].A > 0)
-							Dot(ox + x + Lean(y), oy + y, body[x, y]);
-				if (dressed)
+						if (thing[x, y].A > 0)
+							Dot(ox + x + Lean(y), oy + y, thing[x, y]);
+				if (body != null)
 				{
-					// Two shoes, two gloves that float, and eyes in a dark slit where it's widest near the top
-					foreach (int s in new[] { bw / 4, bw * 3 / 4 })
-						for (int i = -2; i <= 1; i++)
-							for (int j = 0; j < 2; j++)
-								Dot(ox + s + i, ch - 3 + j, j == 0 ? Color.White : new Color(185, 180, 224));
-					int gy = oy + bh / 2 + (riled ? -3 - up * 2 : up);
-					foreach (int gx in new[] { 1, cw - 5 })
-						for (int i = 0; i < 4; i++)
-							for (int j = 0; j < 3; j++)
-								if (j > 0 || i is 1 or 2)
-									Dot(gx + i, gy + j, j < 2 ? Color.White : new Color(185, 180, 224));
-					int row = 0, wide = -1, from = 0;
-					for (int y = bh / 6; y <= Math.Max(bh / 6, bh / 2); y++)
-					{
-						int a = -1, b = -1;
-						for (int x = 0; x < bw; x++)
-							if (body[x, y].A > 0)
-							{
-								a = a < 0 ? x : a;
-								b = x;
-							}
-						if (a >= 0 && b - a > wide)
-							(row, wide, from) = (y, b - a, a);
-					}
-					int half = Math.Clamp(wide / 2 - 1, 3, 6), mid = ox + from + wide / 2 + Lean(row), ey = oy + row;
-					for (int x = -half; x <= half; x++)
+					// Eyes in the dark of it
+					int mid = ox + bw / 2 - 2, ey = oy + Math.Max(0, bh / 2 - 2);
+					for (int x = -4; x <= 4; x++)
 						for (int y = 0; y < 5; y++)
-							if (y is > 0 and < 4 || Math.Abs(x) < half)
+							if (y is > 0 and < 4 || Math.Abs(x) < 4)
 								Dot(mid + x, ey + y, Ink);
 					Color eye = riled ? new Color(255, 74, 94) : new Color(255, 226, 122);
 					foreach (int s in new[] { -1, 1 })
 						for (int j = 0; j < 3; j++)
 							Dot(mid + s * (riled ? 3 - j : 2), ey + 1 + j, eye);
+					// And whoever is under it, hands in front
+					string[] rows = riled ? body.Riled : body.Calm;
+					var (light, middle, deep) = CostumeBody.Coats[coat % CostumeBody.Coats.Length];
+					int bx = (cw - bodyW) / 2, by = ch - 2 - rows.Length;
+					for (int y = 0; y < rows.Length; y++)
+						for (int x = 0; x < bodyW; x++)
+							if (rows[y][x] != '.')
+								Dot(bx + x, by + y, rows[y][x] switch
+								{
+									'L' => light, 'M' => middle, 'D' => deep, 'A' => new Color(255, 210, 74), 'W' => Color.White, 'S' => new Color(185, 180, 224),
+									'T' => new Color(48, 40, 92), _ => body.Shoes,
+								});
 				}
 				// The line round it
 				for (int y = 0; y < ch; y++)
@@ -158,7 +151,7 @@ namespace MercyMode.DarkWorld
 		}
 
 		/// <summary>Its most used colours, the rest going to the nearest of them; a little stronger than in the light.</summary>
-		private static void FewColours(Color[,] art, int w, int h)
+		private static void FewColours(Color[,] art, int w, int h, bool dark)
 		{
 			var count = new Dictionary<Color, int>();
 			for (int y = 0; y < h; y++)
@@ -177,7 +170,11 @@ namespace MercyMode.DarkWorld
 						Color c = keep.OrderBy(k => Far(k, art[x, y])).First();
 						float grey = (c.R + c.G + c.B) / 3f;
 						int Strong(int v) => (int)MathHelper.Clamp(grey + (v - grey) * 1.35f, 0f, 255f);
-						art[x, y] = new Color(Strong(c.R), Strong(c.G), Strong(c.B));
+						c = new Color(Strong(c.R), Strong(c.G), Strong(c.B));
+						// Someone changed by the dark: their shadows have gone violet
+						if (dark && grey < 110f)
+							c = Color.Lerp(c, new Color(74, 40, 150), 0.6f);
+						art[x, y] = c;
 					}
 		}
 	}

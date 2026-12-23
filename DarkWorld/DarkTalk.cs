@@ -17,6 +17,8 @@ namespace MercyMode.DarkWorld
 		/// <summary>The text on screen ends in a choice.</summary>
 		public static bool Asking => yes != null;
 		public static bool OnYes { get; private set; }
+		/// <summary>Who's talking, if it's someone from the story.</summary>
+		internal static DarkCast With { get; private set; }
 
 		/// <summary>How often each thing's been looked at this visit.</summary>
 		private static readonly Dictionary<DarkThing, int> looked = new();
@@ -24,6 +26,7 @@ namespace MercyMode.DarkWorld
 		public static void Reset()
 		{
 			looked.Clear();
+			With = null;
 			Forget();
 		}
 
@@ -99,6 +102,7 @@ namespace MercyMode.DarkWorld
 		{
 			looked.TryGetValue(thing, out int before);
 			looked[thing] = before + 1;
+			With = thing.Who;
 			switch (thing.Kind)
 			{
 				case ThingKind.Star:

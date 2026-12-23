@@ -24,9 +24,16 @@ namespace MercyMode.DarkWorld.Chapters
 			return new FoeKind
 			{
 				Key = "object:" + o.Item, Name = part.Name, Gait = part.Gait, Chase = part.Gait == Gait.Hop ? 1.9f : 1.4f, Lunges = part.Lunges,
-				Tough = part.Tough, Costume = Costume.OfItem(o.Id), Fight = () => new ObjectEnemy(part, o.Id),
+				Tough = part.Tough, Costume = Costume.OfItem(o.Id, BodyOf(o.Family), (int)o.Family), Fight = () => new ObjectEnemy(part, o.Id),
 			};
 		}
+
+		private static CostumeBody BodyOf(ObjectFamily f) => f switch
+		{
+			ObjectFamily.Light or ObjectFamily.Book or ObjectFamily.Banner or ObjectFamily.Picture => CostumeBody.Cape,
+			ObjectFamily.Storage or ObjectFamily.Bed or ObjectFamily.Station or ObjectFamily.Trap or ObjectFamily.Machine or ObjectFamily.Plant or ObjectFamily.Water => CostumeBody.Squat,
+			_ => CostumeBody.Coat,
+		};
 
 		/// <summary>One of Terraria's enemies, by its type.</summary>
 		public static FoeKind Of(int npc)

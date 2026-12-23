@@ -767,7 +767,7 @@ Resolution 640x480. All sizes below in those pixels.
 - `DarkRecipe.Read` runs as the knife lands: furniture by family, chest contents (they stay in the chests), biome, depth, size, and who
   lives in the biome from the Bestiary (modded enemies too). Saved with the dark room, with the chapter's name and the story's flags.
 - Generated enemies: `Costume` turns an item's or an enemy's own sprite into a Darkner sheet as it's first drawn (6 colours, outline;
-  face, gloves and shoes for objects). `Darkner` is the one NPC behind all of them.
+  an object is the head of somebody in a coat, `CostumeBody`). `Darkner` is the one NPC behind all of them.
 - `Dice` is our own xorshift: .NET's string hashes differ from run to run.
 - A chest per chapter and character, not per fountain: otherwise fountains would be a way to farm it.
 - Cyber World needs the player's Deltarune; without it a machine room gets a chapter.

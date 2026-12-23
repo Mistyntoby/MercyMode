@@ -68,7 +68,7 @@ namespace MercyMode.Lab
 
 			// An object nobody drew, dressed up
 			var px = Enumerable.Repeat(new Color(150, 90, 50), 32 * 32).ToArray();
-			Color[] art = Costume.Dress(px, 32, 32, true, out int w, out int h);
+			Color[] art = Costume.Dress(px, 32, 32, false, CostumeBody.Coat, 0, out int w, out int h);
 			Check(art.Length == w * h && h % 4 == 0 && art.Any(c => c.A > 0), "the costume came out empty");
 
 			var picked = new Dictionary<string, int>();

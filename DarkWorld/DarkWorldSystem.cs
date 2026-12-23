@@ -635,7 +635,11 @@ namespace MercyMode.DarkWorld
 			sb.End();
 			sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, m);
 			DrDraw.Transform = m;
-			bool top = playerScreenY / scale > 250f;
+			float over = playerScreenY / scale;
+			// (Someone who's talking is a lot taller than the player: the box stays off their face)
+			if (DarkTalk.With is DarkCast who)
+				over += (who.Feet.Y - 36f - Pos.Y) * 2f;
+			bool top = over > 250f;
 			float y = top ? 2f : 312f;
 			// The corner jewels turn a frame every 10 of Deltarune's
 			DrDraw.DarkBox(24f, y, 616f, y + 166f, textAge / 20);
