@@ -766,8 +766,11 @@ Resolution 640x480. All sizes below in those pixels.
 - `docs/dark-chapters.md` is how it works and how to write a chapter. One chapter so far: The Empty House, which any room can be.
 - `DarkRecipe.Read` runs as the knife lands: furniture by family, chest contents (they stay in the chests), biome, depth, size, and who
   lives in the biome from the Bestiary (modded enemies too). Saved with the dark room, with the chapter's name and the story's flags.
-- Generated enemies: `Costume` turns an item's or an enemy's own sprite into a Darkner sheet as it's first drawn (6 colours, outline;
-  an object is the head of somebody in a coat, `CostumeBody`). `Darkner` is the one NPC behind all of them.
+- Generated enemies: `Costume` turns an item's or an enemy's own sprite into a Darkner sheet as it's first drawn (7 colours, EPX
+  for small ones so they aren't twice as coarse, outline). The body is one of five in `DarkWorld/Foes/Bodies.txt`, written by
+  `tools/art/costume_bodies.py`: porter (carries it), dandy (wears it), warden (holds it) for objects; strider and drifter for
+  creatures, which bring their own head (cut at the neck if they're shaped like a person). `MERCYMODE_DEMO=costumes` makes
+  a picture of all of them. `Darkner` is the one NPC behind all of them.
 - `Dice` is our own xorshift: .NET's string hashes differ from run to run.
 - A chest per chapter and character, not per fountain: otherwise fountains would be a way to farm it.
 - Cyber World needs the player's Deltarune; without it a machine room gets a chapter.
