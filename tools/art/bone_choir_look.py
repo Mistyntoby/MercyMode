@@ -6,17 +6,20 @@ from PIL import Image, ImageDraw
 import bone_choir_rooms as R
 T=20
 h=lambda s: tuple(int(s[i:i+2],16) for i in (1,3,5))+(255,)
-WALL=dict(paper='#1b2450',print='#222d60',rail='#5a72bd',railD='#34447f',panel='#232e63',groove='#151c40',lip='#3d4f92',skirt='#2b3973',board='#3b4272',seam='#2f3560',boardL='#444c80')
+WALL=dict(paper='#1b2450',print='#222d60',rail='#5a72bd',railD='#34447f',panel='#232e63',groove='#151c40',lip='#3d4f92',skirt='#2b3973',)
+BOARDS=dict(Blue=('#5c5880','#4c496d','#666290'),Green=('#5c6a68','#4c5957','#677673'),Pink=('#6b5a78','#5a4b67','#776586'))
 WINE=dict(edge='#2c0c1c',trim='#bb8470',trimD='#84504f',band='#561b35',knot='#8a3f56',line='#96475f',fill='#7a2a46',fleck='#6d243e')
 def hash_(a,b): return (a*7349+b*9151+a*b*31)%997
 H=108
 def render(rows,hue,flecks=True):
     by=R.HUES[hue]; pal={}
     for k,v in WALL.items():
-        t=Image.new('RGBA',(1,1),h(v)); pal[k]=R.turned(t,by).getpixel((0,0))
-    pal.update({k:h(v) for k,v in WINE.items()})
+        # (A pink wall goes further to violet, away from the carpet)
+        t=Image.new('RGBA',(1,1),h(v)); pal[k]=R.turned(t,62 if by==92 else by).getpixel((0,0))
+    pal.update(zip(('board','seam','boardL'),map(h,BOARDS[hue]))); pal.update({k:h(v) for k,v in WINE.items()})
     w=max(map(len,rows)); n=len(rows); at=lambda x,y: rows[min(max(y,0),n-1)][min(max(x,0),w-1)]
-    rug=lambda x,y: at(x//T,y//T)in 'rRAP' or at(x//T,y//T).isdigit()
+    plain=lambda c: c=='r' or c.isdigit()
+    rug=lambda x,y: (lambda a,b: plain(at(a,b)) or at(a,b) not in '#.' and sum(map(plain,(at(a-1,b),at(a+1,b),at(a,b-1),at(a,b+1))))>1)(x//T,y//T)
     floor=lambda x,y: at(x//T,y//T)!='#'
     im=Image.new('RGBA',(w*T,n*T),(0,0,0,255)); px=im.load()
     # tops of the floor, column by column; a doorway two wide goes by what's beside it
@@ -78,10 +81,10 @@ def render(rows,hue,flecks=True):
                         if 0<=j<len(b) and 0<=i<4 and b[j][i]=='#': k='fleck'
                 px[x,y]=pal[k]
             else:
-                r=y//9; off=hash_(r,5)%50; k='board'
+                r=y//9; off=hash_(r,5)%120; k='board'
                 if y%9==8: k='seam'
-                elif (x+off)%(43+r*7%19)==0: k='seam'
-                elif y%9==0 and hash_((x+off)//(43+r*7%19),r)%3==0: k='boardL'
+                elif (x+off)%(97+r*7%31)==0: k='seam'
+                elif y%9==0 and hash_((x+off)//(97+r*7%31),r)%3==0: k='boardL'
                 px[x,y]=pal[k]
                 # the floor's own edge, over nothing
                 if not floor(x,y+4): px[x,y]=pal['skirt'] if floor(x,y+1) else pal['groove']
