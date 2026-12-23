@@ -13,6 +13,7 @@ using Terraria.ID;
 using Terraria.Localization;
 using Terraria.ModLoader;
 using Terraria.UI;
+using MercyMode.DarkWorld;
 using MercyMode.Deltarune;
 using static MercyMode.Battle.BattleConstants;
 
@@ -101,6 +102,8 @@ namespace MercyMode.Battle
 		private Vector2 enemyAttackDirection;
 		private int patternSoundCooldown;
 		private int textSoundedThrough;
+		/// <summary>Letters of this text that sounded so far (a character's voice skips some).</summary>
+		private int textSounded;
 
 		// music
 		private SoundEffectInstance music;
@@ -594,6 +597,7 @@ namespace MercyMode.Battle
 			WrapText();
 			textShown = 0;
 			textSoundedThrough = 0;
+			textSounded = 0;
 		}
 
 		/// <summary>Shows text boxes one after another (Z to continue), then runs <paramref name="then"/>.</summary>
@@ -851,7 +855,8 @@ namespace MercyMode.Battle
 			{
 				if (!DrDraw.WriterSounds(text[i]))
 					continue;
-				Sfx("text");
+				if (!DarkVoices.Letter(talkSpeaker?.Name, textSounded++))
+					Sfx("text");
 				break;
 			}
 			textSoundedThrough = visibleCharacters;
@@ -1558,9 +1563,19 @@ namespace MercyMode.Battle
 			int typed = longest * 2 + 4;
 			// Each one's voice as it starts (a little apart in a group), then soft blips while the words type out
 			for (int i = 0; i < talking.Count; i++)
-				if (phaseTicks == 1 + i * 8 && talking[i].E.Voice is Terraria.Audio.SoundStyle voice)
+				if (phaseTicks == 1 + i * 8 && !DarkVoices.Has(talking[i].E.Name) && talking[i].E.Voice is Terraria.Audio.SoundStyle voice)
 					AttackSfx.Vanilla(voice with { PitchVariance = 0.15f }, 0.7f);
-			if (phaseTicks < typed && phaseTicks % 4 == 2)
+			// (Somebody with a voice of their own talks with that; if there are several, the first who's still going)
+			int at = phaseTicks / 2;
+			string words = null;
+			BattleEnemy talker = talking.FirstOrDefault(e => DarkVoices.Has(e.E.Name) && (words = BubblePlain(e.Bubble)).Length > at);
+			if (talker != null)
+			{
+				if (phaseTicks % 2 == 0 && DrDraw.WriterSounds(words[at]))
+					if (!DarkVoices.Letter(talker.E.Name, words.Take(at).Count(DrDraw.WriterSounds)) && phaseTicks % 4 == 2)
+						DeltaruneAssets.Play("text", Terraria.ID.SoundID.MenuTick with { Volume = 0.4f });
+			}
+			else if (phaseTicks < typed && phaseTicks % 4 == 2)
 				DeltaruneAssets.Play("text", Terraria.ID.SoundID.MenuTick with { Volume = 0.4f });
 			// The same length on every screen in a party (the box opens together); alone, Z moves it on
 			bool skip = !Net.BattleNet.InParty && phaseTicks > typed && phaseTicks > 12 && Confirm;

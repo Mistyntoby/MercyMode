@@ -45,6 +45,8 @@ namespace MercyMode.DarkWorld
 		public static string Text = "";
 		private static int textAge, textShown;
 		private static float voice;
+		private static string speaker;
+		private static int sounded;
 		private static int age;
 
 		/// <summary>Whether DrawPlayer is running for the Dark World (lit fully, not by the tile the player stands on).</summary>
@@ -176,7 +178,9 @@ namespace MercyMode.DarkWorld
 			Text = DrDraw.WrapColumns(DarkStory.Fill(text), DrDraw.WriterColumns);
 			// Everybody has a voice of their own; it stays for the rest of what they're saying
 			var name = System.Text.RegularExpressions.Regex.Match(Text, @"^\* ([A-Z][A-Z .'-]+):");
-			voice = name.Success ? DarkTalk.Voice(name.Groups[1].Value) : 0f;
+			speaker = name.Success ? name.Groups[1].Value : null;
+			voice = speaker != null ? DarkTalk.Voice(speaker) : 0f;
+			sounded = 0;
 			textAge = 0;
 			textShown = 0;
 		}
@@ -322,7 +326,7 @@ namespace MercyMode.DarkWorld
 					textShown = Text.Length;
 				else if (!done && textAge % 2 == 0)
 				{
-					if (DrDraw.WriterSounds(Text[textShown]))
+					if (DrDraw.WriterSounds(Text[textShown]) && !DarkVoices.Letter(speaker, sounded++))
 						DarkFountain.Sound("text", SoundID.MenuTick, Main.LocalPlayer.Center, voice);
 					textShown++;
 				}
