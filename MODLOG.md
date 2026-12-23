@@ -576,5 +576,17 @@ Resolution 640x480. All sizes below in those pixels.
 - It does not save the game: Terraria's autosave already does, and saving only the player would let items be duplicated.
 - The box (`SavePointBox`) doesn't hold the player, since the world keeps running: pages turn after 110 ticks or on another right
   click; walking 12 tiles off, getting hurt or a battle closes it.
-- Deltarune assets: `spr_savepoint` (doubled, a frame every 10 ticks as `image_speed` 0.2), `snd_power`, `snd_save`. Fallback art
-  is original.
+- Deltarune assets: `snd_power`, `snd_save`. The look is original for everyone (next section).
+
+## The star in a bottle (2026-12-23)
+
+- nick on the Dark World's star: "it just looks like a flower". Picked out of three moving mockups: a star caught in a bottle.
+  Same thing in both worlds now, so `spr_savepoint` isn't used for these any more (rooms read from Cyber World are their own).
+- `DarkWorld/SaveBottle.cs` (when which frame, the light, drawing) and `SaveBottle.png`: 92 frames of 64 x 62, saved doubled, made
+  by `tools/art/save_bottle.py`. Run that after changing a pose; it writes the item and the tile too.
+- Idle: leans one way and the other. Near (50 map px, 5 tiles in Terraria): hops at the cork. Left: sinks for a second and a half.
+  Used: out through the neck, a spin, back in, 120 ticks. In Terraria it only comes out if it heals.
+- No face: a chubby yellow star with two tall dark eyes is Mario's.
+- The light on the floor is drawn by rows of the player's pixels, only where the caller says there's floor (`InRoom`).
+- The placed one is bigger than its 2 x 2 tiles (42 x 50 px), and the star jumps about 5 tiles up: under a low ceiling it's drawn
+  over the blocks for a moment.

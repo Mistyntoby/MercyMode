@@ -222,6 +222,7 @@ namespace MercyMode.DarkWorld
 					Exit();
 					break;
 				case 'S':
+					SaveBottle.TouchNear(Pos);
 					DarkFountain.Sound("heal", SoundID.Item4, Main.LocalPlayer.Center);
 					Show("* (The darkness hums quietly.)\n* (You feel like this is only a test.)");
 					break;
