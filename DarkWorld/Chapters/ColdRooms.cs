@@ -381,7 +381,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("cold/run");
 			// A warm patch lies between the wind and the ice, and leaves one lane past it: some days the near one, some days the far
-			int nook = 8 + dice.Next(3), pipe = nook + 5 + dice.Next(2), ice = pipe + 5 + dice.Next(2), wide = 5 + dice.Next(3), far = ice + wide;
+			int nook = 6 + dice.Next(3), pipe = nook + 4 + dice.Next(2), ice = pipe + 5 + dice.Next(2), wide = 5 + dice.Next(3), far = ice + wide;
 			bool near = dice.Chance(0.5f);
 			var plan = new Plan(far + 14, 11).Fill(1, 7, far, 3).Fill(2, 6, 4, 4).Fill(nook, 4, 4, 2, 'n').Fill(nook + 1, 6, 2, 1, 'w')
 				.Fill(pipe, near ? 7 : 8, 4, 2, 'h').Fill(ice, 7, wide, 3, 'y').Fill(far, 6, 8, 4).Fill(far + 5, 7, 2, 2, 'h')
