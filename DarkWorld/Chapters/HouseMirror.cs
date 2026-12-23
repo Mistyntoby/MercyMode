@@ -68,7 +68,13 @@ namespace MercyMode.DarkWorld.Chapters
 			int half = last ? 9 : 7, wide = 5 + half * 2 + 2, x0 = 2, x1 = x0 + half - 1, y0 = 5, y1 = which switch { 1 => 10, 2 => 17, _ => 12 };
 			float middle = wide * DarkMap.Tile / 2f;
 			var from = which switch { 1 => new Point(3, 6), 2 => new Point(5, 16), _ => new Point(6, 9) };
-			for (int go = 0; go < 60; go++)
+			// The same thing on both sides, as far as the glass knows
+			DeckPiece pair = deck.Deal("h", p => p.Deep is > 0 and < 20 && p.Wide <= 50);
+			// (Beside the doorway, and nothing's put in front of it on either side)
+			int door = which == 2 ? 5 : 3;
+			float spot = which == 2 ? (x0 + door) * DarkMap.Tile / 2f : ((door + 2) + x1 + 1) * DarkMap.Tile / 2f;
+			bool Before(int x, int y) => y < y0 + 3 && Math.Min(Math.Abs(x * DarkMap.Tile + 10f - spot), Math.Abs((wide - 1 - x) * DarkMap.Tile + 10f - spot)) < pair.Across / 2f + 18f;
+			for (int go = 0; go < 200; go++)
 			{
 				var p = new FloorPlan(wide, y1 + (which == 1 ? 7 : 5)).Fill(x0, y0, x1, y1).Fill(wide - 1 - x1, y0, wide - 1 - x0, y1);
 				if (which == 1)
@@ -86,6 +92,12 @@ namespace MercyMode.DarkWorld.Chapters
 						char c = which == 2 && dice.Chance(0.5f) ? 'B' : 'b';
 						int w = c == 'B' ? 2 : 1, x = (side == 0 ? x0 : wide - 1 - x1) + dice.Next(half - w + 1), y = dice.Between(y0 + 1, y1 - 1);
 						bool free = which != 2 || x > 5 || y is < 10 or > 13;
+						for (int dx = 0; dx < w; dx++)
+							free &= !Before(x + dx, y);
+						// (Nor too close behind something else)
+						for (int dx = -1; dx <= w; dx++)
+							for (int dy = -2; dy <= 2; dy++)
+								free &= y + dy < 0 || y + dy >= plan.Length || plan[y + dy][x + dx] is not ('b' or 'B');
 						for (int dx = -1; dx <= w; dx++)
 							for (int dy = -1; dy <= 1; dy++)
 								free &= plan[y + dy][x + dx] is '.' or '#' && !(Math.Abs(x + dx - from.X) < 1 && Math.Abs(y + dy - from.Y) < 1);
@@ -94,13 +106,16 @@ namespace MercyMode.DarkWorld.Chapters
 					}
 				ChapterMap m = rose.Room("glass" + which, plan.Select(l => new string(l)).ToArray());
 				// (Nothing that's in the way in one of them is in another)
-				string[] Mixed(params string[] arts) => Deck.Row(dice, arts, 12);
+				string[] Mixed(char c, params string[] arts) => Deck.Scatter(dice, m, c, arts);
 				m.Letters = which switch
 				{
-					1 => new() { ['b'] = Mixed("Pot", "Globe", "Birdcage") },
-					2 => new() { ['B'] = Mixed("Barrel", "Barrel1"), ['b'] = Mixed("Candles", "Candles1", "Candles2", "Gumballs") },
-					_ => new() { ['b'] = Mixed("Vase", "Umbrellas", "Bust") },
+					1 => new() { ['b'] = Mixed('b', "Pot", "Globe", "Birdcage") },
+					2 => new() { ['B'] = Mixed('B', "Barrel", "Barrel1"), ['b'] = Mixed('b', "Candles", "Candles1", "Candles2", "Gumballs") },
+					_ => new() { ['b'] = Mixed('b', "Vase", "Umbrellas", "Bust") },
 				};
+				var things = Clear(m, dice);
+				if (m.Twins().Any())
+					continue;
 				// (Shut before the puzzle's made: or there'd be ways to do it that go through the gate)
 				m.Gate("solved:glass" + which, "* (It only opens for two.)");
 				GlassPuzzle g = GlassPuzzle.Make("glass" + which, m, dice, middle, from, which switch { 1 => 6, 2 => 14, _ => 9 }, which switch { 1 => 14, 2 => 40, _ => 30 }, last);
@@ -118,19 +133,13 @@ namespace MercyMode.DarkWorld.Chapters
 					g.Leaves = new Point(wide - 1, 8);
 					g.Done = new DarkScene("* (It looks at you.)", "* (Then it goes out by its own door,\nand you don't.)");
 				}
-				var things = Clear(m, dice);
 				for (int bottom = (y1 + 1) * DarkMap.Tile + 14; bottom > y0 * DarkMap.Tile; bottom -= 236)
 					m.Hang(glass, middle, bottom);
 				things.Take(middle, m.PixelH, 40f, m.PixelH);
-				// The same thing on both sides, as far as the glass knows
-				DeckPiece pair = deck.Deal("h", p => p.Deep is > 0 and < 20 && p.Wide <= 50);
-				// (Where there's least in front of it on either side, and not in the doorway)
-				float spot = Enumerable.Range(0, (half * DarkMap.Tile - pair.Wide - 12) / 5 + 1).Select(i => x0 * DarkMap.Tile + 6f + pair.Wide / 2f + i * 5f)
-					.OrderBy(x => Enumerable.Range(x0, half).Any(tx => m.At(tx, y0 - 1) != '#' && Math.Abs(tx * DarkMap.Tile + 10f - x) < pair.Wide / 2f + 10f)).ThenBy(x => new[] { x, wide * DarkMap.Tile - x }.Count(at => !things.Free(at, y0 * DarkMap.Tile + 11f, pair.Wide, pair.Tall))).ThenBy(x => Math.Abs(x - (x0 + half * 0.7f) * DarkMap.Tile)).First();
 				foreach (float x in new[] { spot, wide * DarkMap.Tile - spot })
 				{
 					m.Hang(deck.Art(pair), x, y0 * DarkMap.Tile + 11f);
-					things.Take(x, y0 * DarkMap.Tile + 11f, pair.Wide + 4f, pair.Tall);
+					things.Take(x, y0 * DarkMap.Tile + 11f, pair.Across + 4f, pair.Tall);
 				}
 				foreach (float x in new[] { (x0 + half / 2f) * DarkMap.Tile, (wide - x0 - half / 2f) * DarkMap.Tile })
 					Carpet(m, x, (y0 + y1 + 1.4f) * DarkMap.Tile / 2f, half * DarkMap.Tile / 2f - 22f, (y1 - y0 + 1) * DarkMap.Tile / 2f - 24f);
@@ -200,15 +209,14 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Bidding(DarkRecipe r, Deck stock)
 		{
 			Dice dice = r.Dice("house/auction");
-			var p = new FloorPlan(30, 16).Fill(6, 6, 23, 11).Fill(8, 12, 21, 12).Fill(9, 13, 10, 15).Fill(9, 15, 10, 15, '6').Fill(21, 0, 22, 5).Fill(21, 5, 22, 5, 'G').Fill(21, 0, 22, 0, '7')
-				.Put(15, 8, 'C').Put(19, 12, 'K').Put(12, 8, 'D');
-			// The public: chairs, and one of them's taken
-			for (int x = 8; x <= 20; x++)
-				for (int y = 10; y <= 12; y += 2)
-					if (x != 19 && dice.Chance(0.36f) && p.Rows[y][x - 1] != 'b' && p.Rows[y][x - 1] != 'K' && p.Rows[y][x + 1] != 'K')
-						p.Put(x, y, 'b');
+			var p = new FloorPlan(30, 19).Fill(6, 6, 23, 14).Fill(8, 15, 21, 15).Fill(14, 16, 15, 18).Fill(14, 18, 15, 18, '6').Fill(21, 0, 22, 5).Fill(21, 5, 22, 5, 'G').Fill(21, 0, 22, 0, '7')
+				.Put(15, 8, 'C').Put(20, 14, 'K').Put(12, 8, 'D');
+			// The public: two rows of chairs with a way through the middle to her. One or two are missing, and one of them's taken
+			var seats = new[] { new Point(9, 11), new Point(12, 11), new Point(17, 11), new Point(20, 11), new Point(9, 14), new Point(12, 14), new Point(17, 14) };
+			foreach (Point at in dice.Shuffle(seats).Skip(dice.Next(3)))
+				p.Put(at.X, at.Y, 'b');
 			ChapterMap m = rose.Room("auction", p.Rows);
-			m.Letters = new() { ['b'] = Deck.Row(dice, "Seat", Chairs, 28) };
+			m.Letters = new() { ['b'] = Deck.Scatter(dice, m, 'b', Enumerable.Range(0, Chairs).Select(i => i == 0 ? "Seat" : "Seat" + i).ToArray()) };
 			m.Way('6', "steps").Way('7', "fountain");
 			m.Gate("beat:Auction|spared:Auction", "* (THIS WAY OUT, LOT 13.)");
 			var things = Clear(m, dice, "CKD");

@@ -667,14 +667,18 @@ namespace MercyMode.Lab
 			}
 		}
 
-		/// <summary>Only the rooms of every chapter, for a few made-up rooms (MERCYMODE_DEMO_SEED=1,5,9): the whole of each, screen by screen.</summary>
+		/// <summary>Only the rooms of every chapter, for a few made-up rooms (MERCYMODE_DEMO_SEED=1,5,9; 1:mirror for one of its maps): the whole of each, screen by screen.</summary>
 		private static IEnumerator RoomsDemo()
 		{
-			foreach (string s in (Environment.GetEnvironmentVariable("MERCYMODE_DEMO_SEED") ?? "1").Split(','))
+			foreach (string wish in (Environment.GetEnvironmentVariable("MERCYMODE_DEMO_SEED") ?? "1").Split(','))
 				foreach (DarkChapter c in DarkChapters.All)
 				{
+					string s = wish.Split(':')[0];
 					DarkFountain.Reset();
-					string why = DarkFountain.EnterDirectly(P, DarkThemeKind.None, c, DarkRecipe.Sample(int.Parse(s)));
+					DarkRecipe recipe = DarkRecipe.Sample(int.Parse(s));
+					if (wish.Contains(':'))
+						recipe.Map = wish.Split(':')[1];
+					string why = DarkFountain.EnterDirectly(P, DarkThemeKind.None, c, recipe);
 					if (why != null)
 						Log(why);
 					while (DarkFall.Active)
@@ -704,6 +708,16 @@ namespace MercyMode.Lab
 								foreach (object o in Snap($"{s}-{c.Name}-{n}-{map.Name}-{j}{i}"))
 									yield return o;
 							}
+						// In front of the SAVE point, using it
+						foreach (DarkThing thing in map.Things.Where(t => t.Kind == ThingKind.Star).ToList())
+						{
+							var star = new Vector2(thing.Box.X + thing.Box.W / 2f, thing.Box.Y + thing.Box.H + 12f);
+							DarkWorldSystem.Show(map, floor.OrderBy(p => Vector2.Distance(p, star)).First());
+							foreach (object o in Wait(12))
+								yield return o;
+							foreach (object o in Snap($"{s}-{c.Name}-{n}-{map.Name}-save"))
+								yield return o;
+						}
 					}
 				}
 			DarkFoes.Off = false;
