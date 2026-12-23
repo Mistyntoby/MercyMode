@@ -540,12 +540,19 @@ namespace MercyMode.DarkWorld
 		/// </summary>
 		private static void DrawPlayer(SpriteBatch sb, Matrix m, float z)
 		{
-			// A soft shadow under the feet
 			Vector2 feet = OnPixels(drawPos);
-			DrDraw.Rect(feet.X - 7f, feet.Y - 1.5f, 14f, 3f, Color.Black * 0.5f);
-			// Terraria's walk cycle is frames 6-19, spread over Kris's
 			playerScreenY = Vector2.Transform(feet, m).Y;
-			DrawHero(sb, m, z, feet, Facing, Walk.Walking ? 6 + (int)(drawCycle * 14f) % 14 : 0, 0f, 0f, Vector2.One, null);
+			// Terraria's walk cycle is frames 6-19, spread over Kris's
+			int pose = Walk.Walking ? 6 + (int)(drawCycle * 14f) % 14 : 0;
+			// In front of the fountain they're a black shape, from walking in to the end of the seal
+			if (Map is FountainMap)
+			{
+				DarkSeal.Backlit(sb, m, z, Main.LocalPlayer, LookNow().Colour, feet, Facing, pose);
+				return;
+			}
+			// A soft shadow under the feet
+			DrDraw.Rect(feet.X - 7f, feet.Y - 1.5f, 14f, 3f, Color.Black * 0.5f);
+			DrawHero(sb, m, z, feet, Facing, pose, 0f, 0f, Vector2.One, null);
 		}
 
 		/// <summary>

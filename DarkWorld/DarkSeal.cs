@@ -35,6 +35,7 @@ namespace MercyMode.DarkWorld
 		private static Part part;
 		private static int ticks;
 		private static Vector2 feet;
+		private static int facing = 1;
 		private static FountainMap plain;
 		/// <summary>The game's clock for the SOUL and the lights (t, siner, rs, ds2, ds3).</summary>
 		private static float time, soul, soulY, rays, white, black;
@@ -59,6 +60,7 @@ namespace MercyMode.DarkWorld
 			Active = true;
 			sealer = who;
 			watching = elsewhere;
+			facing = 1;
 			ticks = 0;
 			time = -10f;
 			soul = rays = white = black = 0f;
@@ -69,6 +71,7 @@ namespace MercyMode.DarkWorld
 			if (!elsewhere && DarkWorldSystem.Map is FountainMap)
 			{
 				feet = DarkWorldSystem.Pos;
+				facing = DarkWorldSystem.Facing;
 				part = Part.Walk;
 			}
 			else
@@ -111,7 +114,7 @@ namespace MercyMode.DarkWorld
 			Look = null;
 		}
 
-		private static FountainMap Stage()
+		internal static FountainMap Stage()
 		{
 			foreach (DarkMap m in DarkWorldSystem.Place.Rooms.Values)
 				if (m is FountainMap f)
@@ -255,6 +258,33 @@ namespace MercyMode.DarkWorld
 			}
 		}
 
+		/// <summary>
+		/// Someone in the fountain's room, lit from behind (obj_fountainkris): the light just over the top of them, their long
+		/// shadow coming this way, and them, black. Also while they're only walking around in there.
+		/// </summary>
+		public static void Backlit(SpriteBatch sb, Matrix m, float z, Player who, Color light, Vector2 at, int dir, int pose)
+		{
+			Player before = DarkWorldSystem.Hero;
+			try
+			{
+				DarkWorldSystem.Hero = who;
+				Shape(light, at - new Vector2(0f, 2f), Vector2.One);
+				Shape(Color.Black, at - new Vector2(0f, 4f), new Vector2(1f, -3f));
+				Shape(Color.Black, at, Vector2.One);
+			}
+			finally
+			{
+				DarkWorldSystem.Hero = before;
+				paint = null;
+			}
+
+			void Shape(Color c, Vector2 feet, Vector2 stretch)
+			{
+				paint = c;
+				DarkWorldSystem.DrawHero(sb, m, z, feet, dir, pose, 0f, 0f, stretch, null);
+			}
+		}
+
 		/// <summary>Over the fountain's room; the batch is begun with <paramref name="m"/> before and after.</summary>
 		public static void Draw(SpriteBatch sb, Matrix m, float z)
 		{
@@ -265,25 +295,7 @@ namespace MercyMode.DarkWorld
 				Color light = (Look ?? DarkWorldSystem.LookNow()).Colour;
 				bool walking = part is Part.Walk or Part.Black;
 				int pose = walking ? 6 + (int)(ticks * 0.13f) % 14 : 0;
-				try
-				{
-					DarkWorldSystem.Hero = sealer;
-					// Lit from behind: the light just over the top of them, their long shadow coming this way, and them, black
-					Shape(light, feet - new Vector2(0f, 2f), Vector2.One);
-					Shape(Color.Black, feet - new Vector2(0f, 4f), new Vector2(1f, -3f));
-					Shape(Color.Black, feet, Vector2.One);
-				}
-				finally
-				{
-					DarkWorldSystem.Hero = null;
-					paint = null;
-				}
-
-				void Shape(Color c, Vector2 at, Vector2 stretch)
-				{
-					paint = c;
-					DarkWorldSystem.DrawHero(sb, m, z, at, 1, pose, 0f, 0f, stretch, null);
-				}
+				Backlit(sb, m, z, sealer, light, feet, facing, pose);
 			}
 			if (part == Part.Shine)
 			{

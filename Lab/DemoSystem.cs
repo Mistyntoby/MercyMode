@@ -72,6 +72,7 @@ namespace MercyMode.Lab
 					"all" => InTurn(TalkDemo(NPCID.Tim), TalkDemo(NPCID.GoblinPeon), DarkWorldDemo()),
 					"fall" => FallDemo(),
 					"seal" => SealDemo(),
+					"fountain" => FountainDemo(),
 					"cyber" => CyberDemo(),
 					"foes" => FoesDemo(),
 					_ => DarkWorldDemo(),
@@ -445,6 +446,46 @@ namespace MercyMode.Lab
 			while (DarkFountain.Active)
 				yield return null;
 			Log("back");
+			foreach (object o in Wait(60))
+				yield return o;
+		}
+
+		/// <summary>Around the first room, then around the fountain's, up to it and through the seal.</summary>
+		private static IEnumerator FountainDemo()
+		{
+			DarkFoes.Off = true;
+			DarkFountain.EnterDirectly(P);
+			while (DarkFall.Active)
+				yield return null;
+			Log("first room");
+			foreach (object o in Hold(40, Keys.Right))
+				yield return o;
+			DarkWorldSystem.Show(DarkSeal.Stage(), new Vector2(90f, 222f));
+			Log("fountain's room");
+			foreach (object o in Hold(60, Keys.Right))
+				yield return o;
+			foreach (object o in Wait(40))
+				yield return o;
+			foreach (object o in Hold(30, Keys.Left, Keys.Up))
+				yield return o;
+			foreach (object o in Hold(25, Keys.Right))
+				yield return o;
+			foreach (object o in Hold(60, Keys.Up))
+				yield return o;
+			foreach (object o in Wait(60))
+				yield return o;
+			Log("Z at " + DarkWorldSystem.Pos);
+			while (!DarkSeal.Shining && DarkWorldSystem.Active)
+			{
+				foreach (object o in Tap(Keys.Z))
+					yield return o;
+				foreach (object o in Wait(30))
+					yield return o;
+			}
+			Log("seal");
+			while (DarkWorldSystem.Active)
+				yield return null;
+			Log("sealed");
 			foreach (object o in Wait(60))
 				yield return o;
 		}
