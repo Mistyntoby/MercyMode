@@ -31,33 +31,20 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override string Arrival(DarkRecipe r) => "* (You fell into a strange, dark place.)\n* (It smells of old coins.)";
 
-		private static readonly TileSkin skin = new("MercyMode/DarkWorld/Tiles/Hoard");
 		private const string BrimfulDone = "beat:Brimful|spared:Brimful";
 
 		public override DarkPlace Build(DarkRecipe r)
 		{
-			// The more chests, the more vaults; a big room has one more
-			int vaults = 1 + (r.Count(ObjectFamily.Storage) >= 4 ? 1 : 0) + (r.Size >= 350 ? 1 : 0);
-			var rooms = new List<DarkMap> { Lobby(r) };
-			string before = "lobby";
-			for (int i = 0; i < vaults; i++)
-			{
-				string next = i + 1 < vaults ? $"vault{i + 2}" : "waiting";
-				rooms.Add(Vault(r, i, vaults, before, (char)('1' + i), next, (char)('2' + i)));
-				before = $"vault{i + 1}";
-			}
-			rooms.Add(Waiting(r, before, (char)('1' + vaults)));
-			rooms.Add(Office());
-			rooms.Add(GrandVault(r));
-			rooms.Add(Fountain(r));
-			return new DarkPlace("lobby", rooms);
+			// (The ticket for the hall comes from the lobby's counter)
+			var hall = new TicketLine(r.Dice("hoard/hall"), "hall", 3);
+			return new DarkPlace("lobby", new List<DarkMap> { Lobby(r, hall), Hall(r, hall), Vaults(r), Waiting(r), LastDoor(r), GrandVault(r), Fountain(r) });
 		}
 
 		// ---------------------------------------------------------------- the rooms
 
 		private static RoomPiece Big(string name, int width = 0, int deep = 0) => new("Hoard/" + name, width, deep);
 
-		private static ChapterMap Lobby(DarkRecipe r)
+		private static ChapterMap Lobby(DarkRecipe r, TicketLine next)
 		{
 			// The door they want is behind the counter from the first minute. Two people are waiting, out of the real chests
 			var line = new TicketLine(r.Dice("hoard/lobby"), "lobby", 2);
@@ -65,10 +52,10 @@ namespace MercyMode.DarkWorld.Chapters
 			bool turned = r.Dice("hoard/lobby/places").Chance(0.5f);
 			var people = new[]
 			{
-				Queuer(r, 0, turned ? new Vector2(386f, 201f) : new Vector2(340f, 197f), line.Scenes(0, name[0], $"{name[1]} has the {line.Serving}!\nNobody's had the heart to say.", "Oh, that's a good one.\nI can really wait with this.", "I've got years. YEARS.\nI feel so calm.")),
-				Queuer(r, 1, turned ? new Vector2(340f, 197f) : new Vector2(386f, 201f), line.Scenes(1, name[1], "I'm being kept for\nsomething big. And you?", "Take it. If I got called\nI'd have to GO somewhere.", "Don't tell them where\nyou got that.")),
+				Queuer(r, 0, turned ? new Vector2(386f, 201f) : new Vector2(340f, 197f), line.Scenes(0, name[0], $"{name[1]} has the {line.Serving}! Nobody's had the heart to say.", "Oh, that's a good one. I can really wait with this.", "I've got years. YEARS. I feel so calm.")),
+				Queuer(r, 1, turned ? new Vector2(340f, 197f) : new Vector2(386f, 201f), line.Scenes(1, name[1], "I'm being kept for something big. And you?", "Take it. If I got called I'd have to GO somewhere.", "Don't tell them where you got that.")),
 			};
-			var m = new ChapterMap("lobby", new BankSkin(new Vector2[] { new(180f, 302f), new(176f, 222f), new(188f, 190f), new(206f, 164f), new(214f, 140f) }, new Vector2[] { new(214f, 156f), new(262f, 166f), new(318f, 172f), new(392f, 178f) })
+			var m = new ChapterMap("lobby", new BankSkin(BankFloor.Lobby, new Vector2[] { new(180f, 302f), new(176f, 222f), new(188f, 190f), new(206f, 164f), new(214f, 140f) }, new Vector2[] { new(214f, 156f), new(262f, 166f), new(318f, 172f), new(392f, 178f) })
 				{ Line = line, People = people, Board = new Vector2(304f, 58f), Rope = new Vector2(180f, 219f), Wander = 0.8f },
 				"########################",
 				"########################",
@@ -86,7 +73,7 @@ namespace MercyMode.DarkWorld.Chapters
 				"########..##############",
 				"########11##############")
 			{ LightSize = 0.5f, LightTint = new Color(214, 236, 226) };
-			m.Way('1', "vault1").Gate(line.Done, "* (ONE AT A TIME.)\n* (So far it's been none at a time.)");
+			m.Way('1', "hall").Gate(line.Done, "* (ONE AT A TIME.)\n* (So far it's been none at a time.)");
 			m.Hang(Big("Lobby"), 240f, 112f).Hang(Big("Coin"), 160f, 196f, "* (A coin set in the floor. One side\nis trodden flat.)");
 			m.Stand(Big("Seat", 78, 14), 87f, 131f, true, "* (The bag's asleep. It's saving\nthe seat for somebody.)", "");
 			m.Stand(Big("Plant", 28, 12), 66f, 212f, true, "* (A money tree. It grew one coin\nand got told to stop showing off.)", "");
@@ -107,14 +94,14 @@ namespace MercyMode.DarkWorld.Chapters
 				Scenes = new[]
 				{
 					new DarkScene("* MR. SILVER: One copper more\nand we'd be a real silver.", "* MR. SILVER: But then who\nwould I talk to?") { When = "spared:Silver" },
-					new DarkScene("* MR. SILVER: The queue's down\nthere. Everybody loves it.") { When = line.Done },
+					new DarkScene("* MR. SILVER: Window 9!\nFollow the hands. Everybody\nloves the hands.") { When = line.Done },
 					new DarkScene($"* MR. SILVER: Number {line.Serving}! It's\nreally {line.Serving}! Somebody CAME!", "* MR. SILVER: Say something\nbankish. No, YOU say it.",
 						"* MR. SILVER: ...Hello. I am one\nordinary silver coin.")
 					{
-						When = line.Ready, Sets = line.Done,
+						When = line.Ready, Sets = $"{line.Done}&{next.After(0)}",
 						Ask = "* MR. SILVER: Putting something in?", Yes = "Taking out", No = "Looking",
 						IfYes = new DarkScene("* MR. SILVER: OUT? He said OUT.\nWho's got the legs? RUN, legs!") { Fights = true },
-						IfNo = new DarkScene("* MR. SILVER: Then you'll want\nto wait. It's down the hall."),
+						IfNo = new DarkScene("* MR. SILVER: Oh! Then you need\na ticket.", $"* (He gives you a new ticket.)\n* ({next.Start:#,0}.)"),
 					},
 					new DarkScene($"* MR. SILVER: Ticket, please.\nWe're serving number {line.Serving}.", "* MR. SILVER: We've been serving\nit for nine years.") { When = "!met:Silver", Sets = "met:Silver" },
 					new DarkScene($"* MR. SILVER: Is that a {line.Serving}? Hold it\nup to the left eye."),
@@ -126,7 +113,7 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 
 		/// <summary>Who's waiting: something out of one of the real chests, or what everybody has too much of.</summary>
-		private static RoomObject Guest(DarkRecipe r, int n) => Kept(r, n) is { Label.Length: > 0 and <= 20 } k ? k : new RoomObject(new[] { "Gel", "Rope", "Torch", "StoneBlock", "Acorn", "Bottle" }[n % 6], ObjectFamily.Other, 1);
+		private static RoomObject Guest(DarkRecipe r, int n) => Kept(r, n) is { Label.Length: > 0 and <= 20 } k ? k : new RoomObject(new[] { "Gel", "Rope", "Torch", "StoneBlock", "Acorn", "Bottle", "Cobweb", "Mushroom" }[n % 8], ObjectFamily.Other, 1);
 
 		/// <summary>Them, in a coat, with it on their head.</summary>
 		private static DarkCast Queuer(DarkRecipe r, int n, Vector2 feet, DarkScene[] scenes)
@@ -166,45 +153,129 @@ namespace MercyMode.DarkWorld.Chapters
 			_ => "Forest branch. It's a real branch.",
 		};
 
-		private static ChapterMap Vault(DarkRecipe r, int i, int of, string back, char west, string next, char east)
+		private static ChapterMap Hall(DarkRecipe r, TicketLine line)
 		{
-			// Far enough down, somebody has been digging
-			bool dug = r.Depth > 0.45f && i == of - 1 && of > 1;
-			string name = $"vault{i + 1}";
-			var maker = new RoomMaker
+			// A window every so often, all of them shut, a hand on each pointing at the next. The ninth is a door
+			string[] name = { Guest(r, 2).Label, Guest(r, 3).Label, Guest(r, 4).Label };
+			// Who's first in the queue isn't who wants to swap first
+			int[] spot = r.Dice("hoard/hall/places").Next(3) switch { 0 => new[] { 1, 0, 2 }, 1 => new[] { 1, 2, 0 }, _ => new[] { 2, 0, 1 } };
+			Vector2 At(int i) => new(new[] { 281f, 525f, 769f }[spot[i]], 141f);
+			var people = new[]
 			{
-				Shape = dug ? RoomMaker.Style.Cave : i % 2 == 1 ? RoomMaker.Style.Walk : RoomMaker.Style.Hall,
-				Width = 26 + 2 * Math.Min(4, r.Count(ObjectFamily.Storage)), Height = 18 + i % 2 * 2, West = west.ToString(), East = east.ToString(),
-				Holds = (i == 0 ? "E" : "") + "Z" + (i == 1 ? "S" : "") + (dug ? "i" : ""), Clutter = "bBbp", Lots = 5 + i, Carpet = i == 0,
+				Queuer(r, 2, At(0), line.Scenes(0, name[0], "I moved up a whole step in spring. I still think about it.", $"Look at me! Further back than {name[2]}!", $"{name[2]} says I'm showing off. I AM.", true)),
+				Queuer(r, 3, At(1), line.Scenes(1, name[1], $"{name[0]} has been telling me about that step. Every day.", "Oh, it FITS. Feel that. It even smells right.", $"{name[0]}! LOOK what I got! ...{name[0]} is asleep.", true)),
+				Queuer(r, 4, At(2), line.Scenes(2, name[2], "Don't stand so close. They'll think we're getting somewhere.", $"You want THIS one? That's the one that gets called! You're so brave.", "Tell us what it's like. On the other side.", true)),
 			};
-			var m = new ChapterMap(name, skin, maker.Make(r, "hoard/" + name)) { Lively = true };
-			m.Way(west, back).Way(east, next);
-			m.Say('B', "* (999 blocks of dirt.)\n* (Tagged: JUST IN CASE.)", "* (There's a second tag.)\n* (JUST IN CASE OF WHAT?)");
-			m.Say('b', "* (Deposit boxes, floor to ceiling.)\n* (Something in one says shh.)", "* (Box 41: wood. Box 42: wood.)\n* (Box 43: other wood.)");
-			m.Say('p', "* (A bag of coins, fast asleep.)", "* (It's dreaming of a shop.)");
-			m.Say('S', "* (Rows and rows of things you meant to use.)\n* (You feel well stocked.)");
-			m.Say('i', "* (A tunnel. The spoon's still here.)\n* (Somebody was digging OUT.)");
-			var things = r.Objects.Where(o => o.Id > 0).ToList();
-			if (things.Count > 0)
-				m.Put('Z', r.Dice("hoard/held" + i).Pick(things), new DarkScene("* (You have one of these upstairs.)", "* (This one is tagged: COLLATERAL.)"));
-			if (i == 0)
-				m.Put('E', Guard());
-			m.Foes.AddRange(RoomFoes.Pick(r, name, 2 + (r.Size > 300 ? 1 : 0)));
+			var m = new ChapterMap("hall", new BankSkin(BankFloor.Hall, new Vector2[] { new(10f, 160f), new(240f, 164f), new(480f, 160f), new(720f, 165f), new(900f, 158f), new(949f, 124f) })
+				{ Line = line, People = people, Board = new Vector2(948f, 40f), Rope = new Vector2(948f, 111f), Shut = Big("Shutter"), Wander = 0.8f },
+				"###################################################",
+				"###################################################",
+				"###################################################",
+				"##############################################22###",
+				"##############################################GG###",
+				"##................................................#",
+				"##................................................#",
+				"1.................................................#",
+				"1.................................................#",
+				"###################################################",
+				"###################################################",
+				"###################################################")
+			{ LightSize = 0.5f, LightTint = new Color(240, 214, 206) };
+			m.Way('1', "lobby").Way('2', "vaults").Gate(line.Done, "* (It's shut. There's a hoof print\nin it, about shin high.)");
+			m.Arrivals["2"] = new Vector2(948f, 126f);
+			for (int i = 0; i < 5; i++)
+				m.Hang(Big("Wall" + i % 2), 120f + 240f * i - (i == 4 ? 60f : 0f), 112f);
+			int[] off = { 0, 3, -2, 0, 2, -3, 0 };
+			for (int n = 2; n <= 8; n++)
+				m.Hang(Big("Window" + n), 96f + 122f * (n - 2) + off[n - 2], 106f);
+			m.Hang(Big("Door"), 948f, 112f).Hang(Big("Board"), 948f, 50f);
+			for (int i = 0; i < 12; i++)
+				m.Hang(Big("Spot"), 159f + 61f * i, 147f);
+			Look(m, 96f, "* (Window 2. PLEASE USE WINDOW 3.)");
+			Look(m, 221f, "* (Window 3. No sign at all.\nThe lamp's warm.)");
+			Look(m, 338f, "* (Window 4. PLEASE USE WINDOW 5.)");
+			Look(m, 462f, "* (Window 5. They ran out of\nbricks, and then of interest.)");
+			Look(m, 586f, "* (Window 6. PLEASE USE WINDOW 7.)", "* (Somebody's added: DON'T.)");
+			Look(m, 703f, "* (Window 7. You can hear someone\non the other side, holding\ntheir breath.)");
+			Look(m, 828f, "* (Window 8. PLEASE USE WINDOW 9.\nIt's a door.)");
+			foreach (DarkCast who in people)
+				Place(m, who);
+			Place(m, Guard(line));
 			return m;
 		}
 
-		private static DarkCast Guard() => new()
+		/// <summary>Something on the wall, read from under it.</summary>
+		private static void Look(ChapterMap m, float x, string text, string more = "", float wide = 60f, float foot = 112f) =>
+			m.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(x - wide / 2f, foot - 14f, wide, 14f), text, more));
+
+		private static ChapterMap Vaults(DarkRecipe r)
 		{
-			Key = "Snout", Kind = Snout, When = "!beat:Snout",
+			// The more they've put away upstairs, the further it goes on
+			bool big = r.Count(ObjectFamily.Storage) >= 4 || r.Size >= 350;
+			int wide = big ? 45 : 30;
+			Dice dice = r.Dice("hoard/vaults");
+			var rows = new string[24];
+			for (int y = 0; y < rows.Length; y++)
+			{
+				var row = Enumerable.Repeat(y is >= 5 and <= 19 ? '.' : '#', wide).ToArray();
+				row[0] = row[wide - 1] = '#';
+				if (y is 10 or 11)
+					row[wide - 1] = '3';
+				if (y >= 20)
+					row[4] = row[5] = y == 23 ? '2' : '.';
+				if (y == 7)
+					row[wide - 4] = 'c';
+				if (y == 17)
+					row[wide / 2 + 2] = 'Z';
+				rows[y] = new string(row);
+			}
+			var m = new ChapterMap("vaults", new BankSkin(BankFloor.Vaults, new Vector2[] { new(100f, 470f), new(100f, 380f), new(130f, 260f), new(wide * 10f, 245f), new(wide * 20f - 10f, 220f) }) { Wander = 0.8f }, rows)
+				{ Lively = true, LightSize = 0.5f, LightTint = new Color(250, 226, 180) };
+			m.Way('2', "hall").Way('3', "waiting").Chests("hoard");
+			for (int i = 0; i * 300 < wide * 20; i++)
+				m.Hang(Big("Shelves" + i % 2), 150f + 300f * i, 112f);
+			for (int i = 0; i * 240 + 120 < wide * 20; i++)
+				Look(m, 120f + 240f * i, new[] { "* (Jam. The label says FOR GUESTS.)\n* (There have been no guests.)", "* (Keys. Every one of them says\nSPARE.)", "* (A crate of smaller crates.)", "* (A jar with one bean in it.)\n* (The jar next to it is labelled\nOTHER BEAN.)" }[i % 4], "", 90f);
+			// Towers of the same thing, two rows of them, never quite where they were
+			(string art, string says, string more)[] kinds =
+			{
+				("Dirt", "* (999 blocks of dirt.)\n* (Tagged: JUST IN CASE.)", "* (There's a second tag.)\n* (JUST IN CASE OF WHAT?)"),
+				("Wood", "* (999 logs.)\n* (Nobody's cold.)", ""),
+				("Bars", "* (998 bars. Something about that\nis bothering you.)", "* (It's bothering the bars too.)"),
+			};
+			int n = dice.Next(3);
+			for (int row = 0; row < 2; row++)
+				for (float x = row == 0 ? 170f : 250f; x < wide * 20f - 90f; x += 205f)
+				{
+					var k = kinds[n++ % 3];
+					float at = x + dice.Between(-14, 14), foot = (row == 0 ? 196f : 334f) + dice.Between(-5, 5);
+					m.Stand(Big(k.art, k.art == "Dirt" ? 112 : 94, 15), at, foot, true, k.says, "");
+					m.Things[^1] = m.Things[^1] with { More = k.more };
+				}
+			var things = r.Objects.Where(o => o.Id > 0).ToList();
+			if (things.Count > 0)
+				m.Put('Z', dice.Pick(things), new DarkScene("* (You have one of these upstairs.)", "* (This one is tagged: COLLATERAL.)"));
+			m.Foes.AddRange(RoomFoes.Pick(r, "vaults", big ? 6 : 5));
+			return m;
+		}
+
+		/// <summary>She's got the number, and one coin, and she's not telling anybody about the coin.</summary>
+		private static DarkCast Guard(TicketLine line) => new()
+		{
+			Key = "Snout", Kind = Snout, When = "!beat:Snout", Feet = new Vector2(886f, 134f),
 			Scenes = new[]
 			{
-				new DarkScene("* SGT. SNOUT: If anyone asks, I searched you. Thoroughly.", "* SGT. SNOUT: I didn't hear a rattle. Did you hear a rattle?") { When = "spared:Snout" },
-				new DarkScene("* SGT. SNOUT: Halt! Empty your pockets! No, not OUT. In. IN!", "* SGT. SNOUT: I have guarded this coin for nine years.\n* (Clink.)")
+				new DarkScene("* SGT. SNOUT: If anyone asks, I\nsearched you. Thoroughly.", "* SGT. SNOUT: I didn't hear a\nrattle. Did you hear a rattle?") { When = "spared:Snout" },
+				new DarkScene("* SGT. SNOUT: Through the door,\ncitizen. Mind the coin.", "* SGT. SNOUT: What coin? WHO\nsaid coin?") { When = line.Done },
+				new DarkScene($"* SGT. SNOUT: {line.Serving}? It can't be {line.Serving}.\nI've never had to OPEN it.", "* SGT. SNOUT: Take this one for\nthe waiting room. It's a 1!", "* (She gives you a new ticket. It\nreally is a 1.)")
 				{
+					When = line.Ready, Sets = line.Done,
 					Ask = "* SGT. SNOUT: Any hammers on you?", Yes = "A few", No = "None",
 					IfYes = new DarkScene("* SGT. SNOUT: A FEW?!\n* (She pulls the alarm. It's her.)") { Fights = true },
-					IfNo = new DarkScene("* SGT. SNOUT: Good. Good. Never say that word again."),
+					IfNo = new DarkScene("* SGT. SNOUT: Good. Good.\nNever say that word again."),
 				},
+				new DarkScene("* SGT. SNOUT: Halt! Empty your\npockets! No, not OUT. In. IN!", $"* SGT. SNOUT: This is window 9.\nWindow 9 is for number {line.Serving}.") { When = "!met:Snout", Sets = "met:Snout" },
+				new DarkScene($"* SGT. SNOUT: That's not a {line.Serving}.\nI know a {line.Serving} when I see one.", "* SGT. SNOUT: I've watched that\nboard since I was a piglet."),
 			},
 		};
 
@@ -224,104 +295,129 @@ namespace MercyMode.DarkWorld.Chapters
 				m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(m.Mark(mark).X - 8f, m.Mark(mark).Y - 14f, 16f, 14f)) { Scenes = new[] { without } });
 		}
 
-		private static ChapterMap Waiting(DarkRecipe r, string back, char west)
+		private const string Given = "sip:ticket";
+
+		private static ChapterMap Waiting(DarkRecipe r)
 		{
-			var m = new ChapterMap("waiting", skin, new[]
+			// The puzzle turned round: they've got the first number there is, the board says nought, and nobody here will swap
+			var sip = new DarkCast
 			{
-				"##########################",
-				"###########888############",
-				"###########...############",
-				"###########...############",
-				"####..................####",
-				"####t...i..........S.t####",
-				"####..................####",
-				"###....rrrrrrrrrrrr....###",
-				"1......rTrrrWrrrXrr....###",
-				"1......rrrrrrrrrrrr....###",
-				"1......rrrrrrrrrrrr....###",
-				"###....rrrrrrrrrrrr....###",
-				"###...............L....###",
-				"####b................p####",
-				"####..................####",
-				"##########################",
-			}.Select(s => s.Replace('1', west)).ToArray());
-			m.Way(west, back).Way('8', "office");
-			m.Say('i', "* (WAITING ROOM.)\n* (NOW SERVING: NUMBER 3.)", "* (All it says is LATER.)");
-			m.Say('b', "* (Magazines. The newest one is about the invention of the door.)");
-			m.Say('p', "* (A bag of coins. It's reading.)");
-			m.Say('S', "* (Everyone in here is waiting for you.)\n* (You feel needed.)");
-			string[] said =
-			{
-				"* (Its ticket says 4,061.)\n* (It sits up when it sees you.)",
-				"* (Its ticket says 4,062.)\n* (It has packed a little bag.)",
-				"* (Its ticket says 9,000.)\n* (It asked if it could go first.)",
-			};
-			for (int i = 0; i < 3; i++)
-			{
-				RoomObject kept = Kept(r, i);
-				string name = kept?.Label ?? "";
-				PutKept(m, "TWX"[i], kept, new DarkScene($"* (From your chest: {name}.)", said[i]),
-					new DarkScene("* (An empty seat. It's still warm.)"));
-			}
-			m.Put('L', new DarkCast
-			{
-				Key = "Sip", Kind = Sip, When = "!beat:Sip",
+				Key = "Sip", Kind = Sip, When = "!beat:Sip", Feet = new Vector2(318f, 160f),
 				Scenes = new[]
 				{
-					new DarkScene("* LAST SIP: You look terrible. Is this it? Is it TIME?", "* LAST SIP: ...Go on. A small one.\n* (It's cherry.)") { When = "spared:Sip&!sipped", Sets = "sipped", Heals = true },
-					new DarkScene("* LAST SIP: I got USED! Did you all see that? I got USED!") { When = "sipped" },
-					new DarkScene("* LAST SIP: I'm being saved for an emergency.", "* LAST SIP: There have been eleven so far. None of them was the one.",
-						"* LAST SIP: They beat the last one with me still in the pocket.")
+					new DarkScene("* LAST SIP: You look terrible.\nIs this it? Is it TIME?", "* LAST SIP: ...Go on. A small one.\n* (It's cherry.)") { When = "spared:Sip&!sipped", Sets = "sipped", Heals = true },
+					new DarkScene("* LAST SIP: I got USED! Did you\nall see that? I got USED!") { When = "sipped" },
+					new DarkScene("* LAST SIP: I'm number ONE.\nI've never been a number.", "* LAST SIP: So is it now? Is it\nan emergency?")
 					{
-						Ask = "* (It's staring at your HP.)", Yes = "Emergency!", No = "Not today",
-						IfYes = new DarkScene("* LAST SIP: REALLY?! Wait. Prove it. I have to be SURE.") { Fights = true },
-						IfNo = new DarkScene("* LAST SIP: No. No, of course. Better save me."),
+						When = Given, Ask = "* (It's staring at your HP.)", Yes = "Emergency!", No = "Not today",
+						IfYes = new DarkScene("* LAST SIP: REALLY?! Wait. Prove\nit. I have to be SURE.") { Fights = true },
+						IfNo = new DarkScene("* LAST SIP: No. No, of course.\nBetter save me."),
+					},
+					new DarkScene("* LAST SIP: I'm being saved for\nan emergency.", "* LAST SIP: There have been\neleven so far. None of them was\nthe one.")
+						{ When = "!met:Sip", Sets = "met:Sip" },
+					new DarkScene("* LAST SIP: They never gave me a\nticket. You don't get one if\nyou're only just in case.")
+					{
+						Ask = "* (Give it your number 1?)", Yes = "Give it", No = "Keep it",
+						IfYes = new DarkScene("* LAST SIP: For ME? To KEEP?", "* (Behind the curtain, somebody\ndrops a cup.)", "* (The board goes up by one.)") { Sets = Given },
+						IfNo = new DarkScene("* LAST SIP: No, no. It suits you."),
 					},
 				},
+			};
+			string[] name = { Guest(r, 5).Label, Guest(r, 6).Label };
+			DarkScene Say(int i, string line) => new(TicketLine.Pages(name[i], line));
+			static DarkScene With(DarkScene scene, string when, string sets = null)
+			{
+				(scene.When, scene.Sets) = (when, sets);
+				return scene;
+			}
+			var one = Queuer(r, 5, new Vector2(120f, 158f), new[]
+			{
+				With(Say(0, $"It went UP. I saw it. {name[1]}, did you see it?"), Given),
+				With(Say(0, "Number 1? You'll be next, then. You've been next for nine years."), "!waited:0", "waited:0"),
+				Say(0, "Swap? Mine's 9,001. I couldn't do that to you."),
 			});
+			var two = Queuer(r, 6, new Vector2(196f, 208f), new[]
+			{
+				With(Say(1, "I missed it! I was reading! What's a 1 look like?"), Given),
+				new DarkScene(TicketLine.Pages(name[1], "It says here they've invented the door.").Concat(TicketLine.Pages(name[0], "Don't tell me how it ends.")).ToArray()) { When = "!waited:1", Sets = "waited:1" },
+				Say(1, "I'd ask the bottle. It hasn't got one."),
+			});
+			var m = new ChapterMap("waiting", new BankSkin(BankFloor.Waiting, new Vector2[] { new(10f, 170f), new(110f, 184f), new(230f, 176f), new(300f, 200f), new(320f, 280f) })
+				{
+					Board = new Vector2(100f, 56f), Says = () => DarkStory.Is(Given) ? "1" : "0", Held = () => DarkStory.Is(Given) ? 0 : 1,
+					Others = new (DarkCast, Func<int>)[] { (sip, () => DarkStory.Is(Given) ? 1 : 0), (one, () => 9001), (two, () => 9002) },
+					Rope = new Vector2(320f, 239f), Shut = Big("Stile1"), Wander = 0.8f,
+				},
+				"######################",
+				"######################",
+				"######################",
+				"######################",
+				"######################",
+				"##..................##",
+				"##..................##",
+				"##..................##",
+				"3...................##",
+				"3...................##",
+				"##...............S..##",
+				"###############GG#####",
+				"###############..#####",
+				"###############..#####",
+				"###############..#####",
+				"###############44#####")
+			{ LightSize = 0.5f, LightTint = new Color(216, 208, 246) };
+			m.Way('3', "vaults").Way('4', "last").Gate(Given, "* (It only turns for the number on\nthe board.)");
+			m.Hang(Big("Lounge"), 220f, 112f).Hang(Big("Board0"), 100f, 66f).Hang(Big("Stile0"), 320f, 239f);
+			m.Say('S', "* (Everyone in here's waiting for\nyou.)\n* (You feel needed.)");
+			m.Stand(Big("Sofa", 118, 16), 234f, 142f, true, "* (A sofa with a dent in it.)\n* (The dent has a reservation.)", "");
+			m.Stand(Big("Fern", 26, 12), 60f, 134f, true, "* (It's plastic. It's dying anyway.)", "");
+			m.Stand(Big("Pigeons", 60, 10), 373f, 128f, true, "* (Letterboxes. Yours says WE\nHAVEN'T FORGOTTEN YOU, to\nsomebody else.)", "");
+			m.Stand(Big("Table", 50, 14), 142f, 218f, true, "* (Magazines. The newest one is\nabout the invention of the door.)", "");
+			Look(m, 170f, "* (Two coats and a hat.)\n* (BACK IN FIVE MINUTES.)", "", 40f);
+			Look(m, 338f, "* (OUR FORTUNE, year by year.)\n* (It's a very straight line.\nIt's lying on the floor.)", "", 34f);
+			foreach (DarkCast who in new[] { one, two, sip })
+				Place(m, who);
 			return m;
 		}
 
-		private static ChapterMap Office()
+		private static ChapterMap LastDoor(DarkRecipe r)
 		{
-			var m = new ChapterMap("office", skin,
-				"########################",
-				"########################",
-				"########################",
-				"#####.....##############",
-				"#####..c..##############",
-				"#####.....##############",
-				"######...###############",
-				"######GGG###############",
-				"####................####",
-				"####t.....K..b..b..t####",
-				"####................####",
-				"###....rrrrrrrrr.....###",
-				"###....rrrrrrrrr.......7",
-				"###....rrrrrrrrr.......7",
-				"###....rrrrrrrrr.......7",
-				"####................####",
-				"####.p..........i...####",
-				"#########...############",
-				"#########...############",
-				"#########888############");
-			m.Way('8', "waiting").Way('7', "grand");
-			m.Gate("beat:Turnkey|spared:Turnkey", "* (Locked. The key is right there.)\n* (He won't look at you.)");
-			m.Chests("hoard");
-			m.Say('b', "* (A desk. The in tray is full.)\n* (There is no out tray.)");
-			m.Say('p', "* (Somebody's lunch money.)\n* (It got away.)");
-			m.Say('i', "* (EMPLOYEE OF THE MONTH.)\n* (Mr. Brimful, every month.)");
-			m.Put('K', new DarkCast
+			var wheels = new FortuneLock("fortune", r.Dice("hoard/fortune"), 91.5f, 41f, 53f) { Done = new DarkScene("* (0000.)\n* (Every bolt in it goes at once.)") };
+			var m = new ChapterMap("last", new BankSkin(BankFloor.Last, new Vector2[] { new(150f, 330f), new(152f, 240f), new(200f, 180f), new(290f, 160f), new(300f, 130f) })
+				{ Rope = new Vector2(300f, 119f), Shut = Big("Bolts"), Wander = 0.8f },
+				"####################",
+				"####################",
+				"####################",
+				"####################",
+				"##############55####",
+				"##############GG####",
+				"##................##",
+				"##................##",
+				"##................##",
+				"##................##",
+				"###..............###",
+				"######...###########",
+				"######...###########",
+				"######...###########",
+				"######...###########",
+				"######444###########")
+			{ LightSize = 0.5f, LightTint = new Color(206, 226, 244) };
+			m.Way('4', "waiting").Way('5', "grand").Gate("solved:fortune|spared:Turnkey", "* (Three bolts, and no keyhole.\nJust the wheels.)");
+			m.Arrivals["5"] = new Vector2(300f, 136f);
+			m.Hang(Big("Drums"), 195f, 120f).With(wheels);
+			Look(m, 60f, "* (OUR FORTUNE, it says, under the\nlittle chest. Turn to match.)", "", 30f, 120f);
+			Place(m, new DarkCast
 			{
-				Key = "Turnkey", Kind = Turnkey, When = "!beat:Turnkey",
+				Key = "Turnkey", Kind = Turnkey, When = "!beat:Turnkey", Feet = new Vector2(338f, 162f),
 				Scenes = new[]
 				{
-					new DarkScene("* TURNKEY: I turned! All the way round! And I'm still HERE!", "* TURNKEY: Take the chest. I've got other doors to see to. ALL of them.") { When = "spared:Turnkey" },
-					new DarkScene("* TURNKEY: I'm a golden key. We work once. Then, poof.", "* TURNKEY: So I don't. It's a good job. I stand by the door.")
+					new DarkScene("* TURNKEY: I turned! All the way\nround! And I'm still HERE!", "* TURNKEY: Go on in. I've got\nother doors to see to. ALL of\nthem.") { When = "spared:Turnkey" },
+					new DarkScene("* TURNKEY: You did it without me.\nOh, thank you. Thank you.") { When = "solved:fortune" },
+					new DarkScene("* TURNKEY: Please don't look at\nme like I'm a key.", $"* TURNKEY: It says {wheels.Boast} because\nthat's what he TELLS people.", "* TURNKEY: Nobody's ever put in\nwhat's really in there.") { When = "!met:Turnkey", Sets = "met:Turnkey" },
+					new DarkScene("* TURNKEY: Golden keys work once.\nThen, poof. So I just stand here.")
 					{
-						Ask = "* (There's a chest behind that door.)", Yes = "Please?", No = "Never mind",
-						IfYes = new DarkScene("* TURNKEY: You're holding me. Why are you HOLDING me?!") { Fights = true },
-						IfNo = new DarkScene("* TURNKEY: Thank you. Nobody ever says that to a key."),
+						Ask = "* (He'd fit this door exactly.)", Yes = "Turn him", No = "Let him be",
+						IfYes = new DarkScene("* TURNKEY: You're holding me.\nWhy are you HOLDING me?!") { Fights = true },
+						IfNo = new DarkScene("* TURNKEY: Nobody ever says that\nto a key."),
 					},
 				},
 			});
@@ -331,36 +427,43 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap GrandVault(DarkRecipe r)
 		{
 			// The biggest room there is, with nothing in it
-			var m = new ChapterMap("grand", skin,
-				"############################",
-				"############999#############",
-				"############...#############",
-				"############...#############",
-				"############GGG#############",
-				"####....................####",
-				"###t......rrrrrrr......t####",
-				"###.......rrrArrr.......####",
-				"###b......rrrrrrr......b####",
-				"###.......rrrrrrr.......####",
-				"7.........rrrrrrr.......####",
-				"7.........rrrrrrr.......####",
-				"7.........rrrrrrr.......####",
-				"###b......rrrrrrr......b####",
-				"###.......rrrrrrr.......####",
-				"###t....................####",
-				"####....i..............t####",
-				"############################");
-			m.Way('7', "office").Way('9', "fountain");
-			m.Gate(BrimfulDone, "* (The door behind the manager.)\n* (He's sitting against it.)");
-			m.Say('b', "* (You open a box. It's empty.)", "* (So is the next one.)\n* (So are all of them.)");
-			m.Say('i', "* (GRAND VAULT. OUR FORTUNE: 0000000.)\n* (Someone drew a 1 in front.)");
+			var m = new ChapterMap("grand", new BankSkin(BankFloor.Rings(new Vector2(260f, 214f)))
+				{ Rope = new Vector2(260f, 175f), Shut = Big("Chair", 50, 10), Wander = 0.8f },
+				"##########################",
+				"##########################",
+				"##########################",
+				"##########################",
+				"##########################",
+				"##########################",
+				"############66############",
+				"############GG############",
+				"###....................###",
+				"##......................##",
+				"##......................##",
+				"##......................##",
+				"##......................##",
+				"###....................###",
+				"####..................####",
+				"######..............######",
+				"############..############",
+				"############..############",
+				"############..############",
+				"############..############",
+				"############55############")
+			{ LightSize = 0.6f, LightTint = new Color(196, 214, 240) };
+			m.Way('5', "last").Way('6', "fountain");
+			m.Arrivals["6"] = new Vector2(260f, 190f);
+			m.Gate(BrimfulDone, "* (His chair's in the way of the\nback door. So is he.)");
+			m.Hang(Big("Apse"), 260f, 170f);
+			Look(m, 130f, "* (You look in a box. It's empty.)", "* (So is the next one.)\n* (So are all of them.)", 150f, 172f);
+			Look(m, 390f, "* (A box with a label. MY FIRST\nCOPPER.)", "* (It's not in there.)", 150f, 172f);
 			string first = Kept(r, 0)?.Label;
-			m.Put('A', new DarkCast
+			Place(m, new DarkCast
 			{
-				Key = "Brimful", Kind = Brimful, When = "!beat:Brimful&!spared:Brimful",
+				Key = "Brimful", Kind = Brimful, When = "!beat:Brimful&!spared:Brimful", Feet = new Vector2(260f, 214f),
 				Scenes = new[]
 				{
-					new DarkScene("* MR. BRIMFUL: Back again? The answer is LATER.")
+					new DarkScene("* MR. BRIMFUL: Back again?\nThe answer is LATER.")
 					{
 						When = "met:Brimful",
 						Then = new DarkScene
@@ -369,10 +472,9 @@ namespace MercyMode.DarkWorld.Chapters
 							IfYes = new DarkScene { Fights = true },
 						},
 					},
-					new DarkScene("* MR. BRIMFUL: Our best customer! Welcome to the GRAND VAULT!", "* MR. BRIMFUL: Behold! It goes on for... Please don't open those.",
-						first is { Length: > 0 and <= 24 } ? $"* MR. BRIMFUL: You'd like what back? Your {first}?" : "* MR. BRIMFUL: You'd like something BACK?",
-						"* MR. BRIMFUL: You put it away for later. Sir. Madam. I AM later.", "* MR. BRIMFUL: Take one thing, and they'll take it all. And then what am I?",
-						"* MR. BRIMFUL: No. NO. Nothing leaves this bank!")
+					new DarkScene("* MR. BRIMFUL: Our best customer!\nWelcome to the GRAND VAULT!", "* MR. BRIMFUL: Behold! It goes on\nfor... Please don't open those.",
+						first is { Length: > 0 and <= 20 } ? $"* MR. BRIMFUL: You'd like what\nback? Your {first}?" : "* MR. BRIMFUL: You'd like\nsomething BACK?",
+						"* MR. BRIMFUL: There's a form. I'll\nfile it for you. Under L.", "* (L is for LATER.)\n* (There's only the one drawer.)", "* MR. BRIMFUL: No. NO. Nothing\nleaves this bank!")
 					{
 						Sets = "met:Brimful", Fights = true,
 					},
@@ -383,7 +485,7 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static ChapterMap Fountain(DarkRecipe r)
 		{
-			var m = new ChapterMap("fountain", skin,
+			var m = new ChapterMap("fountain", new BankSkin(BankFloor.Last, new Vector2[] { new(220f, 330f), new(220f, 130f) }) { Wander = 0.8f },
 				"######################",
 				"######################",
 				"######################",
@@ -391,22 +493,24 @@ namespace MercyMode.DarkWorld.Chapters
 				"####....ffFff.....####",
 				"###................###",
 				"###..A..........D..###",
-				"##...o..........o...##",
+				"##..................##",
 				"##.........W........##",
-				"##...o..........o...##",
+				"##..................##",
 				"###...........L....###",
-				"####.....rrr......####",
-				"#########...##########",
-				"#########...##########",
-				"#########999##########");
-			m.Way('9', "grand");
+				"####..............####",
+				"##########..##########",
+				"##########..##########",
+				"##########..##########",
+				"##########66##########")
+			{ LightSize = 0.5f, LightTint = new Color(206, 226, 244) };
+			m.Way('6', "grand");
 			m.Put('A', new DarkCast
 			{
 				Key = "BrimfulAfter", Kind = Brimful, When = "spared:Brimful", Facing = 1,
 				Scenes = new[]
 				{
-					new DarkScene("* MR. BRIMFUL: Somebody left a key in me once. And went away.", "* MR. BRIMFUL: So I locked everything. I thought that was the job.",
-						"* MR. BRIMFUL: Now I've got one copper. Listen.\n* (Clink.)", "* MR. BRIMFUL: Take your things. USE them. That's what they're for."),
+					new DarkScene("* MR. BRIMFUL: Somebody left a key\nin me once. And went away.", "* MR. BRIMFUL: So I locked\neverything. I thought that was\nthe job.",
+						"* MR. BRIMFUL: Now I've got one\ncopper. Listen.\n* (Clink.)", "* MR. BRIMFUL: Take your things.\nGo on, before I count them."),
 				},
 			});
 			m.Put('D', new DarkCast
@@ -414,7 +518,7 @@ namespace MercyMode.DarkWorld.Chapters
 				Key = "SilverAfter", Kind = Silver, When = "spared:Silver",
 				Scenes = new[]
 				{
-					new DarkScene("* MR. SILVER: He paid us! One copper! We gave it back.", "* MR. SILVER: He needed it more. The vote was 99 to nothing.") { When = "spared:Brimful" },
+					new DarkScene("* MR. SILVER: He paid us! One\ncopper! We gave it back.", "* MR. SILVER: He needed it more.\nThe vote was 99 to nothing.") { When = "spared:Brimful" },
 					new DarkScene("* MR. SILVER: The bank's shut.\nWe've never been out of the coat."),
 				},
 			});
@@ -424,8 +528,8 @@ namespace MercyMode.DarkWorld.Chapters
 				Scenes = new[] { new DarkScene("* LAST SIP: I'm half empty now.\nBest day of my life.") },
 			});
 			RoomObject kept = Kept(r, 0);
-			PutKept(m, 'W', kept, new DarkScene($"* (Your {kept?.Label}, on its way out.)", "* (You promise you'll use it.)\n* (You both know how that goes.)"),
-				new DarkScene("* (A ticket on the floor.)\n* (Number 3.)"));
+			PutKept(m, 'W', kept, new DarkScene($"* (Your {kept?.Label},\non its way out.)", "* (You promise you'll use it.)\n* (You both know how that goes.)"),
+				new DarkScene("* (A ticket on the floor.)\n* (9,003.)"));
 			return m;
 		}
 

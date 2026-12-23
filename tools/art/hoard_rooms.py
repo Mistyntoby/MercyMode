@@ -546,6 +546,17 @@ def wood_pile(): return pile(5, [(5, 0), (5, 1), (4, 9), (3, 17), (2, 26)], wood
 def bar_pile(): return pile(7, [(5, 0), (4, 8), (3, 17), (2, 26), (1, 35)], bar, '998')
 
 
+def strongbox(isopen):
+    """The one box in here that's for spending."""
+    p = Pix(26, 26)
+    p.rect(1, 12, 24, 14, K); p.rect(2, 13, 22, 12, A); p.rect(17, 13, 7, 12, AD); p.rect(2, 13, 22, 1, P); p.rect(5, 13, 2, 12, P); p.rect(19, 13, 2, 12, A)
+    if isopen:
+        p.poly([(2, 12), (3, 2), (6, 0), (20, 0), (23, 2), (24, 12)], K); p.poly([(4, 11), (5, 3), (7, 1), (19, 1), (21, 3), (22, 11)], AD); p.rect(4, 9, 18, 3, K)
+    else:
+        p.poly([(1, 13), (1, 8), (5, 4), (21, 4), (25, 8), (25, 13)], K); p.poly([(2, 12), (2, 9), (6, 5), (20, 5), (24, 9), (24, 12)], A); p.line([(5, 6), (19, 6)], P); p.poly([(18, 6), (20, 5), (24, 9), (24, 12), (18, 12)], AD); p.rect(11, 10, 5, 7, K); p.rect(12, 11, 3, 5, P); p.dot(13, 13, K)
+    return p
+
+
 def ladder():
     """Leaning on nothing much."""
     p = Pix(30, 88)
@@ -614,6 +625,17 @@ def lounge():
     p.line([(302, 33), (302, 50), (337, 51)], D); p.line([(303, 49), (312, 49), (320, 50), (336, 50)], A, 2); p.rect(334, 47, 3, 3, AD)
     p.line([(310, 57), (326, 57)], D); p.line([(296, 23), (319, 14), (343, 25)], K); p.rect(318, 12, 3, 3, K)
     nib(p, 0, 0, 360, 96, 4)
+    return p
+
+
+def turnstile(shut):
+    """It clicks, but only when somebody goes through it."""
+    p = Pix(48, 34)
+    for x in (0, 37):
+        slab(p, x, 6, 11, 28, L, F, 3); p.rect(x + 7, 11, 3, 22, M); p.rect(x + 2, 14, 4, 2, D); p.rect(x + 3, 19, 2, 9, M)
+    if shut:
+        for y, a in ((13, 0), (21, 2)): p.line([(10, y + a), (24, y + 3), (38, y)], K, 4); p.line([(10, y + a), (24, y + 3), (38, y)], L, 2)
+        p.ell(20, 12, 9, 17, K); p.ell(21, 13, 7, 15, A); p.rect(24, 16, 2, 9, AD)
     return p
 
 
@@ -728,6 +750,9 @@ def apse():
             if q < .62 and x1 - x0 > 7:      # its door, hanging
                 d = (x1 - x0) * r.uniform(.25, .5) * (1 if t0 < 0 else -1); xa, ya, yb = (x0, y0a, y1a) if t0 < 0 else (x1, y0b, y1b)
                 p.poly([(xa, ya + 1), (xa + d, ya + 3), (xa + d, yb + 2), (xa, yb - 1)], L if r.random() < .3 else F); p.line([(xa + d, ya + 3), (xa + d, yb + 2)], D)
+    # the way out the back
+    p.poly([(174, 150), (174, 98), (181, 89), (219, 89), (226, 98), (226, 150)], K); p.poly([(175, 150), (175, 98), (182, 90), (218, 90), (225, 98), (225, 150)], S); p.line([(177, 149), (177, 99), (183, 92), (217, 92)], SL)
+    p.poly([(180, 150), (180, 102), (185, 96), (215, 96), (220, 102), (220, 150)], K); p.poly([(184, 150), (189, 134), (211, 134), (216, 150)], B)
     # and all the way at the top, what they've got
     p.poly([(158, 30), (242, 30), (239, 52), (161, 52)], K); p.poly([(159, 31), (241, 31), (238, 51), (162, 51)], L); p.rect(166, 35, 68, 13, K)
     num(p, '0000', 186, 37, A, 2)
@@ -750,7 +775,7 @@ THINGS = dict(lobby=dict(Counter=counter, Machine=machine, Rope=rope, Plant=plan
               waiting=dict(Sofa=sofa, Table=table, Fern=fern, Pigeons=pigeons), last=dict(Chair=chair))
 FLAT = dict(lobby=dict(Lobby=lobby, Coin=coin, Barrier=barrier),
             hall=dict(Wall0=lambda: stretch(11), Wall1=lambda: stretch(12), Spot=spot, Door=door9, Shutter=shutter, Board=board_alone, **{f'Window{n}': lambda n=n, k=k: window(n, k) for n, k in ((2, 1), (3, 0), (4, 1), (5, 3), (6, 1), (7, 0), (8, 1))}),
-            vaults=dict(Shelves0=lambda: shelfwall(300, 3), Shelves1=lambda: shelfwall(300, 9)), waiting=dict(Lounge=lounge),
+            vaults=dict(Shelves0=lambda: shelfwall(300, 3), Shelves1=lambda: shelfwall(300, 9), Chest0=lambda: strongbox(False), Chest1=lambda: strongbox(True)), waiting=dict(Lounge=lounge, Board0=board_alone, Stile0=lambda: turnstile(False), Stile1=lambda: turnstile(True)),
             last=dict(Drums=drums, Bolts=bolts, Apse=apse))
 
 

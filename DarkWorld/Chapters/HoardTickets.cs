@@ -112,69 +112,166 @@ namespace MercyMode.DarkWorld.Chapters
 			new DarkScene(again),
 		};
 
+		/// <summary>What somebody says, broken where it fits: three lines to a page, whatever they're called.</summary>
+		public static string[] Pages(string name, string line)
+		{
+			var pages = new List<string>();
+			string page = "", row = "* " + name.ToUpperInvariant() + ":";
+			int rows = 1;
+			foreach (string word in line.Split(' '))
+			{
+				// (Two are for the star, and the lines under it start where its words do)
+				if (row.Length + 1 + word.Length <= (row[0] == '*' ? 33 : 31))
+				{
+					row += " " + word;
+					continue;
+				}
+				if (rows == 3)
+				{
+					pages.Add(page + row);
+					(page, row, rows) = ("", "* " + word, 1);
+				}
+				else
+				{
+					page += row + "\n";
+					(row, rows) = (word, rows + 1);
+				}
+			}
+			pages.Add(page + row);
+			return pages.ToArray();
+		}
+
 		/// <summary>
 		/// What one of them says: before there's a ticket, for the wrong one, the swap, and afterwards. The third wrong one
-		/// gets told whom to try.
+		/// gets told whom to try. <paramref name="greets"/>: they say hello first, ticket or not.
 		/// </summary>
-		public DarkScene[] Scenes(int i, string name, string hello, string swapped, string after)
+		public DarkScene[] Scenes(int i, string name, string hello, string swapped, string after, bool greets = false)
 		{
-			string me = "* " + name.ToUpperInvariant();
 			int gets = i == 0 ? Start : People[i - 1].Ticket;
+			DarkScene Say(string line) => new(Pages(name, line));
+			DarkScene When(string when, DarkScene scene, string sets = null)
+			{
+				(scene.When, scene.Sets) = (when, sets);
+				return scene;
+			}
+			DarkScene swap = Say(swapped);
+			swap.Sets = After(i + 1);
 			var all = new List<DarkScene>
 			{
-				new($"{me}: {after}") { When = After(i + 1) },
-				new($"{me}: {hello}") { When = "!" + After(0) },
-				new()
-				{
-					When = After(i),
-					Ask = $"* (Swap your {gets:#,0}\nfor their {People[i].Ticket}?)", Yes = "Swap", No = "Keep it",
-					IfYes = new DarkScene($"{me}: {swapped}") { Sets = After(i + 1) },
-				},
-				new($"{me}: No thanks.\nI want {People[i].InWords}.") { When = $"!{Key}:no", Sets = Key + ":no" },
-				new("* (They hold their ticket up next to\nyours. They shake their head.)") { When = $"!{Key}:nono", Sets = Key + ":nono" },
+				When(After(i + 1), Say(after)),
+				greets ? When($"!{Key}:met{i}", Say(hello), $"{Key}:met{i}") : When("!" + After(0), Say(hello)),
+				new() { When = After(i), Ask = $"* (Swap your {gets:#,0}\nfor their {People[i].Ticket}?)", Yes = "Swap", No = "Keep it", IfYes = swap },
+				When($"!{Key}:no", Say($"No thanks. I want {People[i].InWords}."), Key + ":no"),
+				When($"!{Key}:nono", new DarkScene("* (They hold their ticket up next to\nyours. They shake their head.)"), Key + ":nono"),
 			};
 			for (int n = i - 1; n >= 0; n--)
-				all.Add(new($"{me}: Psst. Somebody here\nwants {People[n].InWords}.") { When = $"{After(n)}&!{After(n + 1)}" });
-			all.Add(new($"{me}: Is it my turn?"));
+				all.Add(When($"{After(n)}&!{After(n + 1)}", Say($"Psst. Somebody here wants {People[n].InWords}.")));
+			all.Add(Say("Is it my turn?"));
 			return all.ToArray();
 		}
 	}
 
+	/// <summary>What the floor's made of. Every part of the bank has its own, and its own colour.</summary>
+	public sealed record BankFloor(Color Tile, Color Other, Color Odd, Color Rim, Func<int, int, int> Pattern)
+	{
+		private static int Mix(int a, int b) => ((a * 37 + b * 61 + a * b * 7) % 97 + 97) % 97;
+		private static float Sin(float x) => (float)Math.Sin(x);
+		private static int Floor(float x) => (int)Math.Floor(x);
+
+		/// <summary>0 the plain colour, 1 the other, 2 the odd one out.</summary>
+		private static int Squares(int a, int b, int every) => Mix(a, b) % every == 4 ? 2 : ((a + b) % 2 + 2) % 2 == 0 ? 1 : 0;
+
+		public static readonly BankFloor Lobby = new(new(126, 154, 156), new(117, 145, 149), new(108, 135, 141), new(84, 108, 118), (x, y) =>
+		{
+			float across = (x + 2f * Sin(y * 0.05f)) / 13f;
+			return Squares(Floor(across + y / 8f), Floor(across - y / 8f), 19);
+		});
+		/// <summary>Bricks.</summary>
+		public static readonly BankFloor Hall = new(new(168, 150, 156), new(160, 141, 149), new(150, 131, 142), new(118, 100, 118), (x, y) =>
+		{
+			int a = Floor((x + 3f * Sin(y * 0.07f)) / 19f);
+			return Squares(a, Floor((y + (a % 2 + 2) % 2 * 5) / 11f), 23);
+		});
+		/// <summary>Boards, all the one way.</summary>
+		public static readonly BankFloor Vaults = new(new(158, 134, 106), new(149, 125, 100), new(134, 111, 94), new(104, 86, 80), (x, y) =>
+		{
+			float bent = y + 1.5f * Sin(x * 0.021f);
+			int row = Floor(bent / 12f), off = Mix(row, 3) * 2;
+			if (bent - row * 12f < 1f || (x + off) % 86 == 0)
+				return 2;
+			return Mix(row, (x + off) / 86) % 3 == 0 ? 1 : 0;
+		});
+		/// <summary>A carpet somebody chose.</summary>
+		public static readonly BankFloor Waiting = new(new(140, 132, 176), new(130, 122, 168), new(118, 110, 158), new(92, 86, 130), (x, y) =>
+		{
+			int b = Floor(y / 10f), a = Floor((x + (b % 2 + 2) % 2 * 13) / 26f);
+			float dx = x + (b % 2 + 2) % 2 * 13 - a * 26 - 13f + 2f * Sin(b * 2.1f), dy = y - b * 10 - 5f;
+			float d = dx * dx + 3f * dy * dy;
+			return d < 12f ? 2 : d < 42f ? 1 : 0;
+		});
+		/// <summary>Plates.</summary>
+		public static readonly BankFloor Last = new(new(122, 142, 164), new(113, 133, 156), new(98, 117, 142), new(76, 94, 118), (x, y) =>
+		{
+			int a = Floor((x + y * 0.2f) / 43f), b = Floor((y + (a % 2 + 2) % 2 * 11) / 29f);
+			float ex = x + y * 0.2f - a * 43f, ey = y + (a % 2 + 2) % 2 * 11 - b * 29f;
+			return ex < 1f || ey < 1f ? 2 : Mix(a, b) % 3 == 0 ? 1 : 0;
+		});
+		/// <summary>Rings, round somebody.</summary>
+		public static BankFloor Rings(Vector2 round) => Last with
+		{
+			Pattern = (x, y) =>
+			{
+				float dx = x - round.X, dy = (y - round.Y) * 1.7f, far = (float)Math.Sqrt(dx * dx + dy * dy) + 1.5f * Sin(x * 0.05f);
+				return far % 58f < 1.6f ? 2 : Floor(far / 58f) % 2 == 0 ? 1 : 0;
+			},
+		};
+	}
+
 	/// <summary>
-	/// A room of the bank: a tiled floor in the black, worn plain where everybody walks. If there's a queue in it, everyone has
+	/// A room of the bank, in the black, its floor worn plain where everybody walks. If there's a queue in it, everyone has
 	/// the ticket they hold over their head, and over that a picture of the one they want.
 	/// </summary>
 	public sealed class BankSkin : FlatSkin
 	{
 		private static readonly Color Ink = new(26, 20, 40), Paper = new(239, 232, 188), Edge = new(180, 204, 144), Peach = new(224, 176, 136);
-		private static readonly Color Tile = new(126, 154, 156), Other = new(117, 145, 149), Odd = new(108, 135, 141);
-		private static readonly RoomPiece barrier = new("Hoard/Barrier");
+		private static readonly RoomPiece chest = new("Hoard/Chest0"), opened = new("Hoard/Chest1");
 
+		private readonly BankFloor floor;
 		/// <summary>Where people walk, by a point every few map pixels.</summary>
 		private readonly List<Vector2> worn = new();
 		public TicketLine Line { get; init; }
 		/// <summary>In the line's own order.</summary>
 		public DarkCast[] People { get; init; } = Array.Empty<DarkCast>();
-		/// <summary>The middle of the board with the number, and of the foot of the rope across the way out.</summary>
+		/// <summary>Anybody else with a ticket.</summary>
+		public (DarkCast who, Func<int> ticket)[] Others { get; init; } = Array.Empty<(DarkCast, Func<int>)>();
+		/// <summary>What the player's got in their hand, without a queue; 0 for nothing.</summary>
+		public Func<int> Held { get; init; }
+		/// <summary>What the board says, without a queue.</summary>
+		public Func<string> Says { get; init; }
+		/// <summary>The middle of the board with the number, and of the foot of what's across the way out.</summary>
 		public Vector2 Board { get; init; }
 		public Vector2 Rope { get; init; }
+		/// <summary>What's across it.</summary>
+		public RoomPiece Shut { get; init; } = new("Hoard/Barrier");
 
-		public BankSkin(params Vector2[][] walks) : base("MercyMode/DarkWorld/Tiles/Hoard", Tile, Odd, new Color(84, 108, 118))
+		public BankSkin(BankFloor floor, params Vector2[][] walks) : base("MercyMode/DarkWorld/Tiles/Hoard", floor.Tile, floor.Odd, floor.Rim)
 		{
+			this.floor = floor;
 			foreach (Vector2[] walk in walks)
 				for (int i = 0; i + 1 < walk.Length; i++)
-					for (int k = 0; k < 14; k++)
-						worn.Add(Vector2.CatmullRom(walk[Math.Max(0, i - 1)], walk[i], walk[i + 1], walk[Math.Min(walk.Length - 1, i + 2)], k / 14f));
+				{
+					int steps = Math.Max(14, (int)(Vector2.Distance(walk[i], walk[i + 1]) / 5f));
+					for (int k = 0; k < steps; k++)
+						worn.Add(Vector2.CatmullRom(walk[Math.Max(0, i - 1)], walk[i], walk[i + 1], walk[Math.Min(walk.Length - 1, i + 2)], k / (float)steps));
+				}
 		}
 
 		protected override Color Texel(ChapterMap m, int x, int y)
 		{
-			float across = (x + 2f * (float)Math.Sin(y * 0.05f)) / 13f;
-			int a = (int)Math.Floor(across + y / 8f), b = (int)Math.Floor(across - y / 8f);
 			float near = worn.Count == 0 ? 999f : worn.Min(w => (w.X - x) * (w.X - x) + 2.25f * (w.Y - y) * (w.Y - y));
 			if (Math.Sqrt(near) < 13f + 3f * (float)Math.Sin(x * 0.09f + y * 0.13f))
-				return Tile;
-			return ((a * 37 + b * 61 + a * b * 7) % 97 + 97) % 97 % 19 == 4 ? Odd : (a + b) % 2 == 0 ? Other : Tile;
+				return floor.Tile;
+			return floor.Pattern(x, y) switch { 0 => floor.Tile, 1 => floor.Other, _ => floor.Odd };
 		}
 
 		public override void Draw(ChapterMap m, Vector2 cam, Vector2 view, int age)
@@ -182,31 +279,44 @@ namespace MercyMode.DarkWorld.Chapters
 			base.Draw(m, cam, view, age);
 			this.age = age;
 			if (Rope != Vector2.Zero && !m.GateOpen)
-				m.Actors.Add((Rope.Y, () => barrier.Draw(Rope, false)));
+				m.Actors.Add((Rope.Y, () => Shut.Draw(Rope, false)));
+			foreach (Point p in m.All('S'))
+				TextMap.DrawStar((p.X + 0.5f) * DarkMap.Tile, (p.Y + 0.5f) * DarkMap.Tile, age);
+			foreach (DarkThing t in m.Things)
+				if (t.Kind == ThingKind.Chest)
+				{
+					Vector2 foot = new(t.Box.X + t.Box.W / 2f, t.Box.Y + t.Box.H);
+					bool empty = DarkTalk.IsOpen(t.Text);
+					m.Actors.Add((foot.Y - 1f, () => (empty ? opened : chest).Draw(foot, false)));
+				}
 		}
 
 		private int age;
 
 		public override void DrawOver(ChapterMap m, Vector2 player)
 		{
-			if (Line == null)
-				return;
-			string now = DarkStory.Is(Line.Done) ? "0" : Line.Serving.ToString();
+			string now = Line == null ? Says?.Invoke() ?? "" : DarkStory.Is(Line.Done) ? "0" : Line.Serving.ToString();
 			Number(now, Board.X - Wide(now, 2) / 2f, Board.Y - 5f, Peach, 2);
+			foreach ((DarkCast who, Func<int> ticket) in Others)
+				if (who.Here && ticket() is > 0 and int has)
+					Ticket(has, (float)Math.Round(who.Feet.X), Top(who));
 			for (int i = 0; i < People.Length; i++)
 			{
-				float x = (float)Math.Round(People[i].Feet.X), y = (float)Math.Round(People[i].Feet.Y - People[i].Kind.Sheet.Height / 4f * DarkFoe.Scale) - 1f;
+				float x = (float)Math.Round(People[i].Feet.X), y = Top(People[i]);
 				Ticket(Line.With(i), x, y);
 				if (!Line.Swapped(i))
 					Thought(Line.People[i], x, y - 12f, age / 24 + i);
 			}
-			if (Line.Held > 0)
-				Ticket(Line.Held, (float)Math.Round(player.X), (float)Math.Round(player.Y) - 44f);
+			int held = Line?.Held ?? Held?.Invoke() ?? 0;
+			if (held > 0)
+				Ticket(held, (float)Math.Round(player.X), (float)Math.Round(player.Y) - 44f);
 		}
+
+		private static float Top(DarkCast who) => (float)Math.Round(who.Feet.Y - who.Kind.Sheet.Height / 4f * DarkFoe.Scale) - 1f;
 
 		private static float Wide(string s, int size) => (s.Length * 4 - 1) * size;
 
-		private static void Number(string s, float x, float y, Color c, int size = 1)
+		internal static void Number(string s, float x, float y, Color c, int size = 1)
 		{
 			foreach (char d in s)
 			{
@@ -220,7 +330,7 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 
 		/// <summary>A digit's five rows, three bits each.</summary>
-		private static string Rows(int d) => d switch
+		internal static string Rows(int d) => d switch
 		{
 			0 => "75557", 1 => "26227", 2 => "71747", 3 => "71717", 4 => "55711", 5 => "74717", 6 => "74757", 7 => "71122", 8 => "75757", _ => "75717",
 		};
@@ -265,6 +375,107 @@ namespace MercyMode.DarkWorld.Chapters
 					Number(any, left + 8f, y + 5f, Edge);
 					Number(who.Wish == Wish.Round ? "0" : who.Lucky.ToString(), left + 12f, y + 5f, Peach);
 					break;
+			}
+		}
+	}
+
+	/// <summary>
+	/// The lock on the last door: four wheels that only turn up, showing what the bank says it has. It opens at what it has
+	/// really got, and after a nine comes nothing.
+	/// </summary>
+	public sealed class FortuneLock : TileGadget
+	{
+		private static readonly Color Ink = new(26, 20, 40), Face = new(220, 232, 236), Shade = new(160, 188, 204), Dark = new(94, 114, 140);
+		private const int TurnTicks = 9;
+		private readonly int[] start, at;
+		private readonly int[] turning;
+		private readonly float left, apart, top;
+
+		/// <param name="left">The middle of the first wheel, and how far on the next one is.</param>
+		/// <param name="top">Where the wheels start, in map pixels; they're 48 high.</param>
+		public FortuneLock(string key, Dice dice, float left, float apart, float top) : base(key)
+		{
+			(this.left, this.apart, this.top) = (left, apart, top);
+			// Close to nines, so nobody has to stand there turning all night
+			do
+				start = Enumerable.Range(0, 4).Select(_ => dice.Between(7, 9)).ToArray();
+			while (start.Distinct().Count() < 2);
+			at = (int[])start.Clone();
+			turning = new int[4];
+		}
+
+		/// <summary>What it says at first.</summary>
+		public string Boast => string.Concat(start);
+
+		public override void Enter()
+		{
+			for (int i = 0; i < 4; i++)
+				(at[i], turning[i]) = (Solved ? 0 : start[i], 0);
+		}
+
+		private float Middle(int i) => left + i * apart;
+		private RectangleF Reach(int i) => new(Middle(i) - apart / 2f, top + 56f, apart, 14f);
+
+		public override bool Press(RectangleF reach, Vector2 feet)
+		{
+			int i = Math.Clamp((int)Math.Round((feet.X - left) / apart), 0, 3);
+			if (Solved || !Reach(i).Touches(reach))
+				return false;
+			at[i] = (at[i] + 1) % 10;
+			turning[i] = TurnTicks;
+			Noise("noise", Terraria.ID.SoundID.MenuTick);
+			if (at.All(n => n == 0))
+				Solve();
+			return true;
+		}
+
+		public override void Update(Vector2 feet, bool moving, DarkWalk.Way? held)
+		{
+			for (int i = 0; i < 4; i++)
+				turning[i] = Math.Max(0, turning[i] - 1);
+		}
+
+		public override void Draw(int age)
+		{
+			for (int i = 0; i < 4; i++)
+			{
+				float x = Middle(i) - 16f, up = (float)Math.Round(turning[i] / (float)TurnTicks * 30f);
+				DrDraw.Rect(x, top, 33f, 48f, Shade);
+				DrDraw.Rect(x, top + 7f, 33f, 33f, Face);
+				// Ridges for a thumb
+				for (int k = 0; k < 11; k++)
+					DrDraw.Rect(x + k * 3f, top + 43f, 1f, 5f, Dark);
+				DrDraw.Rect(x, top + 42f, 33f, 1f, Dark);
+				DrDraw.Rect(x, top + 5f, 33f, 1f, Dark);
+				Digit(at[i], x + 9f, top + 11f + up);
+				Digit((at[i] + 9) % 10, x + 9f, top + 11f + up - 30f);
+			}
+		}
+
+		/// <summary>One, 15 by 25, as much of it as is in the window.</summary>
+		private void Digit(int d, float x, float y)
+		{
+			string rows = BankSkin.Rows(d);
+			for (int j = 0; j < 5; j++)
+			{
+				float from = Math.Max(y + j * 5f, top + 7f), to = Math.Min(y + j * 5f + 5f, top + 41f);
+				if (to <= from)
+					continue;
+				for (int i = 0; i < 3; i++)
+					if ((rows[j] - '0' >> 2 - i & 1) == 1)
+						DrDraw.Rect(x + i * 5f, from, 5f, to - from, Ink);
+			}
+		}
+
+		public override IEnumerable<PuzzleStep> Solution()
+		{
+			for (int i = 0; i < 4; i++)
+			{
+				if (at[i] == 0)
+					continue;
+				yield return PuzzleStep.Walk(new Vector2(Middle(i), top + 84f));
+				while (at[i] != 0)
+					yield return PuzzleStep.Press(DarkWalk.Way.Up);
 			}
 		}
 	}
