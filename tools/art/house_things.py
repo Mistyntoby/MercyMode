@@ -12,6 +12,7 @@ it doesn't.
 """
 import math, os, random, sys
 from small import *
+from house_more import FARS, HANG, STAND, VERSIONS, cut, hole
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../DarkWorld/Tiles/House')
 
@@ -160,18 +161,48 @@ def lantern():
 def far():
     """A chair and a table as somebody very small would see them, one tone off black. It goes behind everything."""
     p = Draw(270, 176)
-    bar = lambda pts, w0, w1: p.limb(pts, w0, w1, (FAR, FAR), line=None)
+    bar = lambda pts, w0, w1: p.limb(curve(pts, 8), w0, w1, (FAR, FAR), line=None)
     # the chair: a round back with one board down the middle, a seat, two long legs
     bar([(18, 92), (14, 60), (17, 34), (34, 20), (56, 20), (73, 34), (77, 60), (73, 92)], 9, 9)
     p.fill([(39, 22), (52, 22), (49, 38), (55, 52), (50, 70), (52, 90), (39, 90), (41, 70), (36, 52), (42, 38)], FAR, bend=True)
     p.fill([(8, 92), (16, 86), (46, 84), (76, 86), (84, 92), (82, 102), (46, 105), (10, 102)], FAR, bend=True)
     bar([(17, 98), (20, 130), (14, 190)], 10, 8); bar([(75, 98), (72, 130), (78, 190)], 10, 8)
     # the table, round, with a cloth over it, and a cup
-    p.fill([(180, 62), (190, 56), (230, 54), (290, 56), (290, 78), (180, 78)], FAR)
-    for x in range(188, 290, 17):
+    p.fill([(180, 62), (190, 56), (230, 54), (256, 57), (264, 62), (263, 78), (180, 78)], FAR)
+    for x in range(188, 260, 17):
         p.fill([(x + 9 * math.cos(i * math.pi / 8), 77 + 9 * math.sin(i * math.pi / 8)) for i in range(16)], FAR)
     bar([(222, 80), (219, 110), (224, 140), (217, 190)], 15, 14)
     p.fill([(208, 26), (244, 26), (243, 38), (237, 48), (231, 52), (221, 52), (215, 48), (209, 38)], FAR); bar([(242, 30), (252, 29), (252, 39), (240, 43)], 4, 3); bar([(204, 54), (226, 56), (248, 54)], 3, 3)
+    return p
+
+
+
+def far_clock():
+    """A tall clock with its door open, and a lamp that hangs from nowhere."""
+    p = Draw(270, 176)
+    bar = lambda pts, w0, w1: p.limb(curve(pts, 8), w0, w1, (FAR, FAR), line=None)
+    # its hood, its face (which is a hole), its case with the pendulum showing
+    p.fill([(24, 34), (32, 20), (50, 8), (68, 20), (77, 34)], FAR, bend=True); p.fill([(20, 33), (80, 33), (78, 44), (75, 74), (81, 82), (20, 82), (26, 74), (23, 44)], FAR)
+    hole(p, 50, 56, 15, 15); bar([(50, 56), (50, 47)], 3, 2); bar([(50, 56), (57, 59)], 3, 2)
+    p.fill([(29, 82), (72, 82), (75, 150), (25, 150)], FAR); hole(p, 50, 112, 11, 25); bar([(50, 88), (46, 122)], 3, 3); p.oval(39, 118, 14, 14, FAR, line=None)
+    p.fill([(18, 150), (82, 149), (86, 180), (14, 180)], FAR)
+    bar([(205, 0), (207, 30), (204, 48)], 3, 3)
+    p.fill([(186, 62), (196, 50), (214, 49), (225, 62), (221, 104), (190, 105)], FAR); hole(p, 206, 82, 9, 14); p.oval(202, 78, 8, 14, FAR, line=None); bar([(184, 106), (206, 108), (228, 105)], 5, 5)
+    return p
+
+
+def far_bed():
+    """The end of a bed, as high as a hill, with a candle on a stool beside it."""
+    p = Draw(270, 176)
+    bar = lambda pts, w0, w1: p.limb(curve(pts, 8), w0, w1, (FAR, FAR), line=None)
+    bar([(98, 180), (100, 96), (97, 54)], 12, 10); bar([(232, 180), (229, 96), (232, 54)], 12, 10); p.oval(88, 38, 18, 18, FAR, line=None); p.oval(223, 38, 18, 18, FAR, line=None)
+    p.fill([(100, 82), (126, 64), (165, 56), (204, 64), (231, 82), (231, 128), (100, 128)], FAR, bend=True)
+    for x in (128, 165, 202):
+        hole(p, x, 97, 9, 17 if x == 165 else 14)
+    p.fill([(100, 140), (118, 134), (166, 138), (212, 133), (231, 140), (236, 180), (95, 180)], FAR, bend=True)
+    # the stool
+    p.fill([(18, 122), (66, 120), (68, 130), (16, 131)], FAR); bar([(26, 130), (20, 180)], 6, 5); bar([(58, 130), (65, 180)], 6, 5)
+    p.fill([(36, 78), (47, 77), (48, 120), (35, 120)], FAR); bar([(26, 119), (42, 121), (58, 118)], 5, 4); bar([(41, 77), (42, 70)], 2, 2); p.fill([(42, 52), (47, 62), (42, 70), (37, 63)], FAR, bend=True)
     return p
 
 
@@ -464,10 +495,13 @@ def iris():
 
 
 THINGS = dict(Bed=bed, Clock=clock, Bookcase=bookcase, Table=table, Chest=chest, Bench=bench, Pot=pot, Dresser=dresser, Stove=stove, Boxes=boxes, Statue=statue,
-              Door=door, Cupboard=cupboard, Barrel=barrel, Sofa=sofa, Coats=coats, Globe=globe, Candles=candles, Seat=seat, LongTable=longtable, RoundTable=roundtable, Leftovers=leftovers, Easel=easel, Pillar=pillar)
-FLAT = dict(Rug=rug, Window=window, Shelf=shelf, Picture=picture, Lantern=lantern, Far=far,
+              Door=door, Cupboard=cupboard, Barrel=barrel, Sofa=sofa, Coats=coats, Globe=globe, Candles=candles, Seat=seat, LongTable=longtable, RoundTable=roundtable, Leftovers=leftovers, Easel=easel, Pillar=pillar, **STAND, **VERSIONS)
+FLAT = dict(Rug=rug, Window=window, Shelf=shelf, Picture=picture, Lantern=lantern, **HANG,
             Gate=gate, SmallChest=smallchest, SmallChestOpen=lambda: smallchest(False), Eye0=lambda: portrait(0), Eye1=lambda: portrait(1), Eye2=lambda: portrait(2), EyeCloth=lambda: portrait(3), Iris=iris,
             Cushion=cushion, Feather0=lambda: feather(0), Feather1=lambda: feather(1), Feet0=lambda: feet(False), Feet1=lambda: feet(True), Glass=glass)
+# (Each on its own: a big room has two of them behind it, and no two rooms the same)
+for i, f in enumerate([cut(far, 0, 92), cut(far, 172, 96), cut(far_clock, 0, 92), cut(far_clock, 176, 64), cut(far_bed, 10, 62), cut(far_bed, 80, 170), *FARS]):
+    FLAT[f'Far{i}'] = f
 for i in range(3):
     FLAT[f'Star{i}'] = lambda i=i: star(4 + i % 2, 11 + i)
 
@@ -488,14 +522,14 @@ if __name__ == '__main__':
         assert len(colours(p.p.im)) <= 13, f'{name}: {len(colours(p.p.im))} colours'
         big(p.p.im).save(f'{OUT}/{name}.png')
     if len(sys.argv) > 1:
-        out = Image.new('RGBA', (330, 330), (0, 0, 0, 255)); x = y = 3; tall = 0
+        out = Image.new('RGBA', (430, 430), (0, 0, 0, 255)); x = y = 3; tall = 0
         for name, p in sorted(art.items(), key=lambda a: -a[1].h):
-            if name in ('Far', 'Glass'):
+            if name[:3] == 'Far' or name == 'Glass':
                 continue
             im = p.p.im.crop((0, 0, p.w // 2, p.h)) if name in THINGS else p.p.im
-            if x + im.width > 327:
+            if x + im.width > 427:
                 x, y, tall = 3, y + tall + 4, 0
             if name in THINGS:
                 ImageDraw.Draw(out).rectangle([x - 1, y + im.height // 2, x + im.width, y + im.height + 1], fill=c('#7a72ab'))
             out.alpha_composite(im, (x, y)); x += im.width + 4; tall = max(tall, im.height)
-        out.resize((1980, 1980), 0).save(sys.argv[1])
+        out.resize((1720, 1720), 0).save(sys.argv[1])

@@ -14,27 +14,29 @@ namespace MercyMode.DarkWorld.Chapters
 	{
 		private static IEnumerable<DarkMap> OtherSide(DarkRecipe r)
 		{
-			var stock = new Stock(r.Dice("house/stock"),
+			var stock = House(r,
 				("Clock", "* (LOT 1. A clock. It's right\ntwice a day, and smug about it.)"), ("Bookcase", "* (LOT 2. Books. Slightly read.)"), ("Cupboard", "* (LOT 3. Plates, one careful\nowner, one careless one.)"),
 				("Sofa", "* (LOT 4. A sofa. It remembers\nyou. It isn't saying how.)"), ("Barrel", "* (LOT 5. A barrel. What's in it\nis lot 5b.)"), ("Coats", "* (LOT 6. Coats. The pockets are\nsold separately.)"),
 				("Globe", "* (LOT 7. The world.)\n* (Some wear.)"), ("Candles", "* (LOT 8. Five candles, or ten,\nif you count the mirror.)"), ("Dresser", "* (NOT FOR SALE. It's where she\nfinds them.)"),
-				("Boxes", "* (SOLD, it says. SOLD, SOLD.)\n* (Nobody's come to collect.)"), ("Stove", "* (LOT 11. Warm. Runs on soup.)"), ("Door", "* (LOT 12. A door.)\n* (Viewing from one side only.)"),
+				("Boxes", "* (SOLD, it says. SOLD, SOLD.)\n* (Nobody's come to collect.)"), ("Stove", "* (LOT 11. Warm. Runs on soup.)"),
 				("Chest", "* (STAFF ONLY.)"), ("Bed", "* (LOT 14. A bed. Slept in, but\nnever for very long.)"), ("Table", "* (LOT 15. Laid for two. One of\nthem was the mirror.)"), ("Statue", "* (LOT 16. Armour. It's bidding.)"));
-			yield return FrontHall(r, rose, "glass1", new[]
+			// (Her dressing table; what's in the way in the glass rooms)
+			stock.Keep("Dresser", "Globe", "Candles", "Barrel", "Vase", "Umbrellas", "Birdcage", "Gumballs", "Bust");
+			yield return FrontHall(r, rose, stock, "glass1", new[]
 			{
 				new DarkScene("* SETTLEY: I've announced you both.\nOnly one of you said thank you.") { When = "spared:Settley" },
 				new DarkScene("* SETTLEY: The auction's through the\nglass rooms. Do keep together.") { When = "met:Settley" },
 				Which(new DarkScene("* SETTLEY: You again. And you,\nagain.", "* SETTLEY: You'd better hurry.\nOne of you is lot nine.") { When = "been" }),
 				Which(new DarkScene("* SETTLEY: Good evening. And good\nevening to the other one.", "* SETTLEY: Madam's holding an\nauction. Things keep going missing.", "* SETTLEY: Then they come back with\na number on.")),
 			});
-			yield return Glass(r, 1);
+			yield return Glass(r, stock, 1);
 			yield return Backwards(r, stock);
-			yield return Glass(r, 2);
+			yield return Glass(r, stock, 2);
 			yield return Vanity(r, stock);
-			yield return Glass(r, 3);
-			yield return BackStairs(r, rose, "glass3", '5', "auction", '6', "* (There are voices up there.)\n* (They're doing numbers.)", "* (You feel hard to put a price on.)");
+			yield return Glass(r, stock, 3);
+			yield return BackStairs(r, rose, stock, "glass3", '5', "auction", '6', "* (There are voices up there.)\n* (They're doing numbers.)", "* (You feel hard to put a price on.)");
 			yield return Bidding(r, stock);
-			ChapterMap end = Last(r, rose, "auction", '7', ('A', new DarkCast
+			ChapterMap end = Last(r, rose, stock, "auction", '7', ('A', new DarkCast
 			{
 				Key = "SettleyAfter", Kind = Settley, When = "spared:Settley", Facing = 1,
 				Scenes = new[] { new DarkScene("* SETTLEY: The Owner, leaving! And\nthe Owner, staying!", "* SETTLEY: ...Would one of you hold\nthe door for the other?") },
@@ -59,20 +61,20 @@ namespace MercyMode.DarkWorld.Chapters
 		/// A room and its other half. Plain: a mark each, and a few things in the way. Harder: taller, with more in the way over
 		/// there. Turned round: it has stopped copying, and does the opposite.
 		/// </summary>
-		private static ChapterMap Glass(DarkRecipe r, int which)
+		private static ChapterMap Glass(DarkRecipe r, Deck deck, int which)
 		{
 			Dice dice = r.Dice("house/glass" + which);
 			bool last = which == 3;
-			int half = last ? 9 : 7, wide = 5 + half * 2 + 2, x0 = 2, x1 = x0 + half - 1, y0 = 5, y1 = which switch { 1 => 12, 2 => 22, _ => 13 };
+			int half = last ? 9 : 7, wide = 5 + half * 2 + 2, x0 = 2, x1 = x0 + half - 1, y0 = 5, y1 = which switch { 1 => 10, 2 => 17, _ => 12 };
 			float middle = wide * DarkMap.Tile / 2f;
-			var from = which switch { 1 => new Point(3, 6), 2 => new Point(5, 21), _ => new Point(6, 9) };
+			var from = which switch { 1 => new Point(3, 6), 2 => new Point(5, 16), _ => new Point(6, 9) };
 			for (int go = 0; go < 60; go++)
 			{
-				var p = new FloorPlan(wide, y1 + 5).Fill(x0, y0, x1, y1).Fill(wide - 1 - x1, y0, wide - 1 - x0, y1);
+				var p = new FloorPlan(wide, y1 + (which == 1 ? 7 : 5)).Fill(x0, y0, x1, y1).Fill(wide - 1 - x1, y0, wide - 1 - x0, y1);
 				if (which == 1)
-					p.Fill(3, 0, 4, y0).Fill(3, 0, 4, 0, '1').Fill(6, y1 + 1, 7, y1 + 4).Fill(6, y1 + 1, 7, y1 + 1, 'G').Fill(6, y1 + 4, 7, y1 + 4, '2');
+					p.Fill(3, 0, 4, y0).Fill(3, 0, 4, 0, '1').Fill(6, y1 + 1, 7, y1 + 6).Fill(6, y1 + 3, 7, y1 + 3, 'G').Fill(6, y1 + 6, 7, y1 + 6, '2');
 				else if (which == 2)
-					p.Fill(4, y1 + 1, 5, y1 + 4).Fill(4, y1 + 4, 5, y1 + 4, '3').Fill(5, 0, 6, y0).Fill(5, y0 - 1, 6, y0 - 1, 'G').Fill(5, 0, 6, 0, '4').Fill(0, 15, x0, 16).Fill(0, 15, 0, 16, '8');
+					p.Fill(4, y1 + 1, 5, y1 + 4).Fill(4, y1 + 4, 5, y1 + 4, '3').Fill(5, 0, 6, y0).Fill(5, y0 - 1, 6, y0 - 1, 'G').Fill(5, 0, 6, 0, '4').Fill(0, 11, x0, 12).Fill(0, 11, 0, 12, '8');
 				else
 					p.Fill(5, y1 + 1, 6, y1 + 4).Fill(5, y1 + 4, 6, y1 + 4, '4').Fill(3, 0, 4, y0).Fill(3, y0 - 1, 4, y0 - 1, 'G').Fill(3, 0, 4, 0, '5').Fill(wide - 1 - x0, 8, wide - 1, 9);
 				// Different furniture over there: that's all there is to it
@@ -81,9 +83,9 @@ namespace MercyMode.DarkWorld.Chapters
 				for (int side = 0; side < 2; side++)
 					for (int i = 0; i < (side == 0 ? here : there); i++)
 					{
-						char c = "BbtpB"[dice.Next(5)];
+						char c = which == 2 && dice.Chance(0.5f) ? 'B' : 'b';
 						int w = c == 'B' ? 2 : 1, x = (side == 0 ? x0 : wide - 1 - x1) + dice.Next(half - w + 1), y = dice.Between(y0 + 1, y1 - 1);
-						bool free = which != 2 || x > 5 || y is < 13 or > 18;
+						bool free = which != 2 || x > 5 || y is < 10 or > 13;
 						for (int dx = -1; dx <= w; dx++)
 							for (int dy = -1; dy <= 1; dy++)
 								free &= plan[y + dy][x + dx] is '.' or '#' && !(Math.Abs(x + dx - from.X) < 1 && Math.Abs(y + dy - from.Y) < 1);
@@ -91,6 +93,14 @@ namespace MercyMode.DarkWorld.Chapters
 							plan[y][x + dx] = c;
 					}
 				ChapterMap m = rose.Room("glass" + which, plan.Select(l => new string(l)).ToArray());
+				// (Nothing that's in the way in one of them is in another)
+				string[] Mixed(params string[] arts) => Deck.Row(dice, arts, 12);
+				m.Letters = which switch
+				{
+					1 => new() { ['b'] = Mixed("Pot", "Globe", "Birdcage") },
+					2 => new() { ['B'] = Mixed("Barrel", "Barrel1"), ['b'] = Mixed("Candles", "Candles1", "Candles2", "Gumballs") },
+					_ => new() { ['b'] = Mixed("Vase", "Umbrellas", "Bust") },
+				};
 				// (Shut before the puzzle's made: or there'd be ways to do it that go through the gate)
 				m.Gate("solved:glass" + which, "* (It only opens for two.)");
 				GlassPuzzle g = GlassPuzzle.Make("glass" + which, m, dice, middle, from, which switch { 1 => 6, 2 => 14, _ => 9 }, which switch { 1 => 14, 2 => 40, _ => 30 }, last);
@@ -113,21 +123,20 @@ namespace MercyMode.DarkWorld.Chapters
 					m.Hang(glass, middle, bottom);
 				things.Take(middle, m.PixelH, 40f, m.PixelH);
 				// The same thing on both sides, as far as the glass knows
-				(string art, int w0, int deep, int tall)[] pairs = { ("Dresser", 39, 12, 66), ("Bookcase", 42, 12, 60), ("Statue", 32, 12, 72), ("Coats", 36, 10, 66), ("Door", 40, 10, 66) };
 				float spot = (which == 1 ? 7f : which == 2 ? 3.4f : 7.5f) * DarkMap.Tile;
-				var pair = dice.Pick(pairs);
+				DeckPiece pair = deck.Deal("h", p => p.Deep is > 0 and < 20 && p.Wide <= 50);
 				foreach (float x in new[] { spot, wide * DarkMap.Tile - spot })
 				{
-					m.Hang(Big(pair.art, pair.w0, 1), x, y0 * DarkMap.Tile - 3f);
-					things.Take(x, y0 * DarkMap.Tile - 3f, pair.w0 + 4f, pair.tall);
+					m.Hang(deck.Art(pair), x, y0 * DarkMap.Tile - 3f);
+					things.Take(x, y0 * DarkMap.Tile - 3f, pair.Wide + 4f, pair.Tall);
 				}
-				Finish(m, things, dice, 1, 9);
+				Finish(m, things, dice, deck, "h", 1, 9);
 				return m;
 			}
 			throw new InvalidOperationException($"no glass room {which} for {r.Seed}");
 		}
 
-		private static ChapterMap Backwards(DarkRecipe r, Stock stock)
+		private static ChapterMap Backwards(DarkRecipe r, Deck stock)
 		{
 			Dice dice = r.Dice("house/backwards");
 			int wide = 31 + Math.Min(4, r.Size / 120), dip = dice.Between(11, 13), a = dice.Between(9, 12), b = wide - dice.Between(10, 13);
@@ -137,7 +146,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Lively = true;
 			m.Way('2', "glass1").Way('3', "glass2");
 			var things = Clear(m, dice, "K");
-			stock.Along(m, things, 7);
+			stock.Along(m, things, "h", 5);
 			m.Put('K', new DarkCast
 			{
 				Key = "Knocks", Kind = Knocks, When = "!beat:Knocks&!spared:Knocks", Facing = 1,
@@ -152,20 +161,20 @@ namespace MercyMode.DarkWorld.Chapters
 				},
 			});
 			m.Foes.AddRange(RoomFoes.Pick(r, "backwards", 2 + (r.Size > 300 ? 1 : 0)));
-			Finish(m, things, dice, 2, 12);
+			Finish(m, things, dice, stock, "h", 2, 12);
 			return m;
 		}
 
-		private static ChapterMap Vanity(DarkRecipe r, Stock stock)
+		private static ChapterMap Vanity(DarkRecipe r, Deck stock)
 		{
 			Dice dice = r.Dice("house/vanity");
-			var p = new FloorPlan(18, 12).Fill(4, 5, 12, 9).Fill(13, 8, 17, 9).Fill(17, 8, 17, 9, '8').Put(6, 7, 'U').Put(5, 8, 'c');
+			var p = new FloorPlan(18, 11).Fill(4, 5, 12, 8).Fill(13, 7, 17, 8).Fill(17, 7, 17, 8, '8').Put(6, 7, 'U').Put(5, 8, 'c');
 			ChapterMap m = rose.Room("vanity", p.Rows);
 			m.Way('8', "glass2").Chests("house");
 			var things = Clear(m, dice);
 			m.Stand(Big("Dresser", 39, 12), 130f, 111f, true, "* (LOT 10. One watchman.)\n* (He'd want to know.)", "");
 			things.Take(130f, 111f, 43f, 66f);
-			stock.Along(m, things, 6, false, "Dresser");
+			stock.Along(m, things, "d", 4);
 			m.Put('U', new DarkCast
 			{
 				Key = "Unblink", Kind = Unblink, When = "!beat:Unblink",
@@ -180,27 +189,28 @@ namespace MercyMode.DarkWorld.Chapters
 					},
 				},
 			});
-			Finish(m, things, dice, 1, 6);
+			Finish(m, things, dice, stock, "dh", 1, 6);
 			return m;
 		}
 
-		private static ChapterMap Bidding(DarkRecipe r, Stock stock)
+		private static ChapterMap Bidding(DarkRecipe r, Deck stock)
 		{
 			Dice dice = r.Dice("house/auction");
-			var p = new FloorPlan(30, 18).Fill(5, 6, 24, 12).Fill(7, 13, 22, 13).Fill(9, 14, 10, 17).Fill(9, 17, 10, 17, '6').Fill(21, 0, 22, 5).Fill(21, 5, 22, 5, 'G').Fill(21, 0, 22, 0, '7')
+			var p = new FloorPlan(30, 16).Fill(6, 6, 23, 11).Fill(8, 12, 21, 12).Fill(9, 13, 10, 15).Fill(9, 15, 10, 15, '6').Fill(21, 0, 22, 5).Fill(21, 5, 22, 5, 'G').Fill(21, 0, 22, 0, '7')
 				.Put(15, 8, 'C').Put(19, 12, 'K').Put(12, 8, 'D');
 			// The public: chairs, and one of them's taken
-			for (int x = 8; x <= 21; x++)
+			for (int x = 8; x <= 20; x++)
 				for (int y = 10; y <= 12; y += 2)
 					if (x != 19 && dice.Chance(0.36f) && p.Rows[y][x - 1] != 'b' && p.Rows[y][x - 1] != 'K' && p.Rows[y][x + 1] != 'K')
 						p.Put(x, y, 'b');
 			ChapterMap m = rose.Room("auction", p.Rows);
+			m.Letters = new() { ['b'] = Deck.Row(dice, "Seat", Chairs, 28) };
 			m.Way('6', "steps").Way('7', "fountain");
 			m.Gate("beat:Auction|spared:Auction", "* (THIS WAY OUT, LOT 13.)");
 			var things = Clear(m, dice, "CKD");
 			m.Stand(Big("Easel", 36, 10), 354f, 178f, true, "* (LOT 9. It's a drawing of you.)\n* (She's got your nose right.)", "");
 			things.Take(354f, 178f, 40f, 63f);
-			stock.Along(m, things, 7, false, "Dresser");
+			stock.Along(m, things, "s", 6);
 			m.Put('C', new DarkCast
 			{
 				Key = "Auction", Kind = Auction, When = "!beat:Auction&!spared:Auction",
@@ -225,7 +235,7 @@ namespace MercyMode.DarkWorld.Chapters
 					new DarkScene("* MR. KNOCKS: I'd have given it a\ngood home. Mine. When I get one."),
 				},
 			});
-			Finish(m, things, dice, 1, 9);
+			Finish(m, things, dice, stock, "sh", 1, 9);
 			return m;
 		}
 

@@ -37,17 +37,21 @@ namespace MercyMode.DarkWorld.Chapters
 
 		// ---------------------------------------------------------------- the rooms
 
-		private static ChapterMap FrontHall(DarkRecipe r, Look look, string next, DarkScene[] settley)
+		private static ChapterMap FrontHall(DarkRecipe r, Look look, Deck deck, string next, DarkScene[] settley)
 		{
 			// The Owner's own room, with everything in it grown up: what they have, in the order it stands in up there, what the
 			// house keeps anyway so that it's never bare, and lines where something's missing
 			Dice dice = r.Dice("house/hall");
-			// (Four at the most: it's a small room, and the rest turns up further in)
-			var row = dice.Shuffle(furniture.Where(p => r.Has(p.family))).OrderByDescending(p => p.always).Take(4).ToList();
-			var extra = new Queue<Piece>(dice.Shuffle(fillers).Where(f => row.All(p => p.art != f.art)));
+			// (Four at the most: it's a small room, and the rest turns up further in. The clock's part of the story)
+			Piece Whole(DeckPiece p) => furniture.FirstOrDefault(f => f.art == p.Art) ?? new(p.Art, p.Wide, p.Deep, p.Tall, p.Family, deck.Line(p), "", false);
+			var row = new List<Piece>();
+			while (row.Count < 4 && deck.Deal("h", p => p.Deep > 0 && r.Has(p.Family) && (row.Count > 0 || !r.Has(ObjectFamily.Clock) || p.Art == "Clock") && row.All(q => q.family != p.Family)) is DeckPiece had)
+				row.Add(Whole(had));
 			while (row.Count < 3)
-				row.Add(extra.Dequeue());
-			var missing = furniture.Where(p => p.always && !r.Has(p.family)).Take(row.Count > 3 ? 0 : 1).ToList();
+				row.Add(Whole(deck.Deal("h", p => p.Deep > 0 && !r.Has(p.Family) && furniture.All(f => f.art != p.Art))));
+			var missing = furniture.Where(p => !r.Has(p.family)).Take(row.Count > 3 ? 0 : 1).ToList();
+			// (It's missing all through the house)
+			deck.Keep(missing.Select(p => p.art).ToArray());
 			var order = row.Select(p => (p, has: true)).Concat(missing.Select(p => (p, has: false)))
 				.Select(o => (o.p, o.has, at: r.First(o.p.family)?.Along ?? dice.Float())).OrderBy(o => o.at).ToList();
 
@@ -100,11 +104,11 @@ namespace MercyMode.DarkWorld.Chapters
 			things.Take(X(light), 230f, 62f, 240f);
 			things.Take(X(him), 135f, 44f, 56f);
 			// One of them has forgotten to stay down: the clock, if there is one
-			string adrift = places.Where(q => q.has && q.p.art != "Bed").OrderByDescending(q => q.p.art == "Clock").Select(q => q.p.art).FirstOrDefault("");
+			string adrift = places.Where(q => q.has && floats.Contains(q.p.art)).OrderByDescending(q => q.p.art == "Clock").Select(q => q.p.art).FirstOrDefault("");
 			foreach ((Piece p, bool has, float at, float foot) in places)
 			{
 				if (has)
-					m.Stand(p.art == adrift ? Adrift(m, p.art, p.wide, p.deep, X(at), foot) : Big(p.art, p.wide, p.deep), X(at), foot, true, p.text, "");
+					m.Stand(p.art == adrift ? deck.Adrift(m, new DeckPiece(p.art, p.wide, p.deep, p.tall, p.family, ""), X(at), foot) : Big(p.art, p.wide, p.deep), X(at), foot, true, p.text, "");
 				else
 					m.Sketch(Big(p.art, p.wide, p.deep), X(at), foot, 100f, p.without);
 				things.Take(X(at), foot, p.wide + 6f, p.tall);
@@ -112,10 +116,14 @@ namespace MercyMode.DarkWorld.Chapters
 
 			// The corner that's furthest from the way out
 			float path = (door + 1) * DarkMap.Tile, bottom = (low + 1) * DarkMap.Tile, corner = path > 170f ? 96f + tuck * DarkMap.Tile : last * DarkMap.Tile - 40f;
+			// (Never right in front of him)
+			if (Math.Abs(corner - him) < 62f)
+				corner = him + (corner < path && him - 66f < 90f || corner > path && him + 66f < last * DarkMap.Tile - 34f ? 66f : -66f);
 			bool bed = places.Any(p => p.p.art == "Bed" && Math.Abs(p.x - corner) < 62f);
-			if (r.Has(ObjectFamily.Station) && !bed)
+			if ((r.Has(ObjectFamily.Station) || look.Rose) && !bed)
 				m.Stand(Big("Bench", 54, 14), X(corner), bottom - 14f, true, "* (The first things you ever made.)\n* (They've been kept nice.)", "");
-			else
+			// (On the other side of the glass there are pots enough)
+			else if (!look.Rose)
 				m.Stand(Big("Pot", 24, 9), X(corner + (corner < path ? -16f : 16f)), bottom - 13f, true, "* (A sunflower. It's facing the\nwindow. It's always this time.)", "");
 			float rug = path + (corner < path ? 1f : -1f) * dice.Between(-8, 34);
 			if (Math.Abs(rug - corner) < 66f)
@@ -127,15 +135,20 @@ namespace MercyMode.DarkWorld.Chapters
 			// Up on the wall, over the low ones. The window goes first: it's the room's one view
 			float left = turned ? X(x + 4f) : 54f, right = turned ? X(54f) : x + 4f;
 			float Over(string art) => X(places.Where(p => p.p.art == art).Select(p => p.x).DefaultIfEmpty(him).First());
-			if (things.Hang(Big("Window"), 69f, 63f, Over("Table"), 61f + dice.Next(2), left, right))
-				Shine(m, "Window", things.Last, 100f);
-			if (!things.Hang(Big("Shelf"), 52f, 36f, Over("Chest"), 58f - dice.Next(4), left, right))
-				things.Hang(Big("Picture"), 30f, 35f, Over("Chest"), 58f + dice.Next(5), left, right);
-			if (things.Hang(Big("Lantern"), 18f, 93f, Over("Bed") + 8f, 44f + dice.Next(5), left - 20f, right + 10f))
-				Shine(m, "Lantern", things.Last, 100f);
+			// (One to look out of or at, one low one, and a light, if there's a place for them)
+			void Up(string near, float bottom, float l, float t, params string[] any)
+			{
+				float at = 0f;
+				DeckPiece p = deck.Deal("hkwsld", q => any.Contains(q.Art) && things.Hang(deck.Art(q) with { Width = 0 }, q.Wide, q.Tall, Over(near), bottom, l, t) && (at = things.Last) > 0f);
+				if (p != null)
+					Shine(m, p.Art, at, 100f);
+			}
+			Up("Table", 61f + dice.Next(2), left, right, "Window", "Landscape", "Notice", "Antlers");
+			Up("Chest", 57f + dice.Next(5), left, right, "Shelf", "Picture", "Calendar", "Keys", "Mirror");
+			Up("Bed", 44f + dice.Next(5), left - 20f, right + 10f, "Lantern", "Sconce");
 
 			// And what's left of the wall behind it all, and the sky
-			FarOff(m, things);
+			FarOff(m, things, r.Dice("house/far"), deck);
 			things.Take(m.PixelW / 2f, 100f, x - 40f, 100f);
 			things.Strew(d => Big("Star" + d.Next(3)), 5, 17f, 14f);
 			m.Put('A', new DarkCast
@@ -146,7 +159,7 @@ namespace MercyMode.DarkWorld.Chapters
 			return m;
 		}
 
-		/// <summary>Furniture that stands along the back.</summary>
+		/// <summary>What's said about the furniture that's theirs, and about where it would stand.</summary>
 		/// <param name="always">Missed when it isn't there.</param>
 		private sealed record Piece(string art, int wide, int deep, int tall, ObjectFamily family, string text, string without, bool always);
 
@@ -157,16 +170,6 @@ namespace MercyMode.DarkWorld.Chapters
 			new("Table", 50, 12, 48, ObjectFamily.Table, "* (Your table, laid for one.)\n* (It's only for practice.)", "* (Where a table would go.)\n* (They dust it every day.)", true),
 			new("Chest", 46, 12, 39, ObjectFamily.Storage, "* (Your chest. It's locked.)\n* (You never lock it.)", "* (Where a chest would go.)\n* (You keep it all in your pockets.)", true),
 			new("Bookcase", 42, 12, 60, ObjectFamily.Book, "* (Every book you've ever put here.)\n* (None of them has been opened.)", "* (Where a bookcase would go.)\n* (A gap for things to read.)", true),
-			new("Statue", 32, 12, 72, ObjectFamily.Statue, "* (Your statue. It salutes when\nyou leave. You've never seen it.)", "", false),
-		};
-
-		/// <summary>What the house has whether they do or not.</summary>
-		private static readonly Piece[] fillers =
-		{
-			new("Dresser", 39, 12, 66, ObjectFamily.Other, "* (A mirror. It shows the room.)\n* (It's being polite about you.)", "", false),
-			new("Stove", 45, 12, 75, ObjectFamily.Other, "* (Something's been simmering here\nsince before you moved in.)", "", false),
-			new("Boxes", 50, 12, 48, ObjectFamily.Other, "* (UNPACK ME, it says. It's been\ncrossed out, and written again.)", "", false),
-			new("Statue", 32, 12, 72, ObjectFamily.Other, "* (Armour. It isn't yours.)\n* (It doesn't think so either.)", "", false),
 		};
 
 		// ---------------------------------------------------------------- who lives there

@@ -276,6 +276,8 @@ namespace MercyMode.DarkWorld
 		}
 
 		/// <summary>The way out: a great pillar of darkness going up past the top of the room, light running up its edges.</summary>
+		private const float Foot = 9f;
+
 		internal static void DrawFountain(float cx, float bottom, float width, int age)
 		{
 			float w = width + (float)Math.Sin(age / 24f) * 2f, top = bottom - 320f;
@@ -286,6 +288,12 @@ namespace MercyMode.DarkWorld
 				float part = 1f - i * 0.12f, sway = (float)Math.Sin(age / 30f + i * 1.3f) * i;
 				Color c = Color.Lerp(new Color(120, 220, 255), Color.Black, Math.Min(1f, i / 4f + 0.12f * i));
 				DrDraw.Rect(cx - w * part / 2f + sway, top, w * part, 320f, c);
+				// (It's round, so its foot is too)
+				for (float y = 0f; y < Foot; y += 1.5f)
+				{
+					float half = w * part / 2f * (float)Math.Sqrt(1f - y * y / (Foot * Foot));
+					DrDraw.Rect(cx - half + sway, bottom + y, half * 2f, 1.5f, c);
+				}
 			}
 			for (int i = 0; i < 24; i++)
 			{
@@ -293,7 +301,11 @@ namespace MercyMode.DarkWorld
 				float sx = cx + (float)Math.Sin(i * 1.7f) * w * 0.4f;
 				DrDraw.Rect(sx, bottom - t * 1.6f, 2, i % 3 == 0 ? 6 : 2, new Color(150, 230, 255) * (1f - t / 200f));
 			}
-			DrDraw.Rect(cx - w / 2f - 4f, bottom - 3f, w + 8f, 3f, Edge);
+			for (float x = -w / 2f - 3f; x < w / 2f + 3f; x += 1.5f)
+			{
+				float t = x / (w / 2f + 3f);
+				DrDraw.Rect(cx + x, bottom + (float)Math.Round(Foot * Math.Sqrt(Math.Max(0f, 1f - t * t)) / 1.5f) * 1.5f - 1.5f, 1.5f, 3f, Edge);
+			}
 		}
 
 		/// <summary>Things that draw over the player: pillar tops when the player walks behind them.</summary>

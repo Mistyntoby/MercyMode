@@ -20,6 +20,9 @@ namespace MercyMode.DarkWorld.Chapters
 		/// </summary>
 		public abstract float Score(DarkRecipe r);
 
+		/// <summary>Pictures that may be in more than one room of a map ("House/Pillar", and its versions "Pillar1" and on): two at the most, small and quiet, and what its puzzle is made of.</summary>
+		public virtual string[] Common => Array.Empty<string>();
+
 		/// <summary>What's said on landing: two lines.</summary>
 		public abstract string Arrival(DarkRecipe r);
 
