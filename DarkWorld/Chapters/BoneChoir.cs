@@ -329,7 +329,7 @@ namespace MercyMode.DarkWorld.Chapters
 				m.Stand(hue.Big("Rail", 118, 5), 100f + i * 120f, 203f, true, i == 2 ? "* (A long way down.)\n* (Someone's waving a stick at\nnobody.)" : "* (The rail. Knuckles, mostly.)", "");
 			// What's down there: the stage, and him
 			m.Hang(hue.Adrift("Moon"), 372f, 300f).Hang(hue.Big("Footlights"), 280f, 342f);
-			m.Cast.Add(new DarkCast { Key = "MoriBelow", Kind = Mori, When = "!beat:Mori&!spared:Mori", Feet = new Vector2(280f, 332f) });
+			m.Cast.Add(new DarkCast { Key = "MoriBelow", Kind = Mori, Loose = true, When = "!beat:Mori&!spared:Mori", Feet = new Vector2(280f, 332f) });
 			m.With(new QuietRow("fiveskulls", Line(6, 8, 10, 12, 14, 20), Some(dice, 4, 2), hue)).With(new BoneGate("fivegate", hue, Enumerable.Range(6, 4).Select(y => new Point(17, y)), "solved:fiveskulls"));
 			m.Foes.AddRange(RoomFoes.Pick(r, "gallery", 2, ObjectFamily.Door));
 			return m;
