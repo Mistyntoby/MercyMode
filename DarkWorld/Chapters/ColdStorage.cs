@@ -18,6 +18,9 @@ namespace MercyMode.DarkWorld.Chapters
 	{
 		public override string Title => "Cold Storage";
 
+		/// <summary>The one lamp there is a crate of.</summary>
+		public override string[] Common => new[] { "Cold/Lamp" };
+
 		public override float Score(DarkRecipe r)
 		{
 			// Snow is enough by itself. Anywhere else it takes a room full of frozen things

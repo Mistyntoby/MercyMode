@@ -49,7 +49,7 @@ namespace MercyMode.DarkWorld.Chapters
 				Wall.Paper => (Hex(0xb88aa0), Hex(0x9f7189), Hex(0xcda5b6), Hex(0x744a66), Hex(0x3d2741)),
 				Wall.Works => (Hex(0x6a7ca8), Hex(0x586a96), Hex(0x8496c0), Hex(0x3f4d7a), Hex(0x232c4d)),
 				Wall.Night => (Hex(0x6f9fb6), Hex(0x5b8aa3), Hex(0x8cbacd), Hex(0x3f6783), Hex(0x213a54)),
-				Wall.Staff => (Hex(0x7db2b4), Hex(0x679da1), Hex(0x9dcdca), Hex(0x457583), Hex(0x254353)),
+				Wall.Staff => (Hex(0xa294cc), Hex(0x8d7eba), Hex(0xbfb3e2), Hex(0x625596), Hex(0x342c5c)),
 				_ => (Hex(0x7f9ccb), Hex(0x6c88b8), Hex(0x9ab5de), Hex(0x4a639a), Hex(0x283860)),
 			};
 		}

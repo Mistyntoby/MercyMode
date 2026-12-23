@@ -30,18 +30,17 @@ namespace MercyMode.DarkWorld.Chapters
 			var plan = new Plan(17, 9).Fill(3, 5, 10, 3).Fill(13, 6, 3, 2).Fill(16, 6, 1, 2, '1').Set(4, 7, 'P').Set(11, 5, 'A');
 			var m = new ChapterMap("landing", Outside(dark), plan.Rows) { LightSize = 0.5f, LightTint = new Color(196, 226, 255) };
 			m.Way('1', "sledgerun");
-			// What they brought today: up to two of the room's own things
-			float x = 92f;
-			foreach (var (what, art) in dice.Shuffle(Wrapped(r)).Take(2))
+			m.Behind(Big("Pine0"), 92f, 112f).Behind(Big("Pine1"), 246f, 112f);
+			m.Hang(Big("Sleigh"), 142f, 119f);
+			Look(m, 142f, 112f, 90f, "* (RETURNS: 1. REASON: MELTED. ACTION: )\n* (Nobody has filled that in.)");
+			// What they brought today: one of the room's own things, unloaded
+			var mine = Share(r, 0, 2);
+			if (mine.Count > 0)
 			{
-				if (x < 100f)
-					m.Hang(Big(art), x, 108f);
-				else
-					Adrift(m, art, x, 111f);
-				Look(m, x, 106f, 34f, Label(what), "* (It came by sledge. It had the best seat.)");
-				x += 58f;
+				var (what, art) = dice.Pick(mine);
+				Adrift(m, art, 206f, 162f);
+				Look(m, 206f, 154f, 34f, Label(what), "* (It came by sledge. It had the best seat.)");
 			}
-			m.Stand(Big("Sledge", 56, 10), 176f, 150f, true, "* (RETURNS: 1. REASON: MELTED. ACTION: )\n* (Nobody has filled that in.)", "");
 			Person(m, 'A', new DarkCast
 			{
 				Key = "Drifton", Kind = Drifton, When = "!beat:Drifton",
@@ -66,7 +65,14 @@ namespace MercyMode.DarkWorld.Chapters
 			private readonly Point stop;
 			private int still;
 			public RedLight(string key, Point stop) : base(key) => this.stop = stop;
+			private static readonly RoomPiece red = Big("LightRed"), green = Big("LightGreen");
 			public override void Enter() => still = 0;
+
+			public override void Draw(int age)
+			{
+				var foot = new Vector2((stop.X + 0.4f) * T, stop.Y * T + 6f);
+				(Solved ? green : red).Draw(foot, false);
+			}
 
 			public override void Update(Vector2 feet, bool walking, Way? held)
 			{
@@ -86,15 +92,22 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("cold/sledges");
 			// Downhill, in steps; how far each goes is up to the snow. The side stop is on one of them
-			int a = 7 + dice.Next(3), b = a + 8 + dice.Next(3), light = b + 7 + dice.Next(2), side = dice.Chance(0.5f) ? a + 2 : b + 2;
+			int a = 5 + dice.Next(2), b = a + 7 + dice.Next(2), light = b + 7 + dice.Next(2), side = dice.Chance(0.5f) ? a + 2 : b + 2;
 			var plan = new Plan(light + 8, 15).Fill(1, 5, a, 2).Fill(a - 1, 5, 3, 5).Fill(a, 8, b - a, 2).Fill(b - 1, 8, 3, 5).Fill(b, 11, light + 7 - b, 2).Fill(0, 5, 1, 2, '1').Fill(light + 7, 11, 1, 2, '2').Fill(light + 1, 11, 1, 2, 'G');
 			plan.Fill(side, side < b ? 6 : 9, 4, 2);
 			var m = new ChapterMap("sledgerun", Outside(dark), plan.Rows) { Lively = true };
 			m.Way('1', "landing").Way('2', "nearbank").Gate("solved:light", "* (It's red. You wait.)\n* (You're not sure why you're waiting.)");
 			m.With(new RedLight("light", new Point(light - 1, 11)) { Done = new DarkScene("* (It goes green. You feel like you've earned it.)") });
-			float x = (side + 2) * T, foot = (side < b ? 6 : 9) * T;
-			m.Hang(Big("BusStop"), x, foot + 5f);
-			Look(m, x, foot + 2f, 40f, dice.Pick(new[] { "* (A bus stop. The timetable says WINTER.)", "* (A bench for one. There's another bench for one over there.)", "* (Skis, in pairs. The pairs have been separated.)" }));
+			// Everything anybody ever came down on, stood up against the hill, and one that didn't stop
+			m.Hang(Big("Coaster0"), 44f, 107f).Hang(Big("Coaster1"), 100f, 107f);
+			Look(m, 72f, 104f, 70f, "* (A sledge for one. A tyre for one.)", "* (Somebody has measured the gap between them.)");
+			bool upper = side < b;
+			float x = (side + 2) * T, foot = (upper ? 6 : 9) * T, by = (a + (upper ? 7.4f : 3.5f)) * T;
+			m.Hang(Big("Coaster4"), x, foot + 7f);
+			Look(m, x, foot + 4f, 50f, dice.Pick(new[] { "* (Somebody didn't stop. They seem fine about it.)", "* (Two sticks and a hat. It's either a crash or a cousin.)", "* (A snowdrift. It's holding a pair of skis.)" }));
+			m.Hang(Big("Coaster3"), by, 167f);
+			Look(m, by, 164f, 30f, "* (Half a door. It has been down the hill more than the sledge has.)");
+			m.Hang(Big("Coaster2"), upper ? (b + 4) * T : (a + 5.9f) * T, upper ? 262f : 192f);
 			m.Foes.AddRange(RoomFoes.Pick(r, "cold/sledges", 2, ObjectFamily.Door));
 			return m;
 		}
@@ -136,6 +149,7 @@ namespace MercyMode.DarkWorld.Chapters
 			pond.Bumped = new[] { new DarkScene("* TAGSBY: That was one. That was a TOUCH. I'm giving you a card.") { When = "!carded&!beat:Tagsby", Sets = "carded&touches+1" } };
 			pond.Tracks = dark;
 			m.With(pond);
+			m.Behind(Big("Shack"), 88f, 112f).Behind(Big("Boat"), 226f, 94f);
 			Look(m, 90f, 104f, 40f, "* (THIN PATIENCE, says the sign. Somebody has corrected it to ICE.)");
 			return m;
 		}
@@ -146,17 +160,18 @@ namespace MercyMode.DarkWorld.Chapters
 			// The pond's west side is sometimes the east side. It depends who you ask
 			bool swap = dice.Chance(0.5f);
 			int west = swap ? 16 : 4, tents = swap ? 4 : 16;
-			var plan = new Plan(24, 13).Fill(3, 4, 16, 7).Fill(5, 6, 12, 3, '#').Fill(9, 7, 4, 1).Fill(1, 6, 2, 2).Fill(19, 6, 4, 2).Fill(west, 1, 2, 3).Fill(tents, 1, 2, 3).Fill(10, 11, 2, 1)
-				.Fill(0, 6, 1, 2, '3').Fill(23, 6, 1, 2, '9').Fill(west, 0, 2, 1, '4').Fill(tents, 0, 2, 1, '6').Fill(10, 12, 2, 1, '5').Fill(20, 6, 1, 2, 'G');
+			var plan = new Plan(24, 15).Fill(3, 3, 16, 10).Fill(5, 5, 12, 6, '#').Fill(8, 9, 6, 1).Fill(1, 6, 2, 2).Fill(19, 6, 4, 2).Fill(west, 1, 2, 2).Fill(tents, 1, 2, 2).Fill(10, 13, 2, 1)
+				.Fill(0, 6, 1, 2, '3').Fill(23, 6, 1, 2, '9').Fill(west, 0, 2, 1, '4').Fill(tents, 0, 2, 1, '6').Fill(10, 14, 2, 1, '5').Fill(20, 6, 1, 2, 'G');
 			var m = new ChapterMap("hub", Outside(dark), plan.Rows);
 			m.Way('3', "nearbank").Way('4', "west").Way('5', "photo").Way('6', "tents").Way('9', "gap").Gate("solved:photo", "* (Snowed in. A sign says ASK HIM, with an arrow, pointing south.)");
 			// Hers, out in the middle. There's a light on
-			m.Hang(Big("HatStand"), 202f, 152f).Hang(Big("Bucket"), 230f, 156f);
-			Light(m, 222f, 152f, 34f, 12f);
-			Look(m, 220f, 118f, 160f, "* (An island, with a light on. There's no path to it.)", "* (There's a doormat, though.)");
-			Look(m, 220f, 188f, 160f, "* (An island, with a light on. There's no path to it.)", "* (There's a doormat, though.)");
-			Look(m, (west + 3.2f) * T, 84f, 20f, "* (WEST SIDE. SKATERS KEEP LEFT. EVERYONE ELSE KEEP GOING.)");
-			Look(m, (tents + 3.2f) * T, 84f, 20f, "* (STAFF TENTS. KNOCK ON THE AIR.)");
+			m.Hang(Big("Cottage"), 220f, 196f);
+			Light(m, 220f, 198f, 44f, 12f);
+			Look(m, 220f, 98f, 160f, "* (An island, with a light on. There's no path to it.)", "* (There's a doormat, though.)");
+			Look(m, 220f, 230f, 160f, "* (An island, with a light on. There's no path to it.)", "* (There's a doormat, though.)");
+			m.Hang(Big("Post" + (swap ? 1 : 0)), (west + 3.4f) * T, 67f).Hang(Big("Post" + (swap ? 0 : 1)), (tents + 3.4f) * T, 67f);
+			Look(m, (west + 3.2f) * T, 64f, 20f, "* (WEST SIDE. SKATERS KEEP LEFT. EVERYONE ELSE KEEP GOING.)");
+			Look(m, (tents + 3.2f) * T, 64f, 20f, "* (STAFF TENTS. KNOCK ON THE AIR.)");
 			return m;
 		}
 
@@ -184,6 +199,8 @@ namespace MercyMode.DarkWorld.Chapters
 			var pond = Pond.Make("west", m, dice, Spots(6, 4, 15, 9), new Point(21, 8), 11, 4, 7);
 			pond.Tracks = dark;
 			m.With(pond);
+			m.Behind(Big("Judges"), 262f, 88f);
+			Look(m, 262f, 92f, 120f, "* (Three judges. They gave it a nine, a nine, and three feet.)");
 			Look(m, 80f, 104f, 40f, "* (Somebody has skated the word SORRY. It goes on for a while.)", "* (SORRY SORRY SORRY SORRY, and then a fish.)");
 			return m;
 		}
@@ -217,11 +234,11 @@ namespace MercyMode.DarkWorld.Chapters
 					Big("MarkOn").Draw(foot + new Vector2(0f, 6f), false);
 			};
 			m.With(pack);
-			m.Hang(Big("Sign"), 112f, 78f).Hang(Big("PhotoBoard"), 186f, 106f);
+			m.Hang(Big("OldPhoto"), 98f, 110f).Hang(Big("PhotoBoard"), 166f, 110f).Hang(Big("Portrait"), 246f, 111f);
 			string list = string.Join(", ", on.AsEnumerable().Reverse().Select(i => bits[i].name));
-			Look(m, 112f, 106f, 50f, $"* (The old picture, top to bottom: {list}.)", "* (Pack him from the FEET UP, says the sign. He's only snow.)");
-			Look(m, 186f, 106f, 50f, "* (HAVE YOUR PICTURE TAKEN WITH A FRIEND. FRIEND NOT SUPPLIED.)", "* (There's a hole for your face. The snowman's side hasn't got one.)");
-			Look(m, 250f, 106f, 24f, "* (Another one: a tall snowman in a top hat, hand in hand with somebody in pink.)", "* (It's dated the day before.)");
+			Look(m, 98f, 106f, 50f, $"* (The old picture, top to bottom: {list}.)", "* (Pack him from the FEET UP, it says underneath. He's only snow.)");
+			Look(m, 166f, 106f, 40f, "* (HAVE YOUR PICTURE TAKEN WITH A FRIEND. FRIEND NOT SUPPLIED.)", "* (There's a hole for your face. The snowman's side hasn't got one.)");
+			Look(m, 246f, 106f, 60f, "* (Under the sheet: somebody tall in white, hand in hand with somebody in pink.)", "* (It's dated the day before.)");
 			return m;
 		}
 
@@ -229,14 +246,15 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("cold/tents");
 			int close = dice.Next(3);
-			var plan = new Plan(19, 9).Fill(3, 5, 12, 2).Fill(8, 7, 2, 1).Fill(8, 8, 2, 1, '6').Set(13, 5, 'c').Set(3, 6, 'E');
+			var plan = new Plan(21, 9).Fill(3, 5, 15, 2).Fill(8, 7, 2, 1).Fill(8, 8, 2, 1, '6').Set(17, 5, 'c').Set(3, 6, 'E');
 			var m = new ChapterMap("tents", Outside(dark), plan.Rows);
 			m.Way('6', "hub").Chests("coldtents");
+			m.Behind(Big("Pine2"), 228f, 110f);
 			for (int i = 0; i < 3; i++)
 			{
-				float x = 118f + i * 62f - (i == close && i > 0 ? 9f : 0f);
-				m.Hang(Big("Tent" + (i == close ? 1 : i / 2 * 2)), x, 107f);
-				Look(m, x, 106f, 40f, i == close ? "* (This one's standing a bit closer than the others. It's shut.)" : dice.Pick(new[] { "* (Three feet to the next one. There's a tape measure.)", "* (Somebody in there is snoring at arm's length.)", "* (A hot water bottle, full of ice.)" }));
+				float x = 106f + i * 82f - (i == close ? 9f * Math.Sign(i - 0.5f) : 0f);
+				m.Hang(Big("Tent" + i), x, 107f);
+				Look(m, x, 106f, 40f, i == close ? "* (This one's standing a bit closer than the others. Nobody's in.)" : dice.Pick(new[] { "* (Three feet to the next one. There's a tape measure.)", "* (Somebody in there is snoring at arm's length.)", "* (A hot water bottle, full of ice.)" }));
 			}
 			Person(m, 'E', new DarkCast { Key = "DriftonTents", Kind = Drifton, When = "spared:Drifton", Facing = 1, Scenes = new[] { new DarkScene("* DRIFTON: That one's mine. It moved in the night. I didn't move it...", "* DRIFTON: I didn't move it back either.") } });
 			return m;
@@ -245,10 +263,13 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Gap(DarkRecipe r, bool dark)
 		{
 			Dice dice = r.Dice("cold/gap");
-			int row = dice.Between(5, 7);
-			var plan = new Plan(27, 12).Fill(1, 6, 3, 2).Fill(3, 5, 3, 5).Fill(6, 4, 11, 7, 'y').Fill(17, row, 3, 2, 'y').Fill(20, 5, 3, 5).Fill(23, 6, 3, 2).Fill(0, 6, 1, 2, '9').Fill(26, 6, 1, 2, '6').Set(4, 5, 'S').Set(3, 7, 'P');
+			int row = dice.Between(8, 10);
+			var plan = new Plan(27, 15).Fill(1, 9, 3, 2).Fill(3, 8, 3, 5).Fill(6, 7, 11, 7, 'y').Fill(17, row, 3, 2, 'y').Fill(20, 8, 3, 5).Fill(23, 9, 3, 2).Fill(0, 9, 1, 2, '9').Fill(26, 9, 1, 2, '6').Set(4, 8, 'S').Set(3, 10, 'P');
 			var m = new ChapterMap("gap", Outside(dark), plan.Rows);
 			m.Way('9', "hub").Way('6', "quiet");
+			// What he came in. It's been here as long as he has
+			m.Behind(Big("Ship"), 232f, 160f);
+			Look(m, 232f, 152f, 180f, "* (A ship. Everyone else got off.)", "* (Five shields. One of them says: BACK IN A MINUTE.)");
 			m.Say('S', "* (The ice hums a bit, if you listen.)\n* (You feel like holding on.)");
 			var him = new Point(18, row);
 			var halfdan = new DarkCast
@@ -265,7 +286,7 @@ namespace MercyMode.DarkWorld.Chapters
 				},
 			};
 			On(m, halfdan);
-			var pond = Pond.Make("gap", m, dice, Spots(6, 4, 11, 7).Concat(Spots(17, row, 3, 2)).ToList(), new Point(17, row), 8, 3, 5, him, halfdan, leaves: true, always: new Point(18, row + 1));
+			var pond = Pond.Make("gap", m, dice, Spots(6, 7, 11, 7).Concat(Spots(17, row, 3, 2)).ToList(), new Point(17, row), 8, 3, 5, him, halfdan, leaves: true, always: new Point(18, row + 1));
 			pond.Bumped = new[]
 			{
 				new DarkScene("* HALFDAN: OOF.", "* HALFDAN: Again! That moved something!") { When = "!met:Halfdan", Sets = "met:Halfdan&touches+1" },

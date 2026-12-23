@@ -6,7 +6,7 @@ person in the same spot: another face, one arm and one thing in it.
 """
 import os, sys
 from darkart import *
-from look_test import Draw
+from cold_draw import Draw
 
 K = '#120c22'
 W, S = '#f4f6ff', '#a9b9ea'            # snow, and in the shade
@@ -35,10 +35,10 @@ CAP = """
 ....122333333221k..
 ...1122222222111k..
 """
-TAGSBY = CAP + """.....kkkkkkydcbak..
-..666986kkWxdccbak.
-.6999886WWWxdccbak.
-..67776WWWxydccbak.
+TAGSBY = CAP + """.....kkkkkkxccbak..
+..666986kkWxccbbak.
+.6999886WWWxcccbak.
+..67776WWWxycccbak.
 .kWk..1344333221k..
 .kWk..k1222221cbak.
 .kxk..mWWWxydccbbk.
@@ -54,10 +54,10 @@ TAGSBY = CAP + """.....kkkkkkydcbak..
 1321.988yxaaa9886..
 .11..876kkkkk876...
 """
-RILED = CAP + """.....kWWWkkxdcbk...
-..9888Wkkkxxdccbk..
-...122WWkkxydccbk..
-...877WWWWxydcbk...
+RILED = CAP + """.....kWWWkkxccbk...
+..9888Wkkkxxcccbk..
+...122WWkkxycccbk..
+...877WWWWxyccbk...
 ......1344333221k..
 ......k1222221cbak.
 ......mWWWxydccbbk.

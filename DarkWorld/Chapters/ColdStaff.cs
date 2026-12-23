@@ -22,19 +22,19 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Lockers(DarkRecipe r, bool dark)
 		{
 			Dice dice = r.Dice("cold/lockers");
-			var plan = new Plan(16, 9).Fill(3, 5, 9, 3).Fill(12, 6, 3, 2).Fill(15, 6, 1, 2, '1').Set(4, 7, 'P').Set(10, 5, 'E').Fill(6, 5, 1, 3, 'e');
+			var plan = new Plan(16, 9).Fill(3, 5, 9, 3).Fill(12, 6, 3, 2).Fill(15, 6, 1, 2, '1').Set(4, 7, 'P').Set(6, 5, 'E').Fill(5, 6, 1, 2, 'e');
 			var m = new ChapterMap("lockers", Skin(dark, ColdSkin.Wall.Staff), plan.Rows) { LightSize = 0.5f, LightTint = new Color(196, 226, 255) };
 			m.Way('1', "corridor");
-			m.Hang(Big("Lockers"), 102f, 110f);
+			m.Hang(Big("Lockers"), 120f, 110f);
 			Look(m, 86f, 106f, 36f, "* (Lockers. A name on each: COLD, COLDER, KEITH.)", "* (Your card's in the slot already. TOUCHES: {touches}.)");
-			var mine = Wrapped(r);
+			var mine = Share(r, 0, 2);
 			if (mine.Count > 0)
 			{
 				var (what, art) = dice.Pick(mine);
-				Adrift(m, art, 160f, 111f);
-				Look(m, 160f, 106f, 30f, Label(what));
+				Adrift(m, art, 208f, 111f);
+				Look(m, 208f, 106f, 30f, Label(what));
 			}
-			Look(m, 118f, 106f, 20f, dice.Pick(new[] { "* (Mittens on strings. The strings are three feet long.)", "* (Somebody's lunch. It's a smaller lunch, frozen.)", "* (A photo of a beach, turned to the wall.)" }));
+			Look(m, 158f, 106f, 20f, dice.Pick(new[] { "* (Mittens on strings. The strings are three feet long.)", "* (Somebody's lunch. It's a smaller lunch, frozen.)", "* (A photo of a beach, turned to the wall.)" }));
 			m.Step('e', null, new DarkScene("* (One of the lockers is breathing.)", "* FLINKA: Occupied! It's occupied! I'm fine!") { When = "!breath&!beat:Flinka", Sets = "breath" });
 			Person(m, 'E', new DarkCast
 			{
@@ -74,7 +74,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Look(m, (second + 2.8f) * T, 104f, 16f, new DarkScene("* (It's been propped open. With an umbrella.)") { When = "spared:Drifton" }, new DarkScene(knock));
 			Look(m, (tea + 2.8f) * T, 104f, 16f, new DarkScene("* (It's been propped open. With a clipboard.)") { When = "spared:Tagsby" }, new DarkScene(knock));
 			// A thing of theirs, in a glass case
-			var mine = Wrapped(r);
+			var mine = Share(r, 1, 2);
 			if (mine.Count > 0)
 			{
 				var (what, art) = dice.Pick(mine);
@@ -94,9 +94,8 @@ namespace MercyMode.DarkWorld.Chapters
 			var m = new ChapterMap("canteen", Skin(dark, ColdSkin.Wall.Staff), plan.Rows);
 			m.Way('2', "corridor");
 			m.Stand(Big("Table", 88, 14), 168f, 154f, true, "* (A table twenty feet long, and one salt cellar.)", "* (You slide the salt along. It stops halfway.)");
-			m.Hang(Big("Menu"), 118f, 92f);
-			Look(m, 118f, 104f, 40f, $"* (TODAY: ICE.)\n* (TOMORROW: {dice.Pick(new[] { "SOUP", "TOAST", "SOMETHING HOT", "PIE" })}.)", "* (TOMORROW has been crossed out for some time.)");
-			Lamp(m, 176f, 84f, 142f, dark);
+			m.Hang(Big("Hatch"), 152f, 111f);
+			Look(m, 152f, 106f, 90f, $"* (TODAY: ICE.)\n* (TOMORROW: {dice.Pick(new[] { "SOUP", "TOAST", "SOMETHING HOT", "PIE" })}.)", "* (TOMORROW has been crossed out for some time.)");
 			var seat = new DarkScene("* DRIFTON: Oh. You're sitting. You're... that's very next to me.", "* DRIFTON: I've got snowballs. I'm mostly snowballs...") { Fights = true, Sets = "touches+1" };
 			Person(m, 'E', new DarkCast
 			{
@@ -126,8 +125,8 @@ namespace MercyMode.DarkWorld.Chapters
 				.Fill(wall, 5, 1, 3, 'w').Set(wall + 3, 5, 'c').Set(3, 5, 'A');
 			var m = new ChapterMap("boiler", Skin(dark, ColdSkin.Wall.Staff), plan.Rows);
 			m.Way('3', "corridor").Chests("coldboiler");
-			m.Hang(Big("Boiler"), (hot + 1) * T, 106f);
-			Look(m, (hot + 1) * T, 104f, 30f, "* (The boiler. It hasn't been on for years. Its back's still warm.)", "* (Somebody has left a cushion here.)");
+			m.Hang(Big("Boiler"), hot * T - 2f, 109f);
+			Look(m, hot * T, 106f, 60f, "* (The boiler. It hasn't been on for years. Its back's still warm.)", "* (Somebody has left a cushion here.)");
 			m.With(new Fan("fan3", (wind + 1) * T, 103f, !dark));
 			m.With(new WarmthPuzzle("boiler", new Point(wall + 2, 6)) { Warm = true, Chilled = Chill(dark), Warmed = new DarkScene("* (Ninety-eight point six again.)"), Wrong = Cracked("boiler") });
 			Person(m, 'A', new DarkCast
@@ -153,17 +152,11 @@ namespace MercyMode.DarkWorld.Chapters
 			Dice dice = r.Dice("cold/tea");
 			int row = 6 + dice.Next(2), first = 4 + dice.Next(3);
 			var marks = new[] { new Point(first, row), new Point(first + 3, row), new Point(first + 6, row) };
-			var plan = new Plan(19, 11).Fill(3, 5, 12, 4).Fill(8, 9, 2, 1).Fill(8, 10, 2, 1, '4').Fill(15, 6, 3, 2).Fill(18, 6, 1, 2, '8').Set(14, 5, 'A');
+			var plan = new Plan(19, 11).Fill(3, 5, 12, 4).Fill(8, 9, 2, 1).Fill(8, 10, 2, 1, '4').Fill(15, 6, 3, 2).Fill(18, 6, 1, 2, '8');
 			var m = new ChapterMap("tea", Skin(dark, ColdSkin.Wall.Staff), plan.Rows);
 			m.Way('4', "corridor").Way('8', "dormitory");
-			m.Hang(Big("Urn"), 120f, 107f);
-			Lamp(m, 200f, 76f, 130f, dark);
-			Look(m, 120f, 106f, 50f, "* (TEA AT FOUR.)\n* (There's no clock.)", "* (Everyone's being very fair about it.)");
-			Person(m, 'A', new DarkCast { Key = "TagsbyTea", Kind = Tagsby, When = "spared:Tagsby", Scenes = new[]
-			{
-				new DarkScene("* TAGSBY: Marvellous. Same time tomorrow. Whatever time it IS.") { When = "solved:tea" },
-				new DarkScene("* TAGSBY: One to a mark, please. There's no tea. That's not the POINT."),
-			} });
+			m.Hang(Big("Teapot"), 146f, 111f);
+			Look(m, 146f, 106f, 100f, "* (TEA AT FOUR. ONE TO A MARK, PLEASE.)\n* (There's no clock.)", "* (There's no tea, either. THAT'S NOT THE POINT, says a note.)");
 			var queue = ColdQueue.Make("tea", m, dice, new Point(8, 8), marks, Array.Empty<Point>(), Spots(4, 6, 10, 2), 2, 3, 6);
 			queue.Done = new DarkScene("* (A very good queue. Somewhere, a door unlocks out of respect.)");
 			m.With(queue);
@@ -173,14 +166,16 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Dormitory(DarkRecipe r, bool dark)
 		{
 			Dice dice = r.Dice("cold/beds");
-			var plan = new Plan(15, 10).Fill(1, 6, 2, 3).Fill(3, 5, 9, 4).Fill(0, 6, 1, 3, '8').Set(7, 6, 'S').Set(11, 8, 'E');
+			var plan = new Plan(18, 10).Fill(1, 6, 2, 3).Fill(3, 5, 12, 4).Fill(0, 6, 1, 3, '8').Set(9, 7, 'S').Set(12, 8, 'E');
 			var m = new ChapterMap("dormitory", Skin(dark, ColdSkin.Wall.Staff), plan.Rows);
 			m.Way('8', "tea");
-			m.Stand(Big("Bunk0", 39, 30), 92f, 134f, true, "", "").Stand(Big("Bunk1", 39, 30), 208f, 134f, true, "", "");
-			Lamp(m, 150f, 74f, 138f, dark);
+			m.Stand(Big("Bunk0", 45, 30), 92f, 134f, true, "", "").Stand(Big("Bunk1", 45, 30), 268f, 134f, true, "", "").Hang(Big("Bunk2"), 176f, 110f);
+			m.Hang(Big("Moon"), 222f, 76f);
+			if (!dark)
+				Light(m, 216f, 128f, 36f, 13f);
 			m.Say('S', "* (It's quiet. Somebody has folded their blanket.)\n* (You feel like holding on.)");
-			Look(m, 178f, 106f, 20f, "* (Scratches on the floor. The beds have been moved.)", "* (All of them, the same night.)");
-			Look(m, 92f, 134f, 36f, dice.Pick(new[] { "* (Made very neatly. The pillow has a pillow.)", "* (There's a sleep mask on the lamp.)", "* (A bedtime book: THERMOMETERS OF THE WORLD.)" }));
+			Look(m, 176f, 106f, 50f, "* (Scratches on the floor. The beds have been moved.)", "* (All of them, the same night.)");
+			Look(m, 92f, 134f, 36f, dice.Pick(new[] { "* (Made very neatly. The pillow has a pillow.)", "* (There's a sleep mask on the pillow.)", "* (A bedtime book: THERMOMETERS OF THE WORLD.)" }));
 			Person(m, 'E', new DarkCast { Key = "FlinkaBeds", Kind = Flinka, When = "spared:Flinka", Scenes = new[] { new DarkScene("* FLINKA: They used to be in a row, all in a row, and it was so warm.", "* FLINKA: I mean cold. I mean it was nice.") } });
 			return m;
 		}
@@ -189,13 +184,14 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("cold/laundry");
 			// The hot pipe's this side of the ice, so one goes past it or has to go back; behind it there's another, for him
-			int hot = 3 + dice.Next(2), wind = hot + 4 + dice.Next(2), ice = wind + 4, wide = 3 + dice.Next(4), far = ice + wide;
+			int hot = 3 + dice.Next(2), wind = hot + 4 + dice.Next(2), ice = wind + 6, wide = 4 + dice.Next(3), far = ice + wide;
 			bool near = dice.Chance(0.5f);
-			var plan = new Plan(far + 12, 9).Fill(1, 5, far + 6, 3).Fill(hot, near ? 5 : 6, 3, 2, 'h').Fill(wind, 4, 3, 1, 'n').Fill(ice, 5, wide, 3, 'y').Fill(far + 2, 5, 2, 2, 'h')
-				.Fill(far + 7, 6, 4, 2).Fill(far + 8, 6, 1, 2, 'G').Fill(0, 6, 1, 2, '5').Fill(far + 11, 6, 1, 2, '6').Set(far + 6, 6, 'H');
+			var plan = new Plan(far + 13, 9).Fill(1, 5, far + 7, 3).Fill(hot, near ? 5 : 6, 3, 2, 'h').Fill(wind, 4, 3, 1, 'n').Fill(ice, 5, wide, 3, 'y').Fill(far + 3, 5, 2, 2, 'h')
+				.Fill(far + 8, 6, 4, 2).Fill(far + 9, 6, 1, 2, 'G').Fill(0, 6, 1, 2, '5').Fill(far + 12, 6, 1, 2, '6').Set(far + 7, 6, 'H');
 			var m = new ChapterMap("laundry", Skin(dark, ColdSkin.Wall.Staff), plan.Rows) { Lively = true };
 			m.Way('5', "corridor").Way('6', "quiet").Gate("beat:Halfdan|spared:Halfdan", "* (Frozen shut, round somebody.)");
-			m.Hang(Big("Dryer"), (hot + 1.5f) * T, 106f).With(new Fan("fan4", (wind + 1.5f) * T, 84f, !dark)).Hang(Big("WarmBack"), (far + 3) * T, 106f);
+			m.Hang(Big("Dryer"), (hot + 1.5f) * T, 106f).With(new Fan("fan4", (wind + 1.5f) * T, 84f, !dark, true)).Hang(Big("WarmBack"), (far + 4) * T, 107f).Hang(Big("Washing"), (ice + wide / 2f) * T, 108f);
+			Look(m, (ice - 0.7f) * T, 104f, 20f, "* (Everybody's washing, pegged three feet apart where there was room.)", "* (Two of the socks are touching. Nobody has reported it.)");
 			Look(m, (hot + 1.5f) * T, 104f, 40f, "* (A dryer. It's the only one that works, so it's out of bounds.)");
 			var close = new DarkScene("* HALFDAN: Oh, that's nice. That's very nice.", "* HALFDAN: THERE IT GOES! EVERYBODY DOWN!") { Fights = true, Sets = "touches+1" };
 			Person(m, 'H', new DarkCast
@@ -208,7 +204,7 @@ namespace MercyMode.DarkWorld.Chapters
 					new DarkScene("* HALFDAN: CHAAAAAAAAAAAAAA-", "* HALFDAN: They put me in here to dry. It's the freezer.") { Sets = "met:Halfdan" },
 				},
 			});
-			m.With(new WarmthPuzzle("laundry", new Point(far + 5, 7)) { Warm = true, Chilled = Chill(dark), Warmed = new DarkScene("* (Ninety-eight point six again.)"), Wrong = Cracked("laundry") });
+			m.With(new WarmthPuzzle("laundry", new Point(far + 6, 7)) { Warm = true, Chilled = Chill(dark), Warmed = new DarkScene("* (Ninety-eight point six again.)"), Wrong = Cracked("laundry") });
 			m.Foes.AddRange(RoomFoes.Pick(r, "cold/laundry", 1, ObjectFamily.Door));
 			return m;
 		}

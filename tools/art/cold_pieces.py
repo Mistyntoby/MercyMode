@@ -6,7 +6,7 @@ light; paper and string round whatever came from upstairs. Few, simple things: w
 """
 import math, os, sys
 from darkart import *
-from look_test import Draw
+from cold_draw import Draw
 
 W, L, M, D, X, K = '#e6f1ff', '#adc6ee', '#7793ca', '#4a5f9b', '#2b3663', '#10152a'
 R, RD, G, GD = '#d8567a', '#8c3659', '#f0c48c', '#98704f'
@@ -226,6 +226,35 @@ def lift():
     return p
 
 
+def lifted():
+    """The same lift, from the top: it's all legs."""
+    p = Draw(34, 54, 1); p.slab(1, 48, 24, 6, D)
+    for y in (18, 33):
+        p.path([(4, y + 14), (21, y)], L); p.path([(4, y), (21, y + 14)], M); p.box(11, y + 6, 3, 3, W)
+    p.slab(0, 14, 26, 5, M); p.box(1, 15, 24, 1, L); p.path([(2, 13), (2, 4), (23, 4), (23, 13)], D); p.box(29, 14, 2, 39, D); p.slab(26, 1, 8, 14, L)
+    for y, col in ((3, R), (6, W), (9, W)):
+        p.box(29, y, 2, 2, col)
+    return p
+
+
+def pipes():
+    """Hot water for somewhere else, going through."""
+    p = Draw(44, 40, 1)
+    for x in (3, 13, 23, 33):
+        p.slab(x, 5, 7, 31, RD); p.box(x + 1, 6, 2, 29, R); p.box(x + 1, 8, 1, 18, '#f08aa0')
+    p.slab(0, 9, 43, 4, RD); p.slab(0, 28, 43, 4, RD); p.slab(2, 35, 5, 5, X); p.slab(36, 35, 5, 5, X); p.slab(39, 14, 5, 9, G); p.box(40, 17, 3, 1, GD)
+    for x, y in ((9, 3), (20, 1), (30, 3)):
+        p.path([(x, y + 2), (x + 1, y + 1), (x, y - 1)], W)
+    return p
+
+
+def stove():
+    """A little one with a big opinion of itself."""
+    p = Draw(30, 50, 1); p.slab(12, 0, 7, 22, D); p.box(13, 1, 2, 20, M); p.slab(10, 3, 11, 4, M)
+    p.shape([(3, 40), (2, 28), (6, 21), (24, 21), (28, 28), (27, 40)], RD); p.path([(3, 28), (7, 22), (23, 22)], '#f08aa0'); p.box(4, 29, 2, 10, R); p.slab(1, 38, 29, 4, X); p.slab(5, 41, 5, 8, X); p.slab(20, 41, 5, 8, X)
+    p.shape([(9, 36), (9, 29), (13, 26), (18, 26), (21, 29), (21, 36)], K, line=G); p.fill([(11, 36), (13, 30), (15, 33), (17, 28), (19, 36)], '#f0934e'); p.box(14, 34, 3, 2, '#fff0d8'); return p
+
+
 def warmback():
     """The warm side of something. The only one there is."""
     p = Draw(30, 36, 1); p.slab(1, 2, 28, 32, RD); p.box(2, 3, 26, 1, R); p.slab(4, 6, 21, 14, K)
@@ -315,6 +344,17 @@ def bit(n):
 
 
 def fan(n):
+    if n > 2:       # the other one: square, for a wall, with ribbons to show off with
+        p = Draw(38, 40, 1); n -= 3; p.slab(1, 1, 36, 35, B); p.box(2, 2, 34, 1, BL); p.box(2, 3, 1, 32, BL); p.slab(5, 35, 6, 5, D); p.slab(27, 35, 6, 5, D)
+        for y in range(-14, 15):
+            for x in range(-14, 15):
+                if x * x + y * y <= 200: p.box(18 + x, 18 + y, 1, 1, BD if x * x + y * y > 168 else K)
+        for b in range(6):
+            a = b * math.pi / 3 + n * math.pi / 9; p.fill([(18 + r * math.cos(a + d), 18 + r * math.sin(a + d)) for r, d in ((3, 0), (12, -.05), (12, .3), (4, .7))], M)
+        p.box(16, 16, 5, 5, R)
+        for y in (9, 18, 27):
+            p.box(5, y, 27, 1, L)
+        p.path([(12, 18), (10, 23 + n), (12, 28), (10, 33 + n)], G); p.path([(25, 18), (27, 24 - n), (25, 29), (27, 34 - n)], R); return p
     p = Draw(30, 34, 1); p.slab(9, 28, 12, 5, D); p.box(13, 25, 4, 4, D)
     p.shape([(15 + 13 * math.cos(i * math.pi / 12), 14 + 13 * math.sin(i * math.pi / 12)) for i in range(24)], M); p.fill([(15 + 10.4 * math.cos(i * math.pi / 12), 14 + 10.4 * math.sin(i * math.pi / 12)) for i in range(24)], K)
     for b in range(4):
@@ -727,7 +767,7 @@ def lockers():
     for i, (w, col, light) in enumerate(((13, L, W), (13, M, L), (16, R, '#f08aa0'), (15, L, W), (14, M, L))):
         h = tall[i]; y = 56 - h; p.slab(x, y, w + 1, h, col); p.box(x + 1, y + 1, w - 1, 1, light); p.box(x + 1, y + 1, 1, h - 2, light)
         if i == 2:
-            p.slab(x + 2, y + 5, w - 3, h - 9, K); p.box(x + 5, y + 14, 2, 2, W); p.box(x + 9, y + 14, 2, 2, W); p.box(x + 6, y + 18, 4, 3, '#ff8fb0'); p.shape([(x + w - 1, y + 3), (x + w + 5, y + 6), (x + w + 5, y + h - 1), (x + w - 1, y + h - 4)], RD)
+            p.slab(x + 2, y + 5, w - 3, h - 9, K); p.box(x + 3, y + 10, w - 5, 1, D); mitten(p, x + 5, y + 12); p.shape([(x + w - 1, y + 3), (x + w + 5, y + 6), (x + w + 5, y + h - 1), (x + w - 1, y + h - 4)], RD)
         else:
             for a in (5, 8):
                 p.box(x + 3, y + a, w - 5, 1, X)
@@ -748,7 +788,7 @@ def hatch():
 
 def boiler():
     """It hasn't been on for years, and it takes up the whole room about it."""
-    p = Draw(82, 78, 1); p.slab(56, 1, 10, 30, D); p.box(57, 2, 2, 28, M); p.slab(54, 0, 14, 5, M)
+    p = Draw(82, 78, 1); p.slab(56, 9, 10, 22, D); p.box(57, 10, 2, 20, M); p.slab(54, 7, 14, 5, M)
     p.path([(12, 30), (12, 12), (40, 12)], M)
     p.slab(8, 12, 7, 60, D); p.box(9, 13, 2, 58, M); p.slab(8, 8, 32, 7, D); p.box(9, 9, 30, 2, M); p.slab(33, 8, 7, 12, D); p.box(34, 9, 2, 10, M); p.slab(66, 46, 14, 7, D); p.slab(74, 46, 7, 28, D); p.box(75, 47, 2, 26, M)
     p.shape([(20, 70), (20, 26), (27, 17), (60, 17), (67, 26), (67, 70)], RD); p.path([(21, 27), (28, 18), (59, 18)], '#f08aa0'); p.box(21, 28, 3, 41, R); p.box(20, 32, 47, 2, X); p.box(20, 60, 47, 2, X)
@@ -822,23 +862,58 @@ def frame(n):
     return p
 
 
+def post(n):
+    """Which way to go, for anybody who'd rather be told."""
+    p = Draw(30, 32, 1); p.slab(13, 3, 4, 29, WO); p.box(14, 4, 1, 27, WL); a, b = ((B, BL), (R, '#f08aa0'))[n]
+    q = [(1, 11), (6, 6), (27, 6), (27, 16), (6, 16)]; q = q if n else [(29 - x, y) for x, y in q]
+    p.shape(q, a); p.box(7 if n else 3, 7, 19, 1, b); p.box(9, 10, 12, 1, W); p.box(9, 12, 8, 1, W); p.fill([(10, 5), (12, 2), (18, 2), (20, 5)], W); return p
+
+
 def poster():
     p = Draw(40, 50, 1); p.slab(17, 34, 5, 16, D); p.slab(1, 1, 38, 34, W); p.box(2, 2, 36, 7, R); p.box(6, 4, 28, 2, W); p.box(8, 14, 6, 14, B); p.box(9, 11, 4, 3, B); p.box(26, 14, 6, 14, B); p.box(27, 11, 4, 3, B); p.path([(16, 20), (24, 20)], R); p.dots(R, (17, 19), (17, 21), (23, 19), (23, 21)); p.box(14, 30, 12, 1, D); return p
 
 
 ALL = dict(Booth=booth, Nine=bignine, Bags=bags, Jar=jar, FishRail=fishrail, Caution=caution, Fridge=fridge, Portrait=portrait, Sign2=sign2, Sleigh=sleigh, Shack=shack, Boat=boat, Cottage=cottage, Judges=judges,
-    OldPhoto=oldphoto, Ship=ship, Hatch=hatch, Teapot=teapot, Moon=moon, Washing=washing, Poster=poster, LightRed=lambda: light(False), LightGreen=lambda: light(True),
+    OldPhoto=oldphoto, Ship=ship, Hatch=hatch, Teapot=teapot, Moon=moon, Washing=washing, Poster=poster, Lift2=lifted, Pipes=pipes, Stove=stove, LightRed=lambda: light(False), LightGreen=lambda: light(True),
     Thermometer=thermometer, Door=door, Turnstile=turnstile, Sign=sign, Lamp=lamp, Heart=heart, Lift=lift, WarmBack=warmback, Curtain=curtain, Crane=crane, Drift=drift, Crate=crate, Ring=ring, CurtainLow=lambda: curtain(False),
     IceWall=icewall, Crack=crack, SaveSpot=savespot, ChestShut=lambda: chest(True), ChestOpen=lambda: chest(False), MarkOff=lambda: mark(False), MarkOn=lambda: mark(True), Heights=heights, HatStand=hatstand,
     Dresser=dresser, Armchair=armchair, Bucket=bucket, Works=works, PhotoBoard=photoboard, Table=table, Lockers=lockers, Boiler=boiler, Dryer=dryer,
     WrapSeat=wrap_seat, WrapTable=wrap_table, WrapBed=wrap_bed, WrapClock=wrap_clock, WrapChest=wrap_chest, WrapBooks=wrap_books, WrapLamp=wrap_lamp, WrapOther=wrap_other)
-for name, f, n in (('Rack', rack, 5), ('Bay', bay, 3), ('Block', block, 4), ('Square', square, 4), ('Bit', bit, 7), ('Fan', fan, 3), ('Tent', tent, 3), ('Bunk', bunk, 3), ('Pine', pine, 3), ('Coaster', coaster, 5), ('Frame', frame, 3), ('Far', flake, 3), ('Puff', puff, 2)):
+for name, f, n in (('Rack', rack, 5), ('Bay', bay, 3), ('Block', block, 4), ('Square', square, 4), ('Bit', bit, 7), ('Fan', fan, 6), ('Tent', tent, 3), ('Bunk', bunk, 3), ('Pine', pine, 3), ('Post', post, 2), ('Coaster', coaster, 5), ('Frame', frame, 3), ('Far', flake, 3), ('Puff', puff, 2)):
     for i in range(n):
         ALL[f'{name}{i}'] = lambda f=f, i=i: f(i)
 
 
+# what isn't a thing with a light and a dark side
+FLAT = ('Poster', 'Sign', 'Drift', 'Ring', 'Far', 'Puff', 'Heart', 'Crack', 'Save', 'Mark', 'Bit', 'Block', 'Pine', 'Curtain', 'IceWall')
+
+
+def shaded(im):
+    """Three tones to anything big enough to have them: lighter along the top, darker underneath and down the far side."""
+    a, w, h = im.load(), *im.size; o = im.copy(); b = o.load()
+    def run(x, y, i, j):
+        n = 0
+        while 0 <= x + i * (n + 1) < w and 0 <= y + j * (n + 1) < h and a[x + i * (n + 1), y + j * (n + 1)] == a[x, y]:
+            n += 1
+        return n
+    dark = {c(K), c(X), c('#0a0c18')}
+    for y in range(h):
+        for x in range(w):
+            q = a[x, y]
+            if q[3] < 255 or q in dark or sum(q[:3]) < 170:
+                continue
+            up, down, left, right = run(x, y, 0, -1), run(x, y, 0, 1), run(x, y, -1, 0), run(x, y, 1, 0); tall, wide = up + down + 1, left + right + 1
+            if tall < 5 or wide < 5:
+                continue
+            under, side, top = down < max(1, tall // 5), wide > 7 and right < max(1, wide // 6), up == 0 and sum(q[:3]) < 700
+            to, much = ((30, 34, 96), .3 if under and side else .2) if under or side else ((255, 246, 240), .3) if top else (None, 0)
+            if to:
+                b[x, y] = tuple(round(u + (v - u) * much) for u, v in zip(q, to)) + (255,)
+    return o
+
+
 if __name__ == '__main__':
-    art = {n: f().p.im for n, f in ALL.items()}
+    art = {n: f().p.im if n.startswith(FLAT) else shaded(f().p.im) for n, f in ALL.items()}
     if len(sys.argv) > 1:
         o = Image.new('RGBA', (330, 1100), (10, 12, 24, 255)); x = y = 4; tall = 0
         for n, im in sorted(art.items(), key=lambda a: -a[1].height):
