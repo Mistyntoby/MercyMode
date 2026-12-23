@@ -11,7 +11,7 @@ B, b = '#f6e8c4', '#b48c7c'      # bone
 O, o = '#ec7c3c', '#94344a'      # the tenor's coat
 S, s = '#a4b0dc', '#545c94'      # helmet
 G = '#ffcc58'                    # brass
-W, w = '#b4683c', '#642e3c'      # piano
+W, w = '#2c7468', '#183c48'      # piano: green lacquer
 I, i = '#fff6dc', '#b4a4b8'      # keys
 R, r = '#e8345c', '#84204c'      # velvet, roses
 C, c_ = '#3c84f4', '#263c9c'     # the book's covers
@@ -26,7 +26,7 @@ PAL = dict(k=K, B=B, b=b, O=O, o=o, S=S, s=s, G=G, W=W, w=w, I=I, i=i, R=R, r=r,
 
 class Room(Pix):
     """A canvas with a margin, so a hand can go left of nothing. It's cut to size at the end."""
-    X, Y = 44, 36
+    X, Y = 46, 36
 
     def __init__(self, w=170, h=160):
         super().__init__(w, h)
@@ -218,7 +218,7 @@ def tibias(loud, u):
 
 
 # ------------------------------------------------------------------ the piano: a fencing master with a back like a wall.
-# His head is the piano, and the keys are his moustache. When he loses his temper it turns out they were teeth
+# His head is the piano, in green lacquer: candle holders for eyes, the music stand for a frown, and the keys for a mouth
 GRIP = ['...kkkkk.', '.kkIIIIik', 'kIIkIIIik', 'kkkIIIiik', 'kIIkIIiik', 'kkkIIiik.', '.kIIkiik.', '..kkkkk..']
 SHOE = ['.......kkkkkk.', '..kkkkkGGGGGk.', '.kGGGGGGGkGWk.', 'kGGGWWWWWkWWk.', 'kkkkkkkkkkkkk.']
 KEYS = ['..kkkkkkkkkkkkkkkkkkkkkk', '.kIkkIkkIIkkIkkIkkIIkkIk', '.kIkkIkkIIkkIkkIkkIIkkIk', 'kIIkkIkkIIkkIkkIkkIIkkIk', 'kIIkIIkIIkIIkIIkIIkIIkik', 'kIIkIIkIIkIIkIIkIIkIIkik', 'kiikiikiikiikiikiikiikik', 'kkkkkkkkkkkkkkkkkkkkkkkk']
@@ -244,7 +244,7 @@ def upright(angry, u):
         ([(38, 50 + y), (43, 56 + k // 2 + y), (57, 61 + k * 2 + y) if angry else (50, 66), (44, 70 + k), (35, 61)], r), ('l', [(38, 52 + y), (42, 58 + k // 2), (44, 63 + k)], K)])
     # the far arm: the one with the tuning fork. It comes out under his chin
     if angry:
-        art(p, -31, 28 + y, ['.kkkkkkkkkkkkkkkk.....', 'kIIIIIIIIIIIIIIIIk....', '.kkkkkkkkkkkkkkkIik...', '...............kIikkkk', '...............kIIGGGG', '...............kIikkkk', '.kkkkkkkkkkkkkkkiik...', 'kiiiiiiiiiiiiiiiik....', '.kkkkkkkkkkkkkkkk.....'])
+        art(p, -26, 28 + y, ['.kkkkkkkkkkk.....', 'kIIIIIIIIIIIk....', '.kkkkkkkkkkIik...', '..........kIikkkk', '..........kIIGGGG', '..........kIikkkk', '.kkkkkkkkkkiik...', 'kiiiiiiiiiiik....', '.kkkkkkkkkkk.....'])
         piece(p, [(24, 41 + y), (17, 42 + y), (9, 45 + y), (2, 36 + y), (-3, 32 + y), (-5, 37 + y), (0, 44 + y), (7, 52 + y), (15, 52 + y), (24, 50 + y)], R, [([(24, 47 + y), (14, 48 + y), (7, 48 + y), (-1, 39 + y), (-6, 36 + y), (0, 46 + y), (7, 54 + y), (24, 53 + y)], r), ('l', [(9, 45 + y), (9, 48 + y)], K)])
         art(p, -7, 31 + y, ['...kkkk', '.kkIIkI', 'kIIkIIk', 'kIkIIkk', 'kIIkIk.', 'kikIik.', '.kkkk..'])
         art(p, -13, 28 + y, GRIP)
@@ -260,31 +260,34 @@ def upright(angry, u):
         p.dot(21, v + y, G); p.dot(28, v + y, G); p.rect(22, v + y, 6, 1, G if v == 49 else r)
     # jabot
     art(p, 18, 37 + y, ['kkkkkkkkkkkk', 'kIIkIIkIIIik', '.kIiIIiIIik.', '..kIiIIiik..', '...kIikik...', '....kIik....', '.....kk.....'])
-    # head: the top half of an upright piano. The side of it, then the front
+    # head: the top half of an upright piano. The side of it, then the front, with a line of gold let in
     j = 5 if angry else 0
     t = y - j
-    piece(p, [(15, 7 + t), (36, 5 + t), (42, 6 + t), (42, 36 + y), (36, 39 + y), (17, 38 + y), (15, 33 + t)], W, [
-        ([(36, 4 + t), (44, 4 + t), (44, 40 + y), (36, 40 + y)], w), ([(14, 7 + t), (36, 5 + t), (36, 10 + t), (14, 11 + t)], w), ('l', [(36, 6 + t), (36, 40 + y)], K), ('l', [(39, 11 + t), (39, 20 + t), (40, 29 + t)], W), ([(15, 32 + y), (36, 32 + y), (36, 40 + y), (15, 40 + y)], w)], smooth=False)
-    # eyes, well back under the lid; carved eyebrows; a sconce for an ear
+    piece(p, [(14, 7 + t), (36, 5 + t), (43, 6 + t), (43, 37 + y), (36, 39 + y), (14, 39 + y)], W, [
+        ([(36, 4 + t), (45, 4 + t), (45, 41 + y), (36, 41 + y)], w), ([(13, 7 + t), (36, 5 + t), (36, 10 + t), (13, 11 + t)], w), ('l', [(36, 6 + t), (36, 41 + y)], K), ('l', [(40, 11 + t), (40, 20 + t), (40, 29 + t)], W)], smooth=False)
+    p.line([(33, 12 + t), (33, 23 + t)], G); p.line([(27, 12 + t), (33, 12 + t)], G); p.dot(32, 13 + t, G); p.dot(31, 22 + t, w)
+    # the music stand, for a brow, and two candle holders to look at you with
+    lamp = ['..GGG..', '.GkkkG.', 'GkkIkkG', 'GkIIIkG', 'GkkIkkG', '.GkkkG.', '..GGG..'] if not angry else ['..GGG..', '.GkkRG.', 'GkRkRkG', 'GkRRIkG', 'GkRIIRG', '.GkRRG.', '..GGG..']
+    for x in (13, 23):
+        art(p, x, 14 + t, lamp); art(p, x + 2, 21 + t, ['kGk', '.G.'])
     if angry:
-        art(p, 15, 10 + t, ['kkw....WWkkkk.....', 'kWwkk.WkkwWWkk....', '.kkWwkkkwkkkIIk...', '.kIkkwkkkIIkIIk...', '.kIkRk.kkIIRRIk...', '.kIIRk..kIIRIIk...', '..kkkk...kkkkk....', '..w.w......w.w....'])
+        piece(p, [(9, 9 + t), (20, 15 + t), (31, 10 + t), (31, 14 + t), (20, 19 + t), (9, 13 + t)], w, [('l', [(10, 10 + t), (20, 16 + t), (31, 11 + t)], G)], smooth=False)
     else:
-        art(p, 15, 10 + t, ['.kkkk...kkkkkk....', 'kwWWwk.kwWWWWwk...', 'kkkkkk.kkkkkkkk...', '.kIIIk..kIIIIIk...', '.kIkkk..kIIkkIk...', '.kIkkk..kIIkkIk...', '..kkk....kkkkk....', '..w.w......w.w....'])
-    art(p, 32, 12 + t, ['..I..', '.IGI.', '.kGk.', '.kIk.', '.kIk.', 'kGGGk', '.kGk.', 'kGk..', '.k...'])
-    # nose: the scroll off the end of the music stand
-    piece(p, [(15, 13 + t), (12, 17 + t), (8, 19 + t), (6, 23 + t), (10, 25 + t), (17, 24 + t), (18, 17 + t)], W, [([(12, 22 + t), (18, 20 + t), (18, 26 + t), (8, 26 + t)], w)], soft=(W, w))
-    art(p, 8, 20 + t, ['.kk.', 'k.Wk', 'kWk.'])
+        piece(p, [(9, 11 + t), (31, 10 + t), (32, 13 + t), (31, 15 + t), (9, 16 + t), (8, 14 + t)], w, [('l', [(9, 12 + t), (31, 11 + t)], G)], smooth=False)
+        art(p, 17, 12 + t, ['G.GG.G', '.G..G.'])
     if angry:
-        # the lid of the keys is up, and there are more underneath
-        p.rect(4, 29 + t, 31, 13, K)
-        art(p, 14, 31 + y, ['...RRRRRRrr...', '.RRRRRRRRRrrr.'])
-        art(p, 4, 33 + y, ['.k.kk.kk.kk.kk.kk.kk.kk.', 'kIkIIkIIkIIkIIkIIkIIkIIk', 'kIkIIkIIkIIkIIkIIkIIkIik', 'kikiikiikiikiikiikiikiik', 'kkkkkkkkkkkkkkkkkkkkkkkk', '.kwwWWWWWWWWWWWwwwwwwk..', '..kkkkkkkkkkkkkkkkkkk...'])
-        art(p, 0, 24 + t, KEYS)
+        # the works: strings, and hammers all coming down at once
+        p.rect(3, 31 + t, 33, 13, K)
+        for n, x in enumerate(range(6, 35, 4)):
+            p.rect(x, 32 + t, 1, 10, G if n % 3 else i)
+            p.rect(x - 1, 34 + t + n * 5 % 4, 3, 3, R); p.rect(x - 1, 36 + t + n * 5 % 4, 3, 1, r)
+        art(p, 3, 34 + y, ['.k.kk.kk.kk.kk.kk.kk.kk.', 'kIkIIkIIkIIkIIkIIkIIkIIk', 'kIkIIkIIkIIkIIkIIkIIkIik', 'kikiikiikiikiikiikiikiik', 'kkkkkkkkkkkkkkkkkkkkkkkk'])
     else:
-        art(p, 0, 24 + t, KEYS)
-        piece(p, [(1, 32 + y), (24, 32 + y), (23, 36 + y), (17, 39 + y), (13, 36 + y), (3, 35 + y)], w, [([(0, 31 + y), (25, 31 + y), (25, 34 + y), (0, 33 + y)], W)], smooth=False)
-    # the shelf's ends curl up. He waxes them
-    art(p, -4, 20 + t, ['.kkk...', 'kWWWk..', 'kWkkWk.', 'kwWk.k.', '.kkWWkk', '..kwwWW', '...kkkk'])
+        # the shelf they're on: a straight board, and its bracket
+        piece(p, [(0, 32 + y), (26, 32 + y), (26, 35 + y), (0, 35 + y)], w, [([(0, 32 + y), (27, 32 + y), (27, 33 + y), (0, 33 + y)], G)], smooth=False)
+        piece(p, [(12, 36 + y), (17, 36 + y), (17, 40 + y)], w, smooth=False)
+    art(p, 0, 24 + t, KEYS)
+    art(p, -2, 22 + t, ['.kkkkkkkkkkkkkkkkkkkkkkkkkk', 'kGGGGGGGGGGGGGGGGGGGGGGGGGk', '.kkkkkkkkkkkkkkkkkkkkkkkkkk'])
     # the lid, worn like a hat, with somebody's drink on it
     if angry:
         piece(p, [(43, 5 + t), (38, 6 + t), (10, -6 + t), (12, -10 + t), (18, -11 + t), (43, -1 + t)], W, [([(44, 6 + t), (37, 6 + t), (9, -6 + t), (10, -8 + t), (38, 2 + t), (45, 1 + t)], w), ('l', [(18, -9 + t), (28, -5 + t)], G)], smooth=False)
@@ -361,18 +364,18 @@ def paige(cross, u):
     p = Room()
     y = u
     if cross:
-        # wide open: covers, gold corners, and two pages of small print
-        for sx in (1, -1):
-            X = (lambda v: 23 + v) if sx > 0 else (lambda v: 17 - v)
-            t = 2 * u if sx > 0 else 2 - 2 * u
+        # thrown open: the far cover seen nearly from its edge, the near one all the way out
+        for far in (True, False):
+            X = (lambda v: 17 - v * .5) if far else (lambda v: 23 + v * 1.1)
+            t = 1 - u if far else 2 * u
             pt = lambda *v: [(X(a_), b_ + t) for a_, b_ in v]
-            piece(p, pt((0, 22), (10, 8), (17, 3), (27, 1), (29, 14), (28, 33), (18, 38), (9, 46), (0, 44)), C, [(pt((25, 0), (31, 0), (31, 36), (18, 40), (9, 48), (0, 46), (9, 42), (18, 35), (25, 30)), c_)], smooth=False)
-            piece(p, pt((0, 24), (10, 12), (17, 7), (24, 5), (25, 14), (24, 29), (17, 33), (8, 41), (0, 40)), P, [(pt((0, 22), (5, 17), (7, 40), (0, 42)), q_), (pt((17, 32), (25, 27), (25, 31), (8, 43), (8, 40)), q_)], smooth=False)
-            for k, (v, n) in enumerate(((9, 9), (12, 11), (15, 8), (21, 10), (24, 11), (27, 7))):
+            piece(p, pt((0, 22), (10, 8), (17, 2), (27, -2), (30, 12), (29, 32), (18, 38), (9, 46), (0, 44)), C, [(pt((25, -4), (33, -4), (33, 36), (18, 40), (9, 48), (0, 46), (9, 42), (18, 35), (26, 29)), c_)], smooth=False)
+            piece(p, pt((0, 24), (10, 12), (17, 6), (24, 3), (26, 13), (25, 28), (17, 33), (8, 41), (0, 40)), P, [(pt((0, 20), (6, 15), (9, 39), (0, 42)), q_), (pt((17, 31), (26, 25), (26, 31), (8, 43), (8, 39)), q_)], smooth=False)
+            for v, n in ((13, 12), (16, 14), (19, 10), (24, 13), (27, 9)) if not far else ():
                 for g in range(n):
-                    if (g * 3 + k * 2) % 7:
-                        p.dot(X(12 + g), v + 3 - g // 4 + t, c_ if k == 2 else q_)
-            for v in ((25, 2), (26, 2), (27, 2), (27, 3), (27, 4), (26, 32), (26, 31), (25, 32)):
+                    if (g * 3 + v) % 7:
+                        p.dot(X(11 + g), v + 2 - g // 4 + t, c_ if v == 19 else q_)
+            for v in ((25, 0), (26, -1), (27, -1), (28, 1), (28, 3), (27, 31), (26, 32), (28, 29)):
                 p.dot(X(v[0]), v[1] + t, G)
     for x in (11, 21):
         shoe(p, x, 54)
@@ -400,14 +403,15 @@ def paige(cross, u):
     art(p, 20, 2 + y, ['.kkk.kkk.', 'kRRRkRRRk', 'kRrkRkrRk', '.kkRRRkk.', '..kkkkk..'])
     lace = ['.kkkkkk.', 'kPqPPqPk', '.kqPkqk.']
     if cross:
-        # both up, elbows out, and water in them. The far one first
-        far, near = [(17, 26 + y), (11, 28 + y), (6, 32 + y), (3, 25 + y), (-2, 27 + y), (0, 35 + y), (5, 39 + y), (12, 37 + y), (17, 34 + y)], [(22, 26 + y), (28, 27 + y), (34, 31 + y), (37, 24 + y), (42, 26 + y), (40, 35 + y), (35, 39 + y), (28, 37 + y), (22, 34 + y)]
-        for pts, hx in ((far, -5), (near, 35)):
-            piece(p, pts, H, [([(v[0], v[1] + 4) for v in pts], h), ('l', [pts[2], (pts[2][0] - (1 if hx < 0 else -1), pts[2][1] + 3)], K)], soft=(H, h))
-            rows_ = ['.k..k.k...', 'kPkkPkPkk.', 'kPPkPkPkPk', '.kPPPPPkPk', '..kPPPPPqk', '...kPPPqk.', '...kqqqk..']
-            art(p, hx, 16 + y, rows_ if hx > 0 else mirror(rows_))
-            art(p, hx + 1, 22 + y, lace)
-            drop(p, hx, 5 + y + (u if hx > 0 else 1 - u) * 2)
+        # one arm forward, and what was in that hand is on its way to you
+        piece(p, [(19, 25 + y), (12, 28 + y), (4, 29 + y), (-5, 24 + y), (-9, 28 + y), (-3, 35 + y), (4, 38 + y), (13, 37 + y), (20, 34 + y)], H, [([(20, 31 + y), (12, 33 + y), (3, 33 + y), (-9, 27 + y), (-9, 31 + y), (3, 40 + y), (20, 38 + y)], h), ('l', [(4, 29 + y), (3, 32 + y)], K)], soft=(H, h))
+        art(p, -14, 22 + y, ['..kkk...', '.kPqPkk.', 'kqPkPqPk', '.kPqkPk.', '..kPqk..', '...kk...'])
+        art(p, -23, 17 + y, ['.kk.........', 'kPPkkkk.....', '.kPPPPPkk...', 'kkkkPPPPPk..', 'PPPPkPPPPqk.', 'kkkkPPPPqqk.', '.kPPPkPqqk..', 'kPPkkPPqk...', '.kk..kkk....'])
+        art(p, -33 - 2 * u, 9 + y, ['...kkkkkk......', '..kCCCCCCkkk...', '.kCPPCCCcccckk.', 'kCPPCCCCccckCCk', 'kCPCCCCcccckkk.', 'kCCCCCccccckCk.', '.kCCCccccckk.k.', '..kkkccckk.....', '.....kkk.......'])
+        # the other has hold of her cover, by the edge
+        piece(p, [(23, 25 + y), (30, 26 + y), (37, 31 + y), (43, 23 + y), (47, 17 + y), (51, 20 + y), (48, 28 + y), (41, 38 + y), (34, 39 + y), (26, 36 + y), (22, 33 + y)], H, [([(24, 32 + y), (34, 35 + y), (41, 31 + y), (49, 19 + y), (53, 21 + y), (49, 30 + y), (42, 40 + y), (33, 41 + y), (22, 38 + y)], h), ('l', [(37, 31 + y), (39, 34 + y)], K)], soft=(H, h))
+        art(p, 45, 14 + y, lace)
+        art(p, 47, 5 + 2 * u, ['.kkkkkk..', 'kPPkPPPk.', '.kkkPPPqk', 'kPPkPPPqk', '.kkkPPqqk', 'kPPkPPqk.', '.kkkPqqk.', '..kPPqk..', '..kPqk...'])
     else:
         # shhh. The arm comes round from her shoulder, under the edge of the cape
         piece(p, [(22, 24 + y), (26, 28 + y), (22, 36 + y), (15, 41 + y), (9, 38 + y), (3, 31 + y), (8, 29 + y), (12, 34 + y), (16, 31 + y), (18, 26 + y)], H, [([(27, 28 + y), (24, 37 + y), (15, 43 + y), (8, 40 + y), (3, 33 + y), (10, 36 + y), (14, 38 + y), (20, 33 + y)], h), ('l', [(12, 34 + y), (13, 37 + y)], K)], soft=(H, h))
@@ -545,8 +549,8 @@ def mori(wild, u):
     art(p, 36, 45 + y, ['.kkk.....kkk.', 'kRRRkkkkkRRRk', 'kRrRRkRRkRRrk', 'kRRrRkRrkRrRk', 'kRRRRkrrkrrrk', '.krrkkkkk.kk.', '..kk.........'])
     # hands
     if wild:
-        stick(p, 6, 14 - u, 13, -9 - u)
-        art(p, -2, 7 - u, FIST)
+        stick(p, 0, 14 - u, 6, -9 - u)
+        art(p, -8, 7 - u, FIST)
         art(p, 0, 48 + 2 * u, CLAWED)
         art(p, 15, 50 + 2 * u, ['.kkkkkkk.', 'kNNkAAaak', 'knnkAAaak', 'kNNkAGaak', 'kNnkAAaak', 'knnkAAaak', 'kNNkAGaak', 'kNnkAAaak', 'knnkAaaak', '.kkkkkkk.'])
     else:
@@ -623,7 +627,9 @@ def mezza(sing, u):
     p = Room()
     y = u
     v = 1 if u else -1
-    up = -6 if sing else 0
+    up = 0
+    if sing:
+        return strike(p, y, v)
     # her hair: the flame, piled high and tipped back
     piece(p, [(22, 14 + y), (24, 4 + y), (32, -4 + y), (35, 0 + v + y), (43, -8 + v + y), (43, 0 + y), (53, -3 + v + y), (48, 5 + y), (59, 7 + v + y), (49, 12 + y), (55, 19 + v + y), (45, 19 + y), (46, 27 + v + y), (37, 23 + y), (28, 24 + y)], F, [
         ([(40, 10 + y), (60, 7 + v + y), (49, 13 + y), (56, 20 + v + y), (45, 19 + y), (47, 28 + v + y), (30, 26 + y), (36, 18 + y)], f_), ('l', [(27, 10 + y), (30, 3 + y), (36, 1 + y), (41, -4 + v + y)], E), ('l', [(31, 13 + y), (35, 7 + y), (42, 4 + y), (48, 0 + v + y)], E), ('l', [(34, 17 + y), (41, 11 + y), (51, 8 + v + y)], K), ('l', [(36, 21 + y), (42, 17 + y), (49, 17 + v + y)], K), ('l', [(29, 6 + y), (32, 10 + y)], f_)], smooth=False)
@@ -663,14 +669,51 @@ def mezza(sing, u):
     return p
 
 
-FOES = {'Mori': mori, 'Mezza': mezza, 'Tibias': tibias, 'Upright': upright, 'Paige': paige}
+def strike(p, y, v):
+    """She's heard enough. It all goes up: the hair, the train, and both ends of the boa."""
+    piece(p, [(20, 16 + y), (17, 4 + y), (26, -7 + y), (30, -1 + y), (36, -20 + v + y), (41, -5 + y), (53, -17 + v + y), (50, -1 + y), (66, -7 + v + y), (55, 7 + y), (67, 14 + v + y), (51, 17 + y), (54, 29 + v + y), (40, 23 + y), (28, 26 + y)], F, [
+        ([(42, 9 + y), (67, -8 + v + y), (56, 7 + y), (69, 14 + v + y), (51, 17 + y), (55, 31 + v + y), (30, 28 + y), (36, 18 + y)], f_), ('l', [(24, 8 + y), (28, 2 + y), (32, -6 + y), (35, -14 + v + y)], E), ('l', [(31, 12 + y), (39, 4 + y), (45, -4 + y), (50, -12 + v + y)], E), ('l', [(36, 17 + y), (46, 7 + y), (57, 0 + v + y)], K), ('l', [(38, 21 + y), (47, 16 + y), (58, 14 + v + y)], K), ('l', [(32, 3 + y), (37, -8 + y)], K), ('l', [(46, 24 + y), (42, 20 + y)], K)], smooth=False)
+    art(p, 25, -5 + y, ['kk.kk.kk.', 'LkkLkkLkk', 'kLkkLkkLk', '.kLkLkLlk', '.kLLLLlk.', '..kkkkk..'])
+    # one end straight up behind her
+    feathers(p, [(24, 34 + y), (33, 33 + y), (43, 33 + y), (51, 27 + y), (52, 16 + y), (47, 7 + y), (50, -3 + v + y), (58, -9 + v + y)])
+    # the gown, leaning into it, and the train coming round like a whip
+    piece(p, [(16, 32 + y), (25, 31 + y), (27, 37 + y), (25, 42 + y), (33, 48 + y), (37, 55), (44, 59), (53, 56), (60, 47 + v), (66, 39 + v), (65, 51 + v), (58, 62), (47, 68), (38, 70), (14, 70), (6, 69), (12, 63), (17, 56), (16, 48 + y), (18, 42 + y), (15, 37 + y)], F, [
+        ([(25, 42 + y), (34, 48 + y), (38, 56), (45, 60), (54, 57), (67, 38 + v), (68, 52 + v), (58, 65), (44, 72), (27, 72), (33, 65), (30, 55), (23, 45 + y)], f_), ([(17, 56), (13, 63), (6, 70), (14, 71), (20, 64), (21, 57)], f_), ([(24, 58), (22, 65), (17, 71), (25, 71), (28, 63)], E),
+        ('l', [(20, 45 + y), (23, 52 + y), (19, 61), (12, 69)], K), ('l', [(27, 48 + y), (29, 57), (26, 68)], K), ('l', [(35, 57), (40, 64), (50, 62), (58, 53)], K), ('l', [(17, 34 + y), (19, 40 + y)], E)])
+    for k, (x, yy) in enumerate(((20, 47), (22, 49), (24, 51), (27, 52), (30, 52), (18, 50), (18, 54), (21, 53), (24, 55), (26, 57))):
+        p.dot(x, yy + y, G if k % 3 == 0 else E)
+    for x in range(11, 45, 5):
+        p.rect(x, 69, 3, 1, E if x < 28 else F)
+    art(p, 15, 21 + y, ['.kkkkkk.', 'kLLLLllk', '.kkkkkk.', 'kLLLLllk', '.kkkkkk.', 'kLLLLllk', '.kkkkkk.', 'kLLLLllk', '.kkkkkk.'])
+    # the other round her waist and out at whoever wasn't clapping
+    feathers(p, [(24, 34 + y), (31, 38 + y), (30, 44 + y), (21, 46 + y), (10, 44 + y), (0, 38 + y), (-10, 37 + y), (-17, 42 + y), (-24, 39 + v + y), (-28, 31 + v + y)])
+    feathers(p, [(24, 34 + y), (18, 33 + y), (12, 36 + y)])
+    art(p, 17, 31 + y, ['.kkkkk.', 'kGGLGGk', 'kGRRrGk', 'kGRrrGk', 'kkGGGkk', '.k.G.k.', '...k...'])
+    # head right forward, and that's not a yawn
+    X = -5
+    piece(p, [(4 + X, 15 + y), (18 + X, 15 + y), (20 + X, 24 + y), (8 + X, 27 + y), (5 + X, 22 + y)], K)
+    art(p, 9 + X, 21 + y, ['.RRRR..', 'RRRRrr.', '.RRrr..'])
+    piece(p, [(3 + X, 24 + y), (8 + X, 26 + y), (16 + X, 25 + y), (19 + X, 17 + y), (23 + X, 15 + y), (23 + X, 21 + y), (18 + X, 28 + y), (8 + X, 30 + y), (3 + X, 28 + y)], L, [([(18 + X, 24 + y), (24 + X, 15 + y), (24 + X, 22 + y), (18 + X, 31 + y), (8 + X, 31 + y), (14 + X, 28 + y)], l_), ('l', [(20 + X, 18 + y), (20 + X, 22 + y)], K)])
+    art(p, 4 + X, 23 + y, ['kLkLkk.....', 'kLkLkLkLkk.', '.kkkkkkkkk.'])
+    art(p, 2 + X, 0 + y, SING)
+    art(p, 4 + X, 14 + y, ['kLkLkLLkLkk', 'kLkLkLlkLk.', '.kkkkkkkk..'])
+    art(p, 20 + X, 15 + y, ['..kkk..', '.kLGGk.', '.kGGGk.', '..kkk..', '.kRk...', 'kRLrk..', '.krk...', '..k....'])
+    art(p, 20 + X, 5 + y, ['..kkkkk..', '.kRRkRRk.', 'kRRkRRkRk', 'kRkRrkRrk', 'kRRkkRRrk', '.kRRRrrk.', '..kkkkk..'])
+    return p
 
 
-def frames(draw):
-    """Calm, calm, riled, riled, without the empty edge they share."""
+# (who, and the middle of their feet, which is the middle of the sheet: the game stands them on it)
+FOES = {'Mori': (mori, 40), 'Mezza': (mezza, 24), 'Tibias': (tibias, 27), 'Upright': (upright, 31), 'Paige': (paige, 21)}
+
+
+def frames(draw, middle):
+    """Calm, calm, riled, riled, cut to size, the same in all four."""
     four = [draw(False, 0), draw(False, 1), draw(True, 0), draw(True, 1)]
     boxes = [m.im.getbbox() for m in four]
     box = (min(v[0] for v in boxes), min(v[1] for v in boxes), max(v[2] for v in boxes), max(v[3] for v in boxes))
+    half = max(middle + Room.X - box[0], box[2] - middle - Room.X)
+    assert half * 2 <= 115, f'{draw.__name__}: {half * 2} wide, the battle has room for 115'
+    box = (middle + Room.X - half, box[1], middle + Room.X + half, box[3])
     for m in four:
         m.im = m.im.crop(box); m.w, m.h = m.im.size
     return four
@@ -679,8 +722,8 @@ def frames(draw):
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     made = []
-    for name, draw in FOES.items():
-        four = frames(draw)
+    for name, who in FOES.items():
+        four = frames(*who)
         made.append(os.path.join(OUT, name + '.png'))
         print(name, four[0].w, four[0].h, [len(colours(m.im)) for m in four], [m.im.getbbox() for m in four[::2]])
         sheet(four, made[-1], most=14, times=2)
