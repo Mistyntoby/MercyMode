@@ -20,8 +20,6 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public StageDoor(string key, RoomPiece art, Vector2 foot, string when) : base(key) => (this.art, this.foot, this.when) = (art, foot, when);
 
-		public RoomPiece Art => art;
-		public Vector2 Foot => foot;
 		private bool Open => DarkStory.AllOpen || DarkStory.Is(when);
 
 		/// <summary>The posts and the curtains, and between them a way through as wide as two tiles.</summary>
@@ -94,10 +92,11 @@ namespace MercyMode.DarkWorld.Chapters
 
 		internal QuietRow(string key, IEnumerable<Point> at, IEnumerable<int> presses, BoneChoir.Hue hue) : base(key, at, true, presses)
 		{
-			(art, note) = (new Strip($"BoneChoir/{hue.Name}/Singers", 3), new Strip($"BoneChoir/{hue.Name}/Note", 1));
+			(art, note) = (new Strip($"BoneChoir/{hue.Name}/Singers", 18), new Strip($"BoneChoir/{hue.Name}/Note", 1));
 			DrawOne = (i, feet, quiet) =>
 			{
-				art.Draw(feet, quiet ? 2 : (age / 12 + i) % 2);
+				// (What it stands on says nothing: it only has to be another one than its neighbour's)
+				art.Draw(feet, (i * 5 + At.Length) % 6 * 3 + (quiet ? 2 : (age / 12 + i) % 2));
 				if (!quiet)
 					note.Draw(feet + new Vector2(12f + (float)Math.Sin(age * 0.05f + i) * 2f, -34f - (age + i * 17) % 60 / 8f), 0);
 			};

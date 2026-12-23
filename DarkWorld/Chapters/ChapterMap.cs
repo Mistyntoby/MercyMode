@@ -34,8 +34,6 @@ namespace MercyMode.DarkWorld.Chapters
 		private readonly List<(RoomPiece art, Vector2 feet)> behind = new();
 		private readonly List<(RoomPiece art, Vector2 feet, bool lines, RectangleF box)> pieces = new();
 		private readonly List<(RoomPiece art, Vector2 feet)> under = new();
-		/// <summary>What's up on the wall, or flat on the floor.</summary>
-		internal IReadOnlyList<(RoomPiece art, Vector2 feet)> Hung => behind;
 		private readonly List<(RoomPiece art, Vector2 feet, float floor)> sketches = new();
 		private string gate;
 		private char[,] live;

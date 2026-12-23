@@ -100,8 +100,8 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Way('2', "hall1").Way('3', "threes").Way('8', "side");
 			m.Say('S', "* (A candle for everyone who left before the end.)\n* (It's very bright in here.)");
 			m.Stand(hue.Big("Organ", 146, 12), 146f, 131f, true, "* (Somebody's put a black cloth on it. It's humming under the cloth.)", "");
-			foreach ((float x, float y) in new[] { (86f, 224f), (234f, 226f) })
-				m.Stand(hue.Big("Seats3", 72, 9), x, y, true, "* (A row of hymn books, all open at the same page.)", "");
+			foreach ((float x, float y, int n) in new[] { (86f, 224f, 8), (234f, 226f, 3) })
+				m.Stand(hue.Big("Row" + n, 78, 11), x, y, true, "* (A row of hymn books, all open at the same page.)", "");
 			m.Put('M', new DarkCast
 			{
 				Key = "Mezza", Kind = Mezza, When = "!beat:Mezza",
@@ -201,7 +201,7 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static ChapterMap Crypt(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("crypt", hue.Room, Plan(17, 15, (2, 6, 14, 11, '.'), (4, 8, 11, 11, 'r'), (7, 12, 9, 14, 'r'), (7, 14, 9, 14, '6'), (12, 4, 13, 4, '2'), (12, 5, 13, 5, '.'), (12, 6, 13, 6, 'G'), (9, 9, 9, 9, 'A'), (3, 10, 3, 10, 'C')));
+			var m = new ChapterMap("crypt", hue.Room, Plan(17, 15, (2, 6, 14, 11, '.'), (4, 8, 11, 11, 'r'), (7, 12, 9, 14, 'r'), (7, 14, 9, 14, '6'), (12, 4, 13, 4, '2'), (12, 5, 13, 5, '.'), (12, 6, 13, 6, 'G'), (11, 10, 11, 10, 'A'), (3, 10, 3, 10, 'C')));
 			m.Way('6', "steps").Way('2', "lastdoor");
 			// (In by the stairs first)
 			m.Start = m.Arrivals["6"];

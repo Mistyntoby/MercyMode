@@ -32,10 +32,10 @@ namespace MercyMode.DarkWorld.Chapters
 				case "props":
 				{
 					m.Stand(hue.Big("Spotlight", 28, 8), 186f, 134f, true, "* (For whichever of them gets the\npart.)", "");
-					var skull = new Strip($"BoneChoir/{hue.Name}/Singers", 3);
+					var skull = new Strip($"BoneChoir/{hue.Name}/Singers", 18);
 					string[] labels = { "* (It's a skull.)\n* (The label says APPLE.)", "* (It's a skull.)\n* (The label says CROWN.)", "* (It's a skull.)\n* (The label says BABY.)", "* (The label says SKULL.)\n* (It's an apple.)" };
 					int[] spots = { 3, 6, 9, 11 };
-					m.With(new Shown("propskulls", spots.Select(x => new Point(x, 9)), (i, feet) => skull.Draw(feet, 2)));
+					m.With(new Shown("propskulls", spots.Select(x => new Point(x, 9)), (i, feet) => skull.Draw(feet, i * 3 + 5)));
 					for (int i = 0; i < 4; i++)
 						m.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(spots[i] * DarkMap.Tile, 9 * DarkMap.Tile, DarkMap.Tile, DarkMap.Tile), labels[i]));
 					break;

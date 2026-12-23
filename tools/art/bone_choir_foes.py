@@ -20,7 +20,7 @@ def skull(p, x, y, w, h, bone=BONE):
 
 # Heads are drawn pixel by pixel: . nothing, k line, w/s/d bone from light to dark, W white, r red, g/G gold, c/C cap, v/V/l violet,
 # e/E green, p/P/L her hair, b blue
-INK = dict(k=K, w='#f4ead2', s='#c9b8a0', d='#94827c', W='#f2eeff', r='#e23a58', R='#8e2448', g='#f2c24e', G='#ad7436', c='#92a6de', C='#5a6aa8', v='#9a4ee6', V='#5a2a9c', l='#c79af8',
+INK = dict(h='#fffbec', k=K, w='#f4ead2', s='#c9b8a0', d='#94827c', W='#f2eeff', r='#e23a58', R='#8e2448', g='#f2c24e', G='#ad7436', c='#92a6de', C='#5a6aa8', v='#9a4ee6', V='#5a2a9c', l='#c79af8',
            e='#2c7f66', E='#1a4a4c', p='#51407e', P='#322756', L='#7a66b0', b='#4a8cf0', q='#f2eeff', t='#a9a4d4')
 
 
@@ -291,72 +291,161 @@ def paige(f):
     return p
 
 
+# The skull in three tones: light from the left, the temple and the back of the jaw in shadow, hollow under the cheekbone
+MORI = """
+............kkkkkkkkk...........
+.........kkkssssssssskkk........
+........kwssssssssssssskk.......
+......kkwwwwssssssssssssssk.....
+.....kwwhhhhwwssswwwwwssssdk....
+....kwhhhhhhhwwwwwwwwwwsssddk...
+....kwhhhhhhwwwwwwwwwwwsssddk...
+...kwhhhwwwwwwwkkkwwwwwsssdddk..
+..kwwkwwwwwwwkkkkkkkwwwsssdddk..
+..kwkkkkwwwwkkkkkkkkkwssssdddk..
+.kwkkkkkwwwkkkkkkkkkkkssssdddk..
+.kwkggkkkwwkkkggkkkkkksssddddk..
+..kkggkkkwwkkkggkkkkkksssddddk..
+...kkkkkkwwkkkkkkkkkkkssddddk...
+...kkkkkwkwwkkkkkkkkkssdddddk...
+...kkkkwkkwwwkkkkkkksssddddk....
+..kwhhhwkkkwwwwkkkhhhwwddkk.....
+..kwwwwwwwwwwwwwwwwwwssdk.......
+...kkswwwwwwwwwwwssssdddk.......
+.....kswwwwwwwssdddddddk........
+....kwwwwwwwwwwssddddddk........
+....kwkwwkwwkwwkskdddddk........
+....kwkwwkwwkwwkskdddddk........
+"""
+MORI_SHUT = """
+....kkkkkkkkkkkkkkdddddk........
+.......khhhhwwsssdddddk.........
+.......kwwwwwssssdddkk..........
+........kwwwsssssddk............
+.........kkkkkkkkkk.............
+"""
+# (Angry's in the brow: it comes down over the light)
+MORI_RILED = """
+............kkkkkkkkk...........
+.........kkkssssssssskkk........
+........kwssssssssssssskk.......
+......kkwwwwssssssssssssssk.....
+.....kwwhhhhwwssswwwwwssssdk....
+....kwhhhhhhhwwwwwwwwwwsssddk...
+....kwhhhhhhwwwwwwwwwwwsssddk...
+...wwhhhwwwwwwwwwwwwwwwsssdddk..
+..kwwwwwwwwwwwwwwwwwwwwsssdddk..
+..kwwwwwwwwwwwwwwwwkkwssssdddk..
+.kwkkkwwwwwwwwwwwkkkkkssssdddk..
+.kwkkkkkwwwwwwwkkkkkkksssddddk..
+..kkrrkkkwwwwkrrrkkkkksssddddk..
+...kkrkkkwwkkkkrrkkkkkssddddk...
+...kkkkkwkwwkkkkkkkkkssdddddk...
+...kkkkwkkwwwkkkkkkksssddddk....
+..kwhhhwkkkwwwwkkkhhhwwddkk.....
+..kwwwwwwwwwwwwwwwwwwssdk.......
+...kkswwwwwwwwwwwssssdddk.......
+.....kswwwwwwwssdddddddk........
+....kwwwwwwwwwwssddddddk........
+....kwkwwkwwkwwkskdddddk........
+....kwkwwkwwkwwkskdddddk........
+"""
+MORI_OPEN = """
+....kkwkkwkkwkkkkkddddk.........
+......kkkkkkkkkkkkddddk.........
+......kkkkkkkkkkkkddddk.........
+.......krrrrrrkkkkddddk.........
+.......krRRRrrrkkkdddk..........
+.......kwkwwkwwkskdddk..........
+.......kwwwwwwsssdddk...........
+........kwwwwssssddk............
+.........kkkkkkkkkk.............
+"""
+
+
 def hand(p, x, y, up=True):
     """Off by itself, with a cuff."""
-    p.shape([(x + 1, y + 8), (x + 6, y + 8), (x + 6, y + 10), (x + 1, y + 10)], NA[0], line=K)
-    p.shape([(x, y + 3), (x + 1, y + 1), (x + 6, y + 1), (x + 7, y + 4), (x + 5, y + 7), (x + 2, y + 7)], BONE[0], line=K); p.fill([(x + 5, y + 2), (x + 7, y + 4), (x + 5, y + 7)], BONE[1])
+    p.shape([(x + 1, y + 7), (x + 5, y + 7), (x + 5, y + 8), (x + 1, y + 8)], NA[0], line=K)
+    p.shape([(x, y + 3), (x + 1, y + 1), (x + 5, y + 1), (x + 6, y + 3), (x + 5, y + 6), (x + 1, y + 6)], BONE[0], line=K); p.fill([(x + 5, y + 2), (x + 6, y + 3), (x + 5, y + 6), (x + 4, y + 6)], INK['s'])
     if up:
-        for i, h in enumerate((3, 4, 4, 2)):
-            p.box(x + i * 2 - 1, y + 2 - h, 3, h + 1, K); p.box(x + i * 2, y + 3 - h, 1, h, BONE[0])
+        for i, h in enumerate((2, 3, 3)): p.box(x + i * 2 - 1, y + 1 - h, 3, h + 1, K); p.box(x + i * 2, y + 2 - h, 1, h, BONE[0])
     else:
-        p.dots(BONE[1], (x + 1, y + 4), (x + 3, y + 5)); p.box(x + 2, y + 3, 1, 3, K); p.box(x + 4, y + 3, 1, 3, K)
+        p.box(x + 2, y + 3, 1, 3, K); p.box(x + 4, y + 3, 1, 2, INK['d'])
 
 
 def mori(f):
-    """The boss. A head the size of a bass drum, a tailcoat that stops at the spine, and two hands that aren't on anything."""
+    """The boss: all skull, a tailcoat that stops at the spine, and two hands that aren't on anything."""
     riled, u = f >= 2, f % 2
     y = 0 if riled else u
-    p = Draw(58, 64, 1)
-    X0 = 12
+    p = Draw(48, 54, 1); X = 3
+    at = lambda dx, dy, *q: [(a + dx, b + dy) for a, b in q]
     # hair, all of it blown back
-    p.shape([(30, 8 + y), (38, 5 + y), (47, 3 + y), (43, 8 + y), (54, 7 + y), (48, 10 + y), (56, 13 + y), (48, 17 + y), (54, 23 + y), (46, 24 + y), (48, 31 + y), (40, 28 + y), (32, 24 + y)], WH[0])
-    p.fill([(38, 14 + y), (55, 13 + y), (48, 17 + y), (53, 23 + y), (45, 24 + y), (48, 31 + y), (40, 28 + y), (35, 20 + y)], '#c9c2ee'); p.fill([(38, 21 + y), (45, 24 + y), (48, 31 + y), (40, 28 + y)], WH[1])
-    for a, b in (((38, 9 + y), (44, 6 + y)), ((40, 11 + y), (50, 9 + y))): p.path([a, b], '#c9c2ee')
+    h = lambda *q: at(6, y, *q)
+    p.shape(h((20, 3), (26, 1), (32, 0), (30, 4), (36, 4), (32, 7), (37, 11), (31, 12), (33, 17), (26, 16), (20, 15)), WH[0])
+    p.fill(h((23, 9), (31, 8), (36, 11), (31, 12), (32, 16), (26, 15), (21, 14)), '#c9c2ee'); p.path(h((27, 5), (31, 2)), '#c9c2ee'); p.path(h((27, 13), (30, 15)), WH[0])
     # spine, looped round like a watch chain
-    for i, (sx, sy) in enumerate(((36, 50), (34, 53), (33, 56), (35, 59), (38, 61), (42, 61), (45, 59), (46, 56))):
-        p.shape([(sx, sy), (sx + 2, sy), (sx + 2, sy + 1), (sx, sy + 1)], BONE[i % 2 if i < 5 else 1], line=K)
-    # tails of the coat, then the coat
-    p.shape([(36, 34 + y), (46, 36 + y), (54, 33 + y), (55, 38 + y), (50, 44), (53, 47), (45, 51), (38, 50)], NA[1]); p.path([(44, 40 + y), (52, 36 + y)], NA[0]); p.path([(43, 46), (50, 46)], NA[0])
-    p.shape([(29, 33 + y), (40, 33 + y), (43, 38 + y), (42, 48), (37, 52), (32, 48), (30, 41 + y)], NA[0]); p.fill([(38, 33 + y), (40, 33 + y), (43, 38 + y), (42, 48), (37, 51), (38, 42)], NA[1])
-    p.fill([(29, 34 + y), (34, 34 + y), (34, 44), (32, 47), (30, 41 + y)], WH[0]); p.dots(K, (32, 40 + y), (32, 43 + y)); p.path([(35, 35 + y), (35, 46)], K)
-    # the head
-    jaw = 4 + u if riled else 0
-    if riled:
-        # the jaw, hung from the back of the skull
-        p.shape([(14, 26), (33, 22), (33, 29), (31, 33 + jaw - 4), (28, 32 + jaw), (16, 32 + jaw), (14, 29 + jaw)], BONE[0], line=K); p.fill([(29, 24), (33, 22), (33, 29), (31, 33 + jaw - 4), (28, 31 + jaw), (28, 28)], BONE[1])
-        p.box(14, 26, 14, 3 + jaw, K); p.box(17, 27 + jaw, 8, 2, RE[0])
-        for x in range(16, 27, 3): p.box(x, 28 + jaw, 2, 2, BONE[0])
-        p.box(14, 28 + jaw, 1, 2, K)
-    p.shape([(9, 20 + y), (8, 14 + y), (10, 10 + y), (16, 7 + y), (26, 7 + y), (33, 10 + y), (36, 15 + y), (35, 20 + y), (32, 25 + y), (31, 31 + y - (4 if riled else 0)), (14, 31 + y - (4 if riled else 0)), (13, 25 + y)], BONE[0], line=K)
-    p.fill([(29, 8 + y), (33, 10 + y), (36, 15 + y), (35, 20 + y), (32, 25 + y), (31, 30 + y - (4 if riled else 0)), (27, 30 + y - (4 if riled else 0)), (30, 22 + y), (32, 14 + y)], BONE[1])
-    p.shape([(9, 18 + y), (9, 14 + y), (11, 12 + y), (14, 13 + y), (15, 17 + y), (13, 20 + y), (10, 20 + y)], K, line=None); p.shape([(19, 18 + y), (19, 14 + y), (21, 12 + y), (26, 12 + y), (28, 15 + y), (28, 18 + y), (26, 20 + y), (21, 20 + y)], K, line=None)
-    p.fill([(16, 19 + y), (17, 19 + y), (17, 23 + y), (14, 23 + y)], K)
-    if riled:
-        # the sockets slant, and somebody's put a light on in them
-        p.fill([(10, 12), (11, 10), (16, 10), (16, 16), (9, 13)], BONE[0]); p.fill([(18, 16), (18, 10), (28, 10), (28, 12)], BONE[0])
-        p.box(11, 16, 2, 2, RE[0]); p.box(21, 16, 4, 2, RE[0])
-        p.box(13, 26, 15, 3, K)
-        for x in range(13, 28, 3): p.box(x, 26, 2, 3, BONE[0])
-    else:
-        # the eyes are on somebody in the second row
-        p.box(10, 16 + y, 2, 2, GO[0]); p.box(20, 16 + y, 3, 2, GO[0])
-        p.box(13, 26 + y, 15, 1, K)
-        for x in range(15, 28, 3): p.box(x, 27 + y, 1, 3, K)
-    # bow tie
-    ty = 33 + y + (4 if riled else 0)
-    p.shape([(27, ty), (31, ty + 1), (35, ty), (35, ty + 4), (31, ty + 3), (27, ty + 4)], RE[0], line=K); p.dots(RE[1], (31, ty + 1), (31, ty + 2), (34, ty + 3))
-    # his hands: one with the baton, by his chin or over his head; one asking for quiet
-    by = 24 - u if riled else 35 + (1 - u)
-    p.path([(4, by + 3), (1 if not riled else 4, by - 9)], WH[0]); p.path([(5, by + 3), (2 if not riled else 5, by - 9)], WH[1]); hand(p, 2, by, up=False)
-    hand(p, 17, 42 + u)
+    for i, (sx, sy) in enumerate(((22, 42), (20, 45), (20, 48), (23, 50), (27, 50), (30, 48), (30, 45))):
+        p.shape(at(4, 1, (sx, sy), (sx + 2, sy), (sx + 2, sy + 1), (sx, sy + 1)), (BONE[0], INK['s'])[i % 2] if i < 4 else INK['d'], line=K)
+    # tails, then the coat
+    c = lambda *q: at(4, 1, *q)
+    p.shape(c((24, 31 + y), (28, 32 + y), (33, 30 + y), (34, 32 + y), (30, 35 + y), (32, 39 + y), (31, 41), (27, 39), (24, 40)), NA[1])
+    p.shape(c((16, 25 + y), (25, 25 + y), (28, 32 + y), (27, 40), (23, 43), (19, 40), (17, 33 + y)), NA[0]); p.fill(c((24, 28 + y), (26, 28 + y), (28, 32 + y), (27, 40), (24, 42), (25, 35)), NA[1])
+    p.fill(c((16, 28 + y), (21, 28 + y), (21, 36), (19, 39), (17, 33 + y)), WH[0]); p.dots(K, *c((19, 33 + y), (19, 36 + y))); p.path(c((22, 29 + y), (22, 38)), K)
+    ty = 28 + y + (4 if riled else 0)
+    p.shape(c((15, ty), (18, ty + 1), (22, ty), (22, ty + 3), (18, ty + 2), (15, ty + 3)), RE[0], line=K); p.dots(RE[1], *c((18, ty + 1), (18, ty + 2), (21, ty + 2)))
+    face(p, X, y, MORI_RILED + MORI_OPEN if riled else MORI + MORI_SHUT)
+    # his hands: one with the baton, one asking for quiet; angry, the first one is further out, because his jaw needs the room
+    by, x = (27 - u, 0) if riled else (31 + u, 1)
+    p.path([(x + 2, by + 2), (x, by - 7)], WH[0]); p.path([(x + 3, by + 2), (x + 1, by - 7)], '#c9c2ee'); hand(p, x, by, up=False)
+    hand(p, 10, 39 + u)
     return p
+
+
+# Light to dark, five or so steps to a material as on the player's own sprite, and what its outline is made of against the open
+STEPS = dict(bone=(['#fffbec', '#f4ead2', '#deccb0', '#bda68f', '#8f7873', '#64505c'], '#33222f'), hair=(['#ffffff', '#e4defc', '#c0b8ec', '#948bca', '#6b62a4'], '#322c60'),
+             navy=(['#7ea0ee', '#4a6cc4', '#33509c', '#263b7a', '#19264f'], '#0d1230'), red=(['#ff8c98', '#e23a58', '#b02a4e', '#74193c'], '#3f0d28'))
+# Where each of the flat colours sits in its steps
+FLAT = {'#fffbec': ('bone', 0), '#f4ead2': ('bone', 1), '#c9b8a0': ('bone', 3), '#94827c': ('bone', 4), '#f2eeff': ('hair', 1), '#c9c2ee': ('hair', 2), '#33509c': ('navy', 2), '#22305f': ('navy', 3), '#e23a58': ('red', 1), '#8e2448': ('red', 2)}
+
+
+def lit(im, head=None):
+    """
+    Light from up on the left: what faces it is a step lighter, what turns away a step darker, and between two tones that are two
+    steps apart comes the one that's missing. The outline takes the colour of what it's round, but not between two things.
+    head: a box where only the missing steps are put in, because it has been drawn with its own light.
+    """
+    w, h = im.size; px = im.load(); step = {}; line = set()
+    for y in range(h):
+        for x in range(w):
+            q = px[x, y]
+            if q[3]:
+                name = '#%02x%02x%02x' % q[:3]
+                if name in FLAT: step[x, y] = FLAT[name]
+                elif name == K: line.add((x, y))
+    out = {}
+    for (x, y), (m, n) in step.items():
+        ramp = STEPS[m][0]; near = lambda dx, dy: step.get((x + dx, y + dy), (None, 0)); own = lambda dx, dy: near(dx, dy)[0] == m
+        inside = m == 'bone' and head and head[0] <= x < head[2] and head[1] <= y < head[3]
+        if inside:
+            if n == 1 and any(own(*d) and near(*d)[1] == 3 for d in ((1, 0), (0, 1), (-1, 0), (0, -1), (1, 1), (2, 0))): n = 2
+            elif n == 4 and not own(1, 0) and not own(2, 1): n = 5
+        elif m == 'hair' and y > 26 and x > 8: n += not own(1, 0) and not own(2, 0) and own(-1, 0)   # (A shirt front: starched)
+        elif not own(-1, 0) and own(1, 0) or not own(0, -1) and own(0, 1) and own(1, 0): n -= 1
+        elif not own(1, 0) or not own(0, 1): n += 1
+        out[x, y] = ramp[max(0, min(len(ramp) - 1, n))]
+    for x, y in line:
+        if any(not (0 <= x + a < w and 0 <= y + b < h) or not px[x + a, y + b][3] for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+            around = [step[x + a, y + b][0] for a in (-1, 0, 1) for b in (-1, 0, 1) if (x + a, y + b) in step]
+            if around and len(set(around)) == 1: out[x, y] = STEPS[around[0]][1]
+    for (x, y), col in out.items(): px[x, y] = c(col)
+    return im
 
 
 CAST = dict(Tibias=tibias, Upright=upright, Mezza=mezza, Paige=paige, Mori=mori)
 
 # Twelve colours each at most, the line counted; anything else drawn above becomes the nearest of them
 ONLY = dict(Tibias=[K, *BONE, '#c9b8a0', '#94827c', *OR, RE[0], RE[1], *CAP, GO[0]], Upright=[K, *GR, *RE, *GO, *WH], Mezza=[K, *WH, *VI, *RE, GO[0], '#c79af8'],
-            Paige=[K, *WH, *PU, *BL, RE[0], '#fff6dc', '#7a66b0', GO[0]], Mori=[K, *BONE, '#7a6a72', WH[0], '#c9c2ee', *NA, RE[0], GO[0]])
+            Paige=[K, *WH, *PU, *BL, RE[0], '#fff6dc', '#7a66b0', GO[0]], Mori=[K, '#fffbec', BONE[0], '#c9b8a0', '#94827c', WH[0], '#c9c2ee', *NA, *RE, GO[0]])
 
 
 def only(im, name):
@@ -376,6 +465,8 @@ if __name__ == '__main__':
     big = Image.new('RGBA', (240, 145), c('#5c5880')); x = 3
     for name, fn in CAST.items():
         ims = [only(fn(i).p.im, name) for i in range(4)]
+        # (His head has its own light)
+        if name == 'Mori': ims = [lit(im, (3, 0, 33, 33)) for im in ims]
         for i in (0, 2):
             b = ims[i].getbbox(); print(name, 'calm' if i == 0 else 'riled', 'map px', (b[2] - b[0]) * 1.5, (b[3] - b[1]) * 1.5)
         # (Feet on the bottom line, in every frame alike)
