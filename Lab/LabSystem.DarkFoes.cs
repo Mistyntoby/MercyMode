@@ -237,7 +237,7 @@ namespace MercyMode.Lab
 			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
 
 			// Every attack of each: makes bullets, and can hurt through the Dark World's own safety
-			foreach (FoeKind kind in System.Enum.GetValues<FoeKind>())
+			foreach (FoeKind kind in FoeKind.Cyber)
 			{
 				yield return IntoField();
 				DarkFoes.Only(DarkWorldSystem.Map, kind);

@@ -71,6 +71,23 @@ namespace MercyMode.DarkWorld
 		}
 	}
 
+	/// <summary>Any <see cref="FoeKind"/> that has no NPC of its own: it's told which one it is as the battle starts.</summary>
+	public class Darkner : DarkFoeNpc
+	{
+		public FoeKind Kind { get; private set; }
+		protected override float Tough => Kind?.Tough ?? 1f;
+		protected override float Strong => Kind?.Strong ?? 1f;
+		// (Terraria wants one for the type; each kind is drawn from its own)
+		public override string Texture => "MercyMode/DarkWorld/Foes/Chair";
+
+		public void Become(FoeKind kind)
+		{
+			Kind = kind;
+			NPC.GivenName = kind.Name;
+			NPC.boss = false;
+		}
+	}
+
 	/// <summary>A pop-up window on legs.</summary>
 	public class Naglet : DarkFoeNpc
 	{

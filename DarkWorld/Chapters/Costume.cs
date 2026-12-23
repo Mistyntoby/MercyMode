@@ -1,0 +1,180 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Terraria;
+using Terraria.GameContent;
+
+namespace MercyMode.DarkWorld
+{
+	/// <summary>
+	/// Something of Terraria's, turned into a Darkner as it's first drawn: its own sprite (from the player's own game, so
+	/// modded ones too) in fewer colours, with a dark line round it, and for an object a face, gloves and shoes. For the many
+	/// enemies nobody has drawn by hand.
+	/// </summary>
+	public sealed class Costume
+	{
+		private readonly int item, npc;
+		private Texture2D sheet;
+
+		private Costume(int item, int npc) => (this.item, this.npc) = (item, npc);
+		public static Costume OfItem(int type) => new(type, 0);
+		public static Costume OfNpc(int type) => new(0, type);
+
+		private static readonly Color Ink = new(18, 10, 30);
+		private const int Times = 3, MostColours = 6;
+
+		public Texture2D Sheet => sheet ??= Make();
+
+		private Texture2D Make()
+		{
+			Texture2D from;
+			Rectangle frame;
+			if (npc != 0)
+			{
+				Main.instance.LoadNPC(npc);
+				from = TextureAssets.Npc[npc].Value;
+				frame = new Rectangle(0, 0, from.Width, from.Height / Math.Max(1, Main.npcFrameCount[npc]));
+			}
+			else
+			{
+				Main.instance.LoadItem(item);
+				from = TextureAssets.Item[item].Value;
+				frame = Main.itemAnimations[item]?.GetFrame(from) ?? from.Bounds;
+			}
+			var px = new Color[frame.Width * frame.Height];
+			from.GetData(0, frame, px, 0, px.Length);
+			Color[] art = Dress(px, frame.Width, frame.Height, npc == 0, out int w, out int h);
+			var tex = new Texture2D(Main.graphics.GraphicsDevice, w, h);
+			tex.SetData(art);
+			return tex;
+		}
+
+		/// <summary>
+		/// The four frames (calm, calm, riled, riled), three texture pixels to a drawn one. Terraria's art is two to one, and
+		/// that's undone first. Pure arithmetic: the lab runs it too.
+		/// </summary>
+		internal static Color[] Dress(Color[] px, int w, int h, bool dressed, out int outW, out int outH)
+		{
+			// One pixel for each two by two, and only the part with something in it
+			int nw = Math.Max(1, w / 2), nh = Math.Max(1, h / 2);
+			var art = new Color[nw, nh];
+			int left = nw, right = -1, top = nh, bottom = -1;
+			for (int y = 0; y < nh; y++)
+				for (int x = 0; x < nw; x++)
+				{
+					Color c = px[y * 2 * w + x * 2];
+					if (c.A < 128)
+						continue;
+					art[x, y] = new Color(c.R, c.G, c.B);
+					(left, right, top, bottom) = (Math.Min(left, x), Math.Max(right, x), Math.Min(top, y), Math.Max(bottom, y));
+				}
+			if (right < 0)
+				(left, right, top, bottom) = (0, 0, 0, 0);
+			// Small things grow: a candle has to look the player in the eye
+			int grow = bottom - top + 1 < 14 ? 2 : 1;
+			int bw = (right - left + 1) * grow, bh = (bottom - top + 1) * grow;
+			var body = new Color[bw, bh];
+			for (int y = 0; y < bh; y++)
+				for (int x = 0; x < bw; x++)
+					body[x, y] = art[left + x / grow, top + y / grow];
+			FewColours(body, bw, bh);
+
+			int sideW = dressed ? 6 : 2, feet = dressed ? 4 : 1, cw = bw + sideW * 2 + 2, ch = bh + feet + 4;
+			outW = cw * Times;
+			outH = ch * 4 * Times;
+			var sheet = new Color[outW * outH];
+			for (int f = 0; f < 4; f++)
+			{
+				bool riled = f >= 2;
+				int up = f % 2;
+				var c = new Color[cw, ch];
+				void Dot(int x, int y, Color col)
+				{
+					if (x >= 0 && y >= 0 && x < cw && y < ch)
+						c[x, y] = col;
+				}
+				int ox = sideW + 1, oy = 1 + up;
+				// Leaning at you when it's cross
+				int Lean(int y) => riled ? -(bh - y) * 3 / Math.Max(12, bh) : 0;
+				for (int y = 0; y < bh; y++)
+					for (int x = 0; x < bw; x++)
+						if (body[x, y].A > 0)
+							Dot(ox + x + Lean(y), oy + y, body[x, y]);
+				if (dressed)
+				{
+					// Two shoes, two gloves that float, and eyes in a dark slit where it's widest near the top
+					foreach (int s in new[] { bw / 4, bw * 3 / 4 })
+						for (int i = -2; i <= 1; i++)
+							for (int j = 0; j < 2; j++)
+								Dot(ox + s + i, ch - 3 + j, j == 0 ? Color.White : new Color(185, 180, 224));
+					int gy = oy + bh / 2 + (riled ? -3 - up * 2 : up);
+					foreach (int gx in new[] { 1, cw - 5 })
+						for (int i = 0; i < 4; i++)
+							for (int j = 0; j < 3; j++)
+								if (j > 0 || i is 1 or 2)
+									Dot(gx + i, gy + j, j < 2 ? Color.White : new Color(185, 180, 224));
+					int row = 0, wide = -1, from = 0;
+					for (int y = bh / 6; y <= Math.Max(bh / 6, bh / 2); y++)
+					{
+						int a = -1, b = -1;
+						for (int x = 0; x < bw; x++)
+							if (body[x, y].A > 0)
+							{
+								a = a < 0 ? x : a;
+								b = x;
+							}
+						if (a >= 0 && b - a > wide)
+							(row, wide, from) = (y, b - a, a);
+					}
+					int half = Math.Clamp(wide / 2 - 1, 3, 6), mid = ox + from + wide / 2 + Lean(row), ey = oy + row;
+					for (int x = -half; x <= half; x++)
+						for (int y = 0; y < 5; y++)
+							if (y is > 0 and < 4 || Math.Abs(x) < half)
+								Dot(mid + x, ey + y, Ink);
+					Color eye = riled ? new Color(255, 74, 94) : new Color(255, 226, 122);
+					foreach (int s in new[] { -1, 1 })
+						for (int j = 0; j < 3; j++)
+							Dot(mid + s * (riled ? 3 - j : 2), ey + 1 + j, eye);
+				}
+				// The line round it
+				for (int y = 0; y < ch; y++)
+					for (int x = 0; x < cw; x++)
+					{
+						bool On(int a, int b) => a >= 0 && b >= 0 && a < cw && b < ch && c[a, b].A > 0;
+						Color col = c[x, y];
+						if (col.A == 0 && (On(x - 1, y) || On(x + 1, y) || On(x, y - 1) || On(x, y + 1)))
+							col = Ink;
+						for (int i = 0; i < Times * Times; i++)
+							sheet[((f * ch + y) * Times + i / Times) * outW + x * Times + i % Times] = col;
+					}
+			}
+			return sheet;
+		}
+
+		/// <summary>Its most used colours, the rest going to the nearest of them; a little stronger than in the light.</summary>
+		private static void FewColours(Color[,] art, int w, int h)
+		{
+			var count = new Dictionary<Color, int>();
+			for (int y = 0; y < h; y++)
+				for (int x = 0; x < w; x++)
+					if (art[x, y].A > 0)
+						count[art[x, y]] = count.GetValueOrDefault(art[x, y]) + 1;
+			static int Far(Color a, Color b) => (a.R - b.R) * (a.R - b.R) + (a.G - b.G) * (a.G - b.G) + (a.B - b.B) * (a.B - b.B);
+			var keep = new List<Color>();
+			while (keep.Count < MostColours && keep.Count < count.Count)
+				// Used a lot, and unlike the ones already kept
+				keep.Add(count.OrderByDescending(k => keep.Count == 0 ? k.Value : k.Value * (double)keep.Min(o => Far(o, k.Key))).ThenBy(k => k.Key.PackedValue).First().Key);
+			for (int y = 0; y < h; y++)
+				for (int x = 0; x < w; x++)
+					if (art[x, y].A > 0)
+					{
+						Color c = keep.OrderBy(k => Far(k, art[x, y])).First();
+						float grey = (c.R + c.G + c.B) / 3f;
+						int Strong(int v) => (int)MathHelper.Clamp(grey + (v - grey) * 1.35f, 0f, 255f);
+						art[x, y] = new Color(Strong(c.R), Strong(c.G), Strong(c.B));
+					}
+		}
+	}
+}

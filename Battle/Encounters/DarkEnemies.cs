@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using MercyMode.DarkWorld;
 using Terraria;
 
@@ -88,8 +89,31 @@ namespace MercyMode.Battle.Encounters
 			Naglet => new NagletEnemy(),
 			Cordell => new CordellEnemy(),
 			Whirrby => new WhirrbyEnemy(),
+			Darkner d => d.Kind?.Fight(),
 			_ => null,
 		};
+
+		private FoeKind Kind => (Npc?.ModNPC as Darkner)?.Kind;
+
+		public override bool IsBoss => Kind?.Boss == true;
+
+		public override void Spare()
+		{
+			DarkFoes.MarkSpared(Npc);
+			base.Spare();
+		}
+
+		public override bool CustomSprite(out Texture2D texture, out Rectangle frame)
+		{
+			texture = Main.dedServ ? null : Kind?.Sheet;
+			frame = default;
+			if (texture == null)
+				return false;
+			int h = texture.Height / 4;
+			bool riled = BattleSystem.Instance.LabPhase == BattleSystem.Phase.EnemyTurn;
+			frame = new Rectangle(0, ((riled ? 2 : 0) + (int)(Main.GameUpdateCount / (riled ? 6 : 14) % 2)) * h, texture.Width, h);
+			return true;
+		}
 	}
 
 	public class NagletEnemy : DarkEnemy

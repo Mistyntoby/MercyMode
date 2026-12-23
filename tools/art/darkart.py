@@ -4,9 +4,10 @@ Terraria or Deltarune. One pixel here is one map pixel (Deltarune's size); PNGs 
 
 An enemy sheet is four frames top to bottom: calm, calm, riled, riled. It faces left.
 
-The look, measured on Deltarune's own sprites: an enemy has 3 to 6 colours counting black, a room 8 to 11, and three flat
-colours cover most of a room. No shading, no highlights, no glow: a flat shape, a black line, white, and one or two strong
-colours. sheet() and tileset() refuse anything past that.
+The look (nick's pick): materials in three tones, light from the top left, a dark line round each piece, big pixels. An
+enemy is about 30 x 36 of them and each is drawn one and a half map pixels wide, the size of the pixels on the player's
+own character. Deltarune's enemies have 3 to 6 colours and its rooms 8 to 11; ours may have 14, and no gradients or glow.
+Every enemy is somebody the object turned into, with a pose and a trade. Never a face stuck on furniture.
 """
 from PIL import Image, ImageDraw
 
@@ -77,19 +78,86 @@ class Pix:
         return self
 
 
+def curve(pts, steps=10):
+    """A smooth line through points."""
+    q = [pts[0]] + list(pts) + [pts[-1]]
+    out = []
+    for i in range(1, len(q) - 2):
+        a, b, d, e = q[i - 1], q[i], q[i + 1], q[i + 2]
+        for s in range(steps):
+            t = s / steps
+            out.append(tuple(.5 * (2 * b[k] + (d[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * d[k] - e[k]) * t * t + (3 * b[k] - a[k] - 3 * d[k] + e[k]) * t ** 3) for k in (0, 1)))
+    return out + [tuple(pts[-1])]
+
+
+def limb(p, pts, wide, col, end=None):
+    """A bent arm, leg, neck or tail: <wide> pixels at the start, <end> at the end. Hard edges."""
+    line = curve(pts)
+    end = wide if end is None else end
+    for i, (x, y) in enumerate(line):
+        w = wide + (end - wide) * i / max(1, len(line) - 1)
+        for yy in range(int(y - w), int(y + w) + 2):
+            for xx in range(int(x - w), int(x + w) + 2):
+                if (xx + .5 - x) ** 2 + (yy + .5 - y) ** 2 <= (w / 2) ** 2 + .1:
+                    p.dot(xx, yy, col)
+
+
+def part(p, draw, line='#000000'):
+    """Draws a piece on its own, with a black line round it, on top of what's there."""
+    q = Pix(p.w, p.h)
+    draw(q)
+    q.outline(line)
+    p.im.alpha_composite(q.im)
+
+
 def colours(im):
     return {q for _, q in im.getcolors(1 << 20) if q[3]}
 
 
-def sheet(frames, path, most=5):
-    """Saves an enemy; <most> is 5 colours in any one frame, 6 for a boss."""
+INK = '#120a1e'
+
+
+def layer(p, draw, mat, line=True):
+    """
+    A piece of one material: <draw> gives its shape, and it's toned by itself, <mat> being (light, mid, dark): lit along its
+    top and left, dark along its foot and right. Then a line round it, and on top of what's there.
+    """
+    q = Pix(p.w, p.h)
+    draw(q)
+    shape = q.im.copy().load()
+    on = lambda x, y: 0 <= x < p.w and 0 <= y < p.h and shape[x, y][3] > 0
+    for y in range(p.h):
+        for x in range(p.w):
+            if not on(x, y):
+                continue
+            up, dn, lf, rt = on(x, y - 1), on(x, y + 1), on(x - 1, y), on(x + 1, y)
+            t = 1
+            if not dn or (not rt and lf):
+                t = 2
+            if not up or (not lf and rt):
+                t = 0
+            if not up and not dn or (not lf and not rt and up and dn):
+                t = 1
+            q.im.putpixel((x, y), c(mat[t]))
+    if line:
+        q.outline(INK)
+    p.im.alpha_composite(q.im)
+
+
+def rows(x, y, r):
+    """A shape for layer(), typed out: 'a' is a pixel of it."""
+    return lambda q: q.art(x, y, r, {'a': '#ffffff'})
+
+
+def sheet(frames, path, most=14, times=3):
+    """Saves an enemy. <times> 3: a pixel is 1.5 on the map; 2: one."""
     for f in frames:
         n = len(colours(f.im))
         assert n <= most, f'{path}: {n} colours in a frame, the most is {most}'
-    w, h = frames[0].w, frames[0].h
-    out = Image.new('RGBA', (w * 2, h * 2 * len(frames)), CLEAR)
+    w, h = frames[0].w * times, frames[0].h * times
+    out = Image.new('RGBA', (w, h * len(frames)), CLEAR)
     for i, f in enumerate(frames):
-        out.paste(f.im.resize((w * 2, h * 2), 0), (0, i * h * 2))
+        out.paste(f.im.resize((w, h), 0), (0, i * h))
     out.save(path)
 
 

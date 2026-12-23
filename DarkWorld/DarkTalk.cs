@@ -41,6 +41,10 @@ namespace MercyMode.DarkWorld
 			next = then;
 		}
 
+		/// <summary>One page after another, and what comes after the last.</summary>
+		internal static void Pages(string[] pages, Action then, int at = 0) =>
+			Say(pages[at], at + 1 < pages.Length ? () => Pages(pages, then, at + 1) : then);
+
 		/// <summary>Z on text without a choice.</summary>
 		public static void Read()
 		{
@@ -51,7 +55,7 @@ namespace MercyMode.DarkWorld
 		}
 
 		/// <summary>The box holds three lines, and the answers are the third: the question can be two at most.</summary>
-		private static void Ask(string text, string first, Action then, string second, Action otherwise = null)
+		internal static void Ask(string text, string first, Action then, string second, Action otherwise = null)
 		{
 			DarkWorldSystem.Show(text);
 			(yes, onYes, no, onNo, OnYes) = (first, then, second, otherwise, true);
@@ -101,13 +105,16 @@ namespace MercyMode.DarkWorld
 					Star(thing);
 					break;
 				case ThingKind.Chest:
-					Chest(ChestKey(map, thing.Box));
+					Chest(thing.Text != "" ? thing.Text : ChestKey(map, thing.Box));
 					break;
 				case ThingKind.Shop:
 					Shop();
 					break;
 				case ThingKind.Sign:
 					Say(thing.Text, () => Ask("* (There's small print.)", "Read it", () => DarkWorldSystem.Show(thing.More), "Leave it"));
+					break;
+				case ThingKind.Talk:
+					DarkStory.Play(DarkStory.Pick(thing.Scenes), thing.Who);
 					break;
 				default:
 					DarkWorldSystem.Show(before > 0 && thing.More != "" ? thing.More : thing.Text);

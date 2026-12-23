@@ -5,14 +5,11 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using MercyMode.Battle;
 using Terraria;
-using Terraria.GameContent;
 using Terraria.ID;
 using Terraria.ModLoader;
 
 namespace MercyMode.DarkWorld
 {
-	public enum FoeKind { Naglet, Cordell, Whirrby }
-
 	/// <summary>One enemy walking around a room. In map pixels, like the player; it moves every tick.</summary>
 	public sealed class DarkFoe
 	{
@@ -41,11 +38,11 @@ namespace MercyMode.DarkWorld
 
 		public static RectangleF Box(Vector2 feet) => new(feet.X - BoxW / 2f, feet.Y - BoxH, BoxW, BoxH);
 
-		/// <summary>How high it's off the floor: Naglet hops, Whirrby floats.</summary>
-		public float Lift => Kind switch
+		/// <summary>How high it's off the floor.</summary>
+		public float Lift => Kind.Gait switch
 		{
-			FoeKind.Naglet => Hopping ? 7f * (float)Math.Sin(age % HopTicks / (float)HopMove * Math.PI) : 0f,
-			FoeKind.Whirrby => 7f + 2f * (float)Math.Sin(age / 14f),
+			Gait.Hop => Hopping ? 7f * (float)Math.Sin(age % HopTicks / (float)HopMove * Math.PI) : 0f,
+			Gait.Float => 7f + 2f * (float)Math.Sin(age / 14f),
 			_ => 0f,
 		};
 
@@ -94,8 +91,8 @@ namespace MercyMode.DarkWorld
 						Go(Mood.GoHome);
 						break;
 					}
-					Head(map, player.Value, Kind switch { FoeKind.Naglet => 2f, FoeKind.Whirrby => 1.75f, _ => 0.95f });
-					if (Kind == FoeKind.Cordell && far < 62f && since > 30)
+					Head(map, player.Value, Kind.Chase);
+					if (Kind.Lunges && far < 62f && since > 30)
 					{
 						Go(Mood.Lunge);
 						speed = Direction(player.Value) * 2.9f;
@@ -136,13 +133,13 @@ namespace MercyMode.DarkWorld
 		{
 			Vector2 want = Vector2.Distance(to, Pos) < 2f ? Vector2.Zero : Direction(to) * fast;
 			// A fan can't turn on the spot: it swings wide
-			speed = Kind == FoeKind.Whirrby ? Vector2.Lerp(speed, want, 0.035f) : want;
+			speed = Kind.Gait == Gait.Float ? Vector2.Lerp(speed, want, 0.035f) : want;
 			if (Math.Abs(want.X) > 0.1f)
 				Facing = want.X < 0f ? -1 : 1;
-			if (Kind == FoeKind.Naglet && age % HopTicks >= HopMove)
+			if (Kind.Gait == Gait.Hop && age % HopTicks >= HopMove)
 				return;
 			Vector2 step = speed;
-			if (Kind == FoeKind.Cordell && speed != Vector2.Zero)
+			if (Kind.Gait == Gait.Slither && speed != Vector2.Zero)
 				step += new Vector2(-speed.Y, speed.X) * 0.7f * (float)Math.Sin(age / 7f);
 			Move(map, step);
 		}
@@ -182,13 +179,6 @@ namespace MercyMode.DarkWorld
 			return true;
 		}
 
-		public int NpcType => Kind switch
-		{
-			FoeKind.Naglet => ModContent.NPCType<Naglet>(),
-			FoeKind.Cordell => ModContent.NPCType<Cordell>(),
-			_ => ModContent.NPCType<Whirrby>(),
-		};
-
 		/// <summary>Map pixels to one of its sprite's: half, so its pixels are the size of the room's.</summary>
 		public const float Scale = 0.5f;
 
@@ -204,15 +194,14 @@ namespace MercyMode.DarkWorld
 		{
 			get
 			{
-				float tall = Main.dedServ ? 44f : TextureAssets.Npc[NpcType].Value.Height / 4f;
+				float tall = Main.dedServ ? 44f : Kind.Sheet.Height / 4f;
 				return Pos - new Vector2(0f, Lift + tall * Scale / 2f);
 			}
 		}
 
 		public void Draw()
 		{
-			Main.instance.LoadNPC(NpcType);
-			Texture2D t = TextureAssets.Npc[NpcType].Value;
+			Texture2D t = Kind.Sheet;
 			Rectangle frame = Frame(t);
 			float small = 1f - Lift / 30f;
 			DrDraw.Rect(Pos.X - 8f * small, Pos.Y - 1.5f, 16f * small, 3f, Color.Black * 0.5f);
@@ -238,6 +227,10 @@ namespace MercyMode.DarkWorld
 		private static readonly Dictionary<string, List<DarkFoe>> rooms = new();
 		/// <summary>Who's being fought, and the NPC standing in for each.</summary>
 		private static readonly List<(DarkFoe foe, NPC npc)> fight = new();
+		/// <summary>Whoever was spared, not beaten (Terraria has both end with no life left).</summary>
+		private static readonly HashSet<NPC> spared = new();
+		/// <summary>The story character being fought, whose flag says how it went.</summary>
+		private static DarkCast star;
 		private static int calm;
 		/// <summary>After a battle: this long before anything can start another, and before they stop being stunned.</summary>
 		public const int CalmTicks = 120;
@@ -334,12 +327,28 @@ namespace MercyMode.DarkWorld
 		{
 			var side = here.Where(f => f == first || Vector2.Distance(f.Pos, first.Pos) < JoinRange)
 				.OrderBy(f => f == first ? 0 : 1).ThenBy(f => Vector2.Distance(f.Pos, first.Pos)).Take(MostInBattle);
+			return Begin(side);
+		}
+
+		/// <summary>The battle a scene ends in: with someone from the story, alone.</summary>
+		public static bool Challenge(DarkCast who)
+		{
+			if (!Wanted || Fighting)
+				return false;
+			star = who;
+			return Begin(new[] { new DarkFoe(who.Kind, who.Feet) });
+		}
+
+		private static bool Begin(IEnumerable<DarkFoe> side)
+		{
 			Player p = Main.LocalPlayer;
 			foreach (DarkFoe f in side)
 			{
-				int i = NPC.NewNPC(p.GetSource_FromThis("MercyMode:DarkWorld"), (int)p.Center.X, (int)p.Center.Y, f.NpcType);
+				int i = NPC.NewNPC(p.GetSource_FromThis("MercyMode:DarkWorld"), (int)p.Center.X, (int)p.Center.Y, f.Kind.NpcType);
 				if (i >= Main.maxNPCs)
 					break;
+				if (Main.npc[i].ModNPC is Darkner any)
+					any.Become(f.Kind);
 				((DarkFoeNpc)Main.npc[i].ModNPC).Fit();
 				fight.Add((f, Main.npc[i]));
 			}
@@ -357,6 +366,8 @@ namespace MercyMode.DarkWorld
 				foreach ((DarkFoe foe, NPC npc) in fight)
 					if (!npc.active || npc.life <= 0)
 						list.Remove(foe);
+			if (star != null && fight.Count > 0 && fight[0].npc is NPC last && (!last.active || last.life <= 0))
+				DarkStory.Set((spared.Contains(last) ? "spared:" : "beat:") + star.Key);
 			Dismiss();
 			calm = CalmTicks;
 		}
@@ -367,7 +378,11 @@ namespace MercyMode.DarkWorld
 				if (npc.active && npc.ModNPC is DarkFoeNpc)
 					npc.active = false;
 			fight.Clear();
+			spared.Clear();
+			star = null;
 		}
+
+		internal static void MarkSpared(NPC npc) => spared.Add(npc);
 
 		/// <summary>Where one of the battle's enemies stands in the room, or null if it isn't one of ours.</summary>
 		public static Vector2? Standing(NPC npc)
@@ -386,5 +401,6 @@ namespace MercyMode.DarkWorld
 		}
 
 		public static bool InBattle(DarkFoe foe) => fight.Any(x => x.foe == foe);
+		public static bool InBattle(DarkCast who) => star == who;
 	}
 }

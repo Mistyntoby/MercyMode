@@ -193,7 +193,7 @@ namespace MercyMode.DarkWorld
 		}
 
 		/// <summary>The room's tiles, then the ring of wall tiles around them (planter boxes, timers and wires are often in it).</summary>
-		private static IEnumerable<Point> WithWalls(Room room)
+		internal static IEnumerable<Point> WithWalls(Room room)
 		{
 			foreach (Point p in room.Tiles)
 				yield return p;
