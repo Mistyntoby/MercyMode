@@ -18,7 +18,7 @@ namespace MercyMode.DarkWorld.Chapters
 	/// and once they've had their rest they'll lie down, and nobody will be left to hear him. All he ever wanted was one
 	/// listener who stays until the end, and everyone who falls in leaves halfway.
 	/// </summary>
-	public sealed class BoneChoir : DarkChapter
+	public sealed partial class BoneChoir : DarkChapter
 	{
 		public override string Title => "Bone Choir";
 
@@ -61,19 +61,27 @@ namespace MercyMode.DarkWorld.Chapters
 		/// The foyer's stage door is locked, so it's the long way round: the practice rooms (more of them for a bigger room), the
 		/// organ, the library. That comes out in the foyer again, with the page.
 		/// </summary>
+		public override string[] Maps => new[] { "page", "understudy", "procession" };
+
+		/// <summary>The show, a rehearsal or the funeral. The song never gets home, until the fountain.</summary>
 		public override DarkPlace Build(DarkRecipe r)
 		{
-			int verses = r.Size < 140 ? 1 : r.Size < 420 ? 2 : 3;
 			Hue hue = Paint(Skin(r));
+			List<DarkMap> rooms = r.Map switch { "understudy" => Understudy(r, hue), "procession" => Procession(r, hue), _ => LostPage(r, hue) };
+			foreach (DarkMap m in rooms)
+				m.Music = m.Name is "stage" or "crypt" ? performance : m.Name is "lastdoor" or "fountain" ? lastPage : rehearsal;
+			return new DarkPlace(rooms[0].Name, rooms);
+		}
+
+		private static List<DarkMap> LostPage(DarkRecipe r, Hue hue)
+		{
+			int verses = r.Size < 140 ? 1 : r.Size < 420 ? 2 : 3;
 			var rooms = new List<DarkMap> { Foyer(r, hue), Corridor(r, hue) };
 			// Ways are numbered along the route: 1 out of the foyer, 2 out of the corridor, one more for each practice room, then 6 to 9
 			for (int i = 0; i < verses; i++)
 				rooms.Add(Verse(r, hue, i, i == 0 ? "corridor" : $"verse{i}", (char)('2' + i), i == verses - 1 ? "gallery" : $"verse{i + 2}", (char)('3' + i)));
-			rooms.AddRange(new[] { Gallery(r, hue, $"verse{verses}", (char)('2' + verses)), Dressing(r, hue), Organ(r, hue), Library(r, hue), Bar(r, hue), Stalls(r, hue), Wings(r, hue), Stage(r, hue), LastDoor(r, hue), Fountain(hue) });
-			// The song never gets home, until the fountain
-			foreach (DarkMap m in rooms)
-				m.Music = m.Name == "stage" ? performance : m.Name is "lastdoor" or "fountain" ? lastPage : rehearsal;
-			return new DarkPlace("foyer", rooms);
+			rooms.AddRange(new[] { Gallery(r, hue, $"verse{verses}", (char)('2' + verses)), Dressing(r, hue), Organ(r, hue), Library(r, hue), Bar(r, hue), Stalls(r, hue), Wings(r, hue), Stage(r, hue), LastDoor(r, hue, "stage"), Fountain(hue) });
+			return rooms;
 		}
 
 		// ---------------------------------------------------------------- the rooms
@@ -526,10 +534,10 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 
 		/// <summary>A door with no handle, and four lamps over it that come on one by one while nobody moves.</summary>
-		private static ChapterMap LastDoor(DarkRecipe r, Hue hue)
+		private static ChapterMap LastDoor(DarkRecipe r, Hue hue, string back)
 		{
 			var m = new ChapterMap("lastdoor", hue.Dark, Plan(22, 16, (7, 7, 14, 12, 'r'), (10, 13, 11, 15, 'r'), (10, 15, 11, 15, '2'), (10, 5, 11, 5, '3'), (10, 6, 11, 6, 'r'), (10, 7, 11, 7, 'G')));
-			m.Way('2', "stage").Way('3', "fountain");
+			m.Way('2', back).Way('3', "fountain");
 			m.Arrivals["3"] = new Vector2(220f, 178f);
 			m.Gate("solved:lastdoor", "* (It's asleep. It would like\nto stay that way.)");
 			m.With(new StageDoor("lastleaf", hue.Big("LastDoor", 92, 1), new Vector2(220f, 160f), "solved:lastdoor"));
@@ -862,150 +870,5 @@ namespace MercyMode.DarkWorld.Chapters
 			int row = y / 9, long_ = 97 + row * 7 % 31, at = x + Mix(row, 5) % 120;
 			return y % 9 == 8 || at % long_ == 0 ? seam : y % 9 == 0 && Mix(at / long_, row) % 3 == 0 ? boardLight : board;
 		}
-	}
-
-	/// <summary>Big doors against the back of a room, shut until a flag. One picture: shut, and beside it open.</summary>
-	public sealed class StageDoor : TileGadget
-	{
-		private readonly RoomPiece art;
-		private readonly Vector2 foot;
-		private readonly string when;
-
-		public StageDoor(string key, RoomPiece art, Vector2 foot, string when) : base(key) => (this.art, this.foot, this.when) = (art, foot, when);
-
-		private bool Open => DarkStory.AllOpen || DarkStory.Is(when);
-
-		/// <summary>The posts and the curtains, and between them a way through as wide as two tiles.</summary>
-		public override bool Blocks(RectangleF r) => new[] { new RectangleF(foot.X - art.Width / 2f, foot.Y - 21f, art.Width / 2f - 20f, 21f), new RectangleF(foot.X + 20f, foot.Y - 21f, art.Width / 2f - 20f, 21f) }.Any(b => b.Touches(r))
-			|| !Open && new RectangleF(foot.X - 20f, foot.Y - 21f, 40f, 21f).Touches(r);
-
-		public override void Draw(int age) => art.Draw(foot, Open);
-
-		// (Nothing to work out: the story opens it)
-		public override IEnumerable<PuzzleStep> Solution() => Array.Empty<PuzzleStep>();
-	}
-
-	/// <summary>A picture with several in a row, one pixel to a map pixel.</summary>
-	public sealed record Strip(string Path, int Of)
-	{
-		private Asset<Texture2D> sheet;
-
-		public void Draw(Vector2 feet, int n)
-		{
-			sheet ??= ModContent.Request<Texture2D>("MercyMode/DarkWorld/Tiles/" + Path, AssetRequestMode.ImmediateLoad);
-			Texture2D t = sheet.Value;
-			int w = t.Width / Of;
-			DrDraw.Sb.Draw(t, new Vector2((float)Math.Round(feet.X - w / 4f), (float)Math.Round(feet.Y - t.Height / 2f)), new Rectangle(n * w, 0, w, t.Height), Color.White, 0f, Vector2.Zero, 0.5f, SpriteEffects.None, 0f);
-		}
-	}
-
-	/// <summary>Ribs across the way, tile after tile, until a flag.</summary>
-	public sealed class BoneGate : TileGadget
-	{
-		private readonly Strip art;
-		private readonly Point[] at;
-		private readonly string when;
-		private int down;
-
-		internal BoneGate(string key, BoneChoir.Hue hue, IEnumerable<Point> at, string when) : base(key) => (art, this.at, this.when) = (new Strip($"BoneChoir/{hue.Name}/Ribs", 2), at.ToArray(), when);
-
-		private bool Open => DarkStory.AllOpen || DarkStory.Is(when);
-
-		public override void Enter() => down = Open ? 99 : 0;
-		public override bool Blocks(RectangleF r) => !Open && at.Any(p => Square(p, 1f).Touches(r));
-
-		public override void Draw(int age)
-		{
-			down = Open ? down + 1 : 0;
-			for (int i = 0; i < at.Length; i++)
-			{
-				// (One after the other, from the back)
-				Vector2 feet = Middle(at[i]) + new Vector2(0f, 4f);
-				int n = down > i * 5 ? 1 : 0;
-				if (n == 1)
-					art.Draw(feet, 1);
-				else
-					Map.Actors.Add((feet.Y, () => art.Draw(feet, 0)));
-			}
-		}
-
-		public override IEnumerable<PuzzleStep> Solution() => Array.Empty<PuzzleStep>();
-	}
-
-	/// <summary>Skulls that sing. Touch one and it stops, or starts, and so do the ones beside it; over an empty seat they can't hear each other.</summary>
-	public sealed class QuietRow : FlipPuzzle
-	{
-		private readonly Strip art, note;
-		private int age;
-
-		internal QuietRow(string key, IEnumerable<Point> at, IEnumerable<int> presses, BoneChoir.Hue hue) : base(key, at, true, presses)
-		{
-			(art, note) = (new Strip($"BoneChoir/{hue.Name}/Singers", 3), new Strip($"BoneChoir/{hue.Name}/Note", 1));
-			DrawOne = (i, feet, quiet) =>
-			{
-				art.Draw(feet, quiet ? 2 : (age / 12 + i) % 2);
-				if (!quiet)
-					note.Draw(feet + new Vector2(11f + (float)Math.Sin(age * 0.05f + i) * 2f, -42f - (age + i * 17) % 60 / 8f), 0);
-			};
-		}
-
-		protected override bool Beside(int a, int b) => base.Beside(a, b) && Math.Abs(At[a].X - At[b].X) != 4;
-
-		public override void Draw(int age)
-		{
-			this.age = age;
-			base.Draw(age);
-		}
-	}
-
-	/// <summary>The organ's pipes, and the board over them that shows which comes first.</summary>
-	public sealed class OrganPuzzle : OrderPuzzle
-	{
-		private readonly int[] shown;
-		private readonly Strip small;
-		private readonly Vector2 board;
-
-		public OrganPuzzle(string key, IEnumerable<Point> at, IEnumerable<int> order, int[] shown, Strip small, Vector2 board) : base(key, at, order) => (this.shown, this.small, this.board) = (shown, small, board);
-
-		public override void Draw(int age)
-		{
-			for (int i = 0; i < shown.Length; i++)
-				small.Draw(board + new Vector2((i - 1) * 19f, 0f), shown[i]);
-			base.Draw(age);
-		}
-	}
-
-	/// <summary>Four lamps, a beat each. After a while of walking about, somebody says something.</summary>
-	public sealed class RestDoor : StillPuzzle
-	{
-		private const int Beat = 40;
-		private readonly Strip lamps;
-		private readonly Vector2 at;
-		private int about;
-
-		public DarkScene[] Nudge { get; init; } = Array.Empty<DarkScene>();
-
-		public RestDoor(string key, Strip lamps, Vector2 at) : base(key, Beat * 4 + 10) => (this.lamps, this.at) = (lamps, at);
-
-		public override void Enter()
-		{
-			base.Enter();
-			about = 0;
-		}
-
-		public override void Update(Vector2 feet, bool walking, DarkWalk.Way? held)
-		{
-			base.Update(feet, walking, held);
-			if (!Solved && Still == 0 && ++about == 60 * 12)
-				DarkStory.Play(DarkStory.Pick(Nudge));
-		}
-
-		public override void Draw(int age)
-		{
-			for (int i = 0; i < 4; i++)
-				lamps.Draw(at + new Vector2((i - 1.5f) * 23f, i is 0 or 3 ? 6f : 0f), Solved || Still >= Beat * (i + 1) ? 1 : 0);
-		}
-
-		public override IEnumerable<DarkScene> Scenes() => base.Scenes().Concat(Nudge);
 	}
 }
