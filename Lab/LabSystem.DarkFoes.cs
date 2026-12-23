@@ -33,6 +33,21 @@ namespace MercyMode.Lab
 			yield return Press(Keys.Z);
 		}
 
+		/// <summary>The video's script, in the original rooms: it has to get through its battles by the keys alone.</summary>
+		private IEnumerable DarkTourRun()
+		{
+			DarkWorldSystem.NextPlace = TextMap.Original();
+			foreach (object o in DarkTour.Play(s => Log("    " + s)))
+			{
+				yield return o;
+				BattleSystem.OldScriptKeys.Clear();
+				BattleSystem.OldScriptKeys.UnionWith(BattleSystem.ScriptKeys);
+			}
+			Check(DarkTour.Fought.SequenceEqual(new[] { 1, 2 }), $"battles: {string.Join(", ", DarkTour.Fought)}");
+			Check(DarkFoes.In(DarkWorldSystem.Map).Count == 0, "someone's left");
+			DarkFountain.Reset();
+		}
+
 		/// <summary>Text up, all of it, and then Z (and Left or Right first, for a choice).</summary>
 		private IEnumerable Answer(Keys? first = null)
 		{

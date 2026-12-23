@@ -758,4 +758,5 @@ Resolution 640x480. All sizes below in those pixels.
 - The text box holds three lines and a choice's answers are the third, so a question is two lines at most (`DarkTalk.Say`, then `Ask`).
 - `DarkBits`: the skitters and drifting lights, for looks only. Only on `DarkMap.Floor`: no collision box doesn't mean floor in these rooms.
 - `MERCYMODE_DEMO=foes`: every interactible and one battle with each enemy, in the real rooms.
+- `MERCYMODE_DEMO=tour` (`Lab/DarkTour.cs`): the video version. It plays the battles properly and dodges; lab `dark-tour` runs it in the original rooms.
 - `DarkFoes.Off` keeps enemies out of scripts that walk through on their own. Lab: `dark-foes`, `dark-things`.

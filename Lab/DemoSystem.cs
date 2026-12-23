@@ -77,6 +77,7 @@ namespace MercyMode.Lab
 					"seal" => SealDemo(),
 					"cyber" => CyberDemo(),
 					"foes" => FoesDemo(),
+					"tour" => DarkTour.Play(Log).GetEnumerator(),
 					_ => DarkWorldDemo(),
 				};
 			}

@@ -529,8 +529,8 @@ namespace MercyMode.Battle
 
 		private static void StopInMenu()
 		{
-			if (Main.gameMenu && !Main.dedServ && (Instance?.phase != Phase.None || Instance?.music != null))
-				Instance.OnWorldUnload();
+			if (Main.gameMenu && !Main.dedServ && Instance is { } b && (b.phase != Phase.None || b.music != null))
+				b.OnWorldUnload();
 		}
 
 		public override void PreSaveAndQuit()
@@ -2672,7 +2672,7 @@ namespace MercyMode.Battle
 			}
 		}
 
-		private void DrawHeartCursor(float x, float y)
+		internal static void DrawHeartCursor(float x, float y)
 		{
 			if (!DrDraw.Sprite("spr_heart", 0, x, y, Color.White))
 				DrDraw.HeartShapeAt(x, y, 16, Color.Red);

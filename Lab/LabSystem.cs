@@ -246,6 +246,7 @@ namespace MercyMode.Lab
 				("dark-foes", DarkFoesRun),
 				("dark-party", DarkPartyRun),
 				("dark-things", DarkThings),
+				("dark-tour", DarkTourRun),
 			};
 			string want = Wanted.Trim().ToLowerInvariant();
 			foreach (var s in all)
