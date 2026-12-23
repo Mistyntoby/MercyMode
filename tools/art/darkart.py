@@ -3,6 +3,10 @@ Pixel art helpers for the Dark World's enemies and tilesets. Everything is drawn
 Terraria or Deltarune. One pixel here is one map pixel (Deltarune's size); PNGs are saved at double size, like Terraria's.
 
 An enemy sheet is four frames top to bottom: calm, calm, riled, riled. It faces left.
+
+The look, measured on Deltarune's own sprites: an enemy has 3 to 6 colours counting black, a room 8 to 11, and three flat
+colours cover most of a room. No shading, no highlights, no glow: a flat shape, a black line, white, and one or two strong
+colours. sheet() and tileset() refuse anything past that.
 """
 from PIL import Image, ImageDraw
 
@@ -73,12 +77,26 @@ class Pix:
         return self
 
 
-def sheet(frames, path):
+def colours(im):
+    return {q for _, q in im.getcolors(1 << 20) if q[3]}
+
+
+def sheet(frames, path, most=5):
+    """Saves an enemy; <most> is 5 colours in any one frame, 6 for a boss."""
+    for f in frames:
+        n = len(colours(f.im))
+        assert n <= most, f'{path}: {n} colours in a frame, the most is {most}'
     w, h = frames[0].w, frames[0].h
     out = Image.new('RGBA', (w * 2, h * 2 * len(frames)), CLEAR)
     for i, f in enumerate(frames):
         out.paste(f.im.resize((w * 2, h * 2), 0), (0, i * h * 2))
     out.save(path)
+
+
+def tileset(p, path, most=12):
+    n = len(colours(p.im))
+    assert n <= most, f'{path}: {n} colours, the most is {most}'
+    p.im.resize((p.w * 2, p.h * 2), 0).save(path)
 
 
 def contact(sheets, path, zoom=2, bg=(24, 20, 44, 255)):
