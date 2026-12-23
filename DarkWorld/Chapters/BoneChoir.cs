@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using MercyMode.Battle;
 using MercyMode.Battle.Encounters;
 using Terraria;
@@ -78,52 +79,51 @@ namespace MercyMode.DarkWorld.Chapters
 
 		// ---------------------------------------------------------------- the rooms
 
-		/// <summary>A Dungeon's colour: which pictures, and a carpet to go with them.</summary>
-		private sealed record Hue(string Name, Color Light, CarpetSkin Carpet)
+		/// <summary>A Dungeon's colour: which pictures, and a wall to go with them.</summary>
+		private sealed record Hue(string Name, Color Light, TheatreSkin Room, TheatreSkin Dark)
 		{
 			public RoomPiece Big(string piece, int width = 0, int deep = 0) => new($"BoneChoir/{Name}/{piece}", width, deep);
 		}
 
-		private static Hue NewHue(string name, Color light, Color floor, Color weave, Color rim) => new(name, light, new CarpetSkin(floor, weave, rim));
-		private static readonly Hue blueHue = NewHue("Blue", new Color(196, 200, 255), new Color(125, 111, 166), new Color(116, 103, 156), new Color(77, 68, 116)),
-			greenHue = NewHue("Green", new Color(190, 240, 220), new Color(106, 154, 140), new Color(98, 143, 130), new Color(61, 97, 88)),
-			pinkHue = NewHue("Pink", new Color(255, 200, 226), new Color(168, 114, 140), new Color(157, 106, 131), new Color(107, 69, 88));
+		private static Hue NewHue(string name, Color light, params uint[] wall) => new(name, light, new TheatreSkin(wall), new TheatreSkin(wall, true));
+		private static readonly Hue blueHue = NewHue("Blue", new Color(196, 200, 255), 0x1B2450, 0x222D60, 0x5A72BD, 0x34447F, 0x232E63, 0x151C40, 0x3D4F92, 0x2B3973, 0x3B4272, 0x2F3560, 0x444C80),
+			greenHue = NewHue("Green", new Color(190, 240, 220), 0x224139, 0x2B4E44, 0x60A38C, 0x3E695B, 0x2C5147, 0x1B342D, 0x487969, 0x355E52, 0x416059, 0x34514A, 0x4A6C64),
+			pinkHue = NewHue("Pink", new Color(255, 200, 226), 0x49223B, 0x582A48, 0xB0679B, 0x753E63, 0x5B2B4A, 0x3A1B2F, 0x874873, 0x6A3458, 0x6B425A, 0x5A354B, 0x784C66);
 		private static Hue Paint(TileSkin s) => s == green ? greenHue : s == pink ? pinkHue : blueHue;
 
 		/// <summary>The foyer of a theatre where everybody's coat is still in the cloakroom, because the show never ended.</summary>
 		private static ChapterMap Foyer(DarkRecipe r, TileSkin skin)
 		{
 			Hue hue = Paint(skin);
-			var m = new ChapterMap("foyer", hue.Carpet,
+			var m = new ChapterMap("foyer", hue.Room,
 				"##############################",
 				"##############################",
 				"##############################",
 				"##############################",
-				"##############88##############",
-				"##############..##############",
-				"##............GG...........###",
-				"##..........................##",
-				"##........A.................##",
-				"##..............P............1",
-				"##...........................1",
-				"##..........................##",
-				"###.........................##",
-				"#####..#######################",
-				"#####..#######################",
+				"#############r88r#############",
+				"#############rrrr#############",
+				"##...........rGGr...........##",
+				"##...........rrrr...........##",
+				"##..rrrrrrArrrrrrrrrrrrrrr..##",
+				"##rrrrrrrrrrrrrrPrrrrrrrrrrrr1",
+				"##rrrrrrrrrrrrrrrrrrrrrrrrrrr1",
+				"##..rrrrrrrrrrrrrrrrrrrrrr..##",
+				"####rrrr######################",
+				"#####rr#######################",
+				"#####rr#######################",
 				"#####77#######################") { LightSize = 0.5f, LightTint = hue.Light };
 			m.Way('1', "verse1").Way('7', "library").Way('8', "stage");
 			// (Back out of the stage door: in front of it)
 			m.Arrivals["8"] = new Vector2(300f, 162f);
 			m.Gate(GotPage, "* (Locked. Behind it, forty people\nare singing the same line.)");
-			m.Hang(hue.Big("Staves0"), 62f, 54f).Hang(hue.Big("Staves1"), 516f, 312f).Hang(hue.Big("Staves2"), 36f, 318f);
-			m.Hang(hue.Big("Chandelier"), 196f, 86f).Hang(hue.Big("Poster0"), 470f, 92f).Hang(hue.Big("Poster1"), 530f, 62f);
+			m.Hang(hue.Big("Staves1"), 330f, 300f).Hang(hue.Big("Staves2"), 44f, 322f).Hang(hue.Big("Fold"), 507f, 240f);
+			m.Hang(hue.Big("Chandelier"), 196f, 86f).Hang(hue.Big("Poster0"), 470f, 76f).Hang(hue.Big("Poster1"), 527f, 60f);
 			m.With(new StageDoor("stagedoor", hue.Big("StageDoor", 116, 1), new Vector2(300f, 141f), GotPage));
 			string mine = r.Objects.FirstOrDefault(o => o.Family is not (ObjectFamily.Door or ObjectFamily.Trap) && o.Label is { Length: > 0 and <= 16 })?.Label;
 			m.Stand(hue.Big("Cloakroom", 120, 22), 106f, 149f, true, "* (Every coat is still here.)\n" + (mine != null ? $"* (So is your {mine}.)" : "* (Nobody ever left early.)"), "");
-			m.Stand(hue.Big("Booth", 50, 14), 398f, 150f, true, "* (The clock on the card has no\nhands. Back at that time.)", "");
+			m.Stand(hue.Big("Booth", 50, 14), 398f, 150f, true, "* (TONIGHT: THE ANTHEM.)\n* (The date's been painted over.\nIt's a thick sign.)", "");
 			m.Stand(hue.Big("Settee", 80, 16), 476f, 155f, true, "* (Programmes. The last page is\nmissing from every one.)", "");
-			m.Stand(hue.Big("Palm", 32, 12), 553f, 163f, true, "* (A palm. You water it.)\n* (It rattles.)", "");
-			m.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(518f, 128f, 18f, 14f), "* (TONIGHT: THE ANTHEM.)\n* (The date's been painted over.\nIt's a thick poster.)"));
+			m.Stand(hue.Big("Palm", 32, 12), 540f, 158f, true, "* (A palm. You water it.)\n* (It rattles.)", "");
 			m.Put('A', new DarkCast
 			{
 				// Once they've got the page he's on the stage, if he's a friend
@@ -552,21 +552,150 @@ namespace MercyMode.DarkWorld.Chapters
 				new Vibrato(Hard ? 15 : 18) { Speed = 1.9f, Swing = 0.03f }));
 	}
 
-	/// <summary>A theatre's carpet: notes and bones, woven in so quietly that one has to look for them.</summary>
-	public sealed class CarpetSkin : FlatSkin
+	/// <summary>
+	/// A theatre from behind the ropes: a papered wall with panels and a rail, dark boards ('.') and on them a wine red carpet
+	/// ('r', ways out, and marks that lie on it) with a woven border. The Dungeon's colour is in the wall, never in the carpet.
+	/// Everything follows from the rows. (tools/art/bone_choir_look.py draws the same, to look at rooms without the game.)
+	/// </summary>
+	public sealed class TheatreSkin : TileSkin
 	{
-		private readonly Color weave;
-		private static readonly string[] note = { "......##..", "......#.#.", "......#..#", "......#...", "...##.#...", "..#####...", "..####...." },
-			bone = { ".#......#.", "###....###", ".########.", "###....###", ".#......#." };
+		private const int T = DarkMap.Tile;
+		/// <summary>From the floor up to where the wall ends.</summary>
+		public const int WallTall = 108;
+		private static readonly Color edge = new(44, 12, 28), trim = new(187, 132, 112), trimDark = new(132, 80, 79), band = new(86, 27, 53), knot = new(138, 63, 86), line = new(150, 71, 95), fill = new(122, 42, 70), fleck = new(109, 36, 62);
+		private static readonly string[] crown = { "..#..", ".###.", "#.#.#", "#####", ".#.#." }, note = { "..##", "..#.", "###.", "##.." }, bone = { "#..#", "####", "#..#" };
 
-		public CarpetSkin(Color floor, Color weave, Color rim) : base("MercyMode/DarkWorld/Tiles/BoneChoir", floor, floor, rim) => this.weave = weave;
+		private readonly Color paper, print, rail, railDark, panel, groove, lip, skirt, board, seam, boardLight;
+		private readonly bool bare;
+		private Texture2D drawn;
+		private ChapterMap of;
+		private int version;
 
-		protected override Color Texel(ChapterMap m, int x, int y)
+		/// <param name="wall">Paper, its print, rail, dark rail, panel, groove, lip, skirting, boards, their seams, a light one.</param>
+		/// <param name="bare">Without a wall behind it: a way through the dark.</param>
+		public TheatreSkin(uint[] wall, bool bare = false) : base("MercyMode/DarkWorld/Tiles/BoneChoir")
 		{
-			int col = x / 46, down = y + (col % 2) * 23 + col * 7 % 5, row = down / 44;
-			int px = x % 46 - 10 - row * 5 % 7, py = down % 44 - 8;
-			string[] what = (col + row) % 2 == 1 ? note : bone;
-			return (col * 3 + row * 5) % 7 != 2 && py >= 0 && py < what.Length && px is >= 0 and < 10 && what[py][px] == '#' ? weave : base.Texel(m, x, y);
+			Color Of(int i) => new((int)(wall[i] >> 16 & 255), (int)(wall[i] >> 8 & 255), (int)(wall[i] & 255));
+			(paper, print, rail, railDark, panel, groove, lip, skirt, board, seam, boardLight) = (Of(0), Of(1), Of(2), Of(3), Of(4), Of(5), Of(6), Of(7), Of(8), Of(9), Of(10));
+			this.bare = bare;
+		}
+
+		public override void Draw(ChapterMap m, Vector2 cam, Vector2 view, int age)
+		{
+			if (drawn == null || of != m || version != m.Version || drawn.IsDisposed)
+			{
+				drawn?.Dispose();
+				drawn = new Texture2D(Main.graphics.GraphicsDevice, m.Width * T, m.Height * T);
+				drawn.SetData(Paint(m));
+				(of, version) = (m, m.Version);
+			}
+			DrDraw.Sb.Draw(drawn, Vector2.Zero, Color.White);
+			foreach (Point p in m.All('S'))
+				TextMap.DrawStar(p.X * T + T / 2f, p.Y * T + T / 2f, age);
+		}
+
+		public override void DrawOver(ChapterMap m, Vector2 player) { }
+
+		private static bool Floor(ChapterMap m, int x, int y) => m.At(Math.Clamp(x, 0, m.Width - 1), Math.Clamp(y, 0, m.Height - 1)) != '#';
+
+		/// <summary>Carpet, and what lies on it (at its corner it still has two neighbours).</summary>
+		private static bool Rug(ChapterMap m, int x, int y)
+		{
+			char At(int a, int b) => m.At(Math.Clamp(a, 0, m.Width - 1), Math.Clamp(b, 0, m.Height - 1));
+			bool Plain(char c) => c == 'r' || char.IsDigit(c);
+			return Plain(At(x, y)) || At(x, y) is not ('#' or '.') && new[] { At(x - 1, y), At(x + 1, y), At(x, y - 1), At(x, y + 1) }.Count(Plain) > 1;
+		}
+
+		private static int Mix(int a, int b) => (a * 7349 + b * 9151 + a * b * 31) % 997;
+
+		/// <summary>Where the floor starts under each column, in tiles, or -1. A doorway four wide or less goes by what's beside it: its door covers it.</summary>
+		private static int[] Foots(ChapterMap m)
+		{
+			var top = Enumerable.Range(0, m.Width).Select(x => Enumerable.Range(0, m.Height).Where(y => Floor(m, x, y)).DefaultIfEmpty(-1).First()).ToArray();
+			var foot = (int[])top.Clone();
+			for (int x = 1; x < m.Width - 2; x++)
+				if (top[x] >= 0 && top[x - 1] > 0 && top[x] < top[x - 1])
+				{
+					int end = x;
+					while (end < m.Width && top[end] >= 0 && top[end] < top[x - 1])
+						end++;
+					for (int i = x; end - x <= 4 && i < end; i++)
+						foot[i] = top[x - 1];
+				}
+			return foot;
+		}
+
+		private Color[] Paint(ChapterMap m)
+		{
+			int w = m.Width * T, h = m.Height * T;
+			var paint = new Color[w * h];
+			int[] foot = Foots(m);
+			for (int x = 0; x < w && !bare; x++)
+			{
+				int c = x / T, f = foot[c] * T, o = Math.Min(c == 0 || foot[c - 1] != foot[c] ? x % T : T, c == m.Width - 1 || foot[c + 1] != foot[c] ? T - 1 - x % T : T);
+				for (int y = Math.Max(0, f - WallTall); y < f; y++)
+					paint[y * w + x] = o < 6 ? o == 1 ? rail : o is 0 or 5 ? groove : railDark : Wall(x, f - 1 - y);
+			}
+			// How far in from the carpet's edge
+			var deep = new byte[w * h];
+			for (int y = 0; y < h; y++)
+				for (int x = 0; x < w; x++)
+					deep[y * w + x] = (byte)(Rug(m, x / T, y / T) ? 11 : 0);
+			byte D(int x, int y) => deep[Math.Clamp(y, 0, h - 1) * w + Math.Clamp(x, 0, w - 1)];
+			for (int y = 0; y < h; y++)
+				for (int x = 0; x < w; x++)
+					deep[y * w + x] = (byte)Math.Min(D(x, y), 1 + Math.Min(Math.Min(D(x - 1, y - 1), D(x, y - 1)), Math.Min(D(x + 1, y - 1), D(x - 1, y))));
+			for (int y = h - 1; y >= 0; y--)
+				for (int x = w - 1; x >= 0; x--)
+					deep[y * w + x] = (byte)Math.Min(D(x, y), 1 + Math.Min(Math.Min(D(x - 1, y + 1), D(x, y + 1)), Math.Min(D(x + 1, y + 1), D(x + 1, y))));
+			for (int y = 0; y < h; y++)
+				for (int x = 0; x < w; x++)
+				{
+					int d = D(x, y);
+					if (d > 0)
+						paint[y * w + x] = d switch
+						{
+							1 => edge, 2 => trim, 3 => trimDark, 9 => line, > 9 => Pile(x, y),
+							_ => Knot(D(x, y + d) == 0 || D(x, y - d) == 0 ? x : y, d) ? knot : band,
+						};
+					else if (Floor(m, x / T, y / T))
+						paint[y * w + x] = y + 4 >= h || Floor(m, x / T, (y + 4) / T) ? Board(x, y) : Floor(m, x / T, (y + 1) / T) ? skirt : groove;
+				}
+			return paint;
+		}
+
+		private Color Wall(int x, int up)
+		{
+			if (up < 4)
+				return up < 3 ? skirt : lip;
+			if (up < 34)
+			{
+				int q = x % 44, v = up - 4;
+				if (q < 2 || q is 5 or 38 && v is >= 5 and <= 24 || v is 5 or 24 && q is >= 5 and <= 38)
+					return groove;
+				return q == 39 && v is >= 5 and <= 24 || v == 4 && q is >= 5 and <= 39 ? lip : panel;
+			}
+			if (up < 43)
+				return up switch { 34 => railDark, < 37 or 42 => rail, _ => x / 3 % 3 == 2 ? groove : railDark };
+			if (up >= WallTall - 5)
+				return up == WallTall - 3 ? rail : railDark;
+			int row = (up - 46 + 26) / 26 - 1, gx = (x + (row % 2 != 0 ? 17 : 0)) % 34, gy = (up - 46 + 26) % 26;
+			return 25 - gy is >= 0 and < 5 && gx < 5 && crown[25 - gy][gx] == '#' || x % 17 == 9 && gy is >= 3 and <= 5 ? print : paper;
+		}
+
+		private static bool Knot(int along, int d) => along % 12 + Math.Abs(d - 6) <= 2 || along % 12 - Math.Abs(d - 6) >= 10;
+
+		private static Color Pile(int x, int y)
+		{
+			int q = Mix(x / 31 + 3, y / 27 + 1), i = x % 31 - q % 19, j = y % 27 - q % 17;
+			string[] what = q % 2 == 1 ? note : bone;
+			return q % 5 < 2 && j >= 0 && j < what.Length && i is >= 0 and < 4 && what[j][i] == '#' ? fleck : fill;
+		}
+
+		private Color Board(int x, int y)
+		{
+			int row = y / 9, long_ = 43 + row * 7 % 19, at = x + Mix(row, 5) % 50;
+			return y % 9 == 8 || at % long_ == 0 ? seam : y % 9 == 0 && Mix(at / long_, row) % 3 == 0 ? boardLight : board;
 		}
 	}
 
