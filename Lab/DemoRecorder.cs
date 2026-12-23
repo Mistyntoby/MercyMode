@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Reflection;
 using Microsoft.Xna.Framework;
@@ -29,7 +30,10 @@ namespace MercyMode.Lab
 
 		private static int last = -1;
 		private static byte[] pixels;
-		private static FileStream raw;
+		private static Stream raw;
+		/// <summary>MERCYMODE_DEMO_FILM: a file to have ffmpeg make as it goes, instead of demo-frames.raw.</summary>
+		private static readonly string Out = Environment.GetEnvironmentVariable("MERCYMODE_DEMO_FILM");
+		private static Process ffmpeg;
 		private static StreamWriter index;
 		private static MethodInfo setActive;
 
@@ -63,8 +67,10 @@ namespace MercyMode.Lab
 			Tick = -1;
 			raw?.Dispose();
 			index?.Dispose();
+			ffmpeg?.WaitForExit(60000);
 			raw = null;
 			index = null;
+			ffmpeg = null;
 		}
 
 		private static void Capture(GameTime _)
@@ -85,12 +91,19 @@ namespace MercyMode.Lab
 			if (!Film)
 				return;
 			// (Four minutes at most: it's over 100 MB a second)
-			if (Tick < 0 || Tick > 60 * 240 || last >= 0 && Tick - last < Every)
+			if (Tick < 0 || Tick > 60 * (Out == null ? 240 : 900) || last >= 0 && Tick - last < Every)
 				return;
 			int w = gd.PresentationParameters.BackBufferWidth, h = gd.PresentationParameters.BackBufferHeight;
 			if (raw == null)
 			{
-				raw = File.Create(Path.Combine(Main.SavePath, "demo-frames.raw"));
+				if (string.IsNullOrEmpty(Out))
+					raw = File.Create(Path.Combine(Main.SavePath, "demo-frames.raw"));
+				else
+				{
+					ffmpeg = Process.Start(new ProcessStartInfo("ffmpeg", $"-y -loglevel error -f rawvideo -pix_fmt rgba -s {w}x{h} -r {60 / Every} -i - -vf crop=trunc(iw/2)*2:trunc(ih/2)*2 -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p \"{Out}\"")
+						{ RedirectStandardInput = true, UseShellExecute = false, CreateNoWindow = true });
+					raw = ffmpeg.StandardInput.BaseStream;
+				}
 				index = new StreamWriter(Path.Combine(Main.SavePath, "demo-frames.txt"));
 				index.WriteLine($"{w} {h}");
 				pixels = new byte[w * h * 4];

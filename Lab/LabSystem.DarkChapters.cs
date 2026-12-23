@@ -445,7 +445,7 @@ namespace MercyMode.Lab
 		}
 
 		/// <summary>Corners of a way there, over squares half a tile wide; null if there's none.</summary>
-		private static List<Vector2> PathTo(ChapterMap m, Vector2 from, Vector2 to)
+		internal static List<Vector2> PathTo(ChapterMap m, Vector2 from, Vector2 to)
 		{
 			const float Half = DarkMap.Tile / 2f;
 			Vector2 At(Point c) => to + new Vector2(c.X, c.Y) * Half;

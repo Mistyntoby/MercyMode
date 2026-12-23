@@ -370,7 +370,7 @@ namespace MercyMode.DarkWorld.Chapters
 				"###############..#####",
 				"###############..#####",
 				"###############44#####")
-			{ LightSize = 0.5f, LightTint = new Color(216, 208, 246) };
+			{ LightSize = 0.5f, LightTint = new Color(244, 234, 200) };
 			m.Way('3', "vaults").Way('4', "last").Gate(Given, "* (It only turns for the number on\nthe board.)");
 			m.Hang(Big("Lounge"), 220f, 112f).Hang(Big("Board0"), 100f, 66f).Hang(Big("Stile0"), 320f, 239f);
 			m.Say('S', "* (Everyone in here's waiting for\nyou.)\n* (You feel needed.)");

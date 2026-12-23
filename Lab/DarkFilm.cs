@@ -1,0 +1,274 @@
+using System;
+using System.Collections;
+using System.Linq;
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Input;
+using MercyMode.Battle;
+using MercyMode.DarkWorld;
+using MercyMode.DarkWorld.Chapters;
+using Terraria;
+
+namespace MercyMode.Lab
+{
+	/// <summary>
+	/// Plays The Hoard from its lobby to its fountain by itself, for a film: every swap, every lock, a bit of each fight
+	/// (MERCYMODE_DEMO=hoard, MERCYMODE_DEMO_SEED for which room upstairs). A still of every room on the way.
+	/// </summary>
+	public static class DarkFilm
+	{
+		private static System.Collections.Generic.HashSet<Keys> Held => DarkWorldSystem.ScriptKeys;
+
+		private static IEnumerable Wait(int t)
+		{
+			for (int i = 0; i < t; i++)
+				yield return null;
+		}
+
+		private static IEnumerable Tap(Keys k)
+		{
+			Held.Add(k);
+			yield return null;
+			yield return null;
+			Held.Remove(k);
+			yield return null;
+		}
+
+		private static IEnumerable Snap(string name)
+		{
+			DemoRecorder.Snap = name;
+			while (DemoRecorder.Snap != null)
+				yield return null;
+		}
+
+		/// <summary>Reads whatever's being said at somebody's pace, and answers.</summary>
+		private static IEnumerable Read(bool yes)
+		{
+			for (int quiet = 0; quiet < 6; quiet++)
+			{
+				while (DarkWorldSystem.Text != "" && !BattleSystem.Active)
+				{
+					quiet = 0;
+					foreach (object o in Wait(40 + (int)(DarkWorldSystem.Text.Length * 1.7f)))
+						yield return o;
+					if (DarkTalk.Asking && DarkTalk.OnYes != yes)
+						foreach (object o in Tap(yes ? Keys.Left : Keys.Right))
+							yield return o;
+					if (DarkTalk.Asking)
+						foreach (object o in Wait(20))
+							yield return o;
+					foreach (object o in Tap(Keys.Z))
+						yield return o;
+				}
+				yield return null;
+			}
+		}
+
+		private static IEnumerable WalkTo(Vector2 to)
+		{
+			var path = LabSystem.PathTo((ChapterMap)DarkWorldSystem.Map, DarkWorldSystem.Pos, to);
+			if (path == null)
+				yield break;
+			foreach (Vector2 p in path)
+				for (int go = 0; go < 200; go++)
+				{
+					Vector2 d = p - DarkWorldSystem.Pos;
+					if (Math.Abs(d.X) <= 1.6f && Math.Abs(d.Y) <= 1.6f || BattleSystem.Active)
+						break;
+					Held.Clear();
+					Held.Add(Math.Abs(d.X) > 1.6f ? d.X < 0f ? Keys.Left : Keys.Right : d.Y < 0f ? Keys.Up : Keys.Down);
+					yield return null;
+				}
+			Held.Clear();
+			yield return null;
+		}
+
+		private static Keys Key(DarkWalk.Way w) => w switch { DarkWalk.Way.Left => Keys.Left, DarkWalk.Way.Right => Keys.Right, DarkWalk.Way.Up => Keys.Up, _ => Keys.Down };
+
+		/// <summary>Walks up to something, looks at it and reads it.</summary>
+		private static IEnumerable Talk(Func<DarkThing, bool> which, bool yes = true)
+		{
+			DarkThing thing = DarkWorldSystem.Map.Things.FirstOrDefault(which);
+			if (thing == null || DarkRoute.Beside(DarkWorldSystem.Map, thing) is not (Vector2 at, DarkWalk.Way way))
+				yield break;
+			foreach (object o in WalkTo(at))
+				yield return o;
+			Held.Add(Key(way));
+			yield return null;
+			yield return null;
+			Held.Clear();
+			foreach (object o in Wait(6))
+				yield return o;
+			DarkWorldSystem.Walk.Facing = way;
+			foreach (object o in Tap(Keys.Z))
+				yield return o;
+			foreach (object o in Read(yes))
+				yield return o;
+		}
+
+		private static bool Is(DarkThing t, string key) => t.Who?.Key == key || t.Scenes?.Length > 0 && DarkWorldSystem.Map is ChapterMap m && m.Cast.Any(c => c.Key == key && c.Scenes == t.Scenes);
+
+		/// <summary>The menu and one attack, then everybody goes home.</summary>
+		private static IEnumerable Fight(string still)
+		{
+			BattleSystem b = BattleSystem.Instance;
+			for (int i = 0; i < 120 && !BattleSystem.Active; i++)
+				yield return null;
+			bool shown = false;
+			int turn = 0;
+			for (int i = 0; i < 60 * 30 && BattleSystem.Active && turn < 260; i++)
+			{
+				Main.LocalPlayer.statLife = Main.LocalPlayer.statLifeMax2;
+				if (b.LabPhase == BattleSystem.Phase.Menu && b.LabPhaseTicks > 100)
+				{
+					if (!shown)
+						foreach (object o in Snap(still + "-battle"))
+							yield return o;
+					shown = true;
+					Keys k = b.LabMenuChoice == 4 ? Keys.Z : Keys.Right;
+					BattleSystem.ScriptKeys.Add(k);
+					yield return null;
+					yield return null;
+					BattleSystem.ScriptKeys.Remove(k);
+				}
+				else if (b.LabPhase == BattleSystem.Phase.EnemyTurn && ++turn == 130)
+					foreach (object o in Snap(still + "-attack"))
+						yield return o;
+				yield return null;
+			}
+			BattleSystem.ScriptKeys.Clear();
+			foreach (NPC foe in b.Encounters.SelectMany(e => e.Members()).ToList())
+				foe.active = false;
+			for (int i = 0; i < 600 && BattleSystem.Active; i++)
+				yield return null;
+		}
+
+		/// <summary>To the next room, through whatever's in the way there.</summary>
+		private static IEnumerable Onward(string still)
+		{
+			DarkMap from = DarkWorldSystem.Map;
+			for (int go = 0; go < 4 && DarkWorldSystem.Map == from && DarkWorldSystem.Active; go++)
+			{
+				DarkStory.AllOpen = true;
+				foreach (object o in DarkRoute.Play(0))
+				{
+					yield return o;
+					if (DarkWorldSystem.Map != from || BattleSystem.Active)
+						break;
+				}
+				DarkStory.AllOpen = false;
+				Held.Clear();
+				if (BattleSystem.Active)
+				{
+					foreach (object o in Fight(still))
+						yield return o;
+					DarkFoes.Off = true;
+				}
+			}
+			foreach (object o in Wait(DarkWorldSystem.DoorTicks * 2 + 4))
+				yield return o;
+		}
+
+		public static IEnumerable Play(Action<string> log)
+		{
+			int seed = int.TryParse(Environment.GetEnvironmentVariable("MERCYMODE_DEMO_SEED"), out int s) ? s : 1;
+			DarkRecipe recipe = DarkRecipe.Sample(seed);
+			DarkChapter chapter = DarkChapters.All.First(c => c is TheHoard);
+			log($"{chapter.Title} {seed}: {string.Join(", ", recipe.Objects.Select(o => o.Item))}; {string.Join(", ", recipe.Loot)}; {recipe.Biome}, size {recipe.Size}");
+			DarkFoes.Off = true;
+			DarkFountain.Reset();
+			string why = DarkFountain.EnterDirectly(Main.LocalPlayer, DarkThemeKind.None, chapter, recipe);
+			if (why != null)
+				log(why);
+			while (DarkFall.Active)
+				yield return null;
+			foreach (object o in Wait(100))
+				yield return o;
+			foreach (object o in Read(true))
+				yield return o;
+			for (int n = 1; n <= 8 && DarkWorldSystem.Active; n++)
+			{
+				var map = (ChapterMap)DarkWorldSystem.Map;
+				string still = $"hoard-{seed}-{n}-{map.Name}";
+				log(still);
+				DarkFoes.Off = map.Foes.Count == 0;
+				if (!DarkFoes.Off)
+					DarkFoes.ComeIn(map);
+				foreach (object o in Wait(50))
+					yield return o;
+				foreach (object o in Snap(still + "-in"))
+					yield return o;
+				if (map.Skin is BankSkin { Line: { } line } bank)
+				{
+					foreach (object o in Talk(t => t.Scenes?.Any(x => x.Sets == line.After(0)) == true))
+						yield return o;
+					for (int i = 0; i < line.People.Length; i++)
+						for (int go = 0; go < 3 && !line.Swapped(i); go++)
+						{
+							foreach (object o in Talk(t => t.Who == bank.People[i]))
+								yield return o;
+							if (go == 0)
+								foreach (object o in Snap($"{still}-swap{i + 1}"))
+									yield return o;
+						}
+				}
+				string[] talks = map.Name switch { "lobby" => new[] { "Silver", "Silver" }, "hall" => new[] { "Snout", "Snout" }, "waiting" => new[] { "Sip", "Sip" }, "last" => new[] { "Turnkey" }, "grand" => new[] { "Brimful" }, _ => Array.Empty<string>() };
+				foreach (string who in talks)
+				{
+					if (map.Name is "lobby" or "hall" && map.GateOpen)
+						continue;
+					foreach (object o in Talk(t => Is(t, who), yes: who is "Sip" or "Brimful"))
+						yield return o;
+				}
+				if (talks.Length > 0 && map.Name != "grand")
+					foreach (object o in Snap(still + "-after"))
+						yield return o;
+				if (map.Name == "grand")
+				{
+					foreach (object o in Fight(still))
+						yield return o;
+					DarkStory.Set("spared:Brimful");
+					foreach (object o in Wait(60))
+						yield return o;
+					foreach (object o in Snap(still + "-after"))
+						yield return o;
+				}
+				foreach (DarkGadget g in map.Gadgets.Where(g => !g.Solved))
+				{
+					foreach (PuzzleStep step in g.Solution())
+					{
+						if (step.To is Vector2 to)
+							foreach (object o in WalkTo(to))
+								yield return o;
+						else
+						{
+							if (step.Way is DarkWalk.Way way)
+								Held.Add(Key(way));
+							foreach (object o in Wait(Math.Max(step.Ticks, step.Z ? 12 : 1)))
+								yield return o;
+							Held.Clear();
+							if (step.Z)
+								foreach (object o in Tap(Keys.Z))
+									yield return o;
+						}
+					}
+					foreach (object o in Read(true))
+						yield return o;
+					foreach (object o in Snap(still + "-solved"))
+						yield return o;
+				}
+				if (map.Name == "fountain")
+				{
+					foreach (object o in Talk(t => Is(t, "BrimfulAfter")))
+						yield return o;
+					foreach (object o in Snap(still + "-after"))
+						yield return o;
+					break;
+				}
+				foreach (object o in Onward(still))
+					yield return o;
+			}
+			DarkFoes.Off = false;
+			DarkFountain.Reset();
+		}
+	}
+}

@@ -81,6 +81,7 @@ namespace MercyMode.Lab
 					"chapters" => ChaptersDemo(),
 					"rooms" => RoomsDemo(),
 					"costumes" => CostumesDemo(),
+					"hoard" => DarkFilm.Play(Log).GetEnumerator(),
 					"tour" => DarkTour.Play(Log).GetEnumerator(),
 					_ => DarkWorldDemo(),
 				};

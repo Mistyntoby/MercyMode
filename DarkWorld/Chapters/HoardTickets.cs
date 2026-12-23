@@ -202,7 +202,7 @@ namespace MercyMode.DarkWorld.Chapters
 			return Mix(row, (x + off) / 86) % 3 == 0 ? 1 : 0;
 		});
 		/// <summary>A carpet somebody chose.</summary>
-		public static readonly BankFloor Waiting = new(new(140, 132, 176), new(130, 122, 168), new(118, 110, 158), new(92, 86, 130), (x, y) =>
+		public static readonly BankFloor Waiting = new(new(152, 145, 112), new(142, 135, 104), new(126, 119, 92), new(98, 92, 74), (x, y) =>
 		{
 			int b = Floor(y / 10f), a = Floor((x + (b % 2 + 2) % 2 * 13) / 26f);
 			float dx = x + (b % 2 + 2) % 2 * 13 - a * 26 - 13f + 2f * Sin(b * 2.1f), dy = y - b * 10 - 5f;
