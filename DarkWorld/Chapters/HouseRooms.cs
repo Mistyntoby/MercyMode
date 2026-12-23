@@ -171,7 +171,7 @@ namespace MercyMode.DarkWorld.Chapters
 			if (deck.Deal("nh", q => q.Deep is > 0 and < 20 && q.Wide <= 36) is not DeckPiece p)
 				return;
 			m.Stand(deck.Art(p), x, bottom, true, deck.Line(p), "");
-			things.Take(x, bottom, p.Wide + 4f, p.Tall);
+			things.Take(x, bottom, p.Across + 4f, p.Tall);
 		}
 
 		/// <summary>Leaves the way free to a way out, and to whoever's standing about.</summary>
