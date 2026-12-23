@@ -6,4 +6,4 @@ MercyMode.txt
 *.tmod
 .env
 .env.*
-*.env
+*.env__pycache__/
