@@ -275,11 +275,24 @@ namespace MercyMode.DarkWorld.Chapters
 					}
 				return;
 			}
-			int tallness = Behind switch { Back.Sheet => 38, Back.Stacks => 52, Back.Plates => 50, Back.Paper => 54, _ => 55 }, roof = Math.Max(3, main - tallness);
+			int tallness = Behind switch { Back.Sheet => 38, Back.Stacks => 52, Back.Plates => 50, Back.Paper => 54, _ => 55 }, level = Math.Max(3, main - tallness);
+			// Where a good stretch of the floor steps up, so does the wall. (A nook for one thing isn't a stretch)
+			var roofs = Enumerable.Repeat(level, w).ToArray();
+			bool Up(int x) => x < w && top[x] != none && top[x] > 20 && top[x] < main - 9 && !Doorway(m, x);
+			for (int x = 0; x < w && Behind != Back.Stacks; x++)
+			{
+				int end = x;
+				while (Up(end))
+					end++;
+				if (end - x >= 60)
+					Array.Fill(roofs, Math.Max(3, level - (main - top[(x + end) / 2])), x, end - x);
+				x = Math.Max(x, end);
+			}
 			for (int x = 0; x < w; x++)
 			{
 				if (top[x] == none)
 					continue;
+				int roof = roofs[x];
 				bool through = top[x] <= 20, door = !through && top[x] < main - 9 && Behind != Back.Stacks && Doorway(m, x);
 				int foot = through ? main : top[x];
 				for (int y = roof; y < foot; y++)
@@ -303,6 +316,26 @@ namespace MercyMode.DarkWorld.Chapters
 					thick += 2 + (int)(Luck(x / 3, seed + 1) * 4f) - Math.Abs(x % 3 - 1) * 2;
 				for (int i = -1; i < Math.Max(1, thick); i++)
 					Dot(x, roof + i, i < 1 ? snow : snowShade);
+				// The end of a higher stretch has a side to it
+				if (x > 0 && x < w - 1 && Math.Max(roofs[x - 1], roofs[x + 1]) > roof)
+					for (int y = roof; y < level; y++)
+						Dot(x, y, y == roof ? snow : rim);
+			}
+			// A path that goes out through it goes between two posts, and it's in their shade there
+			for (int x = 1; x < w - 1; x++)
+			{
+				bool Out(int at) => top[at] != none && top[at] <= 20;
+				if (Behind == Back.Stacks || !Out(x))
+					continue;
+				for (int y = level; y < main; y++)
+					if (on[y * w + x])
+						px[y * w + x] = Color.Lerp(px[y * w + x], Hex(0x1f3054), y < level + 6 ? 0.65f : 0.4f);
+				foreach (int side in new[] { -1, 1 })
+					if (!Out(x + side))
+						for (int i = 0; i < 6; i++)
+							for (int y = level - 5; y < main + 1; y++)
+								if (x + side * i is int at && at >= 0 && at < w)
+									px[y * w + at] = y < level - 2 ? snow : i is 0 or 5 ? Hex(0x0b0a18) : i == (side < 0 ? 4 : 1) ? Hex(0x7f95c8) : Hex(0x4a5c90);
 			}
 		}
 
