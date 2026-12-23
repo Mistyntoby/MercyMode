@@ -339,7 +339,7 @@ namespace MercyMode.DarkWorld.Chapters
 						to++;
 					// (Between two real pieces of wall, not where an edge bends; and with floor in it)
 					int left = x - 7 < 0 ? 0 : ups[y * w + x - 7], right = to + 6 >= w ? 0 : ups[y * w + to + 6];
-					if (left > 0 && right > 0 && to - x <= widest && floor[y * w + (x + to) / 2].A > 0)
+					if (left > 4 && right > 4 && to - x <= widest && floor[y * w + (x + to) / 2].A > 0)
 					{
 						float dark = Math.Min(1f, Math.Max(left, right) * grain / 46f);
 						for (int i = x; i < to; i++)
@@ -410,13 +410,13 @@ namespace MercyMode.DarkWorld.Chapters
 					for (int x = 0; x < R * 2; x++)
 					{
 						float dx = x - R + 0.5f, dy = (y - R + 0.5f) * 1.18f, a = (float)Math.Atan2(dy, dx), d = (float)Math.Sqrt(dx * dx + dy * dy) + 2.2f * (float)Math.Sin(a * 5f + 1f) + 1.4f * (float)Math.Sin(a * 11f);
-						px[y * R * 2 + x] = Color.Black * (d < 58f ? 0f : d < 78f ? 0.4f : d < 98f ? 0.62f : 0.76f);
+						px[y * R * 2 + x] = Color.Black * (d < 58f ? 0f : d < 78f ? 0.3f : d < 98f ? 0.48f : 0.6f);
 					}
 				hole.SetData(px);
 			}
 			var at = new Vector2((float)Math.Round(player.X), (float)Math.Round(player.Y - 18f));
 			DrDraw.Sb.Draw(hole, at - new Vector2(R), Color.White);
-			Color dark = Color.Black * 0.76f;
+			Color dark = Color.Black * 0.6f;
 			const float Far = 900f;
 			DrDraw.Rect(at.X - Far, at.Y - Far, Far * 2f, Far - R, dark);
 			DrDraw.Rect(at.X - Far, at.Y + R, Far * 2f, Far - R, dark);
