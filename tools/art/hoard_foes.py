@@ -88,7 +88,7 @@ def brimful(riled, k=0):
     # his hat, with room above for it; it comes off when he gapes
     q = Pix(p.w + 2, p.h + 8)
     if riled:
-        topper(q, 54, 1 - k)
+        topper(q, 54, 2 - k)
     q.paste(p, 0, 8)
     if not riled:
         topper(q, 21, 0)
@@ -148,7 +148,7 @@ def silver(riled, k=0):
         layer(p, tube([(33, 42), (43, 34), (31, 18)], 5, 4), TAN); coin(p, 28, 14, w=5)
     q = Pix(p.w, p.h + 6)
     if riled:
-        trilby(q, x + 1, y - 1 - k)
+        trilby(q, x + 1, y + 3 - k)
     q.paste(p, 0, 6)
     return q
 
@@ -157,7 +157,16 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 CAST = {'Brimful': brimful, 'Silver': silver}
 
 
-def frames(f): return [f(False), f(False, 1), f(True), f(True, 1)]
+def frames(f):
+    """The four of its sheet, without the empty edge they share. Battles draw up to 78 high at full size."""
+    four = [f(False), f(False, 1), f(True), f(True, 1)]
+    boxes = [q.im.getbbox() for q in four]
+    box = (min(b[0] for b in boxes), min(b[1] for b in boxes), max(b[2] for b in boxes), max(b[3] for b in boxes))
+    out = []
+    for q in four:
+        n = Pix(box[2] - box[0], box[3] - box[1]); n.im = q.im.crop(box); out.append(n)
+    assert out[0].h <= 78 and out[0].w <= 76, (f.__name__, out[0].w, out[0].h)
+    return out
 
 
 def look(path, zoom=5):
