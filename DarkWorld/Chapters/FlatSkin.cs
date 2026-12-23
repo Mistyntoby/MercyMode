@@ -152,7 +152,7 @@ namespace MercyMode.DarkWorld.Chapters
 						run++;
 					switch (c)
 					{
-						case 'S': TextMap.DrawStar(px + T / 2f, py - T / 2f, age); break;
+						case 'S': m.DrawSave(x, y); break;
 						case 'c':
 							bool open = m.Things.Any(t => t.Kind == ThingKind.Chest && (int)(t.Box.X / T) == x && (int)(t.Box.Y / T) == y && DarkTalk.IsOpen(t.Text));
 							Prop(m, open ? "SmallChestOpen" : "SmallChest", px + T / 2f, py - 2f);
