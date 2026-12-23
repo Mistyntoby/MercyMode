@@ -72,8 +72,14 @@ namespace MercyMode.Lab
 
 			// An object nobody drew, dressed up
 			var px = Enumerable.Repeat(new Color(150, 90, 50), 32 * 32).ToArray();
-			Color[] art = Costume.Dress(px, 32, 32, false, CostumeBody.Coat, 0, out int w, out int h);
-			Check(art.Length == w * h && h % 4 == 0 && art.Any(c => c.A > 0), "the costume came out empty");
+			foreach (var (name, body) in CostumeBody.All)
+				foreach (int side in new[] { 2, 12, 32, 180 })
+					foreach (bool creature in new[] { false, true })
+					{
+						Color[,] thing = Costume.Halve(px.Take(1).SelectMany(c => Enumerable.Repeat(c, side * side)).ToArray(), side, side, Color.White);
+						Color[] art = Costume.Dress(thing, thing, body, creature, creature, side, -1, out int w, out int h);
+						Check(art.Length == w * h && h % 12 == 0 && w is > 60 and < 460 && h / 4 is > 60 and < 330 && art.Any(c => c.A > 0), $"{name} with something {side} wide came out {w} x {h}");
+					}
 
 			var picked = new Dictionary<string, int>();
 			for (int seed = 0; seed < 400; seed++)
