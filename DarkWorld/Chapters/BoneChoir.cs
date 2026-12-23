@@ -858,8 +858,6 @@ namespace MercyMode.DarkWorld.Chapters
 			}
 			if (DrDraw.Traced == null)
 				DrDraw.Sb.Draw(drawn, Vector2.Zero, null, Color.White, 0f, Vector2.Zero, Grain, SpriteEffects.None, 0f);
-			foreach (Point p in m.All('S'))
-				TextMap.DrawStar(p.X * T + T / 2f, p.Y * T + T / 2f, age);
 			// (What's worth keeping down here is in a violin case)
 			foreach (Point p in m.All('c'))
 				cases.Draw(new Vector2(p.X * T + T / 2f, p.Y * T + T - 6f), m.Things.Any(t => t.Kind == ThingKind.Chest && t.Box.Touches(new RectangleF(p.X * T + 4f, p.Y * T + 4f, 12f, 12f)) && DarkTalk.IsOpen(t.Text)));
