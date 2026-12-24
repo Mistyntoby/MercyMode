@@ -20,7 +20,7 @@ namespace MercyMode.DarkWorld.Chapters
 			("Legs", "Praise\nthe legs", "* You praise the legs. They've never been noticed. They do a bit of tap."),
 			("Buttons", "Say hi to\nthe middle", "* You say hello to the middle. It's dark in there. It says hello back."),
 		};
-		private const string First = "* They ALL want to talk to you.\n* (One at a time. No favourites.)", More = "* The coat's whispering. Somebody\nhasn't had a turn yet.", Last = "* One corner of {0} has gone\nvery quiet.",
+		private const string First = "* They ALL want to talk to you.\n* (One at a time. No favorites.)", More = "* The coat's whispering. Somebody\nhasn't had a turn yet.", Last = "* Part of {0} has gone\nvery quiet.",
 			Again = "* They've HAD their turn! The rest of {0} rattles.", Brief = "* {0} wants turns.";
 		private readonly HashSet<string> had = new();
 
@@ -47,7 +47,7 @@ namespace MercyMode.DarkWorld.Chapters
 	/// </summary>
 	public sealed class CoinRule : SpareRule
 	{
-		private const string Lost = "* {0} dropped her coin!\n* (It's in a frame. It won't hurt.)", Have = "* (You've got {0}'s coin.)\n* (It's warm.)", Brief = "* {0} lost her coin.",
+		private const string Lost = "* {0} dropped her coin!\n* (It's in a frame. It's safe.)", Have = "* (You've got {0}'s coin.)\n* (It's warm.)", Brief = "* {0} lost her coin.",
 			Back = "* You hold it out. {0} snatches it. Then she says thank you. Then she drops it.", Mine = "* You put it in your pocket. {0} can hear it in there.",
 			Look = "* You both look under things. It isn't there, but it's nice to have company.", NoCoin = "* You hold out nothing. {0} looks at it for a long time.";
 		private bool have;
@@ -126,7 +126,7 @@ namespace MercyMode.DarkWorld.Chapters
 	/// </summary>
 	public sealed class HurtRule : SpareRule
 	{
-		private const string First = "* {0} looks you over, hoping.\n* (You look fine. It's a shame.)", Bad = "* {0} can't take its eyes off\nyour HP. It's so excited.", Limped = "* {0}: You're LIMPING?\nSince when? How BAD is it?",
+		private const string First = "* {0} looks you over.\n* (You look fine. It's a shame.)", Bad = "* {0}'s staring at your HP.\n* (It's so excited.)", Limped = "* {0}: You're LIMPING?\nSince when? How BAD is it?",
 			Brief = "* {0} hopes you're hurt.", Limp = "* You limp. {0} gasps. (Your SOUL's slow till you've dodged this.)", Fine = "* You show {0} your worst scratch. It's not much of one.",
 			Good = "* You show {0} where it hurts. It hurts everywhere. {0} is over the moon.", Still = "* You limp on the other leg. {0} noticed.";
 		private bool limping, last;
@@ -180,7 +180,7 @@ namespace MercyMode.DarkWorld.Chapters
 	{
 		private static readonly string[] begs =
 		{
-			"* {0} asks which way you turn a\nkey. (He'd rather not know.)", "* {0}: That's far enough!\nTry the OTHER way!", "* {0}: The other way's nicer!\nEverybody says so!", "* {0}: Not the last one!\nGo back! Go BACK!",
+			"* {0} asks which way he goes.\n* (He'd rather not know.)", "* {0}: That's far enough!\nTry the OTHER way!", "* {0}: The other way's nice!\nEverybody says so!", "* {0}: Not the last one!\nGo back! Go BACK!",
 		};
 		private const string Catch = "* (Click. Something's caught.)\n* (Don't force it.)", Brief = "* {0} is half turned.", Good = "* A quarter turn. {0} squeaks. It's a good squeak.", First = "* You turn {0} a quarter. He opens one eye. He's still here.",
 			Wrong = "* You turn him back a quarter. {0} thanks you. (That's not getting anywhere.)", Force = "* You force it. {0} yelps, and springs back a quarter.", Held = "* You hold him there. Click. It lets go by itself.", Idle = "* You hold {0}. He says that's quite enough holding.";
@@ -244,7 +244,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static readonly Lid[][] rounds = { new[] { Lid.Shut, Lid.Open }, new[] { Lid.Shut, Lid.Crack, Lid.Open }, new[] { Lid.Shut, Lid.Teeth, Lid.Open } };
 		private static readonly string[] states =
 		{
-			"* {0}'s lid is shut tight.\n* (He's checking if you're looking.)", "* {0}'s lid is up a crack.\n* (It echoes in there.)", "* {0} is showing you his teeth.\nAll of them.", "* {0} has forgotten his lid.\nIt's wide open. It's all dark.",
+			"* {0} has his lid shut.\n* (Are you looking? He is.)", "* {0}'s lid is up a bit.\n* (It echoes in there.)", "* {0} bares his teeth.\nAll of them.", "* {0} forgot his lid.\nIt's wide open. It's all dark.",
 		};
 		private static readonly string[] drops =
 		{
