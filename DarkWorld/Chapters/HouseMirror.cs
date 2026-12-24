@@ -220,7 +220,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Gate(AuctionDone, "* (THIS WAY OUT, LOT 13.)");
 			bool late = r.Dice("house/late").Chance(0.5f);
 			var bid = BidPuzzle.Make("bid", r.Dice("house/bid"), 300f, late, new[] { new Point(9, 12), new Point(12, 12), new Point(9, 14), new Point(12, 14) });
-			(bid.Starts, bid.Waits) = ("met:Auction", new Point(19, 9));
+			(bid.Starts, bid.Waits, bid.Settles) = ("met:Auction", new Point(19, 9), true);
 			bid.DrawCard = (n, at, on) => cards[n].Draw(at + new Vector2(0f, on ? 5f : 7f), false, tint: n == 0 ? m.Tint : Color.White, rose: m.Rose);
 			bid.Twice = new DarkScene("* LADY CLASP: That one's been UP,\ndarling. I've already gasped at it.");
 			bid.Low = (sum, said) => new DarkScene($"* LADY CLASP: {sum}? The gentleman\nsaid {said}. It goes UP, darling.");

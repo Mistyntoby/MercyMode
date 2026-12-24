@@ -100,7 +100,7 @@ namespace MercyMode.DarkWorld.Chapters
 			var p = new FloorPlan(30, 16).Fill(5, 6, 24, 11).Fill(7, 12, 22, 12)
 				.Fill(5, 0, 6, 5).Fill(5, 0, 6, 0, '1').Fill(0, 11, 4, 12).Fill(0, 11, 0, 12, '2').Fill(25, 10, 29, 11).Fill(29, 10, 29, 11, '3')
 				.Fill(23, 0, 24, 5).Fill(23, 4, 24, 4, 'G').Fill(23, 0, 24, 0, '4')
-				.Put(23, 6, 'T').Put(24, 9, 'K').Put(6, 9, 'S').Put(22, 7, 'x');
+				.Put(23, 6, 'T').Put(24, 9, 'K').Put(21, 12, 'S').Put(22, 7, 'x');
 			ChapterMap m = violet.Room("dining", p.Rows);
 			m.Way('1', "hall").Way('2', "doors").Way('3', "breakfast").Way('4', "fountain");
 			m.Gate(TockDone, "* (Nobody leaves before dinner.)");
@@ -164,7 +164,7 @@ namespace MercyMode.DarkWorld.Chapters
 			string last = all[^1].Name;
 			var serve = new ServePuzzle("serve", sit, you, r.Dice("house/serve"))
 			{
-				Cloth = 191f, DoneBy = tock,
+				Cloth = 191f, DoneBy = tock, Settles = true,
 				DrawBefore = () => longTop.Draw(new Vector2(Over(3), 219f), false, tint: m.Tint, rose: m.Rose),
 				DrawDish = (n, at) => dishes[n].Draw(at, false, tint: m.Tint, rose: m.Rose),
 				Oops = new Func<string, string>[]

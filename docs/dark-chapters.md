@@ -102,9 +102,15 @@ to the start when they walk in again, so nothing gets stuck. In `Chapters/Puzzle
 | `LightPath` | tiles lit on the beat; on a dark one they're walked back |
 | `StillPuzzle` | opens when they stand still |
 
+The Empty House has bigger ones of its own in `Chapters/HousePuzzles.cs`, one to a map, so somebody else's shouldn't play like them:
+`HuntPuzzle` (somebody chases you, and you lead them in front of the portraits), `ServePuzzle` (dishes passed down a table from your chair),
+`BidPuzzle` (an auction against your reflection) and `DoorPuzzle` (signs on doors, one of them true).
+
 They think in tiles and draw nothing: `DrawBlock`, `DrawMark`, `DrawOne`, `DrawTile` are yours. For one of your own, write a `TileGadget` in your chapter's
 file (`Holds` moves the player itself, `Blocks` is in the way, `Press` is Z); `map.Change(x, y, c)` turns a tile into another letter until they walk in
 again. `Solution()` has to say how it's solved from any point: **the lab plays every puzzle in every room with real keys**, on 40 seeds.
+
+`Settles = true` on a gadget: solving it deals with whoever is in charge without a fight, and the visit's ending counts as spared.
 
 One puzzle leads a map: plain, then harder, then turned round. One other at most.
 
@@ -152,7 +158,9 @@ are about Terraria. In practice:
 - Shaded like the player's armour: three to five tones to a material counting its own dark line, light from the upper front, 14 to 20
   colours. `lit()` in small.py does that. More tones, never more things.
 - Limbs grow out of the body: one outline round the whole figure, none across a shoulder or a hip. Near arm in front of the
-  body, far arm behind, darker. Hands are big.
+  body, far arm behind, darker. Hands are big. `arm()` in small.py draws the near one: the shoulder is the same spot in every frame, no line
+  where it joins, only under it and at the end.
+- No shine on cloth, skin or wood. One small glint on metal and eyes, three at the most.
 - Floors are calm, and the lightest big thing there is. A wall behind them: `FlatSkin.Paper`, a pattern to a room (`ChapterMap.Paper`
   picks one). Two or three sets of colours to a map. Paths going up get a dark opening in it by themselves.
 - Nothing twice. A `Deck` deals the furniture out: what has stood in one room of a map isn't there for the next, and the lab fails if a
@@ -172,6 +180,10 @@ are about Terraria. In practice:
 - `/darkworld room`: which chapter the room you're in makes. `/darkworld enter house 12`: straight in, with made-up room number 12.
 - `tools/lab/lab.sh test dark-chapters`: every chapter with many made-up rooms: the way to the fountain, everything in reach, every word's
   length, the same again after saving, its tunes.
+- `MERCYMODE_STORIES="EmptyHouse 18" tools/lab/lab.sh test dark-stories`: the whole of a chapter played with real keys, first room to
+  fountain, in so many made-up rooms: puzzles, everybody talked to, half of them spared and half beaten (the fights themselves are skipped).
+  It fails where it can't get on, with a picture of the room. `"EmptyHouse 1 10"` is only number 10. A gap only just wide enough counts as
+  shut: move the furniture.
 - `tools/lab/lab.sh test dark-chapter-spares`: everyone with a name, spared by their own rule, and which rule each of them has.
 - `tools/lab/lab.sh test dark-chapter-fights`: real battles with everyone in them.
 - `MERCYMODE_PICTURES="EmptyHouse 3" tools/lab/lab.sh test dark-pictures`, then `tools/art/room_preview.py`: pictures of every room, without
