@@ -217,7 +217,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap PhotoCorner(DarkRecipe r, bool dark)
 		{
 			Dice dice = r.Dice("cold/photo");
-			var plan = new Plan(20, 9).Fill(1, 6, 3, 2).Fill(3, 5, 12, 3).Fill(15, 6, 4, 2).Fill(0, 6, 1, 2, '8').Fill(16, 6, 1, 2, 'G').Fill(19, 6, 1, 2, '5').Set(3, 5, 'L').Set(14, 5, 'K').Set(2, 6, 'P');
+			var plan = new Plan(20, 9).Fill(1, 6, 3, 2).Fill(3, 5, 12, 3).Fill(15, 6, 4, 2).Fill(0, 6, 1, 2, '8').Fill(16, 6, 1, 2, 'G').Fill(19, 6, 1, 2, '5').Set(3, 5, 'L').Set(3, 6, 'K').Set(2, 6, 'P');
 			var m = new ChapterMap("photo", Outside(dark), plan.Rows);
 			m.Way('8', "slope").Way('5', "machine").Gate("solved:photo", "* (Not without him.)");
 			// Four things off the picture, from the feet up, and a fish

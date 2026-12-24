@@ -7,24 +7,12 @@ person in the same spot: another face, one arm and one thing in it.
 import os, sys
 from darkart import *
 from cold_draw import Draw
-
-K = '#120c22'
-W, S = '#f4f6ff', '#a9b9ea'            # snow, and in the shade
-N, ND = '#5468c4', '#333d85'           # navy
-O, OD = '#ff9a3e', '#b8502e'           # carrots, beaks, beards
-R, RD = '#e23a54', '#8c2048'           # red wool
-C, F, FD = '#ffe0ac', '#ea9556', '#a24c3e'   # fur
-T, TD = '#9a6248', '#5a3238'           # wood, leather
-M, MD = '#a0a9d0', '#5f6694'           # steel
-I, ID = '#8adcfa', '#4a86dc'           # ice
-P, PD = '#ea4f9e', '#8f2c7c'           # her pink
-B, BD = '#f4e4c0', '#ab8c74'           # bone
-
+from cold_lit import Lit
 
 # Placed a pixel at a time, as shaded as the player next to him: four or five steps to a stuff, light from above and in front,
 # and a dark line in the stuff's own colour. k line, a-e navy, y x W white, 1-5 red, 6-9 orange and brass, L l m leather
-TONES = dict(k='#15122c', a='#232a60', b='#36428e', c='#5064c0', d='#7488dc', e='#a4b4f2', y='#8f9dd2', x='#c6d1f1', W='#f6f8ff',
-    **{'1': '#561433', '2': '#952343', '3': '#d43850', '4': '#ee6474', '5': '#ffaaa0', '6': '#8a3a2c', '7': '#d4672e', '8': '#ff9a3e', '9': '#ffd080'}, L='#56303a', l='#8a543e', m='#bb8258')
+TONES = dict(k='#15122c', a='#232a60', b='#36428e', c='#5064c0', d='#7488dc', e='#8f9fe2', y='#8f9dd2', x='#c6d1f1', W='#e8eefb',
+    **{'1': '#561433', '2': '#952343', '3': '#d43850', '4': '#e25264', '5': '#e25264', '6': '#8a3a2c', '7': '#d4672e', '8': '#ee9242', '9': '#f3b565'}, L='#56303a', l='#8a543e', m='#bb8258')
 
 CAP = """
 .............kk....
@@ -99,181 +87,161 @@ def tagsby(f):
 
 
 def flinka(f):
-    """A flinx with her arms round herself, so they don't go round anybody else."""
+    """A flinx with an arm round herself, so it doesn't go round anybody else."""
     riled, u = f >= 2, f % 2
-    p = Draw(30, 34, 1); y = u if not riled else 0; hx = -1 if riled else 0
-    # back paws
-    p.shape([(8, 30), (12, 29), (13, 32), (6, 32)], FD); p.shape([(17, 30), (21, 29), (22, 32), (15, 32)], FD)
-    # one tuft of a body
-    p.shape([(9, 15 + y), (17, 12 + y), (22, 15 + y), (26, 15 + y), (24, 19), (27, 22), (24, 24), (26, 28), (22, 29), (19, 31), (10, 31), (7, 27), (7, 20 + y)], F)
-    p.fill([(22, 17 + y), (24, 19), (27, 22), (24, 24), (26, 28), (22, 29), (19, 31), (12, 31), (19, 27), (22, 23)], FD)
-    p.fill([(9, 19 + y), (13, 20 + y), (13, 27), (10, 30), (7, 27)], C)
-    # ears: the back one, then the near one
-    p.shape([(9 + hx, 8 + y), (7 + hx, 3 + y), (9 + hx, 0 + y), (13 + hx, 2 + y), (14 + hx, 8 + y)], F); p.fill([(9 + hx, 3 + y), (10 + hx, 2 + y), (12 + hx, 4 + y), (12 + hx, 7 + y), (10 + hx, 7 + y)], FD)
-    # head
-    p.shape([(6 + hx, 16 + y), (6 + hx, 11 + y), (9 + hx, 7 + y), (16 + hx, 6 + y), (20 + hx, 10 + y), (22 + hx, 15 + y), (18 + hx, 18 + y), (9 + hx, 19 + y)], F); p.fill([(18 + hx, 9 + y), (22 + hx, 15 + y), (18 + hx, 18 + y), (12 + hx, 19 + y), (18 + hx, 14 + y)], FD)
-    p.shape([(16 + hx, 9 + y), (18 + hx, 3 + y), (22 + hx, 0 + y), (25 + hx, 2 + y), (24 + hx, 6 + y), (20 + hx, 11 + y)], F); p.fill([(20 + hx, 4 + y), (23 + hx, 2 + y), (23 + hx, 5 + y), (19 + hx, 9 + y)], C)
-    p.fill([(6 + hx, 11 + y), (9 + hx, 9 + y), (14 + hx, 9 + y), (15 + hx, 14 + y), (12 + hx, 18 + y), (8 + hx, 18 + y), (6 + hx, 16 + y)], C)
-    p.shape([(3 + hx, 13 + y), (5 + hx, 11 + y), (8 + hx, 12 + y), (8 + hx, 14 + y), (6 + hx, 15 + y), (4 + hx, 15 + y)], P); p.dots(W, (5 + hx, 12 + y))
+    p = Lit(26, 32); y = 1 + (0 if riled else u)
+    p.part([(6, 28), (11, 28), (11, 30), (5, 30)], 'fur', less=.3); p.part([(14, 28), (19, 28), (20, 30), (13, 30)], 'fur', less=.4)
+    # her tail, and one tuft of a body
+    p.part([(18, 21), (22, 18), (24, 20), (24, 25), (20, 28), (17, 27)], 'fur', less=.35)
+    p.part([(8, 14 + y), (16, 13 + y), (19, 17 + y), (20, 23), (19, 27), (15, 29), (8, 29), (5, 25), (5, 18 + y)], 'fur')
+    p.part([(7, 17 + y), (11, 17 + y), (12, 22), (10, 28), (7, 27), (6, 23)], 'cream', line=False)
+    # the far ear, the head, the near ear
+    p.part([(8, 8 + y), (6, 4 + y), (7, 0 + y), (10, 2 + y), (12, 7 + y)], 'fur', less=.4)
+    p.part([(6, 13 + y), (6, 9 + y), (9, 6 + y), (15, 6 + y), (18, 9 + y), (18, 14 + y), (15, 17 + y), (8, 17 + y)], 'fur')
+    p.part([(13, 8 + y), (15, 3 + y), (19, 0 + y), (21, 2 + y), (20, 6 + y), (17, 10 + y)], 'fur', join=True); p.part([(16, 6 + y), (19, 2 + y), (19, 5 + y), (17, 8 + y)], 'cream', line=False, less=.3)
+    p.part([(6, 11 + y), (12, 9 + y), (13, 13 + y), (11, 16 + y), (8, 16 + y), (6, 14 + y)], 'cream', line=False)
+    p.part([(3, 11 + y), (5, 9 + y), (7, 10 + y), (7, 12 + y), (5, 13 + y)], 'pink')
     if riled:
-        p.box(10 + hx, 10, 1, 2, K); p.box(13 + hx, 10, 2, 2, K); p.dots(K, (9 + hx, 9), (15 + hx, 9))
-        p.box(8 + hx, 16, 4, 2, K); p.box(9 + hx, 17, 2, 1, P)
+        p.box(9, 11, 1, 2, 'dark', 0); p.box(12, 11, 1, 2, 'dark', 0); p.dots('dark', 0, (8, 10), (13, 10)); p.box(8, 15, 3, 2, 'dark', 0); p.dots('wool', 3, (9, 16))
+        # the same arm, up
+        p.arm([(16, 19), (13, 24), (7, 23 + u)], 5, 4, 'fur'); p.part([(1, 23 + u), (1, 20 + u), (3, 18 + u), (6, 19 + u), (7, 23 + u), (4, 25 + u)], 'wool')
     else:
-        p.box(10, 10 + y, 1, 3, K); p.box(13, 10 + y, 2, 3, K); p.dots(W, (13, 10 + y)); p.box(9, 16 + y, 3, 1, K)
-    # the arm across, and a mitten: holding on, or held up
-    if riled:
-        p.limb([(18, 21), (14, 26), (6, 24)], 5, 4, (F, FD)); p.shape([(1 - u, 24), (1 - u, 20), (3 - u, 18), (5 - u, 19), (6 - u, 24), (4 - u, 26)], R); p.dots(W, (2 - u, 20), (3 - u, 22), (2 - u, 24)); p.dots(RD, (5 - u, 23), (5 - u, 24), (4 - u, 25))
-    else:
-        p.limb([(19, 20 + y), (17, 26), (10, 26)], 5, 4, (F, FD)); p.shape([(4, 26), (6, 23), (9, 24), (10, 27), (7, 28), (5, 28)], R); p.dots(W, (6, 25), (8, 26)); p.dots(RD, (7, 28), (9, 27))
-        p.shape([(20, 18 + y), (23, 17 + y), (24, 20 + y), (22, 22 + y), (20, 21 + y)], R); p.dots(W, (22, 19 + y))
+        p.box(9, 10 + y, 1, 3, 'dark', 0); p.box(12, 10 + y, 1, 3, 'dark', 0); p.box(8, 15 + y, 2, 1, 'dark', 0)
+        p.arm([(16, 19 + y), (15, 24), (9, 24)], 5, 4, 'fur'); p.part([(3, 24), (5, 21), (8, 22), (9, 25), (6, 27), (4, 26)], 'wool')
     return p
 
 
 def drifton(f):
-    """A snowman who keeps the sky off himself. His umbrella's been up so long it has forgotten how to be straight."""
+    """A snowman who keeps the sky off himself, under an umbrella that has given up being straight."""
     riled, u = f >= 2, f % 2
-    p = Draw(33, 40, 1); y = 0 if riled else u
-    p.shape([(5, 37), (10, 36), (26, 36), (30, 38), (24, 39), (8, 39)], I, line=None); p.box(12, 39, 9, 1, S)
+    p = Lit(29, 33); y = 1 + (0 if riled else u)
+    p.part([(6, 31), (24, 31), (26, 32), (5, 32)], 'ice', line=False)
     if not riled:
-        # the umbrella over him
-        p.shape([(1, 13), (2, 7), (6, 3), (12, 1), (18, 1), (24, 4), (27, 9), (23, 8), (20, 10), (16, 7), (12, 10), (8, 8), (5, 11)], R)
-        p.fill([(18, 2), (24, 4), (27, 9), (23, 8), (20, 10), (18, 7), (19, 4)], RD); p.path([(11, 2), (8, 5), (7, 8)], RD); p.path([(4, 6), (6, 4)], W); p.box(14, 0, 1, 1, T)
-        p.box(8, 7, 1, 22, T); p.dots(TD, (8, 28), (7, 29), (6, 28))
-    # two and a half snowballs
-    p.shape([(9, 32), (10, 28), (14, 26), (21, 26), (25, 29), (26, 34), (23, 38), (12, 38), (9, 36)], W); p.fill([(24, 28), (26, 34), (23, 38), (12, 38), (10, 36), (17, 35), (22, 32)], S)
-    p.shape([(12, 21 + y), (15, 18 + y), (20, 18 + y), (23, 21 + y), (23, 25 + y), (20, 27), (15, 27), (12, 25 + y)], W); p.fill([(22, 20 + y), (23, 25 + y), (20, 27), (15, 27), (20, 24 + y)], S)
-    p.dots(K, (15, 22 + y), (15, 25 + y), (14, 30), (14, 33))
-    p.shape([(11, 13 + y), (12, 9 + y), (15, 7 + y), (19, 7 + y), (22, 10 + y), (22, 15 + y), (19, 18 + y), (14, 18 + y), (11, 16 + y)], W); p.fill([(21, 9 + y), (22, 15 + y), (19, 18 + y), (14, 18 + y), (19, 14 + y)], S)
-    # carrot, eyes, coal
+        # behind him, so his nose is in front of the stick
+        p.part([(1, 11), (2, 6), (7, 2), (14, 1), (20, 4), (23, 10), (19, 9), (15, 10), (11, 8), (7, 10), (4, 9)], 'wool'); p.path([(9, 2), (7, 5), (7, 8)], 'wool', 1); p.path([(15, 2), (16, 6), (15, 8)], 'wool', 1)
+        p.path([(4, 10), (4, 26)], 'wood', 3); p.path([(5, 11), (5, 26)], 'wood', 1)
+    p.part([(9, 27), (10, 22), (13, 20), (19, 20), (22, 23), (23, 28), (20, 31), (11, 31)], 'snow')
+    p.part([(11, 14 + y), (11, 10 + y), (14, 7 + y), (18, 7 + y), (21, 10 + y), (21, 15 + y), (18, 18 + y), (14, 18 + y)], 'snow')
+    p.dots('dark', 0, (13, 25), (13, 28))
+    p.part([(11, 17 + y), (20, 16 + y), (21, 19 + y), (12, 20 + y)], 'wool'); p.part([(18, 19 + y), (21, 19 + y), (22, 25), (19, 25)], 'wool', less=.2); p.box(19, 23, 3, 1, 'snow', 2)
     if riled:
-        p.shape([(4, 11), (11, 12), (11, 14), (8, 14)], O, line=OD)
+        p.box(13, 11, 1, 3, 'dark', 0); p.box(17, 11, 1, 3, 'dark', 0); p.dots('dark', 0, (12, 10), (18, 10)); p.part([(8, 14), (12, 13), (12, 15)], 'carrot')
+        # shut, and held like a stick
+        p.path([(3, 4 + u), (3, 31)], 'wood', 3); p.part([(3, 5 + u), (4, 11 + u), (5, 19 + u), (3, 20 + u), (1, 19 + u), (2, 11 + u)], 'wool'); p.box(1, 15 + u, 4, 1, 'snow', 2)
+        p.path([(12, 23), (8, 25), (4, 24 + u)], 'wood', 2); p.path([(12, 24), (8, 26), (4, 25 + u)], 'wood', 0); p.dots('wood', 2, (2, 23 + u), (2, 25 + u))
+        p.path([(22, 24), (25, 22), (25, 18)], 'wood', 2); p.path([(22, 25), (26, 22)], 'wood', 0); p.part([(23, 16), (24, 13), (27, 13), (28, 16), (26, 18), (24, 18)], 'snow')
     else:
-        p.shape([(11, 12 + y), (11, 14 + y), (8, 15 + y), (3, 16 + y), (7, 13 + y)], O, line=OD)
-    if riled:
-        p.box(13, 10, 2, 2, K); p.box(17, 10, 2, 2, K); p.dots(K, (12, 9), (19, 9))
-    else:
-        p.box(13, 10 + y, 2, 2, K); p.box(17, 10 + y, 2, 2, K)
-    # scarf
-    p.shape([(12, 18 + y), (22, 17 + y), (22, 20 + y), (13, 20 + y)], R); p.dots(W, (15, 19 + y), (19, 18 + y)); p.shape([(20, 20 + y), (23, 19 + y), (27, 23 + y), (26, 27), (23, 25 + y)], R); p.fill([(24, 24 + y), (26, 24 + y), (26, 26 + y), (24, 25 + y)], RD); p.dots(W, (23, 22 + y))
-    if riled:
-        # shut and held like a stick, and a snowball at his shoulder
-        p.box(4, 1 + u, 1, 36, T); p.dots(TD, (3, 37 + u), (2, 36 + u)); p.shape([(4, 4 + u), (6, 12 + u), (8, 22 + u), (6, 20 + u), (4, 23 + u), (2, 20 + u), (0, 22 + u), (2, 12 + u)], R); p.fill([(5, 7 + u), (6, 12 + u), (8, 22 + u), (6, 20 + u), (5, 21 + u)], RD); p.path([(3, 12 + u), (2, 19 + u)], RD); p.box(2, 15 + u, 5, 1, W)
-        p.path([(13, 23), (10, 25), (5, 28 + u)], T); p.path([(13, 24), (10, 26), (6, 29 + u)], TD); p.dots(T, (3, 27 + u), (3, 29 + u))
-        p.path([(22, 24), (27, 22), (28, 17)], T); p.path([(22, 25), (28, 23)], TD); p.shape([(25, 14), (26, 11), (29, 10), (32, 12), (31, 16), (28, 17)], W); p.fill([(31, 13), (31, 16), (28, 17), (27, 16), (30, 15)], S)
-    else:
-        p.path([(13, 23 + y), (10, 25 + y), (8, 22)], T); p.path([(13, 24 + y), (10, 26 + y)], TD); p.dots(T, (7, 21), (9, 21), (7, 23))
-        p.path([(22, 24 + y), (26, 28), (24, 31)], T); p.dots(T, (23, 32), (25, 32))
+        p.box(13, 11 + y, 1, 3, 'dark', 0); p.box(17, 11 + y, 1, 3, 'dark', 0); p.part([(11, 13 + y), (11, 15 + y), (7, 16 + y), (8, 14 + y)], 'carrot')
+        p.path([(12, 23), (8, 25), (5, 22)], 'wood', 2); p.path([(12, 24), (8, 26), (6, 24)], 'wood', 0); p.dots('wood', 2, (3, 21), (6, 21), (3, 23))
+        p.path([(22, 24), (25, 26), (25, 29)], 'wood', 2); p.dots('wood', 2, (24, 30), (26, 30))
     return p
 
 
 def halfdan(f):
     """A viking who was in the middle of saying something. That was some time ago, and the ice hasn't let go of him."""
     riled, u = f >= 2, f % 2
-    p = Draw(35, 40, 1); y = 0 if riled else u; hx = -1 if riled else 0
-    # fur over his shoulders, and what's left of him
+    p = Lit(29, 34); y = 1 + (0 if riled else u)
     if not riled:
-        p.box(27, 6, 2, 23, TD); p.shape([(28, 8), (32, 6), (33, 10), (32, 14), (28, 12)], M); p.fill([(28, 11), (33, 10), (32, 14), (28, 12)], ID)
-    p.shape([(8, 20 + y), (14, 17 + y), (21, 17 + y), (26, 21 + y), (25, 25), (23, 30), (9, 30), (9, 25)], OD); p.fill([(21, 19 + y), (26, 21 + y), (25, 25), (23, 30), (15, 30), (20, 26)], TD)
-    p.path([(20, 20 + y), (21, 23 + y)], TD); p.dots(B, (23, 20 + y), (22, 20 + y))
-    # skull
-    p.shape([(9 + hx, 15 + y), (9 + hx, 8 + y), (19 + hx, 8 + y), (20 + hx, 13 + y), (18 + hx, 17 + y), (11 + hx, 17 + y)], B); p.fill([(18 + hx, 9 + y), (20 + hx, 13 + y), (18 + hx, 17 + y), (16 + hx, 16 + y)], M)
-    p.box(10 + hx, 11 + y, 3, 3, K); p.box(15 + hx, 11 + y, 3, 3, K); p.dots(R if riled else I, (11 + hx, 12 + y), (16 + hx, 12 + y)); p.dots(K, (13 + hx, 14 + y))
-    # beard, all the way down
-    p.shape([(8 + hx, 16 + y), (11 + hx, 15 + y), (17 + hx, 15 + y), (20 + hx, 14 + y), (20 + hx, 20 + y), (17, 26), (13, 29), (10, 25), (8 + hx, 21 + y)], O); p.fill([(18 + hx, 17 + y), (20 + hx, 16 + y), (20 + hx, 20 + y), (17, 26), (13, 29), (14, 24)], OD); p.path([(11, 21 + y), (12, 25)], OD)
-    m = 4 if riled else 3
-    p.box(11 + hx, 17 + y, 5, m, K); p.dots(B, (12 + hx, 17 + y), (14 + hx, 17 + y))
-    # helmet
-    p.shape([(8 + hx, 8 + y), (9 + hx, 5 + y), (13 + hx, 3 + y), (17 + hx, 4 + y), (20 + hx, 8 + y)], M); p.fill([(16 + hx, 4 + y), (20 + hx, 8 + y), (15 + hx, 8 + y)], ID); p.shape([(7 + hx, 8 + y), (21 + hx, 8 + y), (21 + hx, 9 + y), (7 + hx, 9 + y)], ID); p.dots(M, (10 + hx, 8 + y), (14 + hx, 8 + y), (18 + hx, 8 + y))
-    p.shape([(7 + hx, 6 + y), (4 + hx, 5 + y), (3 + hx, 1 + y), (5 + hx, 3 + y), (8 + hx, 4 + y)], B); p.shape([(20 + hx, 4 + y), (23 + hx, 3 + y), (24 + hx, 0 + y), (25 + hx, 4 + y), (21 + hx, 7 + y)], B); p.dots(M, (22 + hx, 6 + y), (24 + hx, 4 + y))
+        p.path([(24, 7), (24, 24)], 'hide', 3); p.path([(25, 7), (25, 24)], 'hide', 0); p.part([(21, 7), (26, 6), (27, 11), (24, 10), (21, 11)], 'steel')
+    # a fur collar over a mail shirt, down to where the ice starts
+    p.part([(7, 18 + y), (11, 15 + y), (18, 15 + y), (22, 19 + y), (21, 27), (7, 27)], 'steel', less=.45)
+    for i, j in ((16, 21), (18, 21), (17, 23), (19, 23), (16, 25), (18, 25)):
+        p.dots('steel', 0, (i, j + (y - 1)))
+    p.part([(6, 19 + y), (9, 15 + y), (19, 15 + y), (22, 19 + y), (20, 21 + y), (17, 20 + y), (14, 21 + y), (10, 20 + y)], 'hide')
+    # skull; what's between the eyes is bone
+    p.part([(7, 13 + y), (7, 8 + y), (17, 8 + y), (18, 12 + y), (16, 15 + y), (9, 15 + y)], 'bone')
+    p.box(8, 10 + y, 3, 3, 'dark', 0); p.box(13, 10 + y, 3, 3, 'dark', 0); p.dots('wool' if riled else 'ice', 3, (9, 11 + y), (14, 11 + y))
+    # beard, plaited, and the hole he was shouting through
+    p.part([(7, 14 + y), (17, 14 + y), (17, 19 + y), (14, 24), (12, 27), (10, 24), (7, 19 + y)], 'beard'); p.box(9, 15 + y, 5, 4 if riled else 3, 'dark', 0); p.dots('bone', 3, (10, 15 + y), (12, 15 + y)); p.box(11, 23, 3, 1, 'steel', 3)
+    p.path([(9, 20 + y), (11, 22 + y)], 'beard', 1); p.path([(15, 18 + y), (13, 21 + y)], 'beard', 1)
+    # helmet and horns
+    p.part([(7, 6 + y), (4, 5 + y), (2, 1 + y), (5, 3 + y), (8, 3 + y)], 'bone'); p.part([(17, 3 + y), (20, 3 + y), (22, 1 + y), (22, 4 + y), (18, 6 + y)], 'bone', less=.3)
+    p.part([(6, 8 + y), (7, 5 + y), (11, 3 + y), (15, 4 + y), (18, 8 + y)], 'steel'); p.box(6, 7 + y, 13, 1, 'steel', 1); p.box(11, 4 + y, 1, 3, 'steel', 1)
     # the ice he's in
-    p.shape([(3, 38), (4, 30), (8, 27), (12, 29), (17, 26), (22, 28), (27, 25), (30, 31), (31, 38)], I); p.fill([(27, 26), (30, 31), (31, 38), (17, 38), (24, 33)], ID)
-    p.limb([(12, 29), (11, 33), (13, 37)], 3, 3, (ID, ID), line=None); p.limb([(12, 37), (9, 37)], 2, 2, (ID, ID), line=None); p.path([(6, 31), (5, 35)], W); p.path([(19, 29), (17, 33)], W); p.dots(W, (22, 30), (24, 28))
+    p.part([(4, 32), (4, 28), (8, 24), (11, 27), (15, 28), (19, 24), (23, 27), (25, 32)], 'ice'); p.path([(18, 26), (16, 30)], 'ice', 1); p.path([(8, 27), (7, 30)], 'ice', 4)
     if riled:
-        # one arm's free, and the axe came with it
-        p.path([(14, 38), (15, 34), (13, 31)], K); p.path([(15, 34), (18, 32)], K)
-        p.limb([(22, 21), (18, 26), (9, 25)], 5, 3, (OD, TD)); a = u
-        p.box(5, 15 + a, 2, 15, OD); p.box(6, 16 + a, 1, 13, TD); p.shape([(5, 14 + a), (5, 19 + a), (1, 21 + a), (0, 17 + a), (1, 13 + a)], M); p.fill([(5, 17 + a), (5, 19 + a), (1, 21 + a), (1, 19 + a)], ID)
-        p.shape([(4, 24 + a), (8, 23 + a), (9, 26 + a), (5, 27 + a)], B); p.dots(M, (7, 26 + a), (6, 25 + a))
+        # the same arm's loose, and the axe came with it
+        a = u; p.path([(11, 32), (12, 29), (10, 27)], 'ice', 0)
+        p.path([(4, 13 + a), (4, 28 + a)], 'hide', 3); p.path([(5, 13 + a), (5, 28 + a)], 'hide', 0); p.part([(3, 14 + a), (5, 12 + a), (6, 19 + a), (3, 18 + a), (0, 20 + a), (0, 12 + a)], 'steel')
+        p.arm([(19, 19), (15, 24), (8, 22 + a)], 5, 4, 'hide'); p.part([(3, 21 + a), (6, 20 + a), (7, 23 + a), (4, 24 + a)], 'bone')
     else:
-        p.limb([(23, 22 + y), (28, 22 + y), (28, 18)], 4, 3, (OD, TD)); p.shape([(26, 16), (30, 16), (30, 19), (26, 19)], B); p.dots(M, (28, 17), (28, 19), (30, 19))
+        p.arm([(19, 19 + y), (22, 22), (24, 18)], 5, 4, 'hide'); p.part([(22, 15), (26, 15), (26, 18), (23, 18)], 'bone')
     return p
 
 
 def lumpkin(f):
     """Himself again, more or less: still a bit bucket shaped."""
     riled, u = f >= 2, f % 2
-    p = Draw(27, 34, 1); y = u
-    p.shape([(4, 31), (9, 30), (20, 30), (24, 32), (18, 33), (7, 33)], I, line=None)
-    p.shape([(8, 20), (19, 20), (20, 24), (22, 32), (6, 32), (7, 24)], W); p.fill([(18, 21), (20, 24), (22, 32), (10, 32), (17, 28)], S); p.path([(8, 23), (18, 23)], S); p.path([(7, 28), (15, 28)], S)
-    p.shape([(7, 14 + y), (8, 10 + y), (18, 10 + y), (20, 14 + y), (19, 18 + y), (16, 21), (10, 21), (7, 18 + y)], W); p.fill([(18, 11 + y), (20, 14 + y), (19, 18 + y), (16, 21), (11, 21), (17, 17 + y)], S)
-    p.box(9, 13 + y, 2, 3, K); p.box(13, 13 + y, 2, 3, K); p.dots(W, (9, 13 + y), (13, 13 + y)); p.shape([(3, 18 + y), (9, 16 + y), (9, 18 + y)], O, line=OD)
-    p.box(11, 18 + y, 4, 2, K); p.box(12, 19 + y, 2, 1, R)
-    p.shape([(5, 9 + y), (21, 7 + y), (22, 9 + y), (6, 11 + y)], ND); p.shape([(9, 8 + y), (8, 1 + y), (18, 0 + y), (19, 7 + y)], N); p.fill([(16, 1 + y), (18, 1 + y), (19, 7 + y), (16, 7 + y)], ND); p.box(9, 6 + y, 10, 2, R)
-    p.path([(8, 25), (4, 22), (3, 19)], T); p.dots(T, (2, 20), (4, 18)); p.path([(20, 25), (23, 20), (24, 15 - u)], T); p.dots(T, (23, 14 - u), (25, 16 - u), (25, 13 - u))
+    p = Lit(25, 31); y = 1 + u
+    p.part([(3, 28), (20, 28), (22, 29), (2, 29)], 'ice', line=False)
+    p.part([(6, 19), (16, 19), (18, 28), (4, 28)], 'snow'); p.path([(6, 22), (15, 22)], 'snow', 2); p.dots('dark', 0, (8, 24), (8, 26))
+    p.part([(6, 15 + y), (6, 10 + y), (16, 10 + y), (17, 14 + y), (15, 17 + y), (8, 17 + y)], 'snow')
+    p.part([(5, 17 + y), (16, 17 + y), (17, 19 + y), (6, 19 + y)], 'wool')
+    p.part([(6, 1 + y), (15, 0 + y), (16, 7 + y), (7, 8 + y)], 'navy'); p.part([(6, 6 + y), (16, 5 + y), (16, 7 + y), (6, 8 + y)], 'wool', line=False); p.part([(3, 9 + y), (18, 7 + y), (19, 9 + y), (4, 10 + y)], 'navy')
+    if riled:
+        # somebody's said he can't: hat over his eyes, both arms out, and a snowball
+        p.box(8, 12 + y, 1, 2, 'dark', 0); p.box(11, 12 + y, 1, 2, 'dark', 0); p.dots('dark', 0, (7, 11 + y), (12, 11 + y)); p.box(9, 16 + y, 3, 1, 'dark', 0)
+        p.part([(2, 14 + y), (7, 13 + y), (7, 15 + y)], 'carrot')
+        p.path([(17, 22), (20, 20), (21, 17)], 'wood', 2); p.path([(17, 23), (21, 20)], 'wood', 0); p.part([(18, 14 + u), (19, 11 + u), (22, 11 + u), (23, 14 + u), (21, 16 + u), (19, 16 + u)], 'snow')
+        p.path([(6, 22), (3, 21), (1, 23)], 'wood', 2); p.dots('wood', 2, (0, 22), (1, 24))
+    else:
+        p.box(8, 12 + y, 1, 2, 'dark', 0); p.box(11, 12 + y, 1, 2, 'dark', 0); p.box(9, 15 + y, 3, 2, 'dark', 0); p.dots('wool', 3, (10, 16 + y))
+        p.part([(2, 14 + y), (7, 13 + y), (7, 15 + y)], 'carrot')
+        p.path([(6, 22), (3, 24)], 'wood', 2); p.dots('wood', 2, (2, 23), (2, 25)); p.path([(17, 22), (20, 19), (20, 15 - u)], 'wood', 2); p.path([(17, 23), (21, 19)], 'wood', 0); p.dots('wood', 2, (19, 14 - u), (21, 15 - u))
     return p
 
 
 def keepsake(f):
     """Miss Keepsake, on top of the ice machine that she also is. She's never raised her voice. It has."""
     riled, u = f >= 2, f % 2
-    p = Draw(52, 66, 1); y = 0 if riled else u
-    # the machine's far arm
-    p.limb([(42, 46), (48, 50), (48, 60)], 6, 5, (I, ID)); p.shape([(44, 60), (50, 60), (51, 64), (43, 64)], I); p.fill([(48, 60), (50, 60), (51, 64), (47, 64)], ID); p.dots(ID, (45, 63), (45, 64))
-    # the machine
-    p.shape([(9, 40), (42, 40), (44, 43), (44, 63), (9, 63)], M); p.fill([(37, 41), (42, 40), (44, 43), (44, 63), (37, 63)], MD); p.box(10, 60, 28, 1, MD); p.slab(12, 62, 7, 3, MD); p.slab(34, 62, 7, 3, MD)
-    for i in range(3):
-        p.box(39, 53 + i * 2, 4, 1, K)
-    p.shape([(38, 45), (41, 45), (42, 47), (41, 49), (38, 49), (37, 47)], W); p.dots(R, (39, 47), (40, 46))
+    p = Lit(44, 53); y = 1 + (0 if riled else u)
+    # the machine: a far arm, a box, a face
+    p.arm([(36, 39), (40, 42), (39, 48)], 5, 4, 'ice', join=False, less=.3); p.part([(36, 48), (41, 48), (42, 51), (35, 51)], 'ice', less=.3)
+    p.part([(8, 36), (36, 36), (37, 51), (8, 51)], 'iron'); p.path([(9, 50), (32, 50)], 'iron', 1)
+    for j in (43, 45, 47):
+        p.box(33, j, 3, 1, 'iron', 0)
     if riled:
-        p.fill([(12, 45), (18, 47), (18, 49), (13, 48)], P); p.fill([(33, 45), (27, 47), (27, 49), (32, 48)], P); p.dots(W, (16, 48), (29, 48))
-        p.slab(11, 50, 25, 12, K); p.box(13, 59, 21, 1, PD)
-        for x, d in ((13, 0), (18, 1), (23, 0), (28, 1)):
-            p.box(x, 51 + d, 4, 3, I); p.box(x, 51 + d, 1, 2, W); p.box(x + 1, 57 + u - d, 4, 3, I); p.box(x + 1, 57 + u - d, 3, 1, W)
+        for a, b in ((11, 1), (25, -1)):
+            p.box(a, 40, 6, 3, 'dark', 0); p.box(a + (3 if b > 0 else 1), 41, 2, 1, 'wool', 3); p.path([(a - (b < 0), 39 if b > 0 else 40), (a + 6 - (b < 0), 40 if b > 0 else 39)], 'iron', 0)
+        p.box(10, 44, 21, 6, 'dark', 0)
+        for x, d in ((11, 0), (16, 1), (21, 0), (26, 0)):
+            p.box(x, 44, 4, 2 + d, 'ice', 3); p.box(x, 48 + u, 4, 2 - u, 'ice', 2)
     else:
-        for x in (13, 26):
-            p.box(x, 45, 7, 3, K); p.box(x + 1, 46, 5, 1, W); p.box(x + 1 + u, 46, 2, 1, K); p.box(x, 44, 7, 1, MD)
-        p.slab(12, 51, 22, 8, K)
-        for x, d in ((14, 1), (19, 0), (24, 1), (29, 0)):
-            p.box(x, 53 + d, 3, 3, I); p.box(x, 53 + d, 2, 1, W)
-    # its lid, with frost hanging off
-    p.shape([(6, 37), (43, 37), (46, 40), (45, 42), (7, 42)], M, top=K); p.box(8, 41, 37, 1, MD)
-    p.shape([(33, 38), (35, 34), (40, 33), (44, 36), (45, 39)], W); p.fill([(41, 35), (44, 36), (45, 39), (38, 39)], S)
-    for x, h in ((9, 4), (22, 3), (35, 4), (43, 6)):
-        p.fill([(x, 42), (x + 2, 42), (x + 1, 42 + h)], I); p.dots(W, (x, 42))
-    # her legs, one over the other
-    p.limb([(27, 35), (19, 36), (13, 39)], 4, 3, (I, ID)); p.shape([(8, 40), (11, 38), (14, 39), (14, 42), (9, 42)], P); p.dots(W, (13, 38), (14, 38))
-    p.limb([(27, 34), (18, 33), (13, 35)], 4, 3, (I, ID)); p.shape([(6, 36), (9, 34), (12, 34), (12, 37), (7, 38)], P); p.dots(PD, (8, 38), (10, 37), (11, 37)); p.dots(W, (12, 33), (13, 33))
-    # the coat
-    p.shape([(23, 22 + y), (30, 21 + y), (33, 26 + y), (35, 33), (37, 38), (33, 37), (30, 39), (26, 37), (22, 39), (20, 35), (23, 30), (22, 26 + y)], P); p.fill([(30, 23 + y), (33, 26 + y), (35, 33), (37, 38), (33, 37), (30, 39), (28, 37), (31, 31)], PD); p.path([(25, 32), (24, 37)], PD); p.box(23, 29 + y, 9, 1, PD)
+        for x in (12, 25):
+            p.box(x, 40, 6, 3, 'dark', 0); p.box(x + 1, 41, 4, 1, 'snow', 3); p.box(x + 1 + u, 41, 2, 1, 'dark', 0)
+        p.box(11, 45, 20, 5, 'dark', 0)
+        for x, d in ((13, 0), (18, 1), (23, 0)):
+            p.box(x, 46 + d, 3, 3, 'ice', 3); p.box(x + 2, 46 + d, 1, 3, 'ice', 2)
+    p.part([(6, 33), (36, 33), (39, 35), (38, 37), (6, 37)], 'iron')
+    for x, h in ((9, 4), (21, 3), (35, 4)):
+        p.part([(x, 37), (x + 2, 37), (x + 1, 37 + h)], 'ice', line=False)
+    # her legs, one over the other, and the coat
+    p.arm([(25, 31), (17, 32), (12, 33)], 4, 3, 'ice', join=False, less=.3); p.part([(6, 34), (9, 32), (12, 33), (12, 36), (7, 36)], 'pink', less=.3)
+    p.arm([(24, 29), (16, 28), (11, 29)], 4, 3, 'ice', join=False); p.part([(5, 31), (8, 28), (11, 28), (11, 31), (6, 32)], 'pink'); p.box(11, 27, 1, 3, 'snow', 3)
+    p.part([(21, 20 + y), (28, 20 + y), (31, 25), (33, 33), (29, 32), (26, 34), (22, 32), (19, 33), (20, 27)], 'pink', less=.3)
+    p.path([(24, 22 + y), (23, 31)], 'pink', 0); p.dots('snow', 3, (22, 25), (22, 29)); p.path([(20, 32), (22, 31), (26, 33), (29, 31), (32, 32)], 'snow', 2)
     if riled:
-        # tongs up, no further than she has to
-        p.limb([(31, 24), (33, 30), (28, 32)], 4, 3, (P, PD)); p.shape([(25, 31), (27, 30), (28, 33), (26, 33)], W)
-        p.path([(13, 24 + u), (10, 19 + u), (11, 13 + u)], M); p.path([(15, 24 + u), (18, 19 + u), (17, 13 + u)], M); p.path([(14, 24 + u), (11, 19 + u), (12, 14 + u)], MD); p.path([(15, 25 + u), (17, 19 + u), (16, 14 + u)], MD)
-        p.slab(11, 7 + u, 6, 6, I); p.dots(W, (12, 8 + u), (13, 8 + u), (12, 9 + u)); p.path([(15, 9 + u), (15, 11 + u), (13, 11 + u)], ID)
-        p.limb([(25, 24), (20, 28), (15, 25 + u)], 4, 3, (P, PD)); p.shape([(12, 23 + u), (15, 22 + u), (17, 24 + u), (15, 27 + u), (12, 26 + u)], W); p.dots(S, (15, 26 + u), (14, 26 + u))
+        # tongs, with a block in them; the shoulder's where it was
+        p.path([(13, 21 + u), (10, 17 + u), (11, 11 + u)], 'steel', 4); p.path([(15, 22 + u), (17, 17 + u), (17, 11 + u)], 'steel', 1); p.path([(15, 23 + u), (11, 17 + u), (12, 12 + u)], 'steel', 0); p.part([(12, 7 + u), (16, 7 + u), (16, 11 + u), (12, 11 + u)], 'ice')
+        p.arm([(27, 25), (22, 27), (16, 24 + u)], 5, 4, 'dark', join=False); p.arm([(28, 23), (22, 25), (16, 22 + u)], 5, 4, 'pink', less=-.15); p.part([(11, 21 + u), (14, 20 + u), (15, 23 + u), (12, 24 + u)], 'snow')
     else:
-        # ice in a bucket on her knee, and a hand round it
-        p.shape([(13, 27), (22, 27), (21, 34), (14, 34)], M); p.fill([(19, 28), (22, 27), (21, 34), (18, 34)], MD); p.slab(12, 26, 12, 3, M); p.box(14, 24, 3, 2, I); p.box(18, 23, 3, 3, I); p.dots(W, (14, 24), (18, 23), (19, 23))
-        p.limb([(31, 25 + y), (31, 31), (22, 31)], 4, 3, (P, PD)); p.shape([(18, 30), (21, 29), (22, 32), (19, 33)], W); p.dots(S, (20, 32), (21, 32))
-    # fur, face, and hair out of a cone
-    p.shape([(20, 22 + y), (23, 19 + y), (31, 19 + y), (34, 22 + y), (32, 25 + y), (28, 24 + y), (24, 26 + y), (21, 25 + y)], W); p.fill([(32, 21 + y), (34, 22 + y), (32, 25 + y), (28, 24 + y), (24, 26 + y), (24, 24 + y), (29, 22 + y)], S)
-    hx = -1 if riled else 0
-    p.shape([(20 + hx, 17 + y), (20 + hx, 11 + y), (31 + hx, 11 + y), (31 + hx, 17 + y), (27 + hx, 21 + y), (23 + hx, 21 + y)], I); p.fill([(30 + hx, 14 + y), (31 + hx, 14 + y), (31 + hx, 17 + y), (27 + hx, 21 + y), (26 + hx, 21 + y), (30 + hx, 17 + y)], ID)
+        p.part([(12, 23), (20, 23), (19, 29), (13, 29)], 'steel'); p.box(13, 20, 3, 2, 'ice', 3); p.box(17, 19, 3, 3, 'ice', 2); p.part([(11, 22), (21, 22), (21, 23), (11, 23)], 'steel')
+        p.arm([(28, 23 + y), (27, 28), (20, 27)], 5, 4, 'pink', less=-.15); p.part([(16, 26), (19, 25), (20, 28), (17, 29)], 'snow')
+    # fur, face, and hair that starts at the hairline
+    p.part([(18, 20 + y), (21, 18 + y), (28, 18 + y), (31, 20 + y), (29, 23 + y), (25, 22 + y), (21, 23 + y)], 'snow')
+    p.part([(18, 15 + y), (18, 8 + y), (28, 8 + y), (28, 15 + y), (25, 18 + y), (21, 18 + y)], 'ice')
     if riled:
-        p.box(21 + hx, 14, 2, 1, K); p.box(25 + hx, 14, 3, 1, K); p.dots(K, (28 + hx, 13), (22 + hx, 15)); p.dots(P, (21 + hx, 15), (26 + hx, 15)); p.dots(W, (25 + hx, 15), (27 + hx, 15))
-        p.box(22 + hx, 18, 4, 1, PD)
+        p.box(18, 13, 2, 1, 'dark', 0); p.box(22, 13, 3, 1, 'dark', 0); p.dots('dark', 0, (25, 12), (17, 12)); p.dots('pink', 2, (19, 14), (23, 14)); p.box(19, 17, 4, 1, 'pink', 1)
     else:
-        p.box(20, 14 + y, 2, 1, K); p.box(24, 14 + y, 4, 1, K); p.box(20, 15 + y, 1, 1, PD); p.box(21, 15 + y, 1, 1, W); p.box(24, 15 + y, 2, 1, PD); p.box(26, 15 + y, 1, 1, W); p.dots(K, (28, 13 + y))
-        p.box(22, 18 + y, 2, 1, P); p.dots(PD, (22, 19 + y))
-    p.shape([(18 + hx, 13 + y), (18 + hx, 10 + y), (22 + hx, 8 + y), (31 + hx, 8 + y), (34 + hx, 11 + y), (33 + hx, 15 + y), (31 + hx, 16 + y), (30 + hx, 12 + y), (24 + hx, 11 + y)], W); p.fill([(32 + hx, 10 + y), (34 + hx, 11 + y), (33 + hx, 15 + y), (31 + hx, 16 + y), (31 + hx, 12 + y)], S)
-    p.shape([(20 + hx, 8 + y), (21 + hx, 5 + y), (30 + hx, 4 + y), (32 + hx, 7 + y), (30 + hx, 9 + y), (22 + hx, 10 + y)], W); p.path([(23 + hx, 9 + y), (29 + hx, 8 + y), (31 + hx, 6 + y)], S)
-    p.shape([(23 + hx, 4 + y), (25 + hx, 2 + y), (28 + hx, 1 + y), (30 + hx, 0 + y), (29 + hx, 4 + y), (25 + hx, 5 + y)], W); p.path([(25 + hx, 5 + y), (28 + hx, 4 + y)], S)
+        p.box(18, 12 + y, 2, 1, 'dark', 0); p.box(22, 12 + y, 3, 1, 'dark', 0); p.dots('pink', 2, (19, 13 + y), (23, 13 + y)); p.box(19, 16 + y, 2, 1, 'pink', 2)
+    p.part([(18, 9 + y), (18, 6 + y), (21, 5 + y), (20, 3 + y), (24, 2 + y), (27, 0 + y), (26, 3 + y), (29, 5 + y), (31, 8 + y), (31, 14 + y), (29, 16 + y), (28, 11 + y), (25, 9 + y), (21, 9 + y)], 'snow')
+    p.path([(20, 7 + y), (25, 7 + y), (28, 5 + y)], 'snow', 1); p.path([(22, 4 + y), (26, 4 + y)], 'snow', 1); p.path([(27, 9 + y), (30, 11 + y)], 'snow', 1)
     # its near arm: down like a chair's, or a fist on its own lid
     if riled:
-        p.limb([(9, 49), (3, 48), (4, 42)], 6, 5, (I, ID)); p.shape([(1, 41), (1, 37 + u), (3, 35 + u), (8, 35 + u), (9, 39), (7, 42)], I); p.dots(ID, (3, 37 + u), (5, 37 + u), (7, 37 + u), (3, 38 + u), (5, 38 + u)); p.dots(W, (2, 48), (3, 51))
+        p.arm([(9, 41), (4, 45), (3, 42)], 5, 4, 'ice'); p.part([(1, 41), (1, 37 + u), (5, 37 + u), (6, 40), (5, 42)], 'ice'); p.dots('ice', 0, (2, 39 + u), (4, 39 + u))
     else:
-        p.limb([(9, 48), (4, 52), (4, 60)], 6, 5, (I, ID)); p.shape([(1, 60), (6, 60), (8, 64), (1, 64)], I); p.dots(ID, (3, 63), (5, 63), (3, 64), (5, 64), (6, 61)); p.dots(W, (4, 51), (3, 53), (3, 54))
-    p.shape([(7, 47), (9, 46), (11, 47), (12, 49), (10, 51), (8, 51), (6, 49)], MD); p.box(8, 48, 2, 2, M)
+        p.arm([(9, 41), (4, 44), (3, 49)], 5, 4, 'ice'); p.part([(1, 48), (5, 48), (7, 51), (1, 51)], 'ice'); p.dots('ice', 0, (3, 51), (5, 51))
+    p.rim('#161a36')
     return p
 
 

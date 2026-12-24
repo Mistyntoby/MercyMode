@@ -48,7 +48,7 @@ namespace MercyMode.DarkWorld.Chapters
 		public static readonly FoeKind Flinka = new() { Key = "Flinka", Name = "FLINKA", Tough = 1.4f, Gait = Gait.Hop, Sprite = Art + "Flinka", Fight = () => new FlinkaEnemy() };
 		public static readonly FoeKind Drifton = new() { Key = "Drifton", Name = "DRIFTON", Tough = 1.5f, Sprite = Art + "Drifton", Fight = () => new DriftonEnemy() };
 		// (He's only there to be talked to)
-		public static readonly FoeKind Lumpkin = new() { Key = "Lumpkin", Name = "LUMPKIN", Sprite = Art + "Lumpkin", Fight = () => new DriftonEnemy() };
+		public static readonly FoeKind Lumpkin = new() { Key = "Lumpkin", Name = "LUMPKIN", Sprite = Art + "Lumpkin", Fight = () => new LumpkinEnemy() };
 		public static readonly FoeKind Halfdan = new() { Key = "Halfdan", Name = "HALFDAN", Tough = 1.9f, Strong = 1.1f, Sprite = Art + "Halfdan", Fight = () => new HalfdanEnemy() };
 		public static readonly FoeKind Keepsake = new() { Key = "Keepsake", Name = "MISS KEEPSAKE", Tough = 4f, Strong = 1.2f, Boss = true, Sprite = Art + "Keepsake", Fight = () => new KeepsakeEnemy() };
 		// (The same lady, about something else)
@@ -59,7 +59,7 @@ namespace MercyMode.DarkWorld.Chapters
 	/// <summary>The penguin on the door: everyone who comes in gets measured, and a tag.</summary>
 	public class TagsbyEnemy : DarkEnemy
 	{
-		protected override string Arrival => "* TAGSBY took your temperature!";
+		protected override string Arrival => "* TAGSBY says halt!";
 		protected override string CheckText => "* Takes temperatures. His own is a secret.";
 		protected override string[] Bubbles => new[] { "Say AAAH!", "Three feet!", "[shake]TOO WARM![/shake]", "No leaning!", "Mittens OFF!" };
 		protected override SpareRule MakeRule() => new TagRule();
@@ -94,7 +94,7 @@ namespace MercyMode.DarkWorld.Chapters
 	/// <summary>A snowman of the Frost Legion, retired. He carries an umbrella indoors.</summary>
 	public class DriftonEnemy : DarkEnemy
 	{
-		protected override string Arrival => "* DRIFTON opened his umbrella!";
+		protected override string Arrival => "* DRIFTON takes cover!";
 		protected override string CheckText => "* Three snowballs, and a lot of nerves.";
 		protected override string[] Bubbles => new[] { "Is it HOT in here?", "Stay in the shade!", "[tremble]Drip.[/tremble]", "That was my GOOD arm!", "No sudden suns!" };
 		protected override SpareRule MakeRule() => new ListenRule();
@@ -103,6 +103,13 @@ namespace MercyMode.DarkWorld.Chapters
 			// His fort, one wall at a time
 			() => new Walls((p, v) => Shots.Item(ItemID.SnowBlock, p, v, 1f, 1f, new Vector2(13f)), Hard ? 56 : 74) { Spacing = 17f, GapSize = 48f, FirstGapAway = true, Side = 0, Speed = Hard ? 2f : 1.6f }.Lasting(TurnTicks),
 			() => new Splitter((p, v) => ColdShots.Snow(p, v, 11f), (p, v) => ColdShots.Snow(p, v, 4f), Hard ? 40 : 52) { Ring = true, Count = Hard ? 8 : 6, ShardSpeed = 1.9f }.Lasting(TurnTicks));
+	}
+
+	/// <summary>Lumpkin never fights in the story. If a battle's asked for by name, he'd like a go too.</summary>
+	public class LumpkinEnemy : DriftonEnemy
+	{
+		protected override string Arrival => "* LUMPKIN wants a go!";
+		protected override string CheckText => "* Three feet tall. Melted once. It's fine.";
 	}
 
 	/// <summary>A viking who froze in the middle of a charge, and of the word.</summary>
@@ -139,7 +146,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static Bullet Kept(Vector2 p, Vector2 v) =>
 			Shots.Item(Main.rand.Next(new int[] { ItemID.IceBlock, ItemID.IceBlock, ItemID.SnowBlock, ItemID.Coal, ItemID.Carrot }), p, v, 1f, 1f, new Vector2(14f));
 
-		protected override string Arrival => What switch { Over.Lumpkin => "* MISS KEEPSAKE is in the way!", Over.Dial => "* MISS KEEPSAKE took the handle!", _ => "* MISS KEEPSAKE shut the lid!" };
+		protected override string Arrival => What switch { Over.Lumpkin => "* MISS KEEPSAKE: No!", Over.Dial => "* MISS KEEPSAKE drips!", _ => "* MISS KEEPSAKE hums!" };
 		protected override string CheckText => What switch
 		{
 			Over.Lumpkin => "* Ice machine. Used to let him win. Not by much.",

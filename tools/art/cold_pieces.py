@@ -10,6 +10,7 @@ from cold_draw import Draw
 
 W, L, M, D, X, K = '#e6f1ff', '#adc6ee', '#7793ca', '#4a5f9b', '#2b3663', '#10152a'
 R, RD, G, GD = '#d8567a', '#8c3659', '#f0c48c', '#98704f'
+c_ = c
 I, ID = '#9adcf2', '#5a9fd0'
 WO, WD = '#a97d72', '#6b4a55'
 
@@ -604,6 +605,8 @@ def sign2():
 def square(n):
     """The ones that weren't him: what comes out of a bucket, with a head on it."""
     w, h, b = ((22, 32, 13), (18, 38, 16), (26, 28, 12), (20, 24, 9))[n]
+    # (duller than she is: they're the ones that didn't come out right)
+    W, L, R, RD, D, X, G, GD = '#b9c9e8', '#8fa4d2', '#a84a6c', '#74324f', '#44568f', '#2b3663', '#d39a62', '#8a6248'
     p = Draw(w, h, 1); c = w // 2 - 1
     p.shape([(1, h - 1), (3, h - b - 1), (w - 4, h - b - 1), (w - 2, h - 1)], W); p.fill([(c + 3, h - b), (w - 5, h - b), (w - 3, h - 2), (c + 4, h - 2)], L); p.box(2, h - 4, w - 4, 1, L); p.box(3, h - b, w - 7, 1, L); p.dots(K, (c - 2, h - b + 4), (c - 2, h - b + 8))
     y = h - b - 12; r = (6, 5, 7, 6)[n]
@@ -617,6 +620,9 @@ def square(n):
         p.shape([(c - 5, y + 1), (c - 4, y - 3), (c, y - 5), (c + 4, y - 3), (c + 5, y + 1)], R); p.box(c - 6, y + 1, 13, 2, W); p.box(c - 1, y - 6, 3, 2, W)
     else:
         tag(p, c + 1, h - 7)
+    a = p.p.im.load(); at = lambda x, y: 0 <= x < p.w and 0 <= y < p.h and a[x, y][3] > 0
+    for x, y in [(x, y) for y in range(p.h) for x in range(p.w) if at(x, y) and a[x, y] == c_(K) and not (at(x - 1, y) and at(x + 1, y) and at(x, y - 1) and at(x, y + 1))]:
+        a[x, y] = c_('#2f3f70')
     return p
 
 
