@@ -16,6 +16,8 @@ namespace MercyMode.DarkWorld.Chapters
 		private static DarkPlace Night(DarkRecipe r) => new("alley", new List<DarkMap> { Alley(r), Dugout(r), Tunnel(r), NightShift(r), Office(r), Emptied(r), Dawn(r) });
 
 		/// <summary>One of the ninety-nine, on its own feet.</summary>
+		/// <summary>The other ninety-five: they only ever stand there and push.</summary>
+		private static readonly FoeKind Queue = new() { Key = "Queue", Name = "THE OTHER 95", Sprite = Art + "Queue" };
 		private static readonly FoeKind Penny = new() { Key = "Penny", Name = "SILVER 34", Sprite = Art + "Penny" };
 		/// <summary>All of them in the one coat, and no two of a mind.</summary>
 		public static readonly FoeKind Crew = new() { Key = "Crew", Name = "THE 99", Tough = 3.4f, Strong = 1.1f, Boss = true, Sprite = Art + "Silver", Fight = () => new CrewEnemy() };
@@ -122,7 +124,7 @@ namespace MercyMode.DarkWorld.Chapters
 			var model = new ModelTable("dugout", new ModelTable.Thing[] { new("Spoon", 2) }, gaps, new[] { new Vector2(138f, 162f) }, top, floor, table)
 			{
 				How = new DarkScene("* SILVER 34: That's our model of the\nbank. It took us a year.", "* SILVER 34: It's a bit TOO good.\nMind your sleeves.", "* (Left and right to point. Z to\npick up and put down. Down to\nleave.)") { Sets = "how" },
-				Done = new DarkScene("* SILVER 34: Nine years we've dug\nwith that spoon.", "* SILVER 12: It's never done THAT."),
+				Done = new DarkScene("* SILVER 34: All we've ever done\nwith that spoon is dig.", "* SILVER 12: It's never done THAT."),
 			};
 			var m = new ChapterMap("dugout", OnWood(floor, new Color(150, 104, 84), top), Apart(21, gaps, '1', '2'))
 				{ LightSize = 0.42f, LightTint = new Color(250, 222, 200) };
@@ -140,26 +142,26 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static ChapterMap Tunnel(DarkRecipe r)
 		{
-			const int wide = 37;
-			var top = new CoinTop(new Vector2(370f, 162f), 357f, 45f, 9f, (x, y) => In(x, y, -1f, 141f, 60f, 180f) || In(x, y, 680f, 141f, 760f, 180f));
+			const int wide = 29;
+			var top = new CoinTop(new Vector2(290f, 162f), 277f, 45f, 9f, (x, y) => In(x, y, -1f, 141f, 60f, 180f) || In(x, y, 520f, 141f, 600f, 180f));
 			var rows = Enumerable.Range(0, 12).Select(y => y is < 6 or > 9 ? new string('#', wide) : y is 7 or 8 ? "2" + new string('.', wide - 2) + "3" : "##" + new string('.', wide - 4) + "##").ToArray();
-			rows[6] = rows[6][..29] + "c" + rows[6][30..];
+			rows[6] = rows[6][..25] + "c" + rows[6][26..];
 			var m = new ChapterMap("tunnel", OnWood(new Color(170, 150, 112), new Color(136, 104, 76), top), rows) { Lively = true, LightSize = 0.44f, LightTint = new Color(246, 232, 200) };
 			m.Way('2', "dugout").Way('3', "shift").Chests("hoard/tunnel");
-			m.Behind(Own("FarTunnel", far: 0.12f, sways: 1.5f), 370f, 262.5f);
-			m.Hang(Own("Tally"), 87f, 126f);
-			Look(m, 87f, "* (Tally marks. Nine years of them.)", "* (Every fifth one's a little face.\nThey got worse at faces.)", 75f, 126f);
-			m.Hang(Own("Up0"), 210f, 126f);
-			Look(m, 210f, "* (A hole, going up. You put your\nhead through.)", "* (It's the lobby. They're still\nwaiting. You say sorry and come\nback down.)", 45f, 126f);
-			m.Hang(Own("Up1"), 418.5f, 126f);
-			Look(m, 418.5f, "* (Another one. You put your head\nthrough.)", "* (It's the sea.)\n* (They've crossed this one out.)", 45f, 126f);
-			m.Hang(Own("Props"), 300f, 126f);
-			Look(m, 300f, "* (Holding up the roof.)\n* (There isn't a roof.)", "", 60f, 126f);
+			m.Behind(Own("FarTunnel", far: 0.12f, sways: 1.5f), 290f, 262.5f);
+			m.Hang(Own("Tally"), 91.5f, 127.5f);
+			Look(m, 91.5f, "* (Tally marks. Nine years of them.)", "* (Every fifth one's a little face.\nThey got worse at faces.)", 75f, 126f);
+			m.Hang(Own("Up0"), 187.5f, 126f);
+			Look(m, 187.5f, "* (A hole, going up. You put your\nhead through.)", "* (It's the lobby. They're still\nwaiting. You say sorry and come\nback down.)", 45f, 126f);
+			m.Hang(Own("Up1"), 354f, 126f);
+			Look(m, 354f, "* (Another one. You put your head\nthrough.)", "* (It's the sea.)\n* (They've crossed this one out.)", 45f, 126f);
+			m.Hang(Own("Props"), 268.5f, 126f);
+			Look(m, 268.5f, "* (Holding up the roof.)\n* (There isn't a roof.)", "", 60f, 126f);
 			m.Stand(Own("Cart", 60, 12), 159f, 199.5f, true, "* (A cart full of dirt.)\n* (It's tagged. JUST IN CASE.)", "");
-			m.Stand(Own("Sign", 33, 9), 507f, 144f, true, "* (An arrow. BANK.)\n* (The other arrow. MORE BANK.)", "");
-			m.Stand(Own("Spoons", 33, 9), 630f, 198f, true, "* (A row of little crosses. Here\nlie the handles of spoons.)", "* (The last one says: SOON.)");
-			Copper(m, 2, 357f, 196.5f, new DarkScene("* SILVER 71: Is it lunch?") { When = "!lunch", Sets = "lunch" }, new DarkScene("* SILVER 71: Wake me for lunch.\n* (It's asleep.)"));
-			m.Foes.AddRange(RoomFoes.Pick(r, "tunnel", 5));
+			m.Stand(Own("Sign", 33, 9), 442.5f, 144f, true, "* (An arrow. BANK.)\n* (The other arrow. MORE BANK.)", "");
+			m.Stand(Own("Spoons", 33, 9), 486f, 198f, true, "* (A row of little crosses. Here\nlie the handles of spoons.)", "* (The last one says: SOON.)");
+			Copper(m, 2, 318f, 196.5f, new DarkScene("* SILVER 71: Is it lunch?") { When = "!lunch", Sets = "lunch" }, new DarkScene("* SILVER 71: Wake me for lunch.\n* (It's asleep.)"));
+			m.Foes.AddRange(RoomFoes.Pick(r, "tunnel", 4));
 			return m;
 		}
 
@@ -167,7 +169,7 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static ChapterMap NightShift(DarkRecipe r)
 		{
-			// Not a guard to get past: one to keep talking, while ninety-nine coins go by behind her
+			// Not a guard to get past: one to keep talking, while ninety-nine coins go by behind him
 			var top = new CoinTop(new Vector2(280f, 159f), 267f, 54f, 7f, (x, y) => In(x, y, -1f, 141f, 60f, 180f) || In(x, y, 500f, 141f, 570f, 180f));
 			var m = new ChapterMap("shift", new BankSkin(BankFloor.Of(new Color(154, 144, 176)), top, new Color(168, 152, 196)) { Rope = new Vector2(519f, 180f), Shut = Own("Grille") },
 				"############################",
@@ -183,7 +185,7 @@ namespace MercyMode.DarkWorld.Chapters
 				"####....................####",
 				"############################")
 			{ LightSize = 0.44f, LightTint = new Color(234, 224, 250) };
-			m.Way('3', "tunnel").Way('4', "office").Gate(Past, "* (She'd hear you open it.)");
+			m.Way('3', "tunnel").Way('4', "office").Gate(Past, "* (He'd hear you open it.)");
 			m.Arrivals["4"] = new Vector2(480f, 172f);
 			m.Behind(Own("FarShift", far: 0.12f, sways: 1.5f), 280f, 262.5f);
 			for (int i = 0; i < 3; i++)
@@ -198,7 +200,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Cast.Add(penny);
 			m.Cast.Add(other);
 			var sneeze = new DarkScene("* (You sneeze. It goes CLANG.)", "* SGT. SNOUT: Bless you!\nWrap up warm.", "* (That's the last of them. The lock\nclicks, very politely.)") { Sets = "past&went" };
-			var bank = new DarkScene("* SGT. SNOUT: The BANK said that?\nThe bank's never said anything!", "* SGT. SNOUT: IT'S AWAKE! ALARM!\n* (The alarm is also her.)") { Sets = "went", Fights = true };
+			var bank = new DarkScene("* SGT. SNOUT: The BANK said that?\nThe bank's never said anything!", "* SGT. SNOUT: IT'S AWAKE! ALARM!\n* (The alarm is also him.)") { Sets = "went", Fights = true };
 			DarkScene Drops() => new("* (Clink clink clink. CLANG.)", "* SGT. SNOUT: ...THAT wasn't her.")
 			{
 				Moves = new[] { DarkMove.Walk("Penny2", 'e', 2.4f), DarkMove.Turn("Snout", 1), DarkMove.Wait(20), DarkMove.Turn("Snout", -1) },
@@ -214,7 +216,7 @@ namespace MercyMode.DarkWorld.Chapters
 					new DarkScene("* SGT. SNOUT: The bank TALKED!") { When = "went", Fights = true },
 					new DarkScene("* SGT. SNOUT: Halt! It's three in\nthe morning! Business?")
 					{
-						When = "hush", Ask = "* (34 is behind her, waving.)", Yes = "Just a chat", No = "No",
+						When = "hush", Ask = "* (34 is behind him, waving.)", Yes = "Just a chat", No = "No",
 						IfNo = new DarkScene("* SGT. SNOUT: Then have none of it\nmore quietly."),
 						IfYes = new DarkScene("* SGT. SNOUT: ...With ME?", "* SGT. SNOUT: Nobody's ever up. I\ntell her stories. She knows how\nthey all end.")
 						{
@@ -222,7 +224,7 @@ namespace MercyMode.DarkWorld.Chapters
 							Then = new DarkScene("* (Clink clink clink clink clink.)", "* SGT. SNOUT: Did you hear that?")
 							{
 								Moves = new[] { DarkMove.Walk("Penny", 'e', 1.8f), DarkMove.Turn("Snout", 1), DarkMove.Wait(20), DarkMove.Turn("Snout", -1) },
-								Ask = "* (She puts a hoof on her slot.)", Yes = "Your coin", No = "My coins",
+								Ask = "* (He puts a hoof on his slot.)", Yes = "Your coin", No = "My coins",
 								IfYes = new DarkScene("* SGT. SNOUT: Is she cold? She\nsounds cold.", "* SGT. SNOUT: ...She's fine.\nShe's excited. We've got a guest.") { Then = Drops() },
 								IfNo = new DarkScene("* SGT. SNOUT: You've got MORE than\none?", "* SGT. SNOUT: Do they get on?") { Then = Drops() },
 							},
@@ -231,7 +233,7 @@ namespace MercyMode.DarkWorld.Chapters
 					new DarkScene("* SGT. SNOUT: ...and the little\ncoin was never spent. The end."),
 				},
 			});
-			m.Step('k', null, new DarkScene("* SGT. SNOUT: All quiet, coin.", "* SGT. SNOUT: I SAID, all quiet.\n* (Clink.)\n* SGT. SNOUT: Thank you.", "* (Psst. It's 34, by the wall. He\npoints at her. He makes a mouth\nwith his hand.)") { When = "!hush", Sets = "hush" });
+			m.Step('k', null, new DarkScene("* SGT. SNOUT: All quiet, coin.", "* SGT. SNOUT: I SAID, all quiet.\n* (Clink.)\n* SGT. SNOUT: Thank you.", "* (Psst. It's 34, by the wall. He\npoints at him. He makes a mouth\nwith his hand.)") { When = "!hush", Sets = "hush" });
 			return m;
 		}
 
@@ -266,7 +268,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Behind(Own("FarOffice", far: 0.12f, sways: 1.5f), wide * 10f, 262.5f);
 			m.With(model);
 			Both(m, model, "Removed", 33, 9, 48f, 208.5f, "* (FLOOR REMOVED FOR SAFE KEEPING.)\n* (It was getting worn.)");
-			Both(m, model, "Portrait", 45, 0, second, 63f, "* (His portrait. He's had it painted\nlooking full.)");
+			Both(m, model, "Portrait", 45, 0, second, 76.5f, "* (His portrait. He's had it painted\nlooking full.)");
 			Both(m, model, "Desk", 63, 12, third, 145.5f, "* (His desk. IN. OUT. LATER.)", "* (LATER goes up to the ceiling.\nOUT's got a spider in it.)");
 			m.Hang(Own("VaultOpen"), last + 24f, 126f);
 			model.Mark("VaultShut", last + 24f, 126f);
@@ -348,8 +350,9 @@ namespace MercyMode.DarkWorld.Chapters
 			model.Mark("BackShut", 580f, 126f);
 			Place(m, crew);
 			var looking = new[] { new DarkScene("* (It's looking at the shelves.)") };
-			foreach (var (n, x, y) in new[] { (0, 441f, 153f), (1, 489f, 162f), (2, 453f, 186f), (3, 501f, 198f) })
+			foreach (var (n, x, y) in new[] { (0, 441f, 153f), (1, 477f, 168f), (2, 453f, 186f), (3, 501f, 198f) })
 				Place(m, new DarkCast { Key = "Crowd" + n, Kind = Penny, When = "!argued", Feet = new Vector2(x, y), Facing = n % 2 == 0 ? 1 : -1, Scenes = looking });
+			Place(m, new DarkCast { Key = "TheRest", Kind = Queue, When = "!argued", Feet = new Vector2(640.5f, 171f), Facing = 1, Scenes = new[] { new DarkScene("* (The other 95.)\n* (They're all pushing to see.)") } });
 			Place(m, new DarkCast
 			{
 				Key = "Brimful", Kind = new FoeKind { Key = "Brimful", Name = "MR. BRIMFUL", Sprite = Art + "Brimful", Fight = () => new BrimfulEnemy() }, When = CrewDone, Feet = new Vector2(393f, 157.5f), Facing = 1,
@@ -384,7 +387,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Way('6', "emptied");
 			m.Behind(Own("FarDawn", far: 0.12f, sways: 1.5f), 210f, 262.5f);
 			m.Stand(Own("Bench", 57, 9), 108f, 132f, true, "* (A bench. IN MEMORY OF SITTING\nDOWN.)", "");
-			m.Stand(Own("Spoil", 57, 12), 318f, 135f, true, "* (All the dirt they dug, nine years\nof it.)", "* (Somebody's put a flag on top. It's\na spoon.)");
+			m.Stand(Own("Spoil", 57, 12), 318f, 135f, true, "* (All the dirt they ever dug. It\nnever got smaller.)", "* (Somebody's put a flag on top. It's\na spoon.)");
 			Place(m, new DarkCast
 			{
 				Key = "SilverOut", Kind = Silver, When = "spared:Crew", Feet = new Vector2(282f, 171f),

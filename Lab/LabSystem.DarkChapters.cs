@@ -478,7 +478,7 @@ namespace MercyMode.Lab
 		private IEnumerable DarkFilmRun()
 		{
 			foreach (int seed in int.TryParse(Environment.GetEnvironmentVariable("MERCYMODE_DEMO_SEED"), out int one) ? new[] { one } : new[] { 3, 11 })
-			foreach (string way in Environment.GetEnvironmentVariable("MERCYMODE_DEMO_MAP") is string only ? new[] { only } : new[] { "customer", "night" })
+			foreach (string way in Environment.GetEnvironmentVariable("MERCYMODE_DEMO_MAP") is string only ? new[] { only } : new[] { "customer", "deposit", "night" })
 			{
 				foreach (object o in DarkFilm.Play(l => Log("    " + l), seed, way))
 					yield return o;

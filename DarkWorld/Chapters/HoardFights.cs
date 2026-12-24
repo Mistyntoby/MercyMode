@@ -47,8 +47,8 @@ namespace MercyMode.DarkWorld.Chapters
 	/// </summary>
 	public sealed class CoinRule : SpareRule
 	{
-		private const string Lost = "* {0} dropped her coin!\n* (It's in a frame. It's safe.)", Have = "* (You've got {0}'s coin.)\n* (It's warm.)", Brief = "* {0} lost her coin.",
-			Back = "* You hold it out. {0} snatches it. Then she says thank you. Then she drops it.", Mine = "* You put it in your pocket. {0} can hear it in there.",
+		private const string Lost = "* {0} dropped his coin!\n* (It's in a frame. It's safe.)", Have = "* (You've got {0}'s coin.)\n* (It's warm.)", Brief = "* {0} lost his coin.",
+			Back = "* You hold it out. {0} snatches it. Then he says thank you. Then he drops it.", Mine = "* You put it in your pocket. {0} can hear it in there.",
 			Look = "* You both look under things. It isn't there, but it's nice to have company.", NoCoin = "* You hold out nothing. {0} looks at it for a long time.";
 		private bool have;
 
@@ -364,7 +364,7 @@ namespace MercyMode.DarkWorld.Chapters
 	public class CrewEnemy : DarkEnemy
 	{
 		protected override string Arrival => "* THE 99 can't agree!";
-		protected override string CheckText => "* Nine years of digging. The only money in this whole bank.";
+		protected override string CheckText => "* 99 coppers in one coat. The only money in this whole bank.";
 		protected override string[] Bubbles => Npc is { active: true } && Mercy >= 100f
 			? new[] { "Motion carried!", "Who's got the legs?" }
 			: new[] { "[shake]ORDER![/shake]", "Point of order!", "OUT! OUT!", "HOME! It's warm!", "Is it lunch?", "Recount!" };

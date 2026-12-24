@@ -285,7 +285,7 @@ namespace MercyMode.DarkWorld.Chapters
 			return m;
 		}
 
-		/// <summary>She's got the number, and one coin, and she's not telling anybody about the coin.</summary>
+		/// <summary>He's got the number, and one coin, and he's not telling anybody about the coin.</summary>
 		private static DarkCast Guard(TicketLine line) => new()
 		{
 			Key = "Snout", Kind = Snout, When = "!beat:Snout", Feet = new Vector2(637.5f, 142.5f),
@@ -293,11 +293,11 @@ namespace MercyMode.DarkWorld.Chapters
 			{
 				new DarkScene("* SGT. SNOUT: If anyone asks, I\nsearched you. Thoroughly.", "* SGT. SNOUT: I didn't hear a\nrattle. Did you hear a rattle?") { When = "spared:Snout" },
 				new DarkScene("* SGT. SNOUT: Through the door,\ncitizen. Mind the coin.", "* SGT. SNOUT: What coin? WHO\nsaid coin?") { When = line.Done },
-				new DarkScene($"* SGT. SNOUT: {line.Serving}? It can't be {line.Serving}.\nI've never had to OPEN it.", "* SGT. SNOUT: Take this one for\nthe waiting room. It's a 1!", "* (She gives you a new ticket. It\nreally is a 1.)")
+				new DarkScene($"* SGT. SNOUT: {line.Serving}? It can't be {line.Serving}.\nI've never had to OPEN it.", "* SGT. SNOUT: Take this one for\nthe waiting room. It's a 1!", "* (He gives you a new ticket. It\nreally is a 1.)")
 				{
 					When = line.Ready, Sets = line.Done,
 					Ask = "* SGT. SNOUT: Any hammers on you?", Yes = "A few", No = "None",
-					IfYes = new DarkScene("* SGT. SNOUT: A FEW?!\n* (She pulls the alarm. It's her.)") { Fights = true },
+					IfYes = new DarkScene("* SGT. SNOUT: A FEW?!\n* (He pulls the alarm. It's him.)") { Fights = true },
 					IfNo = new DarkScene("* SGT. SNOUT: Good. Good.\nNever say that word again."),
 				},
 				new DarkScene("* SGT. SNOUT: Halt! Empty your\npockets! No, not OUT. In. IN!", $"* SGT. SNOUT: This is window 9.\nWindow 9 is for number {line.Serving}.") { When = "!met:Snout", Sets = "met:Snout" },
@@ -579,7 +579,7 @@ namespace MercyMode.DarkWorld.Chapters
 			() => new Converge((p, v) => TheHoard.Coin(ItemID.CopperCoin, p, v), Hard ? 54 : 68) { Count = Hard ? 9 : 7, Speed = 3.4f }.Lasting(TurnTicks));
 	}
 
-	/// <summary>A piggy bank on guard, with one coin to her name.</summary>
+	/// <summary>A piggy bank on guard, with one coin to his name.</summary>
 	public class SnoutEnemy : DarkEnemy
 	{
 		private static readonly Color Pink = new(255, 150, 180);
@@ -590,7 +590,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override SpareRule MakeRule() => new CoinRule();
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			() => new Ricochet((p, v) => Shots.Item(ItemID.PiggyBank, p, v, 0.8f, 0.9f, new Vector2(14f), rotate: true), Hard ? 28 : 38) { Speed = Hard ? 2.7f : 2.2f, Bounces = 3 }.Lasting(TurnTicks),
-			// What she sees when she shuts her eyes
+			// What he sees when he shuts his eyes
 			() => new Slam((p, v) => Shots.Item(ItemID.IronHammer, p, v, 1.3f, 1.1f, new Vector2(26f)), (p, v) => Shots.Ball(p, v, Pink, 0.7f), Hard ? 56 : 72) { Width = 36f, Shards = 3 }.Lasting(TurnTicks),
 			() => new Walkers((p, v) => TheHoard.Coin(ItemID.GoldCoin, p, v), Hard ? 28 : 40) { Speed = Hard ? 1.9f : 1.5f }.WithSoul(SoulMode.Blue).Lasting(TurnTicks));
 	}

@@ -332,7 +332,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			int n = Drawer(r);
 			var top = new CoinTop(new Vector2(210f, 168f), 132f, 57f, 2f, (x, y) => In(x, y, -1f, 162f, 120f, 198f));
-			var m = new ChapterMap("doors", new BankSkin(BankFloor.Of(new Color(140, 148, 200)), top, new Color(152, 160, 216)) { Rope = new Vector2(210f, 127.5f), Shut = Own("Barred") },
+			var m = new ChapterMap("doors", new BankSkin(BankFloor.Of(new Color(140, 148, 200)), top, new Color(152, 160, 216)) { Rope = new Vector2(210f, 127.5f), Shut = Own("Shut") },
 				"#####################",
 				"#####################",
 				"#####################",
@@ -341,31 +341,51 @@ namespace MercyMode.DarkWorld.Chapters
 				"#########GGG#########",
 				"######.........######",
 				"#####...........#####",
-				"6...............#####",
+				"6............Q..#####",
 				"6...............#####",
 				"#######.......#######",
 				"#####################")
 			{ LightSize = 0.46f, LightTint = new Color(210, 214, 250) };
-			m.Way('6', "behind").Way('7', "outside").Gate(BrimfulDone, "* (Two bars across it. He's put\nthem on the inside.)");
+			m.Way('6', "behind").Way('7', "outside").Gate("spared:Brimful", "* (Two bars across it. He's put\nthem on the inside.)");
 			m.Arrivals["7"] = new Vector2(210f, 138f);
 			m.Behind(Own("FarNight", far: 0.12f, sways: 1.5f), 210f, 262.5f);
 			m.Hang(Own("Doors"), 210f, 127.5f).Hang(Own("Mat"), 210f, 211.5f, "* (WELCOME. It's upside down.)\n* (No. You're on the inside.)");
-			Place(m, new DarkCast
+			// No fight here: he's in the way, until he isn't (BarredDoors)
+			var brimful = new DarkCast { Key = "Brimful", Kind = Brimful, When = "!spared:Brimful", Feet = new Vector2(210f, 150f) };
+			m.Cast.Add(brimful);
+			m.With(new BarredDoors("bars", brimful)
 			{
-				Key = "Brimful", Kind = Brimful, When = "!beat:Brimful&!spared:Brimful", Feet = new Vector2(210f, 171f),
-				Scenes = new[]
+				DoneBy = brimful,
+				Hello = new DarkScene($"* MR. BRIMFUL: {n}! You're not out,\nI'm LOOKING at you!", "* MR. BRIMFUL: Do you know what's\nout there? HANDS. They'd pick\nyou UP!", "* MR. BRIMFUL: These bars stay\nDOWN. And I stay HERE.", "* (One lifts from the left end.\nThe other from the right.)") { Sets = "met:Brimful" },
+				Ran = new[]
 				{
-					new DarkScene("* MR. BRIMFUL: The drawer's still\nwarm! We can forget all this!")
+					new DarkScene("* MR. BRIMFUL: DOWN! Hff. I\nhaven't run since... I haven't\nrun.", "* MR. BRIMFUL: But I'm awake now!\nI'll be there before you are!\nHff. EVERY time!"),
+					new DarkScene("* (Something falls out of him.)\n* (It's the key somebody left.)", "* MR. BRIMFUL: Leave it. LEAVE\nIT. I've got two hands and\nthere's two bars.", "* MR. BRIMFUL: Go on, then! Come\nand take them off me!"),
+				},
+				InTheWay = new[]
+				{
+					new DarkScene("* (He's in the way. All of him.)"),
+					new DarkScene("* (He got here first. He looks\nvery pleased, and very purple.)"),
+					new DarkScene("* (He sees you come, and holds on\ntighter. The door creaks.)"),
+				},
+				Hints = new[]
+				{
+					new DarkScene("* (He's in the way. He does turn\nround about as fast as a safe.)"),
+					new DarkScene("* (He's here first again. He'd\nneed a sit down after one more\ndash like that.)"),
+					new DarkScene("* (He only holds that tight while\nyou're this close.)"),
+				},
+				Done = new DarkScene("* (He looks for you. You're all\nthe way back there.)", "* MR. BRIMFUL: ...You're not even\npulling.", "* MR. BRIMFUL: Then what am I\nholding?")
+				{
+					Then = new DarkScene("* (He puts one bar down. Then the\nother. Then he can't think what\nto do with his hands.)", "* (He picks up the key. He doesn't\nput it back in.)")
 					{
-						When = "met:Brimful",
-						Then = new DarkScene { Ask = "* (Go back in?)", Yes = "No", No = "Think", IfYes = new DarkScene { Fights = true } },
+						Sets = "bars:down",
+						Then = new DarkScene { Moves = new[] { DarkMove.Walk("Brimful", 'Q'), DarkMove.Turn("Brimful", -1), DarkMove.Wait(20) }, Then = new DarkScene { Sets = "spared:Brimful" } },
 					},
-					new DarkScene($"* MR. BRIMFUL: {n}! You're not out,\nI'm LOOKING at you!", "* MR. BRIMFUL: Do you know what's\nout there? HANDS. They'd pick\nyou UP!", "* MR. BRIMFUL: You'd get a\nscratch. A SCRATCH! And then\nwhere would we be?") { Sets = "met:Brimful", Fights = true },
 				},
 			});
 			Place(m, new DarkCast
 			{
-				Key = "BrimfulDoor", Kind = Brimful, When = "spared:Brimful", Feet = new Vector2(276f, 157.5f),
+				Key = "BrimfulDoor", Kind = Brimful, When = "spared:Brimful", Feet = m.Mark('Q'),
 				Scenes = new[]
 				{
 					new DarkScene("* MR. BRIMFUL: ...What's it like?")

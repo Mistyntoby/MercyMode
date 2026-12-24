@@ -154,10 +154,14 @@ def plank():
 
 def tally():
     """Scratched in the dark, and every fifth one is a face."""
-    p = Draw(56, 36); q = random.Random(9)
+    p = Draw(64, 56); q = random.Random(9)
+    # three planks nailed to two posts: it stands on the floor and the marks don't touch it
+    for x in (6, 54): p.box(x, 2, 4, 54, EA[4]); p.box(x + 1, 3, 2, 52, EA[3])
+    for j in range(3):
+        p.slab(0, 1 + j * 13, 64, 12, '#5c4030', line='#2c1e1c'); p.box(1, 2 + j * 13, 62, 1, '#74543c'); p.dots('#2c1e1c', (7, 4 + j * 13), (56, 9 + j * 13))
     for j in range(3):
         for i in range(4):
-            x, y = 2 + i * 14, 2 + j * 12; col = EA[2] if (i + j) % 3 else EA[1]
+            x, y = 6 + i * 14, 3 + j * 13; col = EA[2] if (i + j) % 3 else EA[1]
             for k in range(4): p.path([(x + k * 2.4, y + q.randrange(2)), (x + k * 2.4 + q.choice((-1, 0, 0)), y + 7)], col)
             if (i, j) == (3, 2): continue
             # it starts as a line through them, gets eyes, and then it's only eyes
@@ -292,7 +296,16 @@ def removed():
 
 
 def portrait():
-    """Himself, painted full."""
+    """Himself, painted full, on a cord that goes up into the dark."""
+    b = Draw(34, 70)
+    for k in range(29):
+        c = tuple(int(v * min(1, .25 + k / 24)) for v in (152, 104, 58));
+        x = max(0, k - 14) // 2
+        b.dots('#%02x%02x%02x' % c, (16 - x, k), (17 + x, k))
+    f = portrait_frame(); b.p.im.alpha_composite(f.p.im, (0, 28)); return b
+
+
+def portrait_frame():
     p = Draw(34, 42); GO, W = ('#e0bc6c', '#cc9c48', '#98683a', '#583820', '#34222a'), ('#bc8458', '#a46c46', '#7c4c38')
     p.slab(0, 0, 34, 42, GO[1], line=GO[4]); p.box(1, 1, 32, 1, GO[0]); p.box(1, 1, 1, 39, GO[0]); p.box(31, 2, 2, 39, GO[2]); p.box(1, 39, 32, 2, GO[2]); p.slab(4, 4, 26, 34, '#4c6458', line=GO[4]); p.fill([(5, 5), (28, 5), (5, 22)], '#5c7868')
     # coins up to here
@@ -412,6 +425,20 @@ def mini(p, z=5):
     return out
 
 
+def rest(f):
+    """The other ninety-five: as many as fit, three deep, and none of them can see."""
+    p = Draw(58, 40); q = random.Random(95)
+    for j in range(4):
+        for i in range(4):
+            up = (i * 3 + j + f) % 3 == 0
+            x, y = 2 + i * 12 + (0 if j % 2 else 6), 1 + j * 8 - (1 if up and j else 0); tall = penny(2 if q.random() < .3 else 0)
+            for a in range(tall.w):
+                for b in range(tall.h):
+                    c = tall.p.im.getpixel((a, b))
+                    if c[3] and 0 <= x + a - 2 < 58 and 0 <= y + b - 3 < 40: p.p.im.putpixel((x + a - 2, y + b - 3), tuple(int(v * (.62 + .126 * j)) for v in c[:3]) + (255,))
+    return p
+
+
 def penny(f):
     """One of the ninety-nine, out by itself: on tiptoe, or running."""
     p = Draw(18, 20); step = f % 2; run = f >= 2; y = 0 if step == 0 else 1
@@ -428,4 +455,5 @@ if __name__ == '__main__':
         big(draw().p.im).save(f'{OUT}/{name}.png')
     for name in MODEL:
         big(mini(PIECES[name]()).p.im).save(f'{OUT}/Mini{name}.png')
+    sheet([rest(i) for i in range(4)]).save(f'{PEOPLE}/Queue.png')
     sheet([penny(i) for i in range(4)]).save(f'{PEOPLE}/Penny.png')

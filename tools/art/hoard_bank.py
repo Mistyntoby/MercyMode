@@ -865,14 +865,27 @@ def book():
 N0, N1, N2, N3 = '#c0c8f0', '#7c84c4', '#4c4e8c', '#282850'
 
 
+def bar(end):
+    """One of the two across the front doors: it lifts by the ring at this end."""
+    p = Draw(86, 8)
+    p.slab(9, 1, 68, 6, '#8a5838'); p.box(10, 2, 66, 1, '#b07840'); p.box(10, 5, 66, 1, '#6c4030')
+    for x in (24, 59): p.box(x, 1, 3, 6, '#5c6078'); p.box(x, 2, 3, 1, '#8c90a8')
+    p.oval(end - 4, 0, 9, 8, GOLD); p.box(end - 1, 3, 3, 2, K)
+    return p
+
+
+def key_out():
+    p = Draw(13, 7)
+    p.oval(0, 0, 7, 7, GOLD); p.box(3, 3, 1, 1, K); p.box(6, 2, 7, 3, K); p.box(6, 3, 6, 1, GOLD); p.box(9, 4, 3, 3, K); p.box(10, 4, 1, 2, GOLD)
+    return p
+
+
 def doors(shut):
     p = Draw(76, 60)
     if shut:
         for x, d in ((9, 1), (38, -1)):
             p.box(x, 10, 29, 50, N2); p.box(x + 3, 14, 23, 18, N3); p.box(x + 3, 36, 23, 20, N3); p.box(x + 4, 15, 21, 1, N1); p.box(x + 4, 37, 21, 1, N1)
         p.box(37, 10, 2, 50, K); p.oval(29, 32, 6, 6, GOLD); p.oval(41, 32, 6, 6, GOLD)
-        # a bar across it, and one across that
-        p.slab(6, 25, 64, 6, '#b07840'); p.box(7, 26, 62, 1, GOLD); p.slab(6, 43, 64, 6, '#b07840'); p.box(7, 44, 62, 1, GOLD)
         return p
     p.slab(0, 4, 76, 56, N1); p.box(1, 5, 74, 1, N0); p.shape([(4, 5), (38, 0), (72, 5)], N1); p.box(9, 10, 58, 50, '#0c1030')
     # it's out there: stars, and the light
@@ -921,7 +934,7 @@ PIECES = dict(
     Jar=lambda: jar(False), JarLit=lambda: jar(True), Boot=boot, Cup=cup, Spool=spool, Clock=clock, FarShelf=lambda: far('Shelf', 420),
     FarLabels=lambda: labels(260, 170, 3), **{f'Copper{k}': (lambda k=k: copper_one(k)) for k in range(5)}, FarTubes=lambda: far('Tubes'),
     Heap=heap, Pointer=pointer, Glove=glove, FarGloves=lambda: far('Gloves'), Backside=counter_back, Book=book, Flapdoor=flapdoor, FarBack=lambda: far('Back'),
-    Doors=lambda: doors(False), Barred=lambda: doors(True), Mat=mat, Stop=stop, Suitcase=suitcase, FarNight=lambda: far('Night'),
+    Doors=lambda: doors(False), Shut=lambda: doors(True), BarL=lambda: bar(5), BarR=lambda: bar(75), KeyOut=key_out, Mat=mat, Stop=stop, Suitcase=suitcase, FarNight=lambda: far('Night'),
     # the lobby
     Counter=counter, Vault=vault, Machine=machine, Plant=tree, Rope=lambda: posts(52, 3), Barrier=lambda: posts(28, 2, True), Serving=board, Crest=crest,
     FarLobby=lambda: columns(290, 176, ((24, 34, 180, -9), (212, 16, 60, -9), (274, 38, 180, -9))),

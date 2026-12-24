@@ -32,7 +32,7 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>Where feet go on a bridge.</summary>
 		private const float Path = 195f;
 
-		private static readonly Color Ink = new(26, 20, 40), Black = new(12, 10, 20), Hand = new(240, 200, 150);
+		private static readonly Color Ink = new(26, 20, 40), Black = new(12, 10, 20), Hand = new(240, 200, 150), Penny = new(200, 112, 64);
 
 		private readonly Thing[] things;
 		private readonly Gap[] gaps;
@@ -52,6 +52,10 @@ namespace MercyMode.DarkWorld.Chapters
 		private int[] at;
 		/// <summary>The table they're at, or -1; what's between the fingers (the player is one past the things), and where the hand is.</summary>
 		private int table = -1, holding = -1, hand;
+		/// <summary>There's only the one table, however many places it's used in: where it is, and the crew under it carries it after them.</summary>
+		private int place;
+		private float stands;
+		private bool dents;
 		private Way? last;
 		private int heldFor;
 
@@ -82,7 +86,8 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private float Wide => Room.PixelW / Small + Rim * 2f;
 		/// <summary>The model's top left corner, on table n.</summary>
-		private Vector2 Corner(int n) => new(Step(tables[n].X - Room.PixelW / Small / 2f), Step(tables[n].Y - 13.5f - Rim * 2f - Tray - Tall));
+		private Vector2 Corner(int n) => new(Step((n == place ? stands : tables[n].X) - Room.PixelW / Small / 2f), Step(tables[n].Y - 13.5f - Rim * 2f - Tray - Tall) - (n == place && Carried ? 6f + (Math.Abs(tables[n].X - stands) % 24f < 12f ? 1.5f : 0f) : 0f));
+		private bool Carried => Math.Abs(stands - tables[place].X) > 0.1f;
 		private Vector2 In(int n, Vector2 room) => Corner(n) + new Vector2(room.X / Small, (room.Y - Up) / Small);
 		private Vector2 Slot(int n, int thing) => Corner(n) + new Vector2(16.5f + thing * 30f, Tall + Rim + Tray - 3f);
 		/// <summary>In front of it.</summary>
@@ -118,6 +123,7 @@ namespace MercyMode.DarkWorld.Chapters
 		public override void Enter()
 		{
 			(table, holding, move) = (-1, -1, Move.None);
+			(place, stands, dents) = (0, tables[0].X, false);
 			over = Room.All('V');
 			if (Solved)
 				return;
@@ -145,7 +151,7 @@ namespace MercyMode.DarkWorld.Chapters
 			}
 			if (Solved)
 				return false;
-			for (int n = 0; n < tables.Length; n++)
+			for (int n = place; n == place && !Carried; n++)
 				if (new RectangleF(tables[n].X - Wide / 2f, tables[n].Y - 9f, Wide, 12f).Touches(reach))
 				{
 					(table, holding, hand, last, heldFor, stood) = (n, -1, 0, Way.Up, 0, feet);
@@ -155,6 +161,12 @@ namespace MercyMode.DarkWorld.Chapters
 					return true;
 				}
 			return false;
+		}
+
+		public override bool Blocks(RectangleF r)
+		{
+			var legs = new RectangleF(tables[place].X - Wide / 2f, tables[place].Y - 21f, Wide, 21f);
+			return !Carried && !DarkStory.AllOpen && legs.Touches(r) && !legs.Touches(DarkWorldSystem.Box(DarkWorldSystem.Pos));
 		}
 
 		private void Act(Vector2 feet)
@@ -282,6 +294,15 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			if (!Solved && !Self && feet.X > gaps[^1].To + 12f)
 				Across();
+			// Off it goes behind them, once they're nearer to its other place than to this one
+			int near = place;
+			for (int n = 0; n < tables.Length; n++)
+				if (Math.Abs(tables[n].X - feet.X) < Math.Abs(tables[near].X - feet.X) - 30f)
+					near = n;
+			dents |= near != place;
+			place = near;
+			float d = tables[place].X - stands;
+			stands = Math.Abs(d) <= 3f ? tables[place].X : stands + Math.Sign(d) * 3f;
 		}
 
 		/// <summary>From now on there's something to walk on everywhere.</summary>
@@ -379,6 +400,8 @@ namespace MercyMode.DarkWorld.Chapters
 					if (table >= 0)
 						yield return PuzzleStep.Hold(Way.Down, 4);
 					yield return PuzzleStep.Walk(Before(n));
+					while (place != n || Carried)
+						yield return PuzzleStep.Wait(1);
 					yield return PuzzleStep.Press(Way.Up);
 				}
 				foreach (PuzzleStep s in Point(thing))
@@ -423,17 +446,30 @@ namespace MercyMode.DarkWorld.Chapters
 			}
 			if (Self && holding == You)
 				DrDraw.Rect(Step(DarkWorldSystem.Feet.X) - 9f, Step(stood.Y) - 1.5f, 18f, 3f, Ink * 0.4f);
+			// Where it was there are four dents in the floor
 			for (int n = 0; n < tables.Length; n++)
-			{
-				int one = n;
-				Room.Actors.Add((tables[n].Y, () => DrawTable(one, age)));
-			}
+				if (n != place && dents)
+					foreach (float x in new[] { -Wide / 2f + 3f, Wide / 2f - 10.5f })
+						for (int k = 0; k < 2; k++)
+							Box(tables[n].X + x, tables[n].Y - 3f - k * 12f, 7.5f, 3f, Color.Lerp(tile, Ink, 0.22f));
+			Room.Actors.Add((tables[place].Y, () => DrawTable(place, age)));
 		}
 
 		private void DrawTable(int n, int age)
 		{
 			Vector2 c = Corner(n);
 			float w = Wide, left = c.X - Rim, top = c.Y - Rim, deep = Tall + Tray + Rim * 2f;
+			if (Carried)
+				for (int i = 0; i < 4; i++)
+				{
+					// (Whoever's under it: only their feet show)
+					float x = left + w * (i + 0.5f) / 4f;
+					bool up = ((int)(stands / 9f) + i) % 2 == 0;
+					Box(x - 9f, top + deep + 3f, 18f, 12f, Ink);
+					Box(x - 7.5f, top + deep + 3f, 15f, 10.5f, Penny);
+					Box(x - 6f, top + deep + 13.5f, 4.5f, up ? 3f : 6f, Ink);
+					Box(x + 3f, top + deep + 13.5f, 4.5f, up ? 6f : 3f, Ink);
+				}
 			// Four legs, a top with a rim, and the black there is round everything
 			foreach (float x in new[] { left + 3f, left + w - 10.5f })
 			{
@@ -467,10 +503,9 @@ namespace MercyMode.DarkWorld.Chapters
 					mini[i].Draw(Step(In(n, new Vector2(gaps[at[i]].Middle, 204f))), false);
 			foreach (var (art, feet) in marks.OrderBy(m => m.feet.Y))
 				art.Draw(Step(In(n, feet)), false);
-			for (int k = 0; k < tables.Length; k++)
 			{
 				// (With a table in it)
-				Vector2 t = Step(In(n, tables[k]));
+				Vector2 t = Step(In(n, new Vector2(stands, tables[n].Y)));
 				Box(t.X - Wide / Small / 2f, t.Y - 9f, Wide / Small, 7.5f, wood);
 				Box(t.X - Wide / Small / 2f + 1.5f, t.Y - 7.5f, Wide / Small - 3f, 3f, Black);
 				Box(t.X - Wide / Small / 2f, t.Y - 1.5f, Wide / Small, 1.5f, dark);

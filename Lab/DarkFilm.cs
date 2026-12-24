@@ -315,9 +315,9 @@ namespace MercyMode.Lab
 					foreach (object o in Snap(still + "-after"))
 						yield return o;
 				}
-				if (map.Name is "fountain" or "dawn")
+				if (map.Name is "fountain" or "dawn" or "outside")
 				{
-					foreach (object o in Talk(t => Is(t, map.Name == "dawn" ? "SilverOut" : "BrimfulAfter")))
+					foreach (object o in Talk(t => Is(t, map.Name switch { "dawn" => "SilverOut", "outside" => "SipOut", _ => "BrimfulAfter" })))
 						yield return o;
 					foreach (object o in Snap(still + "-after"))
 						yield return o;
