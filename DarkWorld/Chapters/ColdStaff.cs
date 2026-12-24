@@ -34,17 +34,14 @@ namespace MercyMode.DarkWorld.Chapters
 				Look(m, 208f, 106f, 30f, Label(what));
 			}
 			Look(m, 158f, 106f, 20f, dice.Pick(new[] { "* (Mittens on strings. The strings are three feet long.)", "* (Somebody's lunch. It's a smaller lunch, frozen.)", "* (A photo of a beach, turned to the wall.)" }));
-			m.Step('e', null, new DarkScene("* (One of the lockers is breathing.)", "* FLINKA: Occupied! It's occupied! I'm fine!") { When = "!heat&!breath&!beat:Flinka", Sets = "breath" },
-				// It's a small locker, and she's a large warm animal
-				new DarkScene("* (The locker is steaming.)", "* FLINKA: It's warm! It's never warm! It's like being hugged by a whole building!", "* FLINKA: I'm coming out, mind out, I can't, I've got my arms out!") { When = "heat&!steam&!beat:Flinka&!spared:Flinka", Sets = "steam&touches+1", Fights = true });
+			m.Step('e', null, new DarkScene("* (One of the lockers is breathing.)", "* FLINKA: Occupied! It's occupied! I'm fine!") { When = "!heat&!breath&!beat:Flinka", Sets = "breath" });
 			Person(m, 'E', new DarkCast
 			{
-				Key = "Flinka", Kind = Flinka, When = "!beat:Flinka",
+				Key = "Flinka", Kind = Flinka, When = "!beat:Flinka&!heat|spared:Flinka",
 				Scenes = new[]
 				{
 					new DarkScene("* FLINKA: I squeezed him because he looked cold, and he's a snowman!", "* FLINKA: He's meant to look cold!", "* FLINKA: So now I point. Pointing's all anybody does here.") { When = "spared:Flinka&!squeezed", Sets = "squeezed" },
 					Fluffy()[0],
-					new DarkScene("* FLINKA: Don't come any closer, I'm boiling, I'm going to hug something!") { When = "heat", Fights = true, Sets = "touches+1" },
 					new DarkScene("* FLINKA: It's cosy, it touches you on four sides, it doesn't mind, it's a locker.")
 					{
 						Ask = "* (Shut the door again?)", Yes = "Leave it", No = "Gently",
@@ -64,10 +61,20 @@ namespace MercyMode.DarkWorld.Chapters
 			int first = 3 + dice.Next(2), second = first + 5 + dice.Next(2), ice = second + 5, tea = ice + 5, end = tea + 4;
 			var plan = new Plan(end + 5, 10).Fill(1, 5, end + 3, 3).Fill(first, 4, 2, 1).Fill(second, 4, 2, 1).Fill(tea, 4, 2, 1)
 				.Fill(first, 3, 2, 1, swap ? '3' : '2').Fill(second, 3, 2, 1, swap ? '2' : '3').Fill(tea, 3, 2, 1, '4')
-				.Fill(ice, 5, 1, 3, 'w').Fill(end, 5, 1, 3, 'G').Fill(0, 5, 1, 3, '1').Fill(end + 4, 5, 1, 3, '5');
+				.Fill(ice, 5, 1, 3, 'w').Fill(end, 5, 1, 3, 'G').Fill(0, 5, 1, 3, '1').Fill(end + 4, 5, 1, 3, '5').Set(ice - 1, 5, 'E').Fill(ice - 3, 5, 1, 3, 'z');
 			var m = new ChapterMap("corridor", Skin(false, ColdSkin.Wall.Staff, back: ColdSkin.Back.Boards), plan.Rows) { Lively = true };
 			m.Way('1', "lockers").Way('2', "canteen").Way('3', "boiler").Way('4', "tea").Way('5', "laundry").Gate("solved:tea", "* (LAUNDRY. STAFF WHO HAVE HAD THEIR TEA ONLY.)");
 			m.With(new HeatPuzzle("corridor", new Point(ice + 2, 6)) { Needs = HeatPuzzle.Heat });
+			// It's a small locker, and she's a large warm animal: with the heating on she's out here
+			var hot = new DarkCast
+			{
+				Key = "Flinka", Kind = Flinka, When = "heat&!beat:Flinka&!spared:Flinka", Scenes = new[]
+				{
+					new DarkScene("* FLINKA: Don't come any closer, I'm boiling, I'm going to hug something!") { Fights = true, Sets = "touches+1" },
+				},
+			};
+			Person(m, 'E', hot);
+			m.Step('z', hot, new DarkScene("* FLINKA: It's warm! It's never warm! It's like being hugged by a whole building!", "* FLINKA: I had to come out, mind out, I can't, I've got my arms out!") { When = "heat&!steam&!beat:Flinka&!spared:Flinka", Sets = "steam&touches+1", Fights = true });
 			foreach ((int at, int which) in new[] { (first, swap ? 1 : 0), (second, swap ? 0 : 1), (tea, 2) })
 				m.Hang(Big("Frame" + which), (at + 1) * T, 105f);
 			string knock = "* (KNOCK, says the door. It says it on the inside, too.)";
