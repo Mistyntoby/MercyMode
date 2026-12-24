@@ -633,7 +633,7 @@ def mix(a, b, t):
     a, b = ([int(q[i:i + 2], 16) for i in (1, 3, 5)] for q in (a, b)); return '#%02x%02x%02x' % tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
 
-FAR = dict(Lobby='#13201f', Hall='#21151c', Vaults='#211a14', Waiting='#1d1b13', Last='#121a26',
+FAR = dict(Alley='#151626', Dugout='#231719', Tunnel='#221a13', Shift='#1b1826', Office='#181c13', Emptied='#141826', Dawn='#2a1a26', Lobby='#13201f', Hall='#21151c', Vaults='#211a14', Waiting='#1d1b13', Last='#121a26',
            Drawer='#1c1424', Shelf='#21170f', Tubes='#101c22', Gloves='#171c12', Back='#101a16', Night='#141432')
 
 

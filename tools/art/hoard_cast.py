@@ -123,17 +123,17 @@ def silver(f):
         art(p, 2, 17, [r.replace('wow' if u == n % 2 else '---', 'ooo') for n, r in enumerate([
             '.....kaaooooorrbck.....',
             '....kaabbkoorrkbbcck...',
-            '...kaabbckkkkkkcbbcck..',
-            '..kaabbbckookkkkbbcnk..',
-            '..kabbbcnkwowkkkcbcnck.',
-            '..kabbbbcnkkwowkcbcnck.',
-            '...kabbbbcukkkkkcbcnck.',
-            '....kkbboookwowkcbcnck.',
-            '..kkabckrrrkkkkkcbkook.',
-            '..kabbbkoookkwowcbkrrk.',
-            '..kabbbkkkkkkkkkcbkook.',
-            '..kccccccnkkkkkccnkkkk.',
-            '...kkkkkkkkkkkkkkkk....'])], u=RAMPS['tan'][2], **of)
+            '...kaabbbckkkkkkcbbcck.',
+            '..kaabbbcckookkkcbbcnk.',
+            '..kabbbcnckwowkkcbbcnck',
+            '..kabbbcnckkkwowkcbcnck',
+            '..kabbbbccnkkookkcbcnck',
+            '..kcbbbbbbkookwowcbcnck',
+            '...kccbbbbkookookcbkook',
+            '....kknnnnkrrkwowcbkrrk',
+            '....kabbbcnkkkookcbkook',
+            '....kcccccnkkkkkkcnkkkk',
+            '....kkkkkkkkkkkkkkk....'])], u=RAMPS['tan'][2], **of)
     else:
         art(p, 2, 17 + y, [
             '.....kaaooooorrbck.....',
@@ -267,7 +267,7 @@ def sip(f):
             '.....kkgabbbccchkk....',
             '.......kkkkkkkkk......'], **of)
         # a fist up by its chin
-        art(p, 1, 11 + u, ['.kkkk.', 'kssStk', 'ksSStk', 'kSSttk', '.aabc.', '.aabc.'][:6 if u == 0 else 5], **of)
+        art(p, 0, 12 + u, ['.kkk.', 'ksSSk', 'ksStk', 'kSttk', '.abc.', '.abc.'][:6 - u], **of)
     else:
         art(p, 2, 16 + y, [
             '....kkghhhhhhhhikk....',
@@ -294,7 +294,7 @@ def sip(f):
     rim = RAMPS['gla'][2]
     if riled:
         art(q, 7, 7, ['....gggg..', 'k..gwwwwg.', 'kk.gkkkkg.', 'wk.gwkkwg.', '....gggg..', '.kkkkkk...', '.kwwwwk...', '..kkkk....'], g=rim); disc(q, 11 + u, 1.4, 1.6, 1.5, RAMPS['crk'][1], None)
-        q.dots(RAMPS['red'][1], (3, 6 - u), (22, 4 + u), (2, 9 + u))
+        [q.slab(x, yy, 4, 4, '#e8525c') for x, yy in ((1, 5 - u), (21, 1 + u))]
     else:
         art(q, 7, 8, ['....gggg..', '...gwwwwg.', 'wk.gwkkwg.', 'wk.gwkkwg.', '....gggg..', '..........', '..kkkk....'], g=rim)
     onto(p, q, y)
@@ -302,12 +302,16 @@ def sip(f):
     return p
 
 
+# yellow for the key he is, and something older for his face
+BOW, PLATE = ('#f0d470', '#dcb848', '#a88030', '#54401c'), ('#ccc08c', '#b4a670', '#867a50', '#403a2c')
+
+
 def turnkey(f):
     """Turnkey: a golden key. They work once."""
     riled, u = f >= 2, f % 2; s = u if riled else 0; y = 0 if riled else u
-    p = Draw(27, 36); of = cloth(gre='abcn', bra='yozq')
+    p = Draw(27, 36); of = dict(cloth(gre='abcn'), **dict(zip('YOZ', BOW)), **dict(zip('yoz', PLATE)))
     # the other end of him, that goes in the door
-    art(p, 10, 28, ['kyozk....', 'kyozkkkk.', 'kyooooozk', 'kyozkkzzk', 'kyozkkkk.', 'kyoooozk.', '.kkkkkkk.'], **of)
+    art(p, 10, 28, ['kYOZk....', 'kYOZkkkk.', 'kYOOOOOZk', 'kYOZkkZZk', 'kYOZkkkk.', 'kYOOOOZk.', '.kkkkkkk.'], **of)
     if riled:
         art(p, 2, 19, [
             '......kabwwwwbbck.....',
@@ -339,19 +343,26 @@ def turnkey(f):
             '..kabbbccbbbcbbbbcccnk',
             '..kkkkkkkkkkkkkkkkkkk.'][:11 - y] + ['..kkkkkkkkkkkkkkkkkkk.'], **of)
     q = Draw(27, 36)
-    # the bow: three rings
-    for x, yy in ((7.5, 6), (18.5, 6), (13, 4)):
-        disc(q, x + s, yy, 3.6, 3.5, BRA[0]); q.box(int(x) - (0 if x % 1 else 1) + s, int(yy) - 1, 2, 2, K)
-    # a plate for a face, and only two eyes and a mouth on it: all he does is look where it's coming from
-    q.slab(7 + s, 8, 13, 12, BRA[0]); q.box(17 + s, 9, 2, 10, BRA[1]); soften(q, (*BRA, 'bra'))
-    for x, yy in ((10, 5), (21, 5), (15, 3)): q.box(x + s, yy, 1, 3, RAMPS['bra'][2])
+    # the bow: one ring of flat yellow brass, and through it there's whatever's behind him
+    for yy in range(14):
+        for x in range(-1, 20):
+            far = ((x - 9) / 6.7) ** 2 + ((yy - 8) / 5.7) ** 2; hole = ((x - 9) / 3.4) ** 2 + ((yy - 8) / 2.7) ** 2
+            # (Three knobs on it, as the old ones have)
+            knob = min((x - a) ** 2 + (yy - b) ** 2 for a, b in ((9, 2), (1.5, 8), (16.5, 8)))
+            if (far <= 1 or knob <= 5.3) and hole > 1:
+                edge = far > .7 and knob > 2.4 or hole < 1.8
+                q.box(4 + s + x, yy, 1, 1, BOW[3] if edge else BOW[0] if yy < 4 and x < 13 or x < 4 and yy < 8 else BOW[2] if x > 14 or yy > 11 else BOW[1])
+    # a collar, as keys have, and a plate for a face in an older metal. Two small eyes and a line: all he does is look away from it
+    q.slab(9 + s, 11, 9, 3, BOW[1], line=BOW[3]); q.slab(7 + s, 13, 13, 8, PLATE[1], line=PLATE[3]); q.box(8 + s, 14, 10, 1, PLATE[0]); q.box(17 + s, 14, 2, 6, PLATE[2])
     if riled:
-        art(q, 8 + s, 10, ['w...ww....', 'ww.wwww...', 'kw.wkww...', 'ww.wwww...', 'w...ww....', '..........', '.kkkkk....', '.kwwwk....', '.kkkkk....'])
-        q.dots('#a8d0e0', (4, 10 + u), (22, 11 - u), (4, 9 + u))
+        # (brows up in the middle, and a mouth that won't keep still)
+        q.box(10 + s, 15, 1, 2, K); q.box(14 + s, 15, 1, 2, K); q.dots(PLATE[2], (9 + s, 15), (10 + s, 14), (14 + s, 14), (15 + s, 15))
+        q.dots(K, *((x + s, 19 - (x // 2 + u) % 2) for x in range(10, 15)))
+        q.dots('#a8d0e0', (4, 14 + u), (22, 15 - u), (4, 13 + u))
     else:
-        art(q, 8 + s, 10, ['w...ww....', 'ww.wwww...', 'kw.kkww...', 'kw.kkww...', 'w...ww....', '..........', '..kkk.....', '.....k....']); q.dots('#a8d0e0', (21, 11), (21, 12))
+        q.box(9, 15, 1, 2, K); q.box(13, 15, 1, 2, K); q.box(9, 14, 2, 1, PLATE[2]); q.box(13, 14, 2, 1, PLATE[2]); q.dots(K, (10, 19), (11, 19), (12, 18), (13, 18)); q.dots('#a8d0e0', (21, 14), (21, 15))
     onto(p, q, y)
-    own_lines(p, 'gre', 'bra')
+    own_lines(p, 'gre'); tint(p, (BOW[3], *BOW), (PLATE[3], *PLATE))
     return p
 
 
@@ -406,7 +417,7 @@ def brimful(f):
     q.slab(8, 9 + h, 30, 4, GOL[0]); q.box(9, 11 + h, 28, 1, GOL[1]); q.slab(20, 8 + h, 5, 6, GOL[0]); q.box(22, 10 + h, 1, 2, K)
     soften(q, (*WOO, 'woo'), (*GOL, 'gol'))
     if riled:
-        art(q, 15, 14, ['cc...cccc..', '.cc.cccc...', '..c.cc.....'], c='#e06450')
+        art(q, 15, 14, ['cc....cccc.', '.cc..ccc...', '..c..c.....'], c='#e06450')
     else:
         art(q, 15, 14, ['ggg.ggggg..', 'gkg.ggkgg..', 'ggg.ggggg..'], g='#f0dc94')
     onto(p, q, 1 + y - (1 if riled else 0))
