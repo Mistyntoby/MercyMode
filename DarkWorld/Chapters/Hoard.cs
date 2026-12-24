@@ -571,15 +571,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string Arrival => "* MR. SILVER rattled up!";
 		protected override string CheckText => "* One silver coin. Definitely not 99 coppers in a coat.";
 		protected override string[] Bubbles => new[] { "I am ONE coin.", "We... I mean I!", "Exact change!", "[shake]Rattle.[/shake]", "Hold the legs!" };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* {0}'s coat pops a button. A copper looks out.", "* {0} lost a button.", "Button", "Do up\nhis coat",
-				"* You do the button up. The copper winks at you. You saw nothing.", "* You button a buttoned coat. Somebody inside says ow."),
-			new("* {0} is arguing. It's 49 to 49, one asleep.", "* {0} can't decide.", "Vote", "Break\nthe tie",
-				"* You vote for the left leg. {0} can walk again.", "* You call a vote. Nobody asked for one. Now there are parties."),
-			new("* {0} counts himself and comes up one short.", "* {0} is one short.", "Lend", "Lend him\na copper",
-				"* You lend him one copper. For a second, {0} is a real silver.", "* {0} has enough people in this coat, thank you."),
-		};
+		protected override SpareRule MakeRule() => new TurnsRule();
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			() => new CoinTopple((p, v) => TheHoard.Coin(ItemID.CopperCoin, p, v), Hard ? 74 : 92).Lasting(TurnTicks),
 			() => new Bouncers((p, v) => TheHoard.Coin(ItemID.CopperCoin, p, v), Hard ? 20 : 28).Lasting(TurnTicks),
@@ -595,15 +587,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string Arrival => "* SGT. SNOUT raised the alarm!";
 		protected override string CheckText => "* Guards a fortune of one coin. It's on the inside.";
 		protected override string[] Bubbles => new[] { "[shake]OINK![/shake]", "Hooves up!", "That wasn't a rattle!", "No sudden hammers!", "Clink." };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* {0} thinks she heard the word HAMMER.", "* {0} fears hammers.", "Promise", "Swear off\nhammers",
-				"* You promise. No hammers, ever. {0}'s ears come back up.", "* You say \"no hammers\". She hadn't been thinking about them."),
-			new("* {0} rattles with every step. She blames you.", "* {0} is rattling.", "Cough", "Cover up\nthe noise",
-				"* You cough each time she rattles. {0} nods at you, very slightly.", "* You cough for no reason. {0} asks for a doctor's note."),
-			new("* {0} wonders if her coin is still in there.", "* {0} misses her coin.", "Peek", "Look in\nthe slot",
-				"* You look in the slot. It's there, and it's shiny. {0} sniffs.", "* You look in the slot. {0} was in the middle of a sentence."),
-		};
+		protected override SpareRule MakeRule() => new CoinRule();
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			() => new Ricochet((p, v) => Shots.Item(ItemID.PiggyBank, p, v, 0.8f, 0.9f, new Vector2(14f), rotate: true), Hard ? 28 : 38) { Speed = Hard ? 2.7f : 2.2f, Bounces = 3 }.Lasting(TurnTicks),
 			// What she sees when she shuts her eyes
@@ -619,15 +603,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string Arrival => "* LAST SIP popped its cork!";
 		protected override string CheckText => "* Best before: the last boss. The last boss was years ago.";
 		protected override string[] Bubbles => new[] { "Is it NOW?", "Drink me! No, wait!", "[wave]Glug glug.[/wave]", "Save me for later!", "I'm the good one!" };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* {0} asks if this is the emergency.", "* {0} feels urgent.", "Calm", "Say it's\nfine",
-				"* You say it's only a normal day. {0} puts its cork back in.", "* You say to stay calm. Now {0} is sure something's wrong."),
-			new("* {0} has gone flat. All the red's at the bottom.", "* {0} has gone flat.", "Shake", "Shake it\nup",
-				"* You give it a good shake. {0} fizzes. It's got its colour back!", "* You shake it. It was full of bubbles. There's some on you."),
-			new("* {0} asks what happened to the other potions.", "* {0} misses the rest.", "Tell", "Tell it of\nthe others",
-				"* You say they were brave, and quick, and cherry. {0} salutes.", "* You bring up the others. {0} was having a nice time."),
-		};
+		protected override SpareRule MakeRule() => new HurtRule();
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			() => new Lobs((p, v) => Shots.Item(ItemID.HealingPotion, p, v, 0.9f, 0.9f, new Vector2(13f), rotate: true), Hard ? 24 : 34) { MakeSplash = (p, v) => Shots.Ball(p, v, Cherry, 0.6f, 0.8f), Splash = 2 }.Lasting(TurnTicks),
 			// Fizz
@@ -643,15 +619,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string Arrival => "* TURNKEY can't look!";
 		protected override string CheckText => "* Works once. Has been very careful about it.";
 		protected override string[] Bubbles => new[] { "Not the door!", "I only work ONCE!", "Try the window!", "[tremble]Is that a lock?[/tremble]", "Use a bomb!" };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* {0} saw the keyhole looking at him.", "* {0} saw a keyhole.", "Cover", "Hide the\nkeyhole",
-				"* You stand in front of it. What keyhole? {0} breathes out.", "* You cover a keyhole. {0} hadn't noticed that one."),
-			new("* {0} is writing his will. He owns one string.", "* {0} writes a will.", "Witness", "Sign as\nwitness",
-				"* You sign it. He leaves you the string. {0} feels lighter.", "* You ask about the will. WHAT will? What do you KNOW?"),
-			new("* {0} practises turning. A quarter, no further.", "* {0} is practising.", "Cheer", "Cheer\nhim on",
-				"* You cheer. {0} does a HALF turn. He's shaking, but he's smiling.", "* You cheer. {0} was standing still. He feels judged."),
-		};
+		protected override SpareRule MakeRule() => new QuarterRule();
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			() => new LaneDash((p, v) => Shots.Item(ItemID.GoldenKey, p, v, 1.2f, 1f, new Vector2(16f), rotate: true), Hard ? 40 : 54) { Speed = Hard ? 8f : 7f, AllowVertical = true }.Lasting(TurnTicks),
 			// Doors with a keyhole in them
@@ -672,15 +640,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string[] Bubbles => Calm
 			? new[] { "Clink.", "It's mine. It's really mine." }
 			: new[] { "MINE!", "Come back LATER!", "[shake]NO WITHDRAWALS![/shake]", "I'm FULL. Full, I say!", "Don't look inside!" };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* {0}'s lid creaks open. It echoes in there.", "* {0} sounds hollow.", "Deposit", "Put\nsomething in",
-				"* You drop a copper in. It rattles all the way down. {0} holds very still.", "* You go to put a coin in. {0} snaps shut. He's FULL, he says."),
-			new("* {0} counts his fortune. He keeps stopping at zero.", "* {0} is counting.", "Count", "Count\nwith him",
-				"* You count along. One. That was you. {0} has never got to one before.", "* You start counting. {0} tells you to mind your own zeros."),
-			new("* {0} is chewing on an old key. It isn't his.", "* {0} chews a key.", "Ask", "Ask about\nthe key",
-				"* Somebody left it in him, he says. They never said what for.", "* You ask about a key. WHAT KEY? {0} swallows something."),
-		};
+		protected override SpareRule MakeRule() => new LidRule();
 		public override EnemyAttack NextAttack(BattleSystem battle)
 		{
 			if (Calm)

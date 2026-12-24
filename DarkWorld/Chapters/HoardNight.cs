@@ -50,7 +50,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Arrivals["1"] = new Vector2(290f, 175f);
 			m.Behind(Own("FarAlley", far: 0.12f, sways: 1.5f), 210f, 262.5f);
 			m.Hang(Own("StaffDoor"), 174f, 126f);
-			Look(m, 174f, "* (STAFF ONLY.)\n* (There's a queue painted on the\nground, for if there's ever two.)", "", 45f, 126f);
+			Look(m, 174f, "* (STAFF ONLY.)", "* (There's a queue painted on the\nground, in case there's ever two.)", 45f, 126f);
 			m.Hang(Own("Hole"), 339f, 189f);
 			m.Stand(Own("Bins", 66, 12), 81f, 145.5f, true, "* (Two bins. Somebody's emptied one\ninto the other.)", "* (Nobody here can throw anything\naway.)");
 			m.Stand(Own("Lamp", 18, 6), 255f, 138f, true, "* (A street lamp.)\n* (There isn't a street.)", "");
@@ -130,8 +130,8 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Behind(Own("FarDugout", far: 0.12f, sways: 1.5f), 210f, 262.5f);
 			m.With(model);
 			Both(m, model, "Coat", 30, 9, 48f, 145.5f, "* (A coat on a hook. It looks lost\nwithout 99 people in it.)");
-			Both(m, model, "Bunks", 60, 0, 361.5f, 126f, "* (A bunk bed. It's 99 bunks high.)", "* (You can't see the top. Somebody\nup there wants a glass of water.)");
-			Copper(m, 1, 222f, 151.5f, new DarkScene("* SILVER 34: The spoon goes in the\nmodel. The model goes in the\nbank. It's simple.") { When = "how" }, new DarkScene("* SILVER 34: Have a look at the\ntable. Don't breathe on it."));
+			Both(m, model, "Bunks", 60, 0, 361.5f, 126f, "* (A bunk bed. It's 99 bunks high.)", "* (You can't see the top. There's a\nvoice up there, wanting water.)");
+			Copper(m, 1, 222f, 151.5f, new DarkScene("* SILVER 34: Spoon goes in the\nmodel. Model goes in the bank.\nIt's simple.") { When = "how" }, new DarkScene("* SILVER 34: Have a look at the\ntable. Don't breathe on it."));
 			Copper(m, 0, 75f, 199.5f,
 				new DarkScene("* SILVER 12: The little one? That's\nonly in there for scale.", "* SILVER 12: We glued it down. It\nkept wandering off.") { When = "how&!scale", Sets = "scale" },
 				new DarkScene("* SILVER 12: Did 34 say hello?\n...No. Don't tell me."));
@@ -150,9 +150,9 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Hang(Own("Tally"), 87f, 126f);
 			Look(m, 87f, "* (Tally marks. Nine years of them.)", "* (Every fifth one's a little face.\nThey got worse at faces.)", 75f, 126f);
 			m.Hang(Own("Up0"), 210f, 126f);
-			Look(m, 210f, "* (A hole, going up. You put your\nhead through.)", "* (It's the lobby. Somebody's\nstill waiting. You say sorry and\ncome back down.)", 45f, 126f);
+			Look(m, 210f, "* (A hole, going up. You put your\nhead through.)", "* (It's the lobby. They're still\nwaiting. You say sorry and come\nback down.)", 45f, 126f);
 			m.Hang(Own("Up1"), 418.5f, 126f);
-			Look(m, 418.5f, "* (Another one. You put your head\nthrough.)", "* (It's the sea.)\n* (They've drawn a line through this\none on the plan.)", 45f, 126f);
+			Look(m, 418.5f, "* (Another one. You put your head\nthrough.)", "* (It's the sea.)\n* (They've crossed this one out.)", 45f, 126f);
 			m.Hang(Own("Props"), 300f, 126f);
 			Look(m, 300f, "* (Holding up the roof.)\n* (There isn't a roof.)", "", 60f, 126f);
 			m.Stand(Own("Cart", 60, 12), 159f, 199.5f, true, "* (A cart full of dirt.)\n* (It's tagged. JUST IN CASE.)", "");
@@ -223,7 +223,7 @@ namespace MercyMode.DarkWorld.Chapters
 							{
 								Moves = new[] { DarkMove.Walk("Penny", 'e', 1.8f), DarkMove.Turn("Snout", 1), DarkMove.Wait(20), DarkMove.Turn("Snout", -1) },
 								Ask = "* (She puts a hoof on her slot.)", Yes = "Your coin", No = "My coins",
-								IfYes = new DarkScene("* SGT. SNOUT: Is she cold? She\nsounds cold.", "* SGT. SNOUT: ...She's fine. She's\njust excited. We've got a guest.") { Then = Drops() },
+								IfYes = new DarkScene("* SGT. SNOUT: Is she cold? She\nsounds cold.", "* SGT. SNOUT: ...She's fine.\nShe's excited. We've got a guest.") { Then = Drops() },
 								IfNo = new DarkScene("* SGT. SNOUT: You've got MORE than\none?", "* SGT. SNOUT: Do they get on?") { Then = Drops() },
 							},
 						},
@@ -231,7 +231,7 @@ namespace MercyMode.DarkWorld.Chapters
 					new DarkScene("* SGT. SNOUT: ...and the little\ncoin was never spent. The end."),
 				},
 			});
-			m.Step('k', null, new DarkScene("* SGT. SNOUT: All quiet, coin.", "* SGT. SNOUT: I SAID, all quiet.\n* (Clink.)\n* SGT. SNOUT: Thank you.", "* (Psst. It's 34, by the wall. He\npoints at her, and makes his hand\ntalk.)") { When = "!hush", Sets = "hush" });
+			m.Step('k', null, new DarkScene("* SGT. SNOUT: All quiet, coin.", "* SGT. SNOUT: I SAID, all quiet.\n* (Clink.)\n* SGT. SNOUT: Thank you.", "* (Psst. It's 34, by the wall. He\npoints at her. He makes a mouth\nwith his hand.)") { When = "!hush", Sets = "hush" });
 			return m;
 		}
 
@@ -270,7 +270,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Both(m, model, "Desk", 63, 12, third, 145.5f, "* (His desk. IN. OUT. LATER.)", "* (LATER goes up to the ceiling.\nOUT's got a spider in it.)");
 			m.Hang(Own("VaultOpen"), last + 24f, 126f);
 			model.Mark("VaultShut", last + 24f, 126f);
-			Copper(m, 1, 219f, 199.5f, new DarkScene("* SILVER 34: Two bits of bridge and\nthree holes.", "* SILVER 34: We had a vote. We\ndecided it's your problem.") { When = "missed:office<2" }, new DarkScene("* SILVER 34: Do you still NEED the\none behind you?"));
+			Copper(m, 4, 219f, 199.5f, new DarkScene("* SILVER 34: Two bits of bridge and\nthree holes.", "* SILVER 34: We had a vote. We\ndecided it's your problem.") { When = "missed:office<2" }, new DarkScene("* SILVER 34: Do you still NEED the\none behind you?"));
 			Place(m, new DarkCast
 			{
 				Key = "Turnkey", Kind = Turnkey, When = "", Feet = new Vector2(last - 27f, 157.5f),
@@ -342,7 +342,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Arrivals["6"] = new Vector2(580f, 146f);
 			m.Behind(Own("FarEmptied", far: 0.12f, sways: 1.5f), 350f, 262.5f);
 			m.With(model);
-			Both(m, model, "Shelf", 105, 0, 402f, 126f, "* (Shelves, for the fortune.)", "* (There's a ring in the dust, where\nthey'd have put a bigger shelf.)");
+			Both(m, model, "Shelf", 105, 0, 402f, 126f, "* (Shelves, for the fortune.)", "* (There's a mark in the dust, for\nwhere the bigger shelf goes.)");
 			Both(m, model, "Throne", 39, 9, 516f, 144f, "* (A little chair, to sit and look\nat it from.)", "* (The seat's worn right through.)");
 			m.Hang(Own("BackOpen"), 580f, 126f);
 			model.Mark("BackShut", 580f, 126f);

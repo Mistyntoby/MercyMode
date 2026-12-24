@@ -115,4 +115,36 @@ namespace MercyMode.DarkWorld.Chapters
 			battle.Spawn(coin);
 		}
 	}
+
+	/// <summary>
+	/// A vote. A row of them comes over from one side with room for one SOUL in it, and the next row comes from the other,
+	/// with the room somewhere else.
+	/// </summary>
+	public class CrossTheFloor : RepeatingAttack
+	{
+		public Func<Vector2, Vector2, Bullet> Make;
+		public float Speed = 1.7f;
+		private int free = -1;
+
+		public CrossTheFloor(Func<Vector2, Vector2, Bullet> make, int every)
+		{
+			Make = make;
+			Every = every;
+			StopBeforeEnd = 70;
+		}
+
+		protected override void Spawn(BattleSystem battle, int index)
+		{
+			Rectangle box = battle.Box;
+			const float apart = 19f;
+			int rows = (int)((box.Height - 8) / apart), way = index % 2 == 0 ? 1 : -1;
+			int was = free;
+			do
+				free = Main.rand.Next(rows - 1);
+			while (free == was);
+			for (int i = 0; i < rows; i++)
+				if (i != free && i != free + 1)
+					battle.Spawn(Make(new Vector2(way > 0 ? box.Left - 20 : box.Right + 20, box.Top + 13 + i * apart), new Vector2(way * Speed, 0f)));
+		}
+	}
 }

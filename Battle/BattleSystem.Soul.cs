@@ -204,7 +204,7 @@ namespace MercyMode.Battle
 			Rectangle box = Box;
 			float minX = box.Left + BoxClampLow, maxX = box.Right - BoxClampHigh;
 			float minY = box.Top + BoxClampLow, maxY = box.Bottom - BoxClampHigh;
-			float speed = Held(Keys.X) && !disableSlow ? SoulSlowSpeed : SoulSpeed;
+			float speed = Held(Keys.X) && !disableSlow || attack?.Limp == true ? SoulSlowSpeed : SoulSpeed;
 			if (!Held(Keys.X))
 				disableSlow = false;
 			float px = (Held(Keys.Right) ? speed : 0f) - (Held(Keys.Left) ? speed : 0f);
