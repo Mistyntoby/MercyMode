@@ -83,6 +83,8 @@ namespace MercyMode.DarkWorld
 					Room = Tasque,
 					Doors = { (new Rectangle(0, 240, 20, 80), Bullets, "B"), (new Rectangle(1300, 240, 20, 80), Before, "A") },
 					Markers = { ["A"] = new Point(26, 222), ["B"] = new Point(1256, 222) },
+					// The door down here goes to a room that isn't in this Dark World
+					Extras = { (new Rectangle(1270, 1000, 50, 80), ThingKind.Look, "* (Locked. There's a note on the door.)\n* (\"Back in five minutes.\")", "* (The note is very old.)") },
 					Backdrops = City(60f),
 				},
 				new RoomPlan
@@ -95,6 +97,15 @@ namespace MercyMode.DarkWorld
 			};
 			foreach (RoomPlan r in rooms)
 			{
+				r.Lively = r.Room != Before;
+				r.Foes.AddRange(r.Room switch
+				{
+					Save => new[] { FoeKind.Naglet },
+					Maze => new[] { FoeKind.Naglet, FoeKind.Cordell, FoeKind.Naglet },
+					Bullets => new[] { FoeKind.Whirrby, FoeKind.Naglet, FoeKind.Whirrby, FoeKind.Cordell },
+					Tasque => new[] { FoeKind.Cordell, FoeKind.Whirrby },
+					_ => Array.Empty<FoeKind>(),
+				});
 				r.Music = r.Room == Before ? Wind : Cyber;
 				r.SkipLayers.Add("TILES_BATTLEBORDER");
 				if (r.Room != Before)
@@ -123,13 +134,13 @@ namespace MercyMode.DarkWorld
 		{
 			const float light = 999000f, screen = 100000f;
 			ObjectLook Light(bool wired) => new() { Sprite = "spr_bullet_laser_square", Scale = 2f, Depth = 900000f, Twinkle = true, Wired = wired };
-			ObjectLook Person(string sprite, string text) => new() { Sprite = sprite, Scale = 2f, Frame = 0, Kind = ThingKind.Look, Text = text };
+			ObjectLook Person(string sprite, string text, string more) => new() { Sprite = sprite, Scale = 2f, Frame = 0, Kind = ThingKind.Look, Text = text, More = more };
 			return new()
 			{
-				["obj_savepoint"] = new() { Sprite = "spr_savepoint", Scale = 2f, Fps = 6f, Kind = ThingKind.Star, Text = "* (Far below, the city never stops blinking.)\n* (You feel a little better.)" },
-				["obj_treasure_room"] = new() { Sprite = "spr_treasurebox", Scale = 2f, Frame = 1, Kind = ThingKind.Look, Text = "* (The chest is open.)\n* (Someone got here before you.)" },
-				["obj_queenscreen"] = new() { Sprite = "spr_queenscreen", Scale = 2f, Depth = screen, Bob = true },
-				["obj_queenscreen_large"] = new() { Sprite = "spr_queenscreen_large", Scale = 2f, Fps = 3f, Depth = screen, Bob = true },
+				["obj_savepoint"] = new() { Sprite = "spr_savepoint", Scale = 2f, Fps = 6f, Kind = ThingKind.Star, Text = "* (Far below, the city never stops blinking.)" },
+				["obj_treasure_room"] = new() { Sprite = "spr_treasurebox", Scale = 2f, Frame = 0, Kind = ThingKind.Chest },
+				["obj_queenscreen"] = new() { Near = 150f, Sprite = "spr_queenscreen", Scale = 2f, Depth = screen, Bob = true },
+				["obj_queenscreen_large"] = new() { Near = 150f, Sprite = "spr_queenscreen_large", Scale = 2f, Fps = 3f, Depth = screen, Bob = true },
 				["obj_cyber_tree_spin"] = new() { Sprite = "spr_cyber_tree_black", Scale = 2f, Fps = 3.75f, Depth = 1000100f },
 				["obj_cyber_light"] = Light(true),
 				["obj_cyber_light_standalone"] = Light(false),
@@ -137,11 +148,11 @@ namespace MercyMode.DarkWorld
 				["obj_cyber_wall_lights"] = new() { Scale = 1f, Fps = 1.875f, Depth = light, Repeat = true },
 				["obj_cyber_wall_lights_left"] = new() { Sprite = "spr_cyber_wall_lights_right", Scale = 1f, Fps = 1.875f, Depth = light },
 				["obj_cyber_wall_lights_right"] = new() { Sprite = "spr_cyber_wall_lights_left", Scale = 1f, Fps = 1.875f, Depth = light },
-				["obj_npc_room@1168,635"] = Person("spr_plugboy_cower", "* D-don't mind me!\n* I'm just waiting for the music to stop!"),
-				["obj_npc_room@1197,413"] = Person("spr_npc_plugboy_girl", "* You're not from around here.\n* You have way too many swords."),
-				["obj_npc_room@252,650"] = Person("spr_npc_plugboy_hat", "* The fountain?\n* Take the east door. It's a shortcut."),
-				["obj_npc_sign"] = new() { Sprite = "spr_losingrecruits", Scale = 2f, Frame = 0, Kind = ThingKind.Look, Text = "* (The sign is covered in pawprints.)" },
-				["obj_readable_room1"] = new() { Unseen = true, Kind = ThingKind.Look, Text = "* (A vending machine.)\n* (It doesn't take coins with faces on them.)" },
+				["obj_npc_room@1168,635"] = Person("spr_plugboy_cower", "* D-don't mind me!\n* I'm just waiting for the music to stop!", "* You're still here?\n* It's always this loud, by the way."),
+				["obj_npc_room@1197,413"] = Person("spr_npc_plugboy_girl", "* You're not from around here.\n* You have way too many swords.", "* If something's wrong with one of those things, fix THAT.\n* Hitting it is so last year."),
+				["obj_npc_room@252,650"] = Person("spr_npc_plugboy_hat", "* The fountain?\n* Take the east door. It's a shortcut.", "* There's another door, way down.\n* It's been locked since the update."),
+				["obj_npc_sign"] = new() { Sprite = "spr_losingrecruits", Scale = 2f, Frame = 0, Kind = ThingKind.Sign, Text = "* (The sign is covered in pawprints.)", More = "* (\"Do not feed the windows.\")\n* (\"They only ask for more.\")" },
+				["obj_readable_room1"] = new() { Unseen = true, Kind = ThingKind.Shop },
 			};
 		}
 

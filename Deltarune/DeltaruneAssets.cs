@@ -91,6 +91,11 @@ namespace MercyMode.Deltarune
 			// PACIFY: the spell being cast, and the target falling asleep
 			["spellcast"] = new[] { "snd_spellcast" },
 			["pacify"] = new[] { "snd_spell_pacify", "snd_pacify" },
+			// TP spells
+			["rudebuster"] = new[] { "snd_rudebuster_swing" },
+			["rudebusterhit"] = new[] { "snd_rudebuster_hit" },
+			["rudebustertimed"] = new[] { "snd_scytheburst" },
+			["iceshock"] = new[] { "snd_icespell" },
 			["soulshatter"] = new[] { "snd_break2" },
 			// The Dark Fountain (DarkWorld/): the twinkle as the knife goes up, the fountain being made, and its rumble
 			["fountainspark"] = new[] { "snd_fountain_target" },
@@ -102,9 +107,17 @@ namespace MercyMode.Deltarune
 			["falldrone"] = new[] { "snd_dtrans_drone" },
 			["fallflip"] = new[] { "snd_dtrans_flip" },
 			["fallland"] = new[] { "snd_him_quick" },
+			// Sealing the fountain: the SOUL coming out, the fountain answering, the light
+			["sealshine"] = new[] { "snd_great_shine" },
+			["sealuse"] = new[] { "snd_usefountain" },
+			["sealbeam"] = new[] { "snd_revival" },
+			// Rising back out of the Dark World in the light
+			["ascend"] = new[] { "snd_dtrans_lw" },
 			// Walking there: one foot, then the other
 			["step1"] = new[] { "snd_step1" },
 			["step2"] = new[] { "snd_step2" },
+			// A SAVE point keeping the spawn (SavePoints/)
+			["save"] = new[] { "snd_save" },
 		};
 
 		/// <summary>Sprites the battle screen uses. Missing ones fall back to simple shapes.</summary>
@@ -125,6 +138,14 @@ namespace MercyMode.Deltarune
 			"spr_textbox_top", "spr_textbox_left", "spr_textbox_topleft", "spr_battleblcon_parts",
 			// The Knife's look (chapter 5)
 			"spr_stolen_knife",
+			// TP spells (Rude Buster, IceShock)
+			"spr_rudebuster_beam", "spr_icespell_snowflake",
+			// The SAVE point (SavePoints/)
+			"spr_savepoint",
+			// The SOUL that seals the fountain
+			"spr_heart_centered",
+			// The pillar of light back up: its foot, and all of it
+			"spr_dtrans_lightpillar",
 		};
 
 		public static readonly string[] FontNames = { "fnt_mainbig", "fnt_main", "fnt_small", "fnt_dotumche" };
@@ -609,15 +630,25 @@ namespace MercyMode.Deltarune
 		/// </summary>
 		public static SoundEffectInstance CreateLoop(string role, out float volume)
 		{
+			SoundEffectInstance loop = CreateInstance(role, out volume);
+			if (loop == null)
+				return null;
+			loop.IsLooped = true;
+			loop.Volume = 0f;
+			return loop;
+		}
+
+		/// <summary>The same, once through and at its volume: for a sound that has to be cut off. The caller disposes of it.</summary>
+		public static SoundEffectInstance CreateInstance(string role, out float volume)
+		{
 			volume = 0f;
 			MercyConfig config = ModContent.GetInstance<MercyConfig>();
 			if (config == null || SoundRedirectFor(role, config) != MercySoundRedirect.Deltarune || !sounds.TryGetValue(role, out var effect))
 				return null;
 			volume = MathHelper.Clamp(Main.soundVolume * config.BattleSoundVolume * soundVolumes.GetValueOrDefault(role, 1f) * RoleGain(role), 0f, 1f);
-			SoundEffectInstance loop = effect.CreateInstance();
-			loop.IsLooped = true;
-			loop.Volume = 0f;
-			return loop;
+			SoundEffectInstance once = effect.CreateInstance();
+			once.Volume = volume;
+			return once;
 		}
 
 		/// <summary>Only plays if the real sound loaded. For effects that vanilla Terraria has no good match for.</summary>

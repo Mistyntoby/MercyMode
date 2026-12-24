@@ -435,6 +435,8 @@ namespace MercyMode.Battle
 		public float GapSize = 40f;
 		/// <summary>-1 from the left, 1 from the right, 0 alternate.</summary>
 		public int Side = 1;
+		/// <summary>The first wall's gap is never level with the SOUL, so staying put is no answer.</summary>
+		public bool FirstGapAway;
 
 		public Walls(Func<Vector2, Vector2, Bullet> make, int every = 70)
 		{
@@ -448,6 +450,8 @@ namespace MercyMode.Battle
 			Rectangle box = battle.Box;
 			int side = Side != 0 ? Side : (index % 2 == 0 ? 1 : -1);
 			float gapCenter = Main.rand.NextFloat(box.Top + GapSize / 2 + 6, box.Bottom - GapSize / 2 - 6);
+			for (int i = 0; FirstGapAway && index == 0 && i < 40 && Math.Abs(gapCenter - battle.SoulCenter.Y) < GapSize / 2 + 8; i++)
+				gapCenter = Main.rand.NextFloat(box.Top + GapSize / 2 + 6, box.Bottom - GapSize / 2 - 6);
 			float x = side > 0 ? box.Right + 20 : box.Left - 20;
 			for (float y = box.Top + 4; y <= box.Bottom - 4; y += Spacing)
 			{

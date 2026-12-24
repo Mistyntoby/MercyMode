@@ -187,7 +187,7 @@ namespace MercyMode.DarkWorld
 				hopVel = new Vector2(-1.3f * Facing, -5f);
 			}
 
-			// The world outside goes dark as the knife comes up, and comes back as the room drains
+			// The world outside goes dark as the knife comes up, and comes back once they're out in the room again
 			bool light = Phase == FountainPhase.Drain && Age > DrainTicks - 46;
 			OutsideDark = MathHelper.Clamp(OutsideDark + (light ? -1f / 44f : 1f / 45f), 0f, 1f);
 
@@ -450,7 +450,9 @@ namespace MercyMode.DarkWorld
 		public static float OverPlayer => Phase switch
 		{
 			FountainPhase.Flood => Ramp(Age, 10f, 50f),
-			FountainPhase.Full or FountainPhase.FadeOut or FountainPhase.FadeIn or FountainPhase.Drain => 1f,
+			// Left without sealing it: it clears around them enough to find the door
+			FountainPhase.Drain => 1f - Ramp(Age, 0f, 40f),
+			FountainPhase.Full or FountainPhase.FadeOut or FountainPhase.FadeIn => 1f,
 			_ => 0f,
 		};
 
@@ -688,8 +690,8 @@ namespace MercyMode.DarkWorld
 			}
 			else if (b <= ReleaseAt)
 			{
-				// It flickers a little, a new size every frame
-				h = 297f + new Random(i * 7919).Next(16);
+				// It flickers a little: a new size every frame, and on the way to it in between
+				h = 297f + MathHelper.Lerp(new Random(i * 7919).Next(16), new Random((i + 1) * 7919).Next(16), b - i);
 				w = h / 6f;
 			}
 			else

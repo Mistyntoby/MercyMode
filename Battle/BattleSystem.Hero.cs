@@ -303,6 +303,7 @@ namespace MercyMode.Battle
 				en.Trail.Clear();
 			}
 			trail.Clear();
+			CaptureDarkPositions();
 		}
 
 		// ---- drawing the hero ----
@@ -348,7 +349,7 @@ namespace MercyMode.Battle
 		private Color WorldLightTint(Vector2 worldPosition)
 		{
 			float blend = 1f - FlyProgress();
-			if (blend <= 0f)
+			if (blend <= 0f || DarkWorld.DarkWorldSystem.Active)
 				return Color.White;
 			Color light = Lighting.GetColor(worldPosition.ToTileCoordinates());
 			return Color.Lerp(Color.White, light, blend);
@@ -653,8 +654,9 @@ namespace MercyMode.Battle
 
 		private void DrawEffects()
 		{
+			// Sparks and shockwaves are drawn with the bullets, over the box; with no box up (FIGHT, spells) they go here
 			foreach (var e in effects)
-				if (!e.WithBullets)
+				if (!e.WithBullets || !BoxUp)
 					e.Draw();
 		}
 

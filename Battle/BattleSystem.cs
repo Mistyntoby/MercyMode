@@ -25,7 +25,7 @@ namespace MercyMode.Battle
 	/// </summary>
 	public partial class BattleSystem : ModSystem
 	{
-		public enum Phase { None, Intro, Menu, WeaponSelect, EnemySelect, ActSelect, ItemSelect, FightBar, FightResult, Message, EnemyIntro, EnemyTurn, EnemyOutro, Outro, Death, Waiting, PartySelect, SummonSelect, DuelWait, Build, MercyWait, MercyPrompt, EnemyTalk, Talk, Choice, ChoiceWait }
+		public enum Phase { None, Intro, Menu, WeaponSelect, EnemySelect, ActSelect, ItemSelect, FightBar, FightResult, Message, EnemyIntro, EnemyTurn, EnemyOutro, Outro, Death, Waiting, PartySelect, SummonSelect, DuelWait, Build, MercyWait, MercyPrompt, EnemyTalk, Talk, Choice, ChoiceWait, Spell }
 		private enum Choice { Fight, Act, Item, Spare, Defend }
 
 		public static BattleSystem Instance => ModContent.GetInstance<BattleSystem>();
@@ -240,8 +240,12 @@ namespace MercyMode.Battle
 			// The enemy, plus nearby ones (a squad, during an event) for regular fights; the first is the target
 			SetUpEnemies(root, given);
 			ResetNet();
+			SetUpPartners();
 			time = 0;
+			// Left over if the last battle ended in the middle of the enemy's turn
+			inv = -1;
 			summonLungeTime = -1000;
+			overBullets = null;
 			battleOver = false;
 			defending = false;
 			menuChoice = Choice.Fight;
@@ -414,6 +418,7 @@ namespace MercyMode.Battle
 			encounter = null;
 			boss = null;
 			enemies.Clear();
+			ClearPartners();
 			SetTarget(null);
 
 			// A -test kit only lasts the battle
@@ -525,8 +530,8 @@ namespace MercyMode.Battle
 
 		private static void StopInMenu()
 		{
-			if (Main.gameMenu && !Main.dedServ && (Instance?.phase != Phase.None || Instance?.music != null))
-				Instance.OnWorldUnload();
+			if (Main.gameMenu && !Main.dedServ && Instance is { } b && (b.phase != Phase.None || b.music != null))
+				b.OnWorldUnload();
 		}
 
 		public override void PreSaveAndQuit()
@@ -552,6 +557,7 @@ namespace MercyMode.Battle
 				encounter = null;
 				boss = null;
 				enemies.Clear();
+				ClearPartners();
 				SetTarget(null);
 				Bullets.Clear();
 			}
@@ -672,7 +678,7 @@ namespace MercyMode.Battle
 			foreach (BattleEnemy en in enemies)
 			{
 				// (Our own killing blow marks it in ResolveHit; in a party someone else's lands any time, even mid-bar)
-				if (!en.Out && !en.E.Alive && duelWith < 0 && (Net.BattleNet.Online || !(en == targetEnemy && phase is Phase.FightBar or Phase.FightResult)))
+				if (!en.Out && !en.E.Alive && duelWith < 0 && (Net.BattleNet.Online || !(en == targetEnemy && phase is Phase.FightBar or Phase.FightResult or Phase.Spell)))
 				{
 					en.Out = true;
 					// Killed (by a party member, or a debuff) rather than gone: that still counts as beaten
@@ -683,7 +689,7 @@ namespace MercyMode.Battle
 						WithEnemy(en, PlayEnemyDeath);
 				}
 			}
-			if (LivingEnemies.Count == 0 && phase != Phase.Outro && phase != Phase.Message && phase != Phase.FightBar && phase != Phase.FightResult && phase != Phase.Death)
+			if (LivingEnemies.Count == 0 && phase != Phase.Outro && phase != Phase.Message && phase != Phase.FightBar && phase != Phase.FightResult && phase != Phase.Spell && phase != Phase.Death)
 			{
 				battleOver = true;
 				// Multiplayer: someone else won it; this player gets the same YOU WON! before the battle closes
@@ -725,13 +731,14 @@ namespace MercyMode.Battle
 			// Every tick (60 fps), stepped in half Deltarune frames
 			UpdateHudFrame();
 			UpdateHeroFrame();
+			UpdatePartners();
 			UpdateArena();
 			if (textShown < text.Length)
 			{
 				int visibleBefore = (int)textShown;
 				textShown = Math.Min(text.Length, textShown + TextCharsPerTick);
 				int visibleAfter = (int)textShown;
-				if (visibleAfter > visibleBefore && phase is Phase.Menu or Phase.Message)
+				if (visibleAfter > visibleBefore && phase is Phase.Menu or Phase.Message or Phase.Spell)
 					PlayTextSoundThrough(visibleAfter);
 			}
 			if (grazeTimer > 0)
@@ -756,6 +763,7 @@ namespace MercyMode.Battle
 				case Phase.SummonSelect: UpdateSummonSelect(); break;
 				case Phase.FightBar: UpdateFightBar(); break;
 				case Phase.FightResult: UpdateFightResult(); break;
+				case Phase.Spell: UpdateSpell(); break;
 				case Phase.Message: UpdateMessage(); break;
 				case Phase.EnemyIntro: UpdateEnemyIntro(); break;
 				case Phase.EnemyTurn: UpdateEnemyTurn(); break;
@@ -908,6 +916,13 @@ namespace MercyMode.Battle
 			"spare" => SoundID.Item4,
 			"boost" => SoundID.Item4,
 			"weaponpull" => SoundID.Item1,
+			"spellcast" => SoundID.Item4,
+			"rudebuster" => SoundID.Item71,
+			"rudebusterhit" => SoundID.Item14,
+			"rudebustertimed" => SoundID.Item71,
+			"iceshock" => SoundID.Item28,
+			"chargeshot" => SoundID.Item15,
+			"chargefire" => SoundID.Item92,
 			_ => SoundID.MenuTick,
 		});
 
@@ -977,6 +992,13 @@ namespace MercyMode.Battle
 		{
 			if (potionSickTurns > 0 && phase != Phase.Intro)
 				potionSickTurns--;
+			PartnersNewTurn();
+			if (turnPlayed)
+			{
+				turnPlayed = false;
+				foreach (BattleEnemy en in LivingEnemies)
+					en.E.TurnOver(turnHits);
+			}
 			defending = false;
 			enemyTurnGranted = false;
 			faceAction = FaceNone;
@@ -1173,6 +1195,8 @@ namespace MercyMode.Battle
 					break;
 				case Choice.Act:
 					listIndex = 0;
+					// Now, not on the next tick: the screen draws in between, and showed the last list (or none) for a frame
+					currentActs = ActList();
 					SetPhase(Phase.ActSelect);
 					break;
 				case Choice.Spare:
@@ -1187,7 +1211,7 @@ namespace MercyMode.Battle
 
 		private void UpdateActSelect()
 		{
-			currentActs = encounter.Acts(this);
+			currentActs = ActList();
 			if (MoveInGrid(currentActs.Count))
 				Sfx("menumove");
 			ActOption act = currentActs[listIndex];
@@ -1203,7 +1227,7 @@ namespace MercyMode.Battle
 				return;
 
 			var mp = Player.GetModPlayer<MercyPlayer>();
-			if (act.TPCost > 0 && mp.TP < act.TPCost)
+			if (act.Locked || act.TPCost > 0 && mp.TP < act.TPCost)
 			{
 				Sfx("cantselect");
 				return;
@@ -1215,6 +1239,12 @@ namespace MercyMode.Battle
 				faceAction = FaceAct;
 				// TP may have gone since it was picked (multiplayer): the act still happens, as far as TP goes
 				mp.TP = Math.Max(0f, mp.TP - act.TPCost);
+				// A spell plays out on screen first, then it's the enemy's turn
+				if (act.Cast != null)
+				{
+					act.Cast();
+					return;
+				}
 				lastHeal = -1;
 				List<string> lines = act.Run(this);
 				SetHeroPose(HeroPose.Act);
@@ -1410,6 +1440,7 @@ namespace MercyMode.Battle
 			var mp = Player.GetModPlayer<MercyPlayer>();
 			mp.TP = Math.Min(100f, mp.TP + DefendTension * TensionToTP);
 			Sfx("boost");
+			DefendHeal();
 			StartEnemyTurn();
 		}
 
@@ -1459,6 +1490,9 @@ namespace MercyMode.Battle
 				StartOutro();
 				return;
 			}
+			// The town NPCs in the party act right after the player
+			if (PartnersAct())
+				return;
 			// Multiplayer: this player's action is over; the bullet box starts for everyone at once, from the server
 			if (Net.BattleNet.InParty && !enemyTurnGranted)
 			{
@@ -1491,10 +1525,12 @@ namespace MercyMode.Battle
 			// The box opens: the party boxes go back to showing heads (not the command just used)
 			faceAction = FaceNone;
 			Bullets.Clear();
+			(turnHits, turnPlayed, heldTicks) = (0, true, 0);
 			boxAfterimages.Clear();
 			enemyAttackEnergy = 0f;
 			enemyAttackDirection = Vector2.Zero;
 			RetargetIfNeeded();
+			PickPartnerTarget();
 			// Multiplayer: the same attack on every screen (shared seed; turn counters from the server's round)
 			if (Net.BattleNet.InParty)
 				foreach (BattleEnemy en in enemies)
@@ -1616,6 +1652,14 @@ namespace MercyMode.Battle
 			overBullets = draw;
 			overBulletsUntil = time + 1;
 		}
+		/// <summary>Hits on the SOUL this enemy turn, and whether there was one since the player last chose.</summary>
+		private int turnHits;
+		private bool turnPlayed;
+		private int heldTicks;
+		/// <summary>Stops every bullet where it is this tick, and they can't hurt meanwhile.</summary>
+		public void HoldBullets() => heldTicks = 1;
+		/// <summary>The player's trying to move the SOUL (falling doesn't count).</summary>
+		public bool Steering => Held(Keys.Left) || Held(Keys.Right) || Held(Keys.Up) || Held(Keys.Down);
 		private int slipTicks;
 		private Vector2 slipVelocity;
 		/// <summary>The (red) SOUL slides on ice this tick: it speeds up and slows down gradually instead of stopping dead.</summary>
@@ -1695,13 +1739,18 @@ namespace MercyMode.Battle
 			inv--;
 			Rectangle soulHit = new((int)soul.X + SoulHitInset, (int)soul.Y + SoulHitInset, SoulHitSize, SoulHitSize);
 			Vector2 c = SoulCenter;
-			Rectangle grazeBox = new((int)(c.X - GrazeSize / 2f), (int)(c.Y - GrazeSize / 2f), GrazeSize, GrazeSize);
+			float grazeSize = Player.GetModPlayer<Equipment.BattleGearPlayer>().GrazeSize;
+			Rectangle grazeBox = new((int)(c.X - grazeSize / 2f), (int)(c.Y - grazeSize / 2f), (int)grazeSize, (int)grazeSize);
 			var mp = Player.GetModPlayer<MercyPlayer>();
 
 			updatingBullets = true;
 			foreach (Bullet b in Bullets)
 			{
-				b.Update();
+				if (heldTicks <= 0)
+					b.Update();
+				// (Stopped dead: it can't hurt anybody who's stopped, too)
+				else
+					continue;
 				// Bullets still waiting to appear (StartDelay) are invisible, so they can't hurt or be grazed yet
 				if (b.Dead || !b.Harmful || b.Waiting)
 					continue;
@@ -1719,6 +1768,7 @@ namespace MercyMode.Battle
 					Graze(b, mp);
 			}
 			updatingBullets = false;
+			heldTicks--;
 			Bullets.AddRange(spawnedDuringUpdate);
 			spawnedDuringUpdate.Clear();
 			Bullets.RemoveAll(b => b.Dead);
@@ -1826,6 +1876,9 @@ namespace MercyMode.Battle
 			float share = b.MinLifeShare > 0f ? b.MinLifeShare : RegularMinLifeShare;
 			if (by == null || !by.IsBoss && duelWith < 0)
 				damage = Math.Max(damage, (int)Math.Ceiling(Player.statLifeMax2 * share + Player.statDefense / 2f));
+			// The enemies were going for a town NPC in the party: they take it instead
+			if (PartnerTakesHit(by, ref damage))
+				return;
 			Player.immune = false;
 			Player.immuneTime = 0;
 			HurtingPlayer = true;
@@ -1839,6 +1892,7 @@ namespace MercyMode.Battle
 			{
 				HurtingPlayer = false;
 			}
+			turnHits++;
 			// Terraria's own hit invincibility would hide the SOUL's; the battle handles it
 			Player.immune = false;
 			Player.immuneTime = 0;
@@ -1864,7 +1918,7 @@ namespace MercyMode.Battle
 				b.Grazed = true;
 				NoteRewardGraze();
 				// One TP per bullet grazed (Deltarune's graze points filled the bar far too fast here)
-				tension = GrazeTP / TensionToTP;
+				tension = Player.GetModPlayer<Equipment.BattleGearPlayer>().GrazeTP / TensionToTP;
 				if (turnTimer >= GrazeTurnCutMinTicks && duelWith < 0 && !(attack?.Scripted ?? false))
 					turnTimer -= b.TimePoints * TicksPerFrame;
 				grazeTimer = GrazeFlashTicks;
@@ -2001,7 +2055,8 @@ namespace MercyMode.Battle
 			// chat is open, so it has to stay visible)
 			foreach (var l in layers)
 			{
-				if (l.Name.Contains("Logic") || l.Name.Contains("Ingame Options") || l.Name.Contains("Cursor") || l.Name.Contains("Player Chat"))
+				if (l.Name.Contains("Logic") || l.Name.Contains("Ingame Options") || l.Name.Contains("Cursor") || l.Name.Contains("Player Chat")
+					|| l.Name == DarkWorld.DarkWorldSystem.LayerName)
 					continue;
 				l.Active = false;
 			}
@@ -2012,12 +2067,14 @@ namespace MercyMode.Battle
 				index = layers.FindIndex(l => l.Name.Contains("Player Chat"));
 			if (index < 0)
 				index = layers.Count;
-			layers.Insert(index, new LegacyGameInterfaceLayer("MercyMode: Battle", () =>
+			layers.Insert(index, new LegacyGameInterfaceLayer(LayerName, () =>
 			{
 				DrawBattle(Main.spriteBatch);
 				return true;
 			}, InterfaceScaleType.None));
 		}
+
+		public const string LayerName = "MercyMode: Battle";
 
 		private void DrawBattle(SpriteBatch sb)
 		{
@@ -2043,6 +2100,7 @@ namespace MercyMode.Battle
 				WithShift(sb, HeroShift, m, s =>
 				{
 					DrawAllies(sb, s);
+					DrawPartners();
 					// Summons behind the player
 					DrawMinions(sb, s);
 					DrawHero(sb, s);
@@ -2298,9 +2356,12 @@ namespace MercyMode.Battle
 				DrDraw.Rect(pos.X - 30 + slashTimer * 3, pos.Y - 30 + slashTimer * 3, 8, 8, KrisCyan);
 		}
 
+		/// <summary>The bullet box is on screen, and draws the effects that go with the bullets.</summary>
+		private bool BoxUp => phase is Phase.EnemyIntro or Phase.EnemyTurn or Phase.EnemyOutro or Phase.Build;
+
 		private void DrawBox()
 		{
-			if (phase != Phase.EnemyIntro && phase != Phase.EnemyTurn && phase != Phase.EnemyOutro && phase != Phase.Build)
+			if (!BoxUp)
 				return;
 
 			float t = boxTimer / BoxGrowTicks;
@@ -2341,10 +2402,8 @@ namespace MercyMode.Battle
 			{
 				float a = grazeTimer / (float)TicksPerFrame / 6f;
 				Vector2 gc = SoulCenter;
-				if (!DrDraw.Sprite("spr_grazeappear", 0, gc.X, gc.Y, Color.White, 1f, 0f, a))
-					DrDraw.Outline(gc.X - GrazeSize / 2f, gc.Y - GrazeSize / 2f, GrazeSize, GrazeSize, Color.White * a, 2);
-				else
-					DrDraw.Sprite("spr_grazeappear", 3, gc.X, gc.Y, Color.White, 1f, 0f, a - 0.2f);
+				// Building in a duel: the SOUL shown is the other player's
+				DrawGrazeOutline(phase == Phase.Build && duelWith >= 0 ? Main.player[duelWith] : Player, gc, a);
 			}
 		}
 
@@ -2447,6 +2506,7 @@ namespace MercyMode.Battle
 			// The purple separator goes under the party box so the raised nameplate covers it.
 			DrDraw.Rect(left, top - 2, width, 2, PanelLine);
 			DrawAllyBoxes(top);
+			DrawPartnerBoxes(top);
 			DrawPartyBox();
 
 			float textY = top + 48; // 376 when the panel is fully up
@@ -2463,6 +2523,7 @@ namespace MercyMode.Battle
 				case Phase.Intro:
 				case Phase.Menu:
 				case Phase.Message:
+				case Phase.Spell:
 				case Phase.Waiting:
 				case Phase.DuelWait:
 				case Phase.MercyWait:
@@ -2488,7 +2549,7 @@ namespace MercyMode.Battle
 					DrawEnemyList(textY);
 					break;
 				case Phase.ActSelect:
-					DrawGrid(textY, currentActs.Select(a => (a.Name, a.TPCost > 0 && Player.GetModPlayer<MercyPlayer>().TP < a.TPCost)).ToList(),
+					DrawGrid(textY, currentActs.Select(a => (a.Name, a.Locked || a.TPCost > 0 && Player.GetModPlayer<MercyPlayer>().TP < a.TPCost)).ToList(),
 						currentActs.Select(a => a.Color).ToList());
 					DrawActInfo(textY);
 					break;
@@ -2576,7 +2637,7 @@ namespace MercyMode.Battle
 			// and the divider is the nameplate's bottom edge, so it covers the button row as the box drops.
 			const float edge = 2f;
 			// In a party every box keeps a faint frame in its player's colour, ours too
-			Color frame = KrisCyan * Math.Max(selectionAlpha, Net.BattleNet.InParty ? 0.55f : 0f);
+			Color frame = KrisCyan * Math.Max(selectionAlpha, Net.BattleNet.InParty || partners.Count > 0 ? 0.55f : 0f);
 			DrDraw.Rect(r.X, r.Y, r.Width, 34f, Color.Black);
 			DrDraw.Rect(r.X, r.Y - edge, r.Width, edge, frame);
 			DrDraw.Rect(r.X, r.Y - edge, edge, 34f + edge, frame);
@@ -2633,7 +2694,7 @@ namespace MercyMode.Battle
 			}
 		}
 
-		private void DrawHeartCursor(float x, float y)
+		internal static void DrawHeartCursor(float x, float y)
 		{
 			if (!DrDraw.Sprite("spr_heart", 0, x, y, Color.White))
 				DrDraw.HeartShapeAt(x, y, 16, Color.Red);
@@ -2698,10 +2759,19 @@ namespace MercyMode.Battle
 
 		private void DrawGrid(float y, List<(string name, bool greyed)> entries, List<Color?> colors = null)
 		{
-			for (int i = 0; i < entries.Count; i++)
+			// Three rows, like Deltarune; a fourth squeezes in (regular enemies' ACTs with a spell), and more than that scroll
+			const int mostRows = 4;
+			int rows = (entries.Count + 1) / 2;
+			float spacing = rows > 3 ? 24f : 30f;
+			int first = Math.Clamp(listIndex / 2 - mostRows + 1, 0, Math.Max(0, rows - mostRows));
+			if (first > 0)
+				DrDraw.Text("^", 30, y - 4, Color.White, DrDraw.SmallFont);
+			if (first + mostRows < rows)
+				DrDraw.Text("v", 30, y + 70, Color.White, DrDraw.SmallFont);
+			for (int i = first * 2; i < Math.Min(entries.Count, (first + mostRows) * 2); i++)
 			{
 				float x = i % 2 == 0 ? 80 : 300;
-				float ey = y + (i / 2) * 30;
+				float ey = y + (i / 2 - first) * spacing;
 				Color c = entries[i].greyed ? new Color(128, 128, 128) : colors != null && i < colors.Count && colors[i] is Color own ? own : Color.White;
 				DrDraw.Text(entries[i].name, x, ey, c);
 				// PACIFY that would work gets the TIRED mark beside it

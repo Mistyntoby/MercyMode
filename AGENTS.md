@@ -47,6 +47,7 @@ dotnet tModLoader.dll -tmlsavedirectory "%USERPROFILE%\tml-lab" -skipselect "You
 - `Battle/` — battle state, UI and drawing, hero animation, world freeze/control lock, projectiles/bullets, attack patterns, and test chat command.
   - `BattleSystem.cs` — battle lifecycle, phases, input, combat, battle UI, and music.
   - `BattleSystem.Hero.cs` — Terraria player rendering, weapon pose, and hero-side battle effects/animations.
+  - `BattleSystem.Spells.cs` — TP spells by weapon class (balance numbers at the top).
   - `BattleFreeze.cs` — NPC/projectile freeze and player lock/immune rules during battles.
   - `Encounter.cs` — encounter abstraction, registry, and shared battle behavior.
   - `Encounters/EyeOfCthulhu.cs` — Eye of Cthulhu encounter.
@@ -59,6 +60,7 @@ dotnet tModLoader.dll -tmlsavedirectory "%USERPROFILE%\tml-lab" -skipselect "You
   - `BattleCommand.cs` — `/mmbattle` developer/test commands.
   - `BattleTrigger.cs` — what starts a battle (config mode), the Start Battle key and its target marker, the enemy-battles toggle key, and which hits start one. `ShotOrigin.cs` — which projectiles came from a weapon.
   - `BattleSystem.Rewards.cs` — end-of-battle bonuses (Lucky for a spare, coins for a no-hit win and grazes).
+  - `TownParty.cs`, `BattleSystem.Partners.cs` — town NPCs in the party (singleplayer): joining, their actions, being targeted, DOWN.
   - `Net/BattleNet.cs`, `Net/NetSystems.cs`, `BattleSystem.Net.cs` — multiplayer party battles (server round: choose, act in order, shared bullet box; colours; join prompt; outside view).
   - `Net/DuelNet.cs`, `BattleSystem.Duel.cs` — PvP duels: a PvP hit opens a challenge (join key, 0/2 → 2/2); alternate turns against the other player (drawn live, backed by a stand-in NPC at index 200 that is never synced); the waiting player builds the bullet box attack live from pieces based on their weapons; real death, or SPARE at 100% MERCY.
 - `Deltarune/` — local Deltarune asset discovery/loading, `/drassets`, and GameMaker `data.win` reader.
@@ -68,7 +70,12 @@ dotnet tModLoader.dll -tmlsavedirectory "%USERPROFILE%\tml-lab" -skipselect "You
 - `DarkWorld/` — the Dark Fountain and the Dark World (single-player): `RoomScanner.cs` (closed-room flood fill), `RoomBuilder.cs` (`/darkworld build`), `DarkTheme.cs` (what's in the room picks the Dark World),
   `DarkKnife.cs` (Deltarune's sprite if installed, else original `DarkKnife.png`), `DarkFountain.cs` (jump-stab, darkness fill, fades),
   `DarkFountainPlayer.cs` (player lock), `DarkWorldSystem.cs` (top-down overlay), `DarkMap.cs`, `RoomMap.cs`, `FountainMap.cs`, `TextMap.cs` (its
-  rooms), `CyberWorld.cs` (which rooms), `DarkWorldCommand.cs` (`/darkworld`). Lab scenarios `dark-room`, `dark-theme`, `dark-fountain` (`Lab/LabSystem.DarkWorld.cs`).
+  rooms), `CyberWorld.cs` (which rooms), `DarkFoes.cs` and `DarkFoeNpcs.cs` (its enemies; their battles are
+  `Battle/Encounters/DarkEnemies.cs` and `Battle/PatternsDark.cs`), `DarkTalk.cs` (what Z does), `DarkBits.cs` (small life), `DarkWorldCommand.cs` (`/darkworld`). `DarkStory.cs` (scenes, people and flags), `FoeKind.cs` (enemies as data),
+  `Chapters/` (Dark Worlds made from the room; how to write one: `docs/dark-chapters.md`). Lab scenarios `dark-party` (town NPCs and TP spells down there), `dark-room`, `dark-theme`, `dark-fountain` (`Lab/LabSystem.DarkWorld.cs`).
+- `Equipment/`: Deltarune equipment, accessories that only act in battles, in two slots of their own (`BattleGearSlot`).
+  Their effects hook in through `BattleGearPlayer` and `Battle/BattleSystem.Gear.cs`. Lab scenario `gear`.
+- `SavePoints/` — the placeable SAVE point (`SavePoint.cs`: item, tile, heal lock, place texts, respawning there; `SavePointBox.cs`: its text box). Lab scenario `save-point`.
 - `Lab/LabSystem.cs`, `tools/lab/` — headless lab runner and launch scripts. `Lab/LabDyingBoss.cs` is a lab-only boss (loaded only when the lab runs) that dies like Calamity's.
 - `Localization/en-US_Mods.MercyMode.hjson` — English localization strings.
 - `MODLOG.md` — project design/technical notes, decompile-derived gameplay values, lab instructions, verified scenarios, and known balance decisions.

@@ -509,7 +509,7 @@ Resolution 640x480. All sizes below in those pixels.
 
 ## Recording the demo without taking over the screen (2026-12-21)
 
-- `MERCYMODE_DEMO=all` (or `talk`, `darkworld`) + `MERCYMODE_DEMO_RECORD=1`: `DemoRecorder` writes the finished frames from
+- `MERCYMODE_DEMO=all` (or `talk`, `darkworld`, `spells`, `fight`, ...) + `MERCYMODE_DEMO_RECORD=1`: `DemoRecorder` writes the finished frames from
   inside the game, so the window can stay behind everything. Start it with `SDL_WINDOW_NO_ACTIVATION_WHEN_SHOWN=1`.
 - Mod updates and missing dependencies stop the launch on a dialog. `-steamworkshopfolder <empty folder>` and deleting
   `LastLaunchedMods.txt` in the lab's save folder skip them.
@@ -563,6 +563,53 @@ Resolution 640x480. All sizes below in those pixels.
   white with a black outline). `DarkKnife.UseRealSprite` turns it 45 degrees at 0.7 when the assets load and puts it in
   `TextureAssets.Item`, so every place that draws the item gets it. No chapter 5, or assets off: the redrawn `DarkKnife.png`.
 
+## TP spells by weapon class (2026-12-22)
+
+- `Battle/BattleSystem.Spells.cs`. Last entry of the ACT list, one spell, by the weapon FIGHT would use (`CurrentSpell`): melee Rude
+  Buster, magic IceShock, ranged (and thrown) BIG SHOT, summoner Team ACT. A whip, a summon staff in hand, or summons with only
+  tools to fight with count as a summoner. A pickaxe in hand is skipped if there's a real weapon in the bag. Not in duels.
+- Damage is in FIGHT turns of the same weapon (`FightWorth`: bolts, or the shots / beam hits guns and beams really get, crits
+  averaged in). No ammo or mana used, no TP back, and a boss loses half its MERCY like after a FIGHT.
+  - Rude Buster 50 TP, 1.75 (2.0 with Z from the bolt's 4th frame until it lands; a press before that wastes it).
+  - IceShock 32 TP, 1.4, ignores defense. BIG SHOT 40 TP, 1.6, half of that to every other enemy.
+  - Team ACT 40 TP: +50 MERCY to every enemy, bosses 30 listed (15 given), falling off with repeats like any ACT. Calls a summon
+    from the bag if none is out; greyed out with no summon at all. Sparing a boss goes from about 14 ACT turns to about 11.
+- Why these costs: DEFEND gives 16 TP, so power has to stay under 1 + cost / 16 or DEFEND, DEFEND, spell beats attacking. At 8 TP
+  of grazing a turn a 16-turn boss takes 13 to 15 turns; at 16 a turn, 12 to 14. Lab `spell-balance` prints this and fails if a
+  change breaks it. TP carries over between battles, so walking into a boss with 100 is worth about one turn more.
+- Deltarune's own costs are Rude Buster 50 and IceShock 16 (deltarune.wiki). At 16, IceShock would be castable nearly every turn here.
+- Phase `Spell`: text box up, spell plays out, lands at tick 50 (Rude Buster when its bolt arrives, about 42), enemy turn 50 ticks later. `StrikeEnemy` (Fight.cs) is the shared
+  "one hit that isn't a FIGHT bolt" (summons use it too): use it for any new attacker.
+- ACT lists over six entries (regular enemies: Check, three ACTs, HealPrayer, Pacify, spell) draw four tighter rows, then scroll.
+- Deltarune names used if installed: `spr_rudebuster_beam`, `snd_rudebuster_swing`, `snd_rudebuster_hit`,
+  `snd_scytheburst`, `spr_icespell_snowflake`, `snd_icespell`. All checked against a real install (2026-12-22).
+- Rude Buster's look (`RudeBusterEffect.cs`) is obj_rudebuster_bolt: 20 degrees low, turns a quarter of the way to the target each
+  frame, speed 24 + 1.5 a frame, hits within 40 px; a still copy per frame thinning 0.1; eight pieces on the diagonals at speed 25
+  (x0.75 and x0.8 a frame), squashing x0.8; the enemy flashes white, sin(n / 3). No glow, sparks or screen shake in the game.
+- IceShock's look (`IceShockEffect.cs`) is obj_icespell: three snowflakes (46 px) at 1.5x on frames 1, 4 and 7, each breaking into six at 0.75x
+  on frame 10 (speed 8, friction 0.2, turning 12 degrees a frame), a white ring growing 6 a frame, damage on frame 15 with the white
+  flash. (obj_icespell_hexagon's sprite is `spr_icespell_snowflake`; `spr_icespell_hexagon` exists but isn't it.) The hero swings
+  or raises the weapon as for the other spells: the first version only did the ACT pose, with three small flakes.
+- Sparks, Shockwave and the other `WithBullets` effects are drawn over the bullet box while it's up (`BoxUp`), by `DrawEffects`
+  otherwise. They used to be drawn only with the box, so FIGHT's and the spells' hit effects never showed.
+- BIG SHOT sends everyone but the target a small `spr_yheart_shot` of their own, so the splash can be seen coming.
+- Lab: spells, spell-squad, spell-team, spell-balance. Not seen on screen yet.
+
+## Town NPCs in the party (2026-12-22)
+
+- Singleplayer only. `Battle/TownParty.cs`: who's in the party (saved on the character, two at most), the Join Party button over
+  the NPC chat window, `/party`. `Battle/BattleSystem.Partners.cs`: everything in the battle. Config `TownNpcParty`.
+- They act by themselves in `StartEnemyTurn`, after the player's action and before the box. The Nurse heals the worst off (15%,
+  below 70%, every other turn). The Arms Dealer shoots only after a FIGHT or a damage spell: a hit halves a boss's MERCY, so he can't be
+  allowed to wreck a spare run. The Dryad only pacifies when the player didn't attack.
+- Each enemy turn picks one target (heart over them): the player 65% with one partner up, 50% with two. A hit on the SOUL costs
+  the target the HP the player would have lost. DOWN at 0: minus half HP, 1/8 back a turn, so up again on the fourth turn.
+  The player dying still loses the battle, and the NPC in the world is never touched.
+- Balance: every partner divides FIGHT damage and MERCY gains by a further 25% (`PartyToughness`), DOWN or not, and regular
+  enemies hit 25% harder per partner. Lab `party-balance`: a Blue Slime takes 2 ACT turns to spare alone or with the Dryad, 3
+  with anyone else; no party out-damages a solo player.
+- Lab: party, party-down, party-dealer-kill, party-boss, party-balance. Drawing (sprites, facing, boxes, the button) isn't covered.
+
 ## The stutter when walking (2026-12-22)
 
 - The camera was on whole screen pixels but the feet weren't (a map pixel is 4.5 screen pixels at 1080p), and Terraria cuts the
@@ -587,12 +634,20 @@ Resolution 640x480. All sizes below in those pixels.
   layer is drawn a second time in grey 8 px lower (`Backdrop.Shadow`; without it the city is far too bright), and the maze and the
   Tasque room fade to black further down. The small lights glow, twinkle and are wired together (`ObjectLook.Twinkle`, `Wired`).
 - Objects are only drawn if `CyberWorld.Looks` lists them, with the sprite, size and speed their scripts give them.
-- Teacups (`DarkRide`): Z beside one. The game's are moved by collecting bullets; ours go at a fixed speed, both ways. Slides
+- Teacups (`DarkRide`): Z beside one. The game's are moved by collecting bullets; ours go at a fixed speed, both ways, and
+  come back empty for someone at the other end (`DarkRide.Idle`: a slide leaves the cup at the top). Slides
   (`RoomPlan.Slides`) carry down 12 a frame and can't be walked up.
 - Left out: the bullet hazards, enemies, cutscenes and shops. The Tasque room's east door goes to the mansion's last room.
 - Music (`DarkMusic`): from the game's `mus` folder, decoded when a room first wants it, at the battle music's volume.
 - Lab: `dark-walk` (original map), `dark-reader` (a made-up data.win), `dark-cyber` (the real rooms; skipped without Deltarune).
   `Lab/DarkRoute.cs` finds and walks the way to the fountain. `MERCYMODE_DEMO=cyber` plays it in the window.
+
+## The character was black in the Dark World in the dark (2026-12-22)
+
+- `DrawHero` only overrode `Lighting.GetColor(int, int)`, but Terraria lights skin, hair, clothes and armor with
+  `GetColorClamped`. So the character had the light of the tile they stand on in Terraria: fine at noon outside, black in an unlit
+  room. Every `GetColor` that takes a tile is now white while the Dark World draws the player.
+- The demos force noon, which hid it. `MERCYMODE_DEMO_DARK=1` makes them midnight in a room without light.
 
 ## The room picks the Dark World (2026-12-22)
 
@@ -607,3 +662,120 @@ Resolution 640x480. All sizes below in those pixels.
   original map) and the others only change the arrival text.
 - `/darkworld room` says what the room makes and why; `/darkworld enter cyber|tv|flower|card` skips the room.
 - Lab scenario: dark-theme.
+
+## Deltarune equipment (2026-12-22)
+
+- `Equipment/`: Pink Ribbon, TensionBow, Dealmaker, GreenApron. Accessories that only act in a battle, worn in two slots of
+  their own (`BattleGearSlot`, a tML `ModAccessorySlot`), like Deltarune's two armor slots. The slots take nothing else, the
+  pieces go nowhere else, both stay hidden until the player has a piece, and loadouts share them.
+- No reforging and no defense (in Deltarune they give some): two more slots of Warding would be a buff to all of Terraria.
+- Numbers (deltarune.wiki): ribbon 20% wider and taller graze area, Dealmaker +30% money, apron 16% of max HP on DEFEND.
+  TensionBow is +10% there; here +50%, because a graze gives only 1 TP and 0.1 more would never show. The ribbon's TP and
+  graze-time penalty from chapter 3 on was left out.
+- Dealmaker pays 30% of the enemies' `npc.value` plus 30% of the no-hit bonus, on the same terms as the other rewards (every
+  enemy beaten or spared; no test battles or duels), but also with `BattleRewards` off.
+- The graze outline grows with the ribbon. `/mmbattle gear` gives all four. Lab: `gear`. The lab's player never finishes
+  `Player.Update` (`UpdateBiomes` throws on a server), so accessories don't count there unless a scenario runs `UpdateEquips`.
+- First look in game (nick, 2026-12-22): the icons show, but the second slot sat alone in the middle of the screen. tModLoader
+  wraps accessory slots that don't fit the screen's height into a second column (six rows fit there). The two now have a
+  `CustomLocation`: a column left of the dyes, beside the first accessories and above the defense shield.
+
+## Equipment, spells and the party together (2026-12-22)
+
+- Checked, nothing had to change in the numbers. Lab: `combo`, and the equipment lines in `spell-balance`.
+- TensionBow and TP spells: grazing hard (16 bullets a turn) with the timed Rude Buster, a 16-turn boss goes from 12 turns to 11
+  with the bow, and to 10 with the Pink Ribbon too (its area taken as 1.44 times the bullets, the most it could be). IceShock and
+  BIG SHOT gain at most 2 turns. `spell-balance` fails if equipment ever saves more than 2.
+- GreenApron and the Nurse: DEFEND heals first, so she only steps in if the player is still below 70%. DEFENDing every turn with
+  both heals about 23% of max HP a turn. It wins nothing by itself except through the Dryad (12 MERCY a turn, 1.5 on a boss).
+- Dealmaker: pays for enemies killed by BIG SHOT's splash and by the Arms Dealer. A hit a partner takes still loses the NO HIT
+  bonus, and the Dealmaker's cut of it.
+
+## SAVE points (2026-12-22)
+
+- `SavePoints/`: the item (5 Fallen Stars + a Life Crystal at an anvil), the 2x2 tile, the texts and the text box. Lab: `save-point`.
+- Right click: full heal, spawn set there, two pages about the place (`SavePointText.Place`: 28 places, most particular first;
+  lines in the localization file under `SavePoint`), as `obj_savepoint` does: one line of scenery, then "The power of ...".
+- `HealLock`: no heal with a boss alive anywhere, in a lunar pillar's area, or in an event the player is standing in (invasion
+  within 3000 px, Pumpkin/Frost Moon and eclipse on the surface, Old One's Army). The spawn still gets set. A Blood Moon doesn't
+  lock it. No cooldown and no Potion Sickness otherwise.
+- Spawn: `Player.CheckSpawn` only takes beds in a proper room. Detoured for our tile: anywhere with 3 x 3 tiles of headroom.
+  Broken star: the world's spawn, like a bed.
+- It does not save the game: Terraria's autosave already does, and saving only the player would let items be duplicated.
+- The box (`SavePointBox`) doesn't hold the player, since the world keeps running: pages turn after 110 ticks or on another right
+  click; walking 12 tiles off, getting hurt or a battle closes it.
+- Deltarune assets: `spr_savepoint` (doubled, a frame every 10 ticks as `image_speed` 0.2), `snd_power`, `snd_save`. Fallback art
+  is original.
+
+## The fall at 60, from the top (2026-12-22)
+
+- `DarkFall` still steps 30 times a second like the game, so it lasts as long, but everything it draws goes halfway in between
+  (`was`, `Between`). Squash shapes and the spin run on the frames with their halves (`Time`). Owner's changes from the game: they
+  fall in from the top of the screen (Kris jumps up from a doorway), and the shake on landing is 3, not 8.
+- `MERCYMODE_DEMO=fall` plays only the way in, both versions. `MERCYMODE_DEMO_RECORD=60` records every tick, to look at smoothness:
+  at 30 pictures a second something that moves every other tick looks perfect.
+
+## Sealing the fountain, and rooms that stay dark (2026-12-22)
+- `DarkSeal`: obj_fountainkris, obj_darkfountain and obj_darkfountain_event (chapter 2), 590 frames from the first shine to
+  the end. Always in the fountain's room: `Begin(who, elsewhere: true)` cuts there from any other room, without text to press.
+  Only `/darkworld seal` does that for now; the multiplayer PR should call it on everyone in the Dark World.
+  `FountainLook` holds the fountain's clocks and colours, so it can drain and slow down. Without Deltarune: `FountainMap.Plain`.
+- The room stays dark until its fountain is sealed (`DarkRooms`), registered once it's full and saved with the world
+  (`darkRooms`). Out without sealing: Z in the light at the landing (`DarkWayOut`). Walking into a dark room
+  takes you in, but not right after coming out, loading in or respawning there. Its tiles never change with the walls.
+  A dark room keeps the theme it was made with (saved too), so moving its furniture doesn't change where it goes.
+  `/darkworld clear` undoes them all. Nothing is sent in multiplayer.
+- Any open door or hole on its edge leaks: chapter 1's obj_darkdoor, turned sideways. Its shade is behind the tiles, the five
+  sheets in front, each row stopping at the first wall.
+- nick: background showed at doors, half blocks and tile corners. Tiles don't fill their square, and the dark was only drawn on
+  the room's own tiles. `DarkRooms.DrawRims` paints black between the background walls and the tiles (hook on
+  `DoDraw_WallsAndBlacks`): the whole tile if its open part faces the room, else only the near half. `DrawPastRim` does the
+  same outside the walls while everything out there is dark.
+- Lab: `dark-stays`. `MERCYMODE_DEMO=seal` plays it all in the window.
+- The light (`DarkWayOut`) is chapter 5's obj_dw_leave (also in 2 to 4): spr_dtrans_lightpillar's foot under them and its
+  pillar over them, 11 frames to step in, 81 up, additive white to 1.2, then a white fade in at 0.08 a frame. Touching it is
+  enough in the game; ours takes Z, since it blocks the way through Cyber World's first room, and only asks on the landing spot.
+- After the seal: the game stops every sound (snd_free_all) and fades into the next room from black at 0.08 a frame. Ours
+  drained the darkness out of the room in view (nick: wrong); now the room is ordinary before it fades in. Lengths: great_shine
+  2.3 s, usefountain 14.3 s, revival 6.4 s, so none of the three reaches the room anyway. snd_dtrans_lw (4.4 s) does run on into
+  the room after the light, in the game too.
+
+## Dark World enemies, and things to press Z at (2026-12-22)
+
+- The enemies are this mod's own (names, art, ACTs, attacks), not Deltarune's: Naglet, Cordell, Whirrby. Sprites are `DarkWorld/*.png`,
+  4 pictures each: two calm, two riled, facing left.
+- `DarkFoe` walks about in map pixels: wanders, sees the player (85 px, not through walls), startles for 26 ticks, chases, gives up
+  after 6 s, 150 px away or 190 from home. Naglet hops, Cordell weaves and lunges, Whirrby swings wide. Running gets away from all three.
+- `RoomPlan.Foes` / `DarkMap.Foes` says who lives in a room; `DarkFoes.Spots` finds where: open floor that can be reached, at least
+  100 px from any way in, as far apart as possible. They keep 40 px off doors, rides and landings.
+- Touching one makes a real NPC (`DarkFoeNpc`, sized by how far the world is) at the player's body, and `BattleSystem.StartDark` fights
+  it over the room; up to two at once. Beaten or spared ones stay gone until the next visit. Losing kills the player in Terraria.
+- `DarkEnemy`: each turn one of three things is up, the text says which, and only its ACT gives MERCY (27; any other 4).
+- A battle in the Dark World needed: both screens' layers kept (each used to hide the other), `ImmuneTo` letting the battle's own
+  hits through, the world's sounds not blocked, the room's music paused, the glide starting from the room.
+- `DarkTalk`: chest (once per character, saved), vending machine, sign, star (heals, offers to save the character), people with a second line.
+  `ObjectLook.Near`: the screens pop open when someone's close.
+- The text box holds three lines and a choice's answers are the third, so a question is two lines at most (`DarkTalk.Say`, then `Ask`).
+- `DarkBits`: the skitters and drifting lights, for looks only. Only on `DarkMap.Floor`: no collision box doesn't mean floor in these rooms.
+- `MERCYMODE_DEMO=foes`: every interactible and one battle with each enemy, in the real rooms.
+- `MERCYMODE_DEMO=tour` (`Lab/DarkTour.cs`): the video version. It plays the battles properly and dodges; lab `dark-tour` runs it in the original rooms.
+- `DarkFoes.Off` keeps enemies out of scripts that walk through on their own. Lab: `dark-foes`, `dark-things`.
+
+## Dark Worlds made from the room (2026-12-23)
+
+- `docs/dark-chapters.md` is how it works and how to write a chapter. One chapter so far: The Empty House, which any room can be.
+- `DarkHistory` (saved with the world) lists every fountain: its number goes into the recipe's seed and the last map in that room
+  isn't picked again, so sealing one and making another gives another place. `DarkStage` walks people about, `DarkStory` counts.
+- Puzzles are `DarkGadget`s on a map; the usual ones are in `Chapters/Puzzles.cs`. The lab plays each one's `Solution` with real keys.
+- Rooms look like chapter 1's dark bedroom: `FlatSkin` rounds the map's tiles off into one line, `RoomPiece`s stand anywhere.
+- `DarkRecipe.Read` runs as the knife lands: furniture by family, chest contents (they stay in the chests), biome, depth, size, and who
+  lives in the biome from the Bestiary (modded enemies too). Saved with the dark room, with the chapter's name and the story's flags.
+- Generated enemies: `Costume` turns an item's or an enemy's own sprite into a Darkner sheet as it's first drawn (7 colours, EPX
+  for small ones so they aren't twice as coarse, outline). The body is one of five in `DarkWorld/Foes/Bodies.txt`, written by
+  `tools/art/costume_bodies.py`: porter (carries it), dandy (wears it), warden (holds it) for objects; strider and drifter for
+  creatures, which bring their own head (cut at the neck if they're shaped like a person). `MERCYMODE_DEMO=costumes` makes
+  a picture of all of them. `Darkner` is the one NPC behind all of them.
+- `Dice` is our own xorshift: .NET's string hashes differ from run to run.
+- A chest per chapter and character, not per fountain: otherwise fountains would be a way to farm it.
+- Cyber World needs the player's Deltarune; without it a machine room gets a chapter.
+- Lab: `dark-chapters`, `dark-chapter-fights`. `dark-fountain` used to fail after `dark-theme` (music still fading back in, the fall already seen).

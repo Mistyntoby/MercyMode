@@ -45,6 +45,7 @@ namespace MercyMode.Battle
 			caller.Reply("Gear:", h);
 			caller.Reply("  /mmbattle loadout <starter|melee|spear|ranged|magic|thrown|endgame|summon|mixed>", t);
 			caller.Reply("  /mmbattle kit  - potions and one of each weapon kind", t);
+			caller.Reply("  /mmbattle gear  - the Deltarune equipment (goes in the battle slots left of your accessories)", t);
 			caller.Reply("  /mmbattle clearinv confirm  - DELETES your main inventory (not armor)", t);
 			caller.Reply("In a battle:", h);
 			caller.Reply("  /mmbattle end  |  heal  |  hp <n>  |  mercy <n>  |  tp <0-100>  |  bosshp <n>  |  turn <n>", t);
@@ -127,6 +128,11 @@ namespace MercyMode.Battle
 					player.QuickSpawnItem(src, ItemID.WandofSparking, 1);
 					player.QuickSpawnItem(src, ItemID.Shuriken, 50);
 					caller.Reply("* Got healing items and one of each kind of weapon.", MercyMode.TextWhite);
+					return;
+				case "gear":
+					foreach (Equipment.BattleGear gear in ModContent.GetContent<Equipment.BattleGear>())
+						player.QuickSpawnItem(player.GetSource_FromThis(), gear.Type);
+					caller.Reply("* Got the Pink Ribbon, TensionBow, Dealmaker and GreenApron. Right click one to wear it.", MercyMode.TextWhite);
 					return;
 				case "loadout":
 				{

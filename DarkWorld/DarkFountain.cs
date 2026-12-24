@@ -4,6 +4,7 @@ using System.Reflection;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using MercyMode.Battle;
+using MercyMode.DarkWorld.Chapters;
 using MercyMode.Deltarune;
 using Terraria;
 using Terraria.Audio;
@@ -36,7 +37,7 @@ namespace MercyMode.DarkWorld
 		Inside,
 		/// <summary>Back in the room, the screen comes back from black.</summary>
 		FadeIn,
-		/// <summary>The darkness drains out of the room.</summary>
+		/// <summary>Back in a room that stays dark: it clears around them just enough to find the door.</summary>
 		Drain,
 	}
 
@@ -70,7 +71,7 @@ namespace MercyMode.DarkWorld
 
 		// Timings, in ticks (60 a second)
 		public const int ShineTicks = 18, HoverTicks = 60, PlungeMax = 90, StabTicks = 14, BeamTicks = 380, BubbleMin = 90, BubbleMax = 300, FullTicks = 50, FadeOutTicks = 16,
-			FadeInTicks = 30, DrainTicks = 70;
+			FadeInTicks = 25, DrainTicks = 70;
 		/// <summary>How long one tile takes to go from empty to full once the darkness reaches it.</summary>
 		public const float TileFade = 24f;
 
@@ -100,6 +101,12 @@ namespace MercyMode.DarkWorld
 				return "Not right now.";
 			if (needKnife && p.HeldItem.type != ModContent.ItemType<DarkKnife>())
 				return "You need to be holding the knife.";
+			// There's a fountain in here already: back down to it
+			if (DarkRooms.At(p.Center.ToTileCoordinates()) is DarkRoom dark)
+			{
+				GoBackIn(p, dark);
+				return null;
+			}
 			if (needJump && (p.velocity.Y == 0f || OnGround(p)))
 				return "Jump first, then right click in the air.";
 			Room room = RoomScanner.Scan(RoomScanner.StartFor(p));
@@ -134,8 +141,29 @@ namespace MercyMode.DarkWorld
 			return Phase == FountainPhase.None ? "The room didn't stay closed." : null;
 		}
 
+		/// <summary>Into a room that's still dark (<see cref="DarkRooms"/>): the doors shut, and down they go.</summary>
+		public static void GoBackIn(Player p, DarkRoom dark)
+		{
+			if (Active || !MercyMode.IsSingleplayer)
+				return;
+			p.mount.Dismount(p);
+			p.RemoveAllGrapplingHooks();
+			Room = dark.Room;
+			Theme = dark.Theme;
+			DarkChapters.Go(DarkChapters.Named(dark.Chapter), dark.Recipe, dark.Flags);
+			Facing = p.direction;
+			StabWorld = dark.Stab;
+			StabTile = (dark.Stab + new Vector2(0f, 8f)).ToTileCoordinates();
+			Room now = RoomScanner.Scan(RoomScanner.StartFor(p));
+			if (now.Enclosed)
+				RoomScanner.CloseDoors(now);
+			ComputeFill();
+			ClearEffects();
+			SetPhase(FountainPhase.Full);
+		}
+
 		/// <summary>Straight into the Dark World, no room needed (/darkworld enter).</summary>
-		public static string EnterDirectly(Player p, DarkThemeKind theme = DarkThemeKind.None)
+		public static string EnterDirectly(Player p, DarkThemeKind theme = DarkThemeKind.None, DarkChapter chapter = null, DarkRecipe recipe = null)
 		{
 			if (!MercyMode.IsSingleplayer)
 				return "The Dark World only works in single-player for now.";
@@ -143,6 +171,7 @@ namespace MercyMode.DarkWorld
 				return "Something else is going on.";
 			Room = null;
 			Theme = theme;
+			DarkChapters.Go(chapter, recipe, new HashSet<string>());
 			fillAt.Clear();
 			SetPhase(FountainPhase.Inside);
 			DarkWorldSystem.Enter(p);
@@ -211,7 +240,8 @@ namespace MercyMode.DarkWorld
 				return;
 			}
 			Room = again;
-			Theme = DarkThemes.Read(Room).Kind;
+			DarkChapters.Begin(DarkRecipe.Read(Room, p, p.Bottom.ToTileCoordinates()), p.Bottom.ToTileCoordinates());
+			Theme = DarkChapters.Recipe.Theme;
 			StabWorld = p.Bottom;
 			StabTile = (p.Bottom + new Vector2(0f, 8f)).ToTileCoordinates();
 			ComputeFill();
@@ -294,26 +324,35 @@ namespace MercyMode.DarkWorld
 				case FountainPhase.FadeIn:
 					return 1f;
 				case FountainPhase.Drain:
-					// The last tile to fill is the first to empty
-					float drainAt = (floodTicks - at) / floodTicks * (DrainTicks - 14);
-					return 1f - MathHelper.Clamp((Age - drainAt) / 14f, 0f, 1f);
+					return 1f;
 				default:
 					return 0f;
 			}
 		}
 
+		/// <summary>How dark the full room is: a little less once they've come back up without sealing it.</summary>
+		internal static float RoomDark => Phase == FountainPhase.Drain ? MathHelper.Lerp(1f, DarkRooms.LetOutDark, Ramp(Age, 0f, 40f)) : 1f;
+
 		public static bool RoomFull => Phase is FountainPhase.Full or FountainPhase.FadeOut or FountainPhase.Inside or FountainPhase.FadeIn;
 
-		/// <summary>The Dark World is done: back to the room, which drains.</summary>
-		public static void ReturnFromDarkWorld()
+		/// <summary>The fountain was sealed, so the room is an ordinary one again. Otherwise it stays dark and they come out into it.</summary>
+		public static bool Sealed { get; private set; }
+		/// <summary>The room fades in out of white, not black.</summary>
+		private static bool fromWhite;
+
+		/// <summary>The Dark World is done: back to the room (if they came in through one).</summary>
+		public static void ReturnFromDarkWorld(bool isSealed, bool white = false)
 		{
 			if (Phase != FountainPhase.Inside)
 				return;
-			if (Room == null)
+			Sealed = isSealed;
+			fromWhite = white;
+			if (Room != null && isSealed)
 			{
-				// Came in by command: nothing to drain
-				SetPhase(FountainPhase.FadeIn);
-				return;
+				// Nothing left of it by the time they see the room, like the game's own way out of the scene
+				DarkRooms.Remove(Room);
+				Room = null;
+				OutsideDark = 0f;
 			}
 			SetPhase(FountainPhase.FadeIn);
 		}
@@ -324,6 +363,7 @@ namespace MercyMode.DarkWorld
 			Age = 0;
 			Room = null;
 			Theme = DarkThemeKind.None;
+			DarkChapters.Forget();
 			fillAt.Clear();
 			ClearEffects();
 			DarkWorldSystem.Leave();
@@ -380,7 +420,10 @@ namespace MercyMode.DarkWorld
 					break;
 				case FountainPhase.Flood:
 					if (Age >= floodTicks + TileFade)
+					{
 						SetPhase(FountainPhase.Full);
+						DarkRooms.Keep(Room, StabWorld, Theme, DarkChapters.Now, DarkChapters.Recipe, DarkStory.Flags);
+					}
 					break;
 				case FountainPhase.Full:
 					if (Age >= FullTicks)
@@ -405,7 +448,11 @@ namespace MercyMode.DarkWorld
 					break;
 				case FountainPhase.Drain:
 					if (Age >= DrainTicks)
+					{
+						Room room = Room;
 						Reset();
+						DarkRooms.LetOut(room);
+					}
 					break;
 			}
 			UpdateEffects(p);
@@ -434,17 +481,37 @@ namespace MercyMode.DarkWorld
 				orig(self);
 				DrawWorldLayer(behindPlayers: false);
 			};
+			// Behind the tiles on the room's edge, in front of the background walls
+			On_Main.DoDraw_WallsAndBlacks += (orig, self) =>
+			{
+				orig(self);
+				if (Phase == FountainPhase.Inside || !(Active && Room != null) && !DarkRooms.Any)
+					return;
+				if (!BatchBegun(Main.spriteBatch))
+				{
+					InWorld(DarkRooms.DrawRims);
+					return;
+				}
+				SpriteBatch oldSb = DrDraw.Sb;
+				DrDraw.Sb = Main.spriteBatch;
+				DarkRooms.DrawRims();
+				DrDraw.Sb = oldSb;
+			};
 			// Over everything in the world, the player, falling leaves and dust included (dust is the last of them drawn)
 			On_Main.DrawDust += (orig, self) =>
 			{
 				orig(self);
-				if (!Active || Phase == FountainPhase.Inside || Room == null)
+				bool own = Active && Room != null;
+				if (Phase == FountainPhase.Inside || !own && !DarkRooms.Any)
 					return;
 				SpriteBatch sb = Main.spriteBatch;
 				bool wasBegun = BatchBegun(sb);
 				if (wasBegun)
 					sb.End();
-				DrawOverWorld();
+				if (DarkRooms.Any)
+					InWorld(DarkRooms.DrawOverWorld);
+				if (own)
+					DrawOverWorld();
 				if (wasBegun)
 					sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
 			};
@@ -461,7 +528,7 @@ namespace MercyMode.DarkWorld
 
 		private static void DrawWorldLayer(bool behindPlayers)
 		{
-			if (!Active && ShownRoom == null || Phase == FountainPhase.Inside)
+			if (!Active && ShownRoom == null && !(behindPlayers && DarkRooms.Any) || Phase == FountainPhase.Inside)
 				return;
 			SpriteBatch sb = Main.spriteBatch;
 			bool wasBegun = BatchBegun(sb);
@@ -478,9 +545,10 @@ namespace MercyMode.DarkWorld
 			{
 				if (behindPlayers)
 				{
+					DarkRooms.DrawBehindPlayers();
 					DrawShownRoom();
 					DrawFlash(sb);
-					DrawDarkness(1f);
+					DrawDarkness(RoomDark);
 					DrawCrack();
 					DrawBeam(float.MaxValue);
 					DrawTwinkles();
@@ -500,6 +568,26 @@ namespace MercyMode.DarkWorld
 				sb.End();
 				if (wasBegun)
 					sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.LinearClamp, DepthStencilState.None, RasterizerState.CullCounterClockwise, null, Main.GameViewMatrix.TransformationMatrix);
+			}
+		}
+
+		/// <summary>Draws something in world coordinates (less the screen's), in a batch of its own.</summary>
+		private static void InWorld(Action draw)
+		{
+			SpriteBatch sb = Main.spriteBatch, oldSb = DrDraw.Sb;
+			Matrix oldTransform = DrDraw.Transform, zoom = Main.GameViewMatrix.TransformationMatrix;
+			DrDraw.Sb = sb;
+			DrDraw.Transform = zoom;
+			sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, DepthStencilState.None, RasterizerState.CullNone, null, zoom);
+			try
+			{
+				draw();
+			}
+			finally
+			{
+				DrDraw.Sb = oldSb;
+				DrDraw.Transform = oldTransform;
+				sb.End();
 			}
 		}
 
@@ -550,7 +638,7 @@ namespace MercyMode.DarkWorld
 				};
 				if (a > 0f)
 					Main.spriteBatch.Draw(Terraria.GameContent.TextureAssets.MagicPixel.Value, new Rectangle(0, 0, Main.screenWidth, Main.screenHeight),
-						new Rectangle(0, 0, 1, 1), Color.Black * MathHelper.Clamp(a, 0f, 1f));
+						new Rectangle(0, 0, 1, 1), (Phase == FountainPhase.FadeIn && fromWhite ? Color.White : Color.Black) * MathHelper.Clamp(a, 0f, 1f));
 				return true;
 			}, InterfaceScaleType.None));
 		}

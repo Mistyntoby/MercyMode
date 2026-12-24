@@ -5,10 +5,19 @@ using Microsoft.Xna.Framework;
 
 namespace MercyMode.DarkWorld
 {
-	public enum ThingKind { Look, Star, Fountain }
+	public enum ThingKind { Look, Star, Fountain, Chest, Shop, Sign, Talk }
 
-	/// <summary>Something to press Z at.</summary>
-	public sealed record DarkThing(ThingKind Kind, RectangleF Box, string Text = "");
+	/// <summary>Something to press Z at. <paramref name="More"/>: what it says from the second time on, or a sign's small print.</summary>
+	public sealed record DarkThing(ThingKind Kind, RectangleF Box, string Text = "", string More = "")
+	{
+		/// <summary>For <see cref="ThingKind.Talk"/>: what's said, the first that applies.</summary>
+		public DarkScene[] Scenes;
+		public DarkCast Who;
+		/// <summary>It's only there while this holds (<see cref="DarkStory.Is"/>).</summary>
+		public string When;
+		/// <summary>And it's gone once this does.</summary>
+		public string Gone;
+	}
 
 	/// <summary>A way into another room: touching the box leads to the room's arrival spot of the same key.</summary>
 	public sealed record DarkExit(RectangleF Box, string Room, string Arrival);
@@ -25,6 +34,10 @@ namespace MercyMode.DarkWorld
 		public float PixelW, PixelH;
 		/// <summary>Where the feet land on falling in.</summary>
 		public Vector2 Start;
+		/// <summary>How wide the light back up is there: 1 is a real one's size, less in a small room.</summary>
+		public float LightSize = 1f;
+		/// <summary>Its colour: what the room is, only lighter.</summary>
+		public Color LightTint = Color.White;
 		public readonly List<DarkThing> Things = new();
 		public readonly List<DarkExit> Exits = new();
 		/// <summary>Where the feet are after coming in through an exit, by its key.</summary>
@@ -33,6 +46,44 @@ namespace MercyMode.DarkWorld
 		public readonly List<DarkRide> Rides = new();
 		public readonly List<RectangleF> Slides = new();
 		public DarkTrack Music;
+		/// <summary>The enemies that live here; where is up to <see cref="DarkFoes.Spots"/>.</summary>
+		public readonly List<FoeKind> Foes = new();
+		/// <summary>Has small life in it (<see cref="DarkBits"/>).</summary>
+		public bool Lively;
+		/// <summary>What there is to work out in here (<see cref="DarkGadget"/>).</summary>
+		public readonly List<DarkGadget> Gadgets = new();
+		/// <summary>Places that start a scene when they're walked onto: the first that applies, so give it a flag that stops it.</summary>
+		public readonly List<(RectangleF box, DarkScene[] scenes, DarkCast who)> Steps = new();
+
+		public void Add(DarkGadget g)
+		{
+			g.Map = this;
+			Gadgets.Add(g);
+		}
+
+		/// <summary>The player has just walked in: everything's back the way it was, but for what's been solved.</summary>
+		public virtual void ComeIn()
+		{
+			foreach (DarkGadget g in Gadgets)
+				g.Enter();
+		}
+
+		/// <summary>Whoever else is in the room this frame, by their feet's height: drawn in between the rest of it.</summary>
+		public readonly List<(float y, Action draw)> Actors = new();
+
+		/// <summary>Where the player comes in, gets on or lands: no enemies near those.</summary>
+		public IEnumerable<Vector2> Quiet()
+		{
+			if (Start != Vector2.Zero)
+				yield return Start;
+			foreach (Vector2 a in Arrivals.Values)
+				yield return a;
+			foreach (DarkRide r in Rides)
+			{
+				yield return r.Board;
+				yield return r.Land;
+			}
+		}
 
 		public abstract bool Blocked(RectangleF r);
 		public abstract void Draw(Vector2 cam, Vector2 view, int age);
@@ -44,7 +95,33 @@ namespace MercyMode.DarkWorld
 
 		/// <summary>The thing inside a rectangle that's closest to a point, or null.</summary>
 		public DarkThing Nearest(RectangleF r, Vector2 to) =>
-			Things.Where(t => t.Box.Touches(r)).OrderBy(t => Vector2.DistanceSquared(t.Box.Center, to)).FirstOrDefault();
+			Things.Where(t => t.Box.Touches(r) && DarkStory.Is(t.When) && (t.Gone == null || !DarkStory.Is(t.Gone))).OrderBy(t => Vector2.DistanceSquared(t.Box.Center, to)).FirstOrDefault();
+
+		/// <summary>Everywhere the player can walk to from the ways in, a point every so many map pixels (the middles of squares that size).</summary>
+		public List<Vector2> Floor(float step)
+		{
+			var seen = new HashSet<Point>();
+			var next = new Queue<Point>();
+			var floor = new List<Vector2>();
+			Point Cell(Vector2 p) => new((int)Math.Floor(p.X / step), (int)Math.Floor(p.Y / step));
+			foreach (Vector2 s in Quiet())
+				if (seen.Add(Cell(s)))
+					next.Enqueue(Cell(s));
+			while (next.TryDequeue(out Point c))
+			{
+				floor.Add(new Vector2((c.X + 0.5f) * step, (c.Y + 0.5f) * step));
+				foreach (Point d in new[] { new Point(1, 0), new Point(-1, 0), new Point(0, 1), new Point(0, -1) })
+				{
+					Point n = c + d;
+					if (!seen.Contains(n) && !Blocked(DarkWorldSystem.Box(new Vector2((n.X + 0.5f) * step, (n.Y + 0.5f) * step))))
+					{
+						seen.Add(n);
+						next.Enqueue(n);
+					}
+				}
+			}
+			return floor;
+		}
 
 		public DarkExit ExitAt(RectangleF feet) => Exits.FirstOrDefault(e => e.Box.Touches(feet));
 	}
@@ -61,7 +138,7 @@ namespace MercyMode.DarkWorld
 
 		private readonly Vector2 cupA, cupB, footA, footB;
 		private bool atB;
-		private int age = -1;
+		private int age = -1, coming = -1;
 		private Vector2 from;
 
 		public DarkRide(Vector2 cupA, Vector2 cupB, Vector2 board, Vector2 land)
@@ -96,14 +173,33 @@ namespace MercyMode.DarkWorld
 		/// <summary>The cup's already at whichever end they came in by.</summary>
 		public void Wait(Vector2 feet)
 		{
-			age = -1;
+			age = coming = -1;
 			Spin = 0f;
 			atB = Vector2.Distance(feet, footB) < Vector2.Distance(feet, footA);
 			Cup = atB ? cupB : cupA;
 		}
 
 		/// <summary>Whether someone standing here can get on, at the end the cup's at.</summary>
-		public bool InReach(Vector2 feet) => !Riding && Vector2.Distance(feet, Board) < 34f;
+		public bool InReach(Vector2 feet) => !Riding && coming < 0 && Vector2.Distance(feet, Board) < 34f;
+
+		/// <summary>
+		/// One tick with nobody on: it comes over empty to someone at the end it isn't at (a slide can take them back down
+		/// without it).
+		/// </summary>
+		public void Idle(Vector2 feet)
+		{
+			if (Riding || coming < 0 && Vector2.Distance(feet, Land) > 60f)
+				return;
+			coming++;
+			float part = MathHelper.SmoothStep(0f, 1f, Math.Min(1f, coming / (float)GlideTicks));
+			Cup = Vector2.Lerp(atB ? cupB : cupA, atB ? cupA : cupB, part);
+			Spin = part * 360f * Math.Max(1, GlideTicks / 150);
+			if (coming < GlideTicks)
+				return;
+			Spin = 0f;
+			atB = !atB;
+			coming = -1;
+		}
 
 		public void Start(Vector2 feet)
 		{

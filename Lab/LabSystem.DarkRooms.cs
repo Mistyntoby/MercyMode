@@ -6,6 +6,7 @@ using System.Text;
 using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
+using MercyMode.Battle;
 using MercyMode.DarkWorld;
 using MercyMode.Deltarune;
 
@@ -42,6 +43,7 @@ namespace MercyMode.Lab
 		private IEnumerable DarkWalkThrough()
 		{
 			DarkFountain.Reset();
+			DarkFoes.Off = true;
 			DarkPlace place = TextMap.Original();
 			List<string> wrong = place.Problems();
 			Check(wrong.Count == 0, "the original map: " + string.Join("; ", wrong));
@@ -79,7 +81,7 @@ namespace MercyMode.Lab
 			down.Clear();
 			yield return Wait(2);
 			yield return Press(Keys.Z);
-			Check(!DarkWorldSystem.Active, $"Z at the great fountain should leave ({DarkWorldSystem.Pos})");
+			yield return SealIt();
 			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
 
 			// The same way found by itself (what the demo video uses), with a ride and a slide of our own in the field
@@ -104,6 +106,7 @@ namespace MercyMode.Lab
 				Log("    SKIPPED: Deltarune isn't on this machine");
 				yield break;
 			}
+			DarkFoes.Off = true;
 			CyberWorld.Load(InstallFinder.FindDataFiles(install));
 			Log($"    {CyberWorld.Status}");
 			Check(CyberWorld.Place != null, $"Cyber World didn't load: {CyberWorld.Status}");
@@ -111,10 +114,32 @@ namespace MercyMode.Lab
 			{
 				if (m is RoomMap r)
 					Log($"    {m.Name}: {m.PixelW}x{m.PixelH}, {r.WallCount} walls, {r.TileLayerCount} tile layers, {r.PropCount} props, {m.Things.Count} things, missing [{string.Join(", ", r.Missing)}]");
-				Check(m.Music == null || CyberWorld.MusicPath(m.Music.File) != null, $"{m.Name}: no {m.Music?.File}");
+				Check(m.Music == null || m.Music.Exists, $"{m.Name}: no {m.Music?.File}");
 			}
 			Check(DarkRoute.Exists(CyberWorld.Place, out string how), $"there's no way from the start to the fountain: {how}");
 			Log("    " + how);
+			foreach (DarkMap m in CyberWorld.Place.Rooms.Values)
+			{
+				List<Vector2> spots = DarkFoes.Spots(m, m.Foes.Count);
+				Log($"    {m.Name}: {spots.Count} of {m.Foes.Count} enemies at {string.Join(", ", spots)}");
+				Check(m.Foes.Count == 0 || spots.Count > 0, $"{m.Name}: nowhere to put its enemies");
+				Check(spots.TrueForAll(s => DarkFoe.CanStand(m, s)), $"{m.Name}: an enemy starts inside something");
+				foreach (DarkThing t in m.Things)
+				{
+					foreach (string text in new[] { t.Text, t.More })
+						Check(DrDraw.WrapColumns(text, DrDraw.WriterColumns).Split('\n').Length <= 3, $"{m.Name}: too long for the box: {text}");
+					var beside = DarkRoute.Beside(m, t);
+					Log($"      {t.Kind} at {t.Box.X},{t.Box.Y}: {(beside == null ? "OUT OF REACH" : beside.ToString())}");
+					Check(beside != null, $"{m.Name}: nobody can get to the {t.Kind} at {t.Box.X},{t.Box.Y}");
+				}
+			}
+
+			foreach (DarkMap m in CyberWorld.Place.Rooms.Values)
+			{
+				DarkBits.ComeIn(m);
+				Check(DarkBits.OnFloor, $"{m.Name}: a skitter in a wall");
+				Log($"    {m.Name}: {DarkBits.Count} skitters");
+			}
 
 			// The maze's teacup, there and back
 			DarkMap maze = CyberWorld.Place.Rooms["room_dw_cyber_battle_maze_1"];
@@ -136,6 +161,32 @@ namespace MercyMode.Lab
 			yield return Until(() => !ride.Riding, "the ride back", 60 * 20);
 			yield return null;
 			Check(Vector2.Distance(DarkWorldSystem.Pos, board) < 1f, $"and back at {board} ({DarkWorldSystem.Pos})");
+			DarkWorldSystem.Exit();
+			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
+
+			// The bullet room's: up with the teacup, down the slide without it, and it comes back for them
+			DarkMap bullets = CyberWorld.Place.Rooms["room_dw_cyber_music_bullet"];
+			ride = bullets.Rides[0];
+			ride.Wait(ride.Lowest);
+			board = ride.Board;
+			DarkWorldSystem.NextPlace = new DarkPlace(bullets.Name, CyberWorld.Place.Rooms.Values);
+			bullets.Start = board;
+			Check(DarkFountain.EnterDirectly(P) == null, "couldn't enter the bullet room");
+			yield return Until(() => !DarkFall.Active, "landing", 60 * 20);
+			yield return Wait(15);
+			yield return Press(Keys.X);
+			yield return Press(Keys.Z);
+			yield return Press(Keys.Z);
+			yield return Until(() => !ride.Riding && ride.Board != board, "the ride up", 60 * 20);
+			int walk = 0;
+			foreach (object o in DarkRoute.WalkTo(board))
+			{
+				walk++;
+				yield return o;
+			}
+			Log($"    down the slide and back to the teacup in {walk / 60f:0.0}s");
+			Check(Vector2.Distance(DarkWorldSystem.Pos, board) < 4f, $"the slide should have led back down to {board} ({DarkWorldSystem.Pos})");
+			yield return Until(() => ride.InReach(DarkWorldSystem.Pos), "the teacup to come back", 60 * 10);
 			DarkWorldSystem.Exit();
 			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
 
@@ -161,7 +212,7 @@ namespace MercyMode.Lab
 			Check(DarkRoute.Went.Count == roomCount, $"stopped in {DarkWorldSystem.Map.Name} at {DarkWorldSystem.Pos}");
 			yield return Wait(2);
 			yield return Press(Keys.Z);
-			Check(!DarkWorldSystem.Active, $"Z at the fountain should leave ({DarkWorldSystem.Map.Name}, {DarkWorldSystem.Pos})");
+			yield return SealIt();
 			yield return Until(() => DarkFountain.Phase == FountainPhase.None, "being back", 60 * 5);
 		}
 

@@ -109,6 +109,47 @@ namespace MercyMode.Lab
 			return legs != null;
 		}
 
+		/// <summary>Walks to a spot in the room they're in (within 2 px), if there's a way: slides only go down.</summary>
+		public static IEnumerable WalkTo(Vector2 to)
+		{
+			DarkMap m = DarkWorldSystem.Map;
+			Vector2 start = Snap(DarkWorldSystem.Pos);
+			var from = new Dictionary<Vector2, Vector2> { [start] = start };
+			var next = new Queue<Vector2>();
+			next.Enqueue(start);
+			while (next.TryDequeue(out Vector2 p))
+			{
+				if (Math.Abs(p.X - to.X) <= 1f && Math.Abs(p.Y - to.Y) <= 1f)
+				{
+					var path = new List<Vector2> { p };
+					while (from[p] != p)
+						path.Insert(0, p = from[p]);
+					bool slid = false;
+					foreach (object o in Follow(new Leg(m, path, Then.Ride, null)))
+					{
+						yield return o;
+						bool sliding = DarkWorldSystem.OnSlide(DarkWorldSystem.Pos);
+						if (slid && !sliding)
+							break;
+						slid = sliding;
+					}
+					DarkWorldSystem.ScriptKeys.Clear();
+					// (A slide takes them off the path: from its end, look again)
+					if (slid)
+						foreach (object o in WalkTo(to))
+							yield return o;
+					yield break;
+				}
+				bool slide = DarkWorldSystem.OnSlide(p);
+				foreach (Vector2 d in new[] { new Vector2(0f, Step), new Vector2(Step, 0f), new Vector2(-Step, 0f), new Vector2(0f, -Step) })
+					if (!(slide && d.Y < 0f) && !from.ContainsKey(p + d) && !m.Blocked(DarkWorldSystem.Box(p + d)) && m.ExitAt(DarkWorldSystem.Box(p + d)) == null)
+					{
+						from[p + d] = p;
+						next.Enqueue(p + d);
+					}
+			}
+		}
+
 		/// <summary>Walks it, from wherever the player is, and stops in front of the fountain.</summary>
 		public static IEnumerable Play(int look)
 		{
@@ -190,6 +231,46 @@ namespace MercyMode.Lab
 				for (int i = 0; i < 30 && DarkWorldSystem.Map == leg.Map; i++)
 					yield return null;
 			keys.Clear();
+		}
+
+		/// <summary>Somewhere that can be walked to where Z gets this thing, and which way to face. Null: it can't be used.</summary>
+		public static (Vector2 at, DarkWalk.Way way)? Beside(DarkMap map, DarkThing thing)
+		{
+			const float step = 5f;
+			var seen = new HashSet<Point>();
+			var next = new Queue<Point>();
+			Vector2 Spot(Point c) => new(c.X * step, c.Y * step);
+			void Add(Point c)
+			{
+				if (!seen.Contains(c) && !map.Blocked(DarkWorldSystem.Box(Spot(c))))
+				{
+					seen.Add(c);
+					next.Enqueue(c);
+				}
+			}
+			foreach (Vector2 q in map.Quiet())
+				for (int x = -3; x <= 3; x++)
+					for (int y = -3; y <= 3; y++)
+						Add(new Point((int)(q.X / step) + x, (int)(q.Y / step) + y));
+			var walk = new DarkWalk(1);
+			(Vector2, DarkWalk.Way)? best = null;
+			float near = float.MaxValue;
+			while (next.TryDequeue(out Point c))
+			{
+				Vector2 at = Spot(c);
+				foreach (DarkWalk.Way way in System.Enum.GetValues<DarkWalk.Way>())
+				{
+					walk.Facing = way;
+					float far = Vector2.Distance(at, thing.Box.Center) - (way == DarkWalk.Way.Up ? 30f : 0f);
+					if (far < near && map.Nearest(walk.Reach(at), at) == thing && !map.Rides.Any(r => r.InReach(at)))
+						(best, near) = ((at, way), far);
+				}
+				Add(c + new Point(1, 0));
+				Add(c + new Point(-1, 0));
+				Add(c + new Point(0, 1));
+				Add(c + new Point(0, -1));
+			}
+			return best;
 		}
 	}
 }

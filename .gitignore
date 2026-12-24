@@ -7,3 +7,4 @@ MercyMode.txt
 .env
 .env.*
 *.env
+__pycache__/

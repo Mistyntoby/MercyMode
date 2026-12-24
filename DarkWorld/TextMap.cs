@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Xna.Framework;
 using MercyMode.Battle;
 using Terraria;
@@ -7,7 +8,7 @@ using Terraria;
 namespace MercyMode.DarkWorld
 {
 	/// <summary>
-	/// A room made from text, a letter to a tile: '#' wall, '.' floor, 'P' start (floor), 'B' crate, 'S' glowing star,
+	/// A room made from text, a letter to a tile: '#' wall, '.' floor, 'P' start (floor), 'B' crate, 'S' SAVE point,
 	/// 'o' pillar, 'F' the foot of the fountain (the way out), 'f' the rest of the fountain's foot, '1' to '9' a way into the
 	/// room given for that number (coming in at the same number there). Everything but floor and exits is solid. The art
 	/// is drawn here, nothing from Deltarune: this is what players without Deltarune get.
@@ -136,7 +137,7 @@ namespace MercyMode.DarkWorld
 				"###########........#####################",
 				"########################################",
 			}, new() { ['1'] = "landing", ['2'] = "fountain" },
-				star: "* (A cold wind blows from the east.)\n* (Something enormous is humming there.)", crate: "* (It's humming.)\n* (You decide not to open it.)"),
+				star: "* (A cold wind blows from the east.)\n* (Something enormous is humming there.)", crate: "* (It's humming.)\n* (You decide not to open it.)") { Lively = true, Foes = { FoeKind.Naglet, FoeKind.Whirrby, FoeKind.Cordell } },
 			new TextMap("fountain", new[]
 			{
 				"######################",
@@ -202,14 +203,27 @@ namespace MercyMode.DarkWorld
 						case 'o':
 							DrawPillar(px, py);
 							break;
-						case 'S':
-							DrawStar(px + Tile / 2f, py + Tile / 2f, age);
-							break;
 					}
 				}
+			// Once the whole floor is there, for its light
+			for (int y = y0; y <= y1; y++)
+				for (int x = x0; x <= x1; x++)
+					if (At(x, y) == 'S')
+					{
+						var foot = new Vector2(x * Tile + Tile / 2f, (y + 1) * Tile - 4f);
+						Actors.Add((foot.Y, SaveBottle.InRoom(foot, DarkWorldSystem.Feet, at => At(at) != '#')));
+					}
 			// Last: it's wider than its tiles' turn, and stands over the wall behind. (Its middle can be off the screen.)
 			foreach ((float cx, float bottom, float w) in fountains)
 				DrawFountain(cx, bottom, w, age);
+			DrawActors(float.MinValue, DarkWorldSystem.Feet.Y);
+		}
+
+		private void DrawActors(float from, float to)
+		{
+			foreach ((float y, Action draw) in Actors.OrderBy(a => a.y))
+				if (y > from && y <= to)
+					draw();
 		}
 
 		/// <summary>Walls: a dark top; where floor is below, a front face; a bright edge where they meet the floor.</summary>
@@ -253,21 +267,10 @@ namespace MercyMode.DarkWorld
 			DrDraw.Rect(px + 13, py - 13, 3, 30, new Color(70, 34, 104));
 		}
 
-		/// <summary>A floating yellow star that bobs and glows (an original stand-in for a save point, and its size: 20 x 19).</summary>
-		private static void DrawStar(float cx, float cy, int age)
-		{
-			float bob = (float)Math.Sin(age / 20f) * 1.5f;
-			DrDraw.Additive(() => DrDraw.Glow(new Vector2(cx, cy + bob), 20f, new Color(255, 230, 90) * 0.5f));
-			for (int i = 0; i < 5; i++)
-			{
-				float a = -MathHelper.PiOver2 + i * MathHelper.TwoPi / 5f + age / 90f;
-				DrDraw.Line(new Vector2(cx, cy + bob), new Vector2(cx, cy + bob) + a.ToRotationVector2() * 10f, 4f, new Color(255, 230, 90));
-			}
-			DrDraw.Rect(cx - 3, cy + bob - 3, 6, 6, Color.White);
-		}
-
 		/// <summary>The way out: a great pillar of darkness going up past the top of the room, light running up its edges.</summary>
-		private static void DrawFountain(float cx, float bottom, float width, int age)
+		private const float Foot = 9f;
+
+		internal static void DrawFountain(float cx, float bottom, float width, int age)
 		{
 			float w = width + (float)Math.Sin(age / 24f) * 2f, top = bottom - 320f;
 			DrDraw.Additive(() => DrDraw.Glow(new Vector2(cx, bottom - 20f), width, new Color(70, 110, 220) * 0.35f));
@@ -277,6 +280,12 @@ namespace MercyMode.DarkWorld
 				float part = 1f - i * 0.12f, sway = (float)Math.Sin(age / 30f + i * 1.3f) * i;
 				Color c = Color.Lerp(new Color(120, 220, 255), Color.Black, Math.Min(1f, i / 4f + 0.12f * i));
 				DrDraw.Rect(cx - w * part / 2f + sway, top, w * part, 320f, c);
+				// (It's round, so its foot is too)
+				for (float y = 0f; y < Foot; y += 1.5f)
+				{
+					float half = w * part / 2f * (float)Math.Sqrt(1f - y * y / (Foot * Foot));
+					DrDraw.Rect(cx - half + sway, bottom + y, half * 2f, 1.5f, c);
+				}
 			}
 			for (int i = 0; i < 24; i++)
 			{
@@ -284,12 +293,17 @@ namespace MercyMode.DarkWorld
 				float sx = cx + (float)Math.Sin(i * 1.7f) * w * 0.4f;
 				DrDraw.Rect(sx, bottom - t * 1.6f, 2, i % 3 == 0 ? 6 : 2, new Color(150, 230, 255) * (1f - t / 200f));
 			}
-			DrDraw.Rect(cx - w / 2f - 4f, bottom - 3f, w + 8f, 3f, Edge);
+			for (float x = -w / 2f - 3f; x < w / 2f + 3f; x += 1.5f)
+			{
+				float t = x / (w / 2f + 3f);
+				DrDraw.Rect(cx + x, bottom + (float)Math.Round(Foot * Math.Sqrt(Math.Max(0f, 1f - t * t)) / 1.5f) * 1.5f - 1.5f, 1.5f, 3f, Edge);
+			}
 		}
 
 		/// <summary>Things that draw over the player: pillar tops when the player walks behind them.</summary>
 		public override void DrawOver(Vector2 cam, Vector2 view, Vector2 player, int age)
 		{
+			DrawActors(player.Y, float.MaxValue);
 			int tx = (int)(player.X / Tile), ty = (int)(player.Y / Tile);
 			for (int y = ty; y <= ty + 2; y++)
 				for (int x = tx - 1; x <= tx + 1; x++)

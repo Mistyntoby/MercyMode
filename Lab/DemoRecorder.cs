@@ -15,9 +15,17 @@ namespace MercyMode.Lab
 	/// </summary>
 	public class DemoRecorder : ModSystem
 	{
-		public static readonly bool Wanted = DemoSystem.Enabled && Environment.GetEnvironmentVariable("MERCYMODE_DEMO_RECORD") == "1";
+		private static readonly string Rate = Environment.GetEnvironmentVariable("MERCYMODE_DEMO_RECORD");
+		public static readonly bool Wanted = DemoSystem.Enabled && Rate is ("1" or "60" or "stills");
+		/// <summary>MERCYMODE_DEMO_RECORD=stills: only what the script asks for.</summary>
+		private static readonly bool Film = Rate != "stills";
+		/// <summary>30 pictures a second, or every tick (MERCYMODE_DEMO_RECORD=60) to check how smooth something is.</summary>
+		private static readonly int Every = Rate == "60" ? 1 : 2;
 		/// <summary>The script's own clock; negative while there's nothing to record.</summary>
 		public static int Tick = -1;
+
+		/// <summary>Set to a name for one still of the next finished picture (demo-NAME.png); it's null again when that's written.</summary>
+		public static string Snap;
 
 		private static int last = -1;
 		private static byte[] pixels;
@@ -61,10 +69,24 @@ namespace MercyMode.Lab
 
 		private static void Capture(GameTime _)
 		{
-			// (Four minutes at most: it's over 100 MB a second)
-			if (Tick < 0 || Tick > 60 * 240 || last >= 0 && Tick - last < 2)
-				return;
 			var gd = Main.graphics.GraphicsDevice;
+			if (Snap != null)
+			{
+				using var still = new Microsoft.Xna.Framework.Graphics.Texture2D(gd, gd.PresentationParameters.BackBufferWidth, gd.PresentationParameters.BackBufferHeight);
+				var shot = new Color[still.Width * still.Height];
+				gd.GetBackBufferData(shot);
+				for (int i = 0; i < shot.Length; i++)
+					shot[i].A = 255;
+				still.SetData(shot);
+				using FileStream png = File.Create(Path.Combine(Main.SavePath, $"demo-{Snap}.png"));
+				still.SaveAsPng(png, still.Width, still.Height);
+				Snap = null;
+			}
+			if (!Film)
+				return;
+			// (Four minutes at most: it's over 100 MB a second)
+			if (Tick < 0 || Tick > 60 * 240 || last >= 0 && Tick - last < Every)
+				return;
 			int w = gd.PresentationParameters.BackBufferWidth, h = gd.PresentationParameters.BackBufferHeight;
 			if (raw == null)
 			{
