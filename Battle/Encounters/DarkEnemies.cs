@@ -10,7 +10,7 @@ namespace MercyMode.Battle.Encounters
 {
 	/// <summary>
 	/// The Dark World's enemies. Harder to spare than Terraria's: each turn something is up with them, the text says what,
-	/// and only the ACT that answers it gets anywhere.
+	/// and only the ACT that answers it gets anywhere. Anybody with a name does it their own way (<see cref="SpareRule"/>).
 	/// </summary>
 	public abstract class DarkEnemy : EnemyEncounter
 	{
@@ -18,34 +18,36 @@ namespace MercyMode.Battle.Encounters
 		public const float RightAct = 27f, WrongAct = 4f;
 
 		/// <summary>Something that's up with it (and in a few words, for when there are two), the ACT for that, and what happens then.</summary>
-		protected sealed record Trouble(string Line, string Short, string Act, string Description, string Good, string Bad);
+		public sealed record Trouble(string Line, string Short, string Act, string Description, string Good, string Bad);
 
-		protected abstract Trouble[] Troubles { get; }
-		private readonly List<int> order = new();
+		/// <summary>For the usual rule: three things that can be up with it.</summary>
+		protected virtual Trouble[] Troubles => Array.Empty<Trouble>();
+		/// <summary>How it's spared, new for every battle. Anybody with a name should have a way of their own.</summary>
+		protected virtual SpareRule MakeRule() => new TroubleRule(Troubles);
 
-		/// <summary>What's up this turn: never the same thing twice in a row.</summary>
-		private Trouble Now
+		private SpareRule rule;
+		internal SpareRule Rule
 		{
 			get
 			{
-				while (order.Count <= Turn)
+				if (rule == null)
 				{
-					int n = Main.rand.Next(Troubles.Length);
-					if (order.Count == 0 || order[^1] != n)
-						order.Add(n);
+					rule = MakeRule();
+					rule.Who = this;
 				}
-				return Troubles[order[Turn]];
+				return rule;
 			}
 		}
 
 		/// <summary>The ACT that works this turn.</summary>
-		internal virtual string Answer => Now.Act;
+		internal string Answer => Rule.Answer;
+		internal string Leaving => SpareableLine;
 
-		// (Everything goes through Troubles)
+		// (Everything goes through the rule)
 		protected override (string, string, string)[] ActList => Array.Empty<(string, string, string)>();
 		protected override string[] Lines => new[] { "* {0} hums." };
 
-		private string State(bool brief = false) => Mercy >= 100f ? $"* {Name} is calm now." : string.Format(brief ? Now.Short : Now.Line, Name);
+		private string State(bool brief = false) => Mercy >= 100f ? $"* {Name} is calm now." : string.Format(brief ? Rule.Short : Rule.Line, Name);
 
 		protected abstract string Arrival { get; }
 		// What's up with it is there to read from the first turn
@@ -59,14 +61,20 @@ namespace MercyMode.Battle.Encounters
 			return all.Count > 1 ? string.Join("\n", all.Select(e => e.State(brief: true))) : State();
 		}
 
+		public override EnemyAttack Shape(EnemyAttack next) => Rule.Shape(next);
+		public override void TurnOver(int hits)
+		{
+			if (Mercy < 100f)
+				Rule.After(hits);
+		}
+
 		public override List<ActOption> Acts(BattleSystem battle)
 		{
 			var acts = new List<ActOption>
 			{
 				new() { Name = "Check", Description = "Look\ncloser", Run = b => new List<string> { $"* {Name} - AT {Damage} DF {Npc.defense}\n{CheckText}", State() } },
 			};
-			foreach (Trouble t in Troubles)
-				acts.Add(new ActOption { Name = t.Act, Description = t.Description, Run = b => Try(t) });
+			acts.AddRange(Rule.Acts());
 			acts.Add(HealPrayerAct());
 			acts.Add(PacifyAct());
 			return acts;
@@ -75,31 +83,12 @@ namespace MercyMode.Battle.Encounters
 		/// <summary>Everything it can say, and how many lines of how many letters there's room for (the lab reads it all).</summary>
 		internal IEnumerable<(string text, int columns, int lines)> Words(string name)
 		{
-			const int wide = DrDraw.WriterColumns;
-			yield return (CheckText, wide, 2);
+			yield return (CheckText, DrDraw.WriterColumns, 2);
+			yield return (Arrival, DrDraw.WriterColumns, 1);
 			foreach (string bubble in Bubbles)
 				yield return (bubble, 13, 3);
-			foreach (Trouble t in Troubles)
-			{
-				yield return (Arrival + "\n" + string.Format(t.Line, name), wide, 3);
-				yield return (string.Format(t.Short, name), wide, 1);
-				yield return (string.Format(t.Good, name), wide, 3);
-				yield return (string.Format(t.Bad, name), wide, 3);
-				yield return (t.Act, 10, 1);
-				yield return (t.Description, 11, 3);
-			}
-		}
-
-		private List<string> Try(Trouble t)
-		{
-			bool right = t == Now;
-			float before = Mercy;
-			Mercy = before + (right ? RightAct : WrongAct);
-			BattleSystem.Instance.ShowMercyGain(Mercy - before);
-			var lines = new List<string> { string.Format(right ? t.Good : t.Bad, Name) };
-			if (Mercy >= 100f)
-				lines.Add(SpareableLine);
-			return lines;
+			foreach (var word in Rule.Words(name))
+				yield return word;
 		}
 
 		public static Encounter For(NPC npc) => npc.ModNPC switch

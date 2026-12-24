@@ -367,13 +367,9 @@ namespace MercyMode.DarkWorld.Chapters
 				Scenes = new[]
 				{
 					new DarkScene("* UPRIGHT: I'll play the last bar myself, if it's ever found.", "* UPRIGHT: I hear it hasn't any notes. I've been practising.") { When = "spared:Upright" },
+					new DarkScene("* (You press a key. It's the one in the middle.)", "* UPRIGHT: That was a TOOTH.", "* UPRIGHT: Now I'm out of tune, and it's YOUR fault, and it's EN GARDE.") { When = "met:Upright", Fights = true },
 					new DarkScene(mine is { Length: > 0 and <= 20 } ? $"* UPRIGHT: You! I'm your {mine}. You've never once dusted me." : "* UPRIGHT: Posture.",
-						"* UPRIGHT: Eighty-eight keys, and that song needs four.")
-					{
-						Ask = "* UPRIGHT: Do you play?", Yes = "A little", No = "No",
-						IfYes = new DarkScene("* UPRIGHT: \"A little\". Then I know which three songs. EN GARDE.") { Fights = true },
-						IfNo = new DarkScene("* UPRIGHT: Honest. That's rare in music. Mind the lid."),
-					},
+						"* UPRIGHT: Eighty-eight keys, and that song needs four.", "* UPRIGHT: You may look. With your EYES. If I feel so much as one finger...") { Sets = "met:Upright" },
 				},
 			};
 		}
@@ -695,15 +691,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string Arrival => "* TIBIAS came in a bar early!";
 		protected override string CheckText => "* First tenor. Only tenor. Always one beat ahead.";
 		protected override string[] Bubbles => new[] { "[shake]LAAAA![/shake]", "MY solo!", "Was that ME?", "I'm not angry! I'm LOUD!", "Mi mi mi!" };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* {0} came in too early again.", "* {0} is too early.", "Count in", "Give him\nthe beat",
-				"* You count him in. One, two, three... {0} lands right on it. He can't believe it.", "* You count. {0} was right for once, and now he isn't."),
-			new("* {0}'s jaw has dropped off mid-note.", "* {0} lost his jaw.", "Jaw", "Click it\nback on",
-				"* Click. {0} picks the note up exactly where he left it.", "* You reach for his jaw. {0} bites. Nothing personal."),
-			new("* {0} asks if he's too loud.", "* {0} fears he's loud.", "Reassure", "Tell him\nhe's fine",
-				"* You say the back row needs him. {0} goes a little pink. Bone pink.", "* You say he's fine. {0} hadn't been worried until now."),
-		};
+		protected override SpareRule MakeRule() => new VolumeRule();
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			() => new BoneLob((p, v) => Shots.Proj(ProjectileID.Bone, p, v, 1f, 0.8f, new Vector2(10f), spin: 0.25f), Hard ? 15 : 21).Lasting(TurnTicks),
 			() => new BoneWalls(Hard ? 30 : 38) { Speed = Hard ? 2.9f : 2.4f, Color = ChoirShots.Bone }.Lasting(TurnTicks),
@@ -717,15 +705,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string Arrival => "* UPRIGHT lifted his lid!";
 		protected override string CheckText => "* In perfect tune. Tells everyone.";
 		protected override string[] Bubbles => new[] { "Posture!", "Wrists UP!", "C sharp or B flat!", "[wave]Arpeggio![/wave]", "No drinks on the lid!" };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* Someone put a drink down on {0}.", "* {0} has a ring on him.", "Coaster", "Slide one\nunder",
-				"* You slip a coaster under it. {0} closes his eyes. Finally. Someone.", "* You put a coaster on {0}. There's no drink. He feels cheap."),
-			new("* {0}'s middle C is sticking.", "* {0} has a stuck key.", "Unstick", "Free the\nkey",
-				"* There was a coin under it. {0} runs a scale, all eighty-eight, and bows.", "* You press a key. {0} says that one was a JOKE."),
-			new("* {0} would like to hear YOU play.", "* {0} wants a song.", "Play", "Play\nsomething",
-				"* You play it with two fingers. {0} has heard worse, and says so. High praise.", "* You play over his solo. {0} shuts the lid. On your fingers."),
-		};
+		protected override SpareRule MakeRule() => new RepertoireRule();
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			() => new Keyboard(Hard ? 46 : 56) { Warn = Hard ? 30 : 36 }.Lasting(TurnTicks),
 			() => new StringRunners((p, v) => ChoirShots.Note(p, v, ChoirShots.High), Hard ? 20 : 28) { Speed = Hard ? 3f : 2.5f }.Lasting(TurnTicks),
@@ -738,15 +718,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string Arrival => "* MEZZA MORTA made an entrance!";
 		protected override string CheckText => "* Mezzo-soprano. Mostly head voice.";
 		protected override string[] Bubbles => new[] { "[wave]Aaaah![/wave]", "Hold. HOLD.", "I need no air.", "Roses. NOW.", "[tremble]Aaaaa...[/tremble]" };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* {0} has held that note for a whole minute.", "* {0} won't let go.", "Breathe", "Remind her\nto",
-				"* You take a deep breath, for both of you. {0} lets the note go. It floats off.", "* You breathe at {0}. She takes it as showing off."),
-			new("* {0} is looking for her flowers.", "* {0} wants flowers.", "Bouquet", "Throw her\nsome",
-				"* You throw what you have: a daybloom. {0} catches it in her teeth.", "* It hits {0} on the forehead. She's all forehead."),
-			new("* {0} thinks nobody hears her in the back.", "* {0} feels unheard.", "Listen", "Close your\neyes",
-				"* You close your eyes for all of it. {0} sings the rest to you, very softly.", "* You close your eyes. {0} asks if she's BORING you."),
-		};
+		protected override SpareRule MakeRule() => new BouquetRule();
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			() => new Vibrato(Hard ? 10 : 12) { Speed = Hard ? 2.6f : 2.2f, Swing = Hard ? 0.042f : 0.036f }.Lasting(TurnTicks),
 			() => new Swoopers((p, v) => Shots.Npc(NPCID.CursedSkull, p, v, 0.8f, 0.9f, new Vector2(16f), rotate: false), Hard ? 24 : 34).Lasting(TurnTicks),
@@ -761,15 +733,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string Arrival => "* PAIGE turned over a new leaf!";
 		protected override string CheckText => "* A spellbook who reads ahead. Wishes she hadn't.";
 		protected override string[] Bubbles => new[] { "Shhh!", "No spoilers!", "[tremble]Don't look![/tremble]", "It's BLANK!", "Page one again!" };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* {0} keeps looking at the page under her.", "* {0} peeks at the page.", "Ask", "Ask what\nit says",
-				"* \"It says stop,\" says {0}. \"Nicely.\" It's good to have told someone.", "* You ask. {0} says it's a surprise, in the voice for bad surprises."),
-			new("* {0} has got a paper cut. From herself.", "* {0} has a paper cut.", "Plaster", "Patch\nher up",
-				"* You put a plaster on it, with little bones on. {0} smooths it down.", "* You put a plaster over her title. {0} doesn't know who she is."),
-			new("* {0} wants to know how YOU think it ends.", "* {0} wants an ending.", "Guess", "Make up\nan ending",
-				"* \"And then they all had a sleep.\" {0} is quiet for a while. \"Yes,\" she says.", "* You say everyone explodes. {0} takes the pen away from you."),
-		};
+		protected override SpareRule MakeRule() => new EndingRule();
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			() => new Ricochet((p, v) => Shots.Proj(ProjectileID.WaterBolt, p, v, 1f, 0.8f, new Vector2(12f)), Hard ? 28 : 38) { Bounces = 3, Speed = Hard ? 2.6f : 2.2f }.Lasting(TurnTicks),
 			// Pages, turning
@@ -783,15 +747,7 @@ namespace MercyMode.DarkWorld.Chapters
 		protected override string Arrival => "* MAESTRO MORI raised his hands!";
 		protected override string CheckText => "* Has counted every bar but the last one.";
 		protected override string[] Bubbles => new[] { "One! Two! Three!", "AGAIN!", "From the TOP!", "[shake]EYES ON ME![/shake]", "Nobody leaves!", "Stay. Please." };
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* {0}'s hands are trembling.", "* {0} is trembling.", "Hold hand", "Take one\nof them",
-				"* You take the left one. It's freezing. For four bars, {0} conducts with one.", "* You reach out. {0} raps you on the knuckles. With his knuckles."),
-			new("* {0} glances at the door. Then at you.", "* {0} eyes the door.", "Stay", "Sit back\ndown",
-				"* You sit down in the front row, and fold your hands. {0} forgets to count.", "* You sit. {0} is glaring at the tenor, not at you."),
-			new("* {0} turns back to page one.", "* {0} starts over.", "Last page", "Hold\nit up",
-				"* You hold up the last page. {0} looks. The baton comes down a little.", "* You hold it up. {0} is looking anywhere but there."),
-		};
+		protected override SpareRule MakeRule() => new BarRule();
 		public override EnemyAttack NextAttack(BattleSystem battle) => Cycle(
 			() => new FourInABar().Lasting(FourInABar.Bar * 2 + 2),
 			// His hands come together

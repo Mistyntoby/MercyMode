@@ -30,7 +30,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private readonly Voice[] voices;
 		private readonly (int due, int voice)[][] verses;
 		private readonly Strip seat;
-		private int verse, t, next, wrong, sung, said;
+		private int verse, t, next, wrong, hush;
 		private bool on, let;
 		private readonly int[] lit;
 		private Way? was;
@@ -70,12 +70,17 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			if (Solved || on || !DarkStory.Is(When) || !Square(at).Touches(reach))
 				return false;
+			// (The Z that closed the last words isn't meant for the lectern)
+			if (hush > 0)
+				return true;
 			(on, let) = (true, false);
 			Begin();
 			return true;
 		}
 
-		private void Begin() => (t, next, wrong, sung, said) = (0, 0, 0, 0, 0);
+		public override void Update(Vector2 feet, bool walking, Way? held) => hush = Math.Max(0, hush - 1);
+
+		private void Begin() => (t, next, wrong) = (0, 0, 0);
 
 		public override bool Holds(ref Vector2 feet, Way? held)
 		{
@@ -117,7 +122,6 @@ namespace MercyMode.DarkWorld.Chapters
 					if (w == voices[v].Way && Here(v) && Math.Abs(t - due) <= Grace)
 					{
 						lit[v] = 24;
-						sung++;
 						next++;
 						Noise("menu_select", SoundID.Item35 with { Volume = 0.5f, Pitch = -0.5f + v * 0.3f });
 					}
@@ -148,7 +152,7 @@ namespace MercyMode.DarkWorld.Chapters
 			Noise("error", SoundID.MenuClose);
 			if (!all && wrong <= Most)
 				return;
-			on = false;
+			(on, hush) = (false, 15);
 			foreach (DarkCast c in Room.Cast)
 				c.Riled = false;
 			Miss();
@@ -242,6 +246,12 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override IEnumerable<PuzzleStep> Solution()
 		{
+			// (If a Z too many has started it already, that one's lost)
+			while (on && !Solved)
+				yield return PuzzleStep.Wait(1);
+			yield return PuzzleStep.Wait(16);
+			// (Back from the lectern first)
+			yield return PuzzleStep.Hold(Way.Down, 8);
 			yield return PuzzleStep.Walk(Middle(chair));
 			yield return PuzzleStep.Press(Way.Up);
 			yield return PuzzleStep.Wait(6);

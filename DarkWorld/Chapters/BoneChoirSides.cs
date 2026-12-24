@@ -89,8 +89,10 @@ namespace MercyMode.DarkWorld.Chapters
 			foreach (ChapterMap m in rooms.OfType<ChapterMap>())
 				foreach (DarkCast c in m.Cast.Where(c => c.Key == who))
 				{
-					c.Scenes = c.Scenes.Prepend(said).ToArray();
-					foreach (DarkThing t in m.Things.Where(t => t.Who == c))
+					// (Only themselves: not what belongs to them)
+					DarkScene[] before = c.Scenes;
+					c.Scenes = before.Prepend(said).ToArray();
+					foreach (DarkThing t in m.Things.Where(t => t.Who == c && t.Scenes == before))
 						t.Scenes = c.Scenes;
 				}
 		}

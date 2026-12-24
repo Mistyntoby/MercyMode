@@ -19,10 +19,10 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static ChapterMap Gathering(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("gathering", hue.Room, Plan(16, 13, (2, 6, 13, 9, '.'), (3, 7, 15, 8, 'r'), (15, 7, 15, 8, '1'), (4, 9, 4, 9, 'P'), (7, 7, 7, 7, 'T'), (10, 7, 10, 7, 'U')));
+			var m = new ChapterMap("gathering", hue.Room, Plan(16, 13, (2, 6, 13, 9, '.'), (3, 7, 15, 8, 'r'), (15, 7, 15, 8, '1'), (4, 9, 4, 9, 'P'), (7, 7, 7, 7, 'T'), (10, 7, 10, 7, 'U'), (13, 6, 13, 9, 'x')));
 			m.Way('1', "hall1");
 			m.Stand(hue.Big("Wreath0", 26, 8), 66f, 131f, true, "* (A wreath. LOUD IN LIFE.)", "").Stand(hue.Big("Wreath1", 26, 8), 106f, 131f, true, "* (A wreath. FROM ALL FORTY OF US.)", "").Stand(hue.Big("Wreath2", 26, 8), 254f, 131f, true, "* (A wreath. It just says AT LAST.)", "");
-			m.Put('T', new DarkCast
+			var tibias = new DarkCast
 			{
 				Key = "Tibias", Kind = Tibias, Facing = 1, When = "!beat:Tibias",
 				Scenes = new[]
@@ -32,10 +32,13 @@ namespace MercyMode.DarkWorld.Chapters
 					{
 						Ask = "* TIBIAS: And YOU! How sad are YOU?", Yes = "Very", No = "Who died?",
 						IfYes = new DarkScene("* TIBIAS: That's the SPIRIT! Go in after Paige! She walks last! She LIKES it!") { Sets = "spared:Tibias" },
-						IfNo = new DarkScene("* TIBIAS: WHO DIED? The ANTHEM! We bury it every NIGHT!", "* TIBIAS: You're not a mourner! You're a HECKLER!") { Fights = true },
+						IfNo = new DarkScene("* TIBIAS: WHO DIED? The ANTHEM! We bury it every NIGHT!", "* TIBIAS: So get in BEHIND somebody! Nobody OVERTAKES at a funeral!"),
 					},
 				},
-			});
+			};
+			m.Put('T', tibias);
+			// (Whoever hasn't said they're sorry is only pushing in)
+			m.Step('x', tibias, new DarkScene("* TIBIAS: OI! You're OVERTAKING! You can't OVERTAKE a FUNERAL!") { When = "!beat:Tibias&!spared:Tibias", Fights = true });
 			m.Put('U', new DarkCast
 			{
 				Key = "UprightBearer", Kind = Upright, Scenes = new[]
@@ -144,11 +147,12 @@ namespace MercyMode.DarkWorld.Chapters
 				{
 					new DarkScene("* UPRIGHT: One for every bar. That's how it knows how fast to go. Did nobody tell you?") { When = "spared:Upright&!solved:vigil" },
 					new DarkScene("* UPRIGHT: You put them out. I've wanted to put them out since they were tall.") { When = "spared:Upright" },
+					new DarkScene("* UPRIGHT: You put them out. You didn't ask. I was STANDING here.", "* UPRIGHT: I've been wanting to do that since they were TALL.") { When = "solved:vigil", Fights = true },
 					new DarkScene("* TIBIAS: (from the next room) Lift on THREE! One, two,", "* UPRIGHT: He's gone.", "* TIBIAS: (from further off) THREE!")
 					{
 						Ask = "* UPRIGHT: I've got my end. Take his?", Yes = "Take it", No = "Too heavy",
 						IfYes = new DarkScene("* UPRIGHT: ...It isn't that heavy, is it. I'd wondered.", "* UPRIGHT: It's still going in there. It goes by the candles. Don't tell the others.") { Sets = "spared:Upright" },
-						IfNo = new DarkScene("* UPRIGHT: I weigh four hundred pounds and I'm carrying a SONG.", "* UPRIGHT: You can carry ME.") { Fights = true },
+						IfNo = new DarkScene("* UPRIGHT: I weigh four hundred pounds and I'm carrying a SONG.", "* UPRIGHT: And I suppose you'll be helping yourself to my candles next."),
 					},
 				},
 			});
@@ -199,7 +203,7 @@ namespace MercyMode.DarkWorld.Chapters
 			var box = new RectangleF(108f, 134f, 64f, 26f);
 			m.Things.Add(new DarkThing(ThingKind.Talk, box) { Scenes = new[]
 			{
-				new DarkScene("* (Velvet, with a dent in it.)\n* (The dent's still warm.)") { When = "solved:lights" }, new DarkScene("* (A metronome, lying on velvet.)\n* (It isn't ticking to the candles. They're ticking to it. No. The other way.)"),
+				new DarkScene("* (Velvet, with a dent in it.)\n* (The dent's still warm.)") { When = "solved:lights" }, new DarkScene("* (A metronome, sitting up in it.)\n* (It goes by the candles.)"),
 			} });
 			var presto = new DarkCast
 			{
@@ -237,7 +241,7 @@ namespace MercyMode.DarkWorld.Chapters
 					new DarkScene("* MAESTRO MORI: Do something! I can't, I only know how to START things!") { When = "solved:lights" },
 					new DarkScene("* MAESTRO MORI: Put them out? You can DO that?") { When = "toldlid" },
 					new DarkScene("* MAESTRO MORI: Would you mind closing the lid? It's sleeping.", "* PAIGE: (from the stairs) It isn't.",
-						"* MAESTRO MORI: No. It isn't. I've tried lids. I've tried earth.", "* MAESTRO MORI: So we bury it, and it ticks, and we get up again. You can't lie down to THAT.") { Sets = "toldlid" },
+						"* MAESTRO MORI: No. It isn't. I've tried lids. I've tried earth.", "* MAESTRO MORI: We bury it, and it ticks, and up we get. You can't lie down to THAT.") { Sets = "toldlid" },
 				},
 			});
 			m.Put('C', new DarkCast { Key = "TibiasCrypt", Kind = Tibias, When = "spared:Tibias", Facing = 1, Scenes = new[] { new DarkScene("* TIBIAS: (whispering) We put it DOWN! On THREE! It was BEAUTIFUL!") } });

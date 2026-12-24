@@ -992,6 +992,12 @@ namespace MercyMode.Battle
 			if (potionSickTurns > 0 && phase != Phase.Intro)
 				potionSickTurns--;
 			PartnersNewTurn();
+			if (turnPlayed)
+			{
+				turnPlayed = false;
+				foreach (BattleEnemy en in LivingEnemies)
+					en.E.TurnOver(turnHits);
+			}
 			defending = false;
 			enemyTurnGranted = false;
 			faceAction = FaceNone;
@@ -1518,6 +1524,7 @@ namespace MercyMode.Battle
 			// The box opens: the party boxes go back to showing heads (not the command just used)
 			faceAction = FaceNone;
 			Bullets.Clear();
+			(turnHits, turnPlayed, heldTicks) = (0, true, 0);
 			boxAfterimages.Clear();
 			enemyAttackEnergy = 0f;
 			enemyAttackDirection = Vector2.Zero;
@@ -1644,6 +1651,14 @@ namespace MercyMode.Battle
 			overBullets = draw;
 			overBulletsUntil = time + 1;
 		}
+		/// <summary>Hits on the SOUL this enemy turn, and whether there was one since the player last chose.</summary>
+		private int turnHits;
+		private bool turnPlayed;
+		private int heldTicks;
+		/// <summary>Stops every bullet where it is this tick, and they can't hurt meanwhile.</summary>
+		public void HoldBullets() => heldTicks = 1;
+		/// <summary>The player's trying to move the SOUL (falling doesn't count).</summary>
+		public bool Steering => Held(Keys.Left) || Held(Keys.Right) || Held(Keys.Up) || Held(Keys.Down);
 		private int slipTicks;
 		private Vector2 slipVelocity;
 		/// <summary>The (red) SOUL slides on ice this tick: it speeds up and slows down gradually instead of stopping dead.</summary>
@@ -1730,7 +1745,11 @@ namespace MercyMode.Battle
 			updatingBullets = true;
 			foreach (Bullet b in Bullets)
 			{
-				b.Update();
+				if (heldTicks <= 0)
+					b.Update();
+				// (Stopped dead: it can't hurt anybody who's stopped, too)
+				else
+					continue;
 				// Bullets still waiting to appear (StartDelay) are invisible, so they can't hurt or be grazed yet
 				if (b.Dead || !b.Harmful || b.Waiting)
 					continue;
@@ -1748,6 +1767,7 @@ namespace MercyMode.Battle
 					Graze(b, mp);
 			}
 			updatingBullets = false;
+			heldTicks--;
 			Bullets.AddRange(spawnedDuringUpdate);
 			spawnedDuringUpdate.Clear();
 			Bullets.RemoveAll(b => b.Dead);
@@ -1871,6 +1891,7 @@ namespace MercyMode.Battle
 			{
 				HurtingPlayer = false;
 			}
+			turnHits++;
 			// Terraria's own hit invincibility would hide the SOUL's; the battle handles it
 			Player.immune = false;
 			Player.immuneTime = 0;

@@ -11,98 +11,18 @@ namespace MercyMode.DarkWorld.Chapters
 {
 	/// <summary>
 	/// The metronome, once there's nothing left for it to go by. Everything it throws moves on the tick and hangs there in
-	/// between, and every turn it's a little quicker. There's one thing it can't keep up with: somebody who rests. Three rests
-	/// running and it's asleep on its feet; anything in between, and it has to be put down again.
+	/// between, and every turn it's a little quicker. Only somebody who rests slows it down (<see cref="RestRule"/>).
 	/// </summary>
 	public class PrestoEnemy : DarkEnemy
 	{
-		private const int Fast = 18, Slow = 46;
-		/// <summary>MERCY for the first rest, the second in a row, the third.</summary>
-		private static readonly float[] naps = { 14f, 32f, 60f };
-		private int running, last = -9, beat = 32;
-
 		protected override string Arrival => "* PRESTO is on its feet!";
 		protected override string CheckText => "* Winds itself up. Nobody's ever asked it to.";
-		protected override string[] Bubbles => running switch
-		{
-			0 => new[] { "Tick! Tock! TICK!", "Keep UP!", "[shake]Faster![/shake]", "NO breaks!" },
-			1 => new[] { "What was THAT?", "Why aren't you MOVING?" },
-			_ => new[] { "Tick. ...Tock.", "...where was I" },
-		};
-
-		/// <summary>How it's doing, which is all it ever says about itself.</summary>
-		private string How => Mercy >= 100f ? "* PRESTO is asleep on its feet." : Now() switch
-		{
-			0 => beat <= 24 ? "* PRESTO is going so fast it hums." : "* PRESTO goes a little faster. It's got nobody to stop for.",
-			1 => "* PRESTO missed a tick. It hopes nobody saw.",
-			_ => "* PRESTO's eyes keep closing. It opens them again, on the beat.",
-		};
-
-		/// <summary>Rests in a row, if the last one was just now.</summary>
-		private int Now() => last >= Turn - 1 ? running : 0;
-
-		internal override string Answer => "Rest";
-		// (For whoever reads all of a fight's words)
-		protected override Trouble[] Troubles => new Trouble[]
-		{
-			new("* {0} goes a little faster. It's got nobody to stop for.", "* {0} is speeding up.", "Rest", "Do nothing\nfor a turn", "* You sit down. {0} looks at you, and misses a tick.", "* You sit down again. {0}'s ticks have gaps in them now."),
-			new("* {0} missed a tick. It hopes nobody saw.", "* {0} missed a tick.", "Wind", "Turn\nits key", "* You give the key a turn. {0} says THANK YOU, and is off.", "* You sit for a third time, and close your eyes. So does {0}."),
-			new("* {0}'s eyes keep closing. It opens them again, on the beat.", "* {0} is nodding off.", "Hold arm", "Catch it\nby the neck", "* You hold it still. For one tick there's no tick. Then it drags you along.", "* You sit down, but {0}'s wide awake again. It'll take a few in a row."),
-		};
-
-		public override string EncounterText => Arrival + "\n" + How;
-		public override string FlavorText() => BattleSystem.Instance.Encounters.Count(e => e.Alive) > 1 ? base.FlavorText() : How;
-
-		private void Gain(float by)
-		{
-			float before = Mercy;
-			Mercy = before + by;
-			BattleSystem.Instance.ShowMercyGain(Mercy - before);
-		}
-
-		private List<string> Said(string text)
-		{
-			var lines = new List<string> { string.Format(text, Name) };
-			if (Mercy >= 100f)
-				lines.Add(SpareableLine);
-			return lines;
-		}
-
-		private List<string> Rest()
-		{
-			bool broken = last >= 0 && Now() == 0;
-			(running, last) = (Math.Min(3, Now() + 1), Turn);
-			beat = Math.Min(Slow, beat + 9);
-			Gain(naps[running - 1]);
-			Trouble[] t = Troubles;
-			return Said(running switch { 1 => broken ? t[2].Bad : t[0].Good, 2 => t[0].Bad, _ => t[1].Bad });
-		}
-
-		private List<string> Fuss(string text, float mercy, int quicker)
-		{
-			(running, last) = (0, -1);
-			beat = Math.Clamp(beat - quicker, Fast, Slow);
-			Gain(mercy);
-			return Said(text);
-		}
-
-		public override List<ActOption> Acts(BattleSystem battle)
-		{
-			// (The names and what they say come out of the list above; checking, praying and PACIFY are everybody's)
-			List<ActOption> acts = base.Acts(battle);
-			Trouble[] t = Troubles;
-			acts[0].Run = b => new List<string> { $"* {Name} - AT {Damage} DF {Npc.defense}\n{CheckText}", "* (It's never seen anybody sit out two in a row. You could show it three.)" };
-			acts[1].Run = b => Rest();
-			acts[2].Run = b => Fuss(t[1].Good, 3f, 6);
-			acts[3].Run = b => Fuss(t[2].Good, 8f, 0);
-			return acts;
-		}
+		protected override string[] Bubbles => new[] { "Tick! Tock! TICK!", "Keep UP!", "[shake]Faster![/shake]", "NO breaks!", "Why aren't you MOVING?" };
+		protected override SpareRule MakeRule() => new RestRule();
 
 		public override EnemyAttack NextAttack(BattleSystem battle)
 		{
-			if (Now() == 0)
-				beat = Math.Max(Fast, beat - (Hard ? 5 : 4));
-			int every = beat;
+			int every = Math.Max(RestRule.Fast, ((RestRule)Rule).Beat - (Hard ? 4 : 0));
 			return Cycle(
 				() => new TickRows(every).Lasting(TurnTicks),
 				() => new TickArm(every).Lasting(TurnTicks),

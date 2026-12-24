@@ -25,7 +25,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap OnStage(DarkRecipe r, Hue hue)
 		{
 			var m = new ChapterMap("stage", hue.Room, Plan(20, 14, (2, 6, 17, 10, '.'), (0, 8, 2, 9, '.'), (0, 8, 0, 9, '1'), (15, 4, 16, 4, '2'), (15, 5, 16, 5, '.'), (15, 6, 16, 6, 'G'),
-				(7, 10, 7, 10, 'P'), (12, 8, 12, 8, 'A'), (9, 10, 9, 10, 'C'), (4, 8, 4, 8, 'H'), (14, 8, 14, 8, 'J'), (9, 6, 9, 6, 'V'), (17, 10, 17, 10, 'W')));
+				(7, 10, 7, 10, 'P'), (12, 8, 12, 8, 'A'), (9, 10, 9, 10, 'C'), (4, 8, 4, 8, 'H'), (14, 8, 14, 8, 'J'), (9, 6, 9, 6, 'V'), (16, 10, 16, 10, 'W')));
 			m.Way('1', "backstage").Way('2', "curtain");
 			m.Arrivals["2"] = new Vector2(320f, 158f);
 			m.Arrivals["1"] += new Vector2(20f, 0f);
@@ -88,7 +88,7 @@ namespace MercyMode.DarkWorld.Chapters
 			{
 				When = "quit", Needs = "quit&spared:Tibias&spared:Mezza&spared:Upright", DoneBy = sulking,
 				Done = new DarkScene("* (Nobody sings. Nobody coughs.)\n* (You put your hand down.)", "* MAESTRO MORI: ...Is that it? They stop? And nobody LEAVES?", "* PAIGE: You could hang on to that stick, you know. You let us breathe.",
-					"* PAIGE: The pay goes with it. It's in the violin case, four hundred years of it. He never picked it up.") { Then = Whose() },
+					"* PAIGE: And the pay. It's in the violin case, all four hundred years of it.") { Then = Whose() },
 				Wrong = new[]
 				{
 					new DarkScene("* PAIGE: The blank one's easy. Put your hand down, and leave it down.") { When = "missed:conducting>=4" },
@@ -153,8 +153,8 @@ namespace MercyMode.DarkWorld.Chapters
 			char out_ = DoorOf(r, "cupboard");
 			var m = new ChapterMap("cupboard", hue.Room, Plan(11, 13, (2, 6, 8, 9, '.'), (4, 10, 5, 12, '.'), (4, 12, 5, 12, out_), (6, 8, 6, 8, 'T')));
 			m.Way(out_, "backstage");
-			m.Stand(hue.Big("Mops", 32, 10), 64f, 131f, true, "* (Mops. He's put a little hat on one of them.)", "").Stand(hue.Big("Stool0", 18, 8), 164f, 131f, true, "* (A bucket, upside down. There's a cushion on it.)", "");
-			m.Put('T', new DarkCast
+			m.Stand(hue.Big("Mops", 32, 10), 64f, 131f, true, "", "").Stand(hue.Big("Stool0", 18, 8), 164f, 131f, true, "* (A bucket, upside down. There's a cushion on it.)", "");
+			var tibias = new DarkCast
 			{
 				Key = "Tibias", Kind = Tibias, When = Gone("Tibias"),
 				Scenes = new[]
@@ -163,8 +163,18 @@ namespace MercyMode.DarkWorld.Chapters
 					{
 						Ask = "* TIBIAS: What are THEY saying?", Yes = "Miss you", No = "Nice room",
 						IfYes = new DarkScene("* TIBIAS: WHO does? Did UPRIGHT say that? What did he say EXACTLY?", "* TIBIAS: No. Don't tell me. I'll make him say it to my FACE!") { Sets = "spared:Tibias" },
-						IfNo = new DarkScene("* TIBIAS: You think so? You're the first to", "* TIBIAS: It's a cupboard, isn't it.", "* TIBIAS: ONE NIGHT ONLY! In the CUPBOARD! You're in the FRONT ROW!") { Fights = true },
+						IfNo = new DarkScene("* TIBIAS: You think so? You're the first to", "* TIBIAS: It's a cupboard, isn't it.", "* TIBIAS: Don't touch the mops! They're my BACKING SINGERS!"),
 					},
+				},
+			};
+			m.Put('T', tibias);
+			m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(47f, 118f, 34f, 17f))
+			{
+				Who = tibias, Scenes = new[]
+				{
+					new DarkScene("* (Mops. One of them has a hat on.)\n* (It suits it.)") { When = "beat:Tibias|spared:Tibias" },
+					new DarkScene("* (You try the hat on.)", "* TIBIAS: That's my ALTO! HANDS OFF my ALTO!", "* TIBIAS: ONE NIGHT ONLY! In the CUPBOARD! You're in the FRONT ROW!") { When = "sawmops", Fights = true },
+					new DarkScene("* (Mops. He's put a little hat on one of them.)") { Sets = "sawmops" },
 				},
 			});
 			return m;
@@ -178,8 +188,10 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Stand(hue.Big("Vanity", 64, 10), 136f, 131f, true, "* (The mirror's covered with cards.)\n* (All in one hand.)", "");
 			int kind = 0;
 			foreach ((float x, float y, string text) in new[] { (56f, 131f, "* (\"To the ONLY mezzo.\")"), (86f, 135f, "* (\"To M., from her greatest fan.\")\n* (It's still wet.)"), (188f, 132f, "* (\"Come back! Yours, the crowd.\")"), (222f, 135f, "* (No card.)\n* (It's the only real one.)"), (60f, 194f, "* (Paper. She folds them herself.)") })
-				m.Stand(hue.Big("Flowers" + new[] { 0, 2, 1, 3, 4 }[kind++], 22, 8), x, y, true, text, "");
-			m.Put('M', new DarkCast
+			{
+				m.Stand(hue.Big("Flowers" + new[] { 0, 2, 1, 3, 4 }[kind++], 22, 8), x, y, true, kind == 2 ? "" : text, "");
+			}
+			var mezza = new DarkCast
 			{
 				Key = "Mezza", Kind = Mezza, When = Gone("Mezza"),
 				Scenes = new[]
@@ -188,8 +200,18 @@ namespace MercyMode.DarkWorld.Chapters
 					{
 						Ask = "* (You know that handwriting.)", Yes = "Lovely", No = "It's yours",
 						IfYes = new DarkScene("* MEZZA MORTA: She'd be so glad you noticed. She does work at it.", "* MEZZA MORTA: Fine. ONE more night. For her.") { Sets = "spared:Mezza" },
-						IfNo = new DarkScene("* MEZZA MORTA: ...Somebody has to send them.", "* MEZZA MORTA: Now I'll have to sing at you. It's a matter of HONOUR.") { Fights = true },
+						IfNo = new DarkScene("* MEZZA MORTA: ...Somebody has to send them.", "* MEZZA MORTA: That one's still wet. If you so much as breathe on it I shall SING."),
 					},
+				},
+			};
+			m.Put('M', mezza);
+			m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(74f, 125f, 24f, 14f))
+			{
+				Who = mezza, Scenes = new[]
+				{
+					new DarkScene("* (\"To M., from her greatest fan.\")\n* (It's dry now.)") { When = "beat:Mezza|spared:Mezza" },
+					new DarkScene("* (You smudge it. Just a little.)", "* MEZZA MORTA: That was from ME!", "* MEZZA MORTA: I mean... Oh, you've DONE it now.") { When = "sawcard", Fights = true },
+					new DarkScene("* (\"To M., from her greatest fan.\")\n* (It's still wet.)") { Sets = "sawcard" },
 				},
 			});
 			return m;
