@@ -175,11 +175,14 @@ namespace MercyMode.Lab
 				foreach (object o in DarkRoute.Play(0))
 				{
 					yield return o;
-					if (DarkWorldSystem.Map != from || BattleSystem.Active)
+					if (DarkWorldSystem.Map != from || BattleSystem.Active || DarkWorldSystem.Text != "")
 						break;
 				}
 				DarkStory.AllOpen = false;
 				Held.Clear();
+				// (Somebody they walked past)
+				foreach (object o in Read(true))
+					yield return o;
 				if (BattleSystem.Active)
 				{
 					foreach (object o in Fight(still))
@@ -246,7 +249,12 @@ namespace MercyMode.Lab
 				foreach (var step in map.Steps.DistinctBy(t => t.scenes).ToList())
 				{
 					foreach (object o in WalkTo(step.Item1.Center))
+					{
 						yield return o;
+						if (DarkWorldSystem.Text != "")
+							break;
+					}
+					Held.Clear();
 					foreach (object o in Read(true))
 						yield return o;
 					foreach (object o in Snap(still + "-met"))
