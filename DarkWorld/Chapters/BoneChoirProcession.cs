@@ -212,7 +212,7 @@ namespace MercyMode.DarkWorld.Chapters
 			};
 			m.Put('B', presto);
 			var ticker = new Strip($"BoneChoir/{hue.Name}/Ticker", 3);
-			m.With(new CandleTime("lights", new[] { new Point(3, 7), new Point(10, 7), new Point(4, 9), new Point(5, 11), new Point(10, 11) }, 28, 64, hue)
+			m.With(new CandleTime("lights", new[] { new Point(3, 7), new Point(10, 7), new Point(3, 9), new Point(5, 10), new Point(10, 10) }, 28, 64, hue)
 			{
 				DrawArm = n =>
 				{
