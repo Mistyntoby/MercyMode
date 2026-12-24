@@ -191,7 +191,7 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>The box, and what's in it. It goes by the candles; without them it has to get up and do it by hand.</summary>
 		private static ChapterMap Crypt(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("crypt", hue.Room, Plan(17, 15, (2, 6, 14, 11, '.'), (4, 8, 11, 11, 'r'), (7, 12, 9, 14, 'r'), (7, 14, 9, 14, '6'), (12, 4, 13, 4, '2'), (12, 5, 13, 5, '.'), (12, 6, 13, 6, 'G'), (12, 9, 12, 9, 'A'), (2, 11, 2, 11, 'C'), (7, 9, 7, 9, 'B')));
+			var m = new ChapterMap("crypt", hue.Room, Plan(17, 15, (2, 6, 14, 11, '.'), (4, 8, 11, 11, 'r'), (7, 12, 9, 14, 'r'), (7, 14, 9, 14, '6'), (12, 4, 13, 4, '2'), (12, 5, 13, 5, '.'), (12, 6, 13, 6, 'G'), (12, 9, 12, 9, 'A'), (3, 11, 3, 11, 'C'), (7, 9, 7, 9, 'B')));
 			m.Way('6', "steps").Way('2', "wake");
 			// (In by the stairs first)
 			m.Start = m.Arrivals["6"];
@@ -252,7 +252,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Wake(DarkRecipe r, Hue hue)
 		{
 			var m = new ChapterMap("wake", hue.Room, Plan(27, 15, (3, 6, 23, 11, '.'), (6, 8, 17, 10, 'r'), (11, 12, 12, 14, 'r'), (11, 14, 12, 14, '2'), (19, 3, 22, 5, '.'), (19, 3, 22, 3, 'f'), (20, 3, 21, 3, 'F'),
-				(6, 9, 6, 9, 'A'), (18, 8, 18, 8, 'U'), (14, 8, 14, 8, 'M'), (8, 11, 8, 11, 'C'), (22, 10, 22, 10, 'P'), (17, 11, 17, 11, 'T'), (13, 9, 13, 9, '.'), (10, 8, 10, 8, 'x'), (12, 10, 12, 10, 'y'), (10, 10, 10, 10, 'z')));
+				(6, 9, 6, 9, 'A'), (18, 8, 18, 8, 'U'), (14, 8, 14, 8, 'M'), (9, 11, 9, 11, 'C'), (22, 10, 22, 10, 'P'), (17, 11, 17, 11, 'T'), (13, 9, 13, 9, '.'), (10, 8, 10, 8, 'x'), (12, 10, 12, 10, 'y'), (10, 10, 10, 10, 'z')));
 			m.Way('2', "crypt");
 			m.Hang(hue.Big("Bunting"), 200f, 92f);
 			m.Stand(hue.Big("Buffet", 100, 14), 130f, 134f, true, "* (Sandwiches, cut into little coffins. Somebody's had the lids off.)", "").Stand(hue.Big("Cake", 36, 10), 218f, 134f, true, "* (REST IN PIECES, in icing.)\n* (There are thirty-nine left.)", "");
