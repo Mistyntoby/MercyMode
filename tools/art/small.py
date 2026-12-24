@@ -111,6 +111,32 @@ def lit(p, draw, ramp, ball=None, line=True, soft=0., flat=1.):
     p.p.im.alpha_composite(q.p.im)
 
 
+def arm(p, pts, w0, w1, ramp, over=.4):
+    """
+    An arm that grows out of the shoulder (pts[0], the same spot in every frame): the coat's own stuff, no line where it
+    joins. Past the shoulder there's one under it, and all round it where there's nothing behind. ramp: line, shadow, main, light.
+    """
+    q = Draw(p.w, p.h); q.limb(pts, w0, w1, (ramp[2], ramp[1]), line=None)
+    mid = [(x + .5, y + .5) for x, y in curve(pts, 10)]
+    along = lambda x, y: min(range(len(mid)), key=lambda i: (mid[i][0] - x - .5) ** 2 + (mid[i][1] - y - .5) ** 2) / len(mid)
+    behind = p.p.im.copy()
+    for y in range(p.h):
+        for x in range(p.w):
+            if q.p.on(x, y):
+                continue
+            up, side = y > 0 and q.p.on(x, y - 1), any(0 <= i < p.w and 0 <= j < p.h and q.p.on(i, j) for i, j in ((x + 1, y), (x - 1, y), (x, y + 1)))
+            if not (up or side):
+                continue
+            if behind.getpixel((x, y))[3] == 0:
+                p.dots(ramp[0], (x, y))
+            elif along(x, y) > over:
+                p.dots(ramp[0] if up else ramp[1], (x, y))
+    p.p.im.alpha_composite(q.p.im)
+    # one patch of light, on the shoulder
+    x, y = q.pts(pts[:1])[0]
+    p.dots(ramp[3], *[(i, j) for i, j in ((x, y - 1), (x - 1, y - 1), (x - 1, y), (x, y), (x - 1, y + 1)) if q.p.on(i, j)])
+
+
 def lines(p, col='#6b5ba6', ink=(K, X)):
     """Only the lines of a thing, for where one would stand."""
     q, ink = Draw(p.w, p.h), [c(i) for i in ink]

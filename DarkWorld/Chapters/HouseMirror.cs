@@ -210,16 +210,34 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("house/auction");
 			var p = new FloorPlan(30, 19).Fill(6, 6, 23, 14).Fill(8, 15, 21, 15).Fill(14, 16, 15, 18).Fill(14, 18, 15, 18, '6').Fill(21, 0, 22, 5).Fill(21, 5, 22, 5, 'G').Fill(21, 0, 22, 0, '7')
-				.Put(15, 8, 'C').Put(20, 14, 'K').Put(12, 8, 'D');
-			// The public: two rows of chairs with a way through the middle to her. One or two are missing, and one of them's taken
-			var seats = new[] { new Point(9, 11), new Point(12, 11), new Point(17, 11), new Point(20, 11), new Point(9, 14), new Point(12, 14), new Point(17, 14) };
-			foreach (Point at in dice.Shuffle(seats).Skip(dice.Next(3)))
-				p.Put(at.X, at.Y, 'b');
+				.Put(15, 8, 'C').Put(22, 10, 'K').Put(12, 8, 'D');
+			// The public: a row of chairs with a way through the middle to her, the same on both sides
+			foreach (int x in new[] { 9, 12, 17, 20 })
+				p.Put(x, 11, 'b');
 			ChapterMap m = rose.Room("auction", p.Rows);
 			m.Letters = new() { ['b'] = Deck.Scatter(dice, m, 'b', Enumerable.Range(0, Chairs).Select(i => i == 0 ? "Seat" : "Seat" + i).ToArray()) };
 			m.Way('6', "steps").Way('7', "fountain");
-			m.Gate("beat:Auction|spared:Auction", "* (THIS WAY OUT, LOT 13.)");
+			m.Gate(AuctionDone, "* (THIS WAY OUT, LOT 13.)");
+			bool late = r.Dice("house/late").Chance(0.5f);
+			var bid = BidPuzzle.Make("bid", r.Dice("house/bid"), 300f, late, new[] { new Point(9, 12), new Point(12, 12), new Point(9, 14), new Point(12, 14) });
+			(bid.Starts, bid.Waits) = ("met:Auction", new Point(19, 9));
+			bid.DrawCard = (n, at, on) => cards[n].Draw(at + new Vector2(0f, on ? 5f : 7f), false, tint: n == 0 ? m.Tint : Color.White, rose: m.Rose);
+			bid.Twice = new DarkScene("* LADY CLASP: That one's been UP,\ndarling. I've already gasped at it.");
+			bid.Low = (sum, said) => new DarkScene($"* LADY CLASP: {sum}? The gentleman\nsaid {said}. It goes UP, darling.");
+			bid.Raise = (sum, said) => new[]
+			{
+				new DarkScene($"* LADY CLASP: {sum}! And the empty\nchair says {said}! It's KEEN!") { When = "beat:Knocks" },
+				said == bid.Bids[1] ? new DarkScene($"* LADY CLASP: {sum}! From the LOT!\nMr. Knocks?", $"* MR. KNOCKS: {said}. I've found some\nin my other shoe.")
+					: new DarkScene($"* LADY CLASP: {sum}! I'm FAINT!", $"* MR. KNOCKS: {said}. That's every\ndoor I know."),
+			};
+			bid.Lost = new[]
+			{
+				new DarkScene("* LADY CLASP: Is that all you've\ngot left? Oh, this is SAD.", "* LADY CLASP: From the top, darling.\nI'll pretend I've had a sip.") { When = "missed:bid<=2" },
+				new DarkScene("* (Your reflection tugs its ear.)\n* (Don't spend the big ones early.)", "* LADY CLASP: From the top! It's\nSO much fun, being sold."),
+			};
+			bid.Done = new DarkScene("* MR. KNOCKS: I'm out. I'm out of\ndoors.", "* LADY CLASP: Going! Going! GONE!\nLot nine goes to... lot nine.", "* LADY CLASP: It's bought ITSELF?\nCan it DO that?", "* (Your reflection has put a SOLD\nsticker on itself. It's thrilled.)");
 			var things = Clear(m, dice, "CKD");
+			m.With(bid);
 			m.Stand(Big("Easel", 36, 10), 354f, 178f, true, "* (LOT 9. It's a drawing of you.)\n* (She's got your nose right.)", "");
 			things.Take(354f, 178f, 40f, 63f);
 			stock.Along(m, things, "s", 6);
@@ -228,9 +246,14 @@ namespace MercyMode.DarkWorld.Chapters
 				Key = "Auction", Kind = Auction, When = "!beat:Auction&!spared:Auction",
 				Scenes = new[]
 				{
-					new DarkScene { When = "met:Auction", Ask = "* Object?", Yes = "Object!", No = "Not yet", IfYes = new DarkScene("* LADY CLASP: Then BID, darling. I\ntake everything.") { Fights = true }, IfNo = new DarkScene("* LADY CLASP: Going. Going. ...\nIs nobody going to STOP me?") },
-					Sale("* LADY CLASP: Four doorknobs from\nthe back! From the empty chair!", "beat:Knocks"),
-					Sale("* MR. KNOCKS: Four doorknobs.", null),
+					new DarkScene("* LADY CLASP: To ITSELF!\nI've never been so moved. Or broke.", "* LADY CLASP: Go on, out. BOTH of\nyou. I need to lie down in me.") { When = "solved:bid" },
+					new DarkScene(late ? "* LADY CLASP: On a number, darling.\nIt'll stand where you WERE." : "* LADY CLASP: On a number, darling.\nIt'll find its own.", "* LADY CLASP: Then hold them UP.\nEach card goes up once.")
+					{
+						When = "met:Auction", Ask = "* (Or you could shout OBJECTION.)", Yes = "Object!", No = "Bid",
+						IfYes = new DarkScene("* LADY CLASP: Object? To ME? I am\nan OBJECT, darling!") { Fights = true },
+					},
+					Sale($"* LADY CLASP: {Word(bid.Bids[0])} doorknobs from\nthe back! From the empty chair!", "beat:Knocks"),
+					Sale($"* MR. KNOCKS: {Word(bid.Bids[0])} doorknobs.", null),
 				},
 			});
 			m.Put('D', new DarkCast
@@ -243,7 +266,7 @@ namespace MercyMode.DarkWorld.Chapters
 				Key = "KnocksBids", Kind = Knocks, When = "!beat:Knocks",
 				Scenes = new[]
 				{
-					new DarkScene("* MR. KNOCKS: I can't stay. I've\nfour doorknobs and nothing on them.") { When = "beat:Auction|spared:Auction" },
+					new DarkScene("* MR. KNOCKS: I can't stay. I've\nfour doorknobs and nothing on them.") { When = AuctionDone },
 					new DarkScene("* MR. KNOCKS: I'd have given it a\ngood home. Mine. When I get one."),
 				},
 			});
@@ -251,11 +274,14 @@ namespace MercyMode.DarkWorld.Chapters
 			return m;
 		}
 
-		private static DarkScene Sale(string bid, string when) => new("* LADY CLASP: Lot nine! One\nreflection, hardly used!", bid, "* LADY CLASP: You leave it in the\nmirror, darling. Every single day.", "* LADY CLASP: SOLD! Unless\nsomebody objects.")
+		private const string AuctionDone = "beat:Auction|spared:Auction|solved:bid";
+		private static readonly RoomPiece[] cards = Enumerable.Range(0, 10).Select(n => Big("Card" + n)).ToArray();
+
+		private static string Word(int n) => n switch { 3 => "Three", 4 => "Four", 5 => "Five", 6 => "Six", 7 => "Seven", _ => n.ToString() };
+
+		private static DarkScene Sale(string bid, string when) => new("* LADY CLASP: Lot nine! One\nreflection, hardly used!", bid, "* LADY CLASP: You leave it in the\nmirror, darling. Every single day.", "* LADY CLASP: Going! Going! Unless\nsomebody has a NUMBER?", "* (Your reflection looks at the\ncards on the floor. So do you.)")
 		{
-			When = when, Sets = "met:Auction", Ask = "* Object?", Yes = "Object!", No = "Let it go",
-			IfYes = new DarkScene("* LADY CLASP: Then BID, darling. I\ntake everything.") { Fights = true },
-			IfNo = new DarkScene("* LADY CLASP: Going. Going. ...\nIs nobody going to STOP me?"),
+			When = when, Sets = "met:Auction",
 		};
 	}
 }

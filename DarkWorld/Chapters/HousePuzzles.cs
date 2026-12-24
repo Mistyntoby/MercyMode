@@ -384,7 +384,7 @@ namespace MercyMode.DarkWorld.Chapters
 	/// A stretch of hall that's watched. Portraits open and shut their eyes, each in its own time, and while one's open nothing
 	/// in its stretch may move. Whoever does is walked back to the last place that isn't watched.
 	/// </summary>
-	public sealed class WatchPuzzle : TileGadget
+	public class WatchPuzzle : TileGadget
 	{
 		/// <summary>
 		/// One portrait: from which tile to which it watches (columns, both included), and its time: shut for so many ticks,
@@ -411,12 +411,16 @@ namespace MercyMode.DarkWorld.Chapters
 		public Action<int, Vector2, int> DrawCushion;
 
 		/// <summary>Ticks of warning, and of forgiveness.</summary>
-		private const int Warn = 26, Grace = 5;
-		private int clock, dust, moved;
+		protected const int Warn = 26, Grace = 5;
+		protected int clock;
+		private int dust, moved;
 		private readonly int[] hit;
-		private Vector2 safe, last;
+		protected Vector2 safe;
+		private Vector2 last;
 		private bool back;
 		private int seen = -1;
+		/// <summary>On their way back to where it isn't watched.</summary>
+		protected bool Back => back;
 
 		public WatchPuzzle(string key, int end, Point[] cushions, params Watcher[] eyes) : base(key)
 		{
@@ -432,7 +436,7 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 
 		/// <summary>How long it stays shut from now (0: it's open), and how long it's been open.</summary>
-		private (int shut, int open) State(Watcher e, int at)
+		protected virtual (int shut, int open) State(Watcher e, int at)
 		{
 			if (!DarkStory.Is(e.When))
 				return (9999, 0);
@@ -454,7 +458,7 @@ namespace MercyMode.DarkWorld.Chapters
 			}
 		}
 
-		private bool In(Watcher e, Vector2 feet) => feet.X >= e.From * T && feet.X < (e.To + 1) * T;
+		protected bool In(Watcher e, Vector2 feet) => feet.X >= e.From * T && feet.X < (e.To + 1) * T;
 
 		public override bool Holds(ref Vector2 feet, Way? held)
 		{
@@ -562,6 +566,199 @@ namespace MercyMode.DarkWorld.Chapters
 					yield return PuzzleStep.Wait(1);
 				else
 					yield return PuzzleStep.Hold(Way.Right, 2);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Watched the other way round: somebody's after the player, and he can't keep still. A portrait opens its eye a while
+	/// after they've come into its stretch. If they stand still then and he's in there with them, it's him that's caught.
+	/// That portrait has seen enough; it takes every one of them. If he gets to them first, they start again.
+	/// </summary>
+	public sealed class HuntPuzzle : WatchPuzzle
+	{
+		/// <summary>Who's hunting, and what starts it (a flag).</summary>
+		public readonly DarkCast Hunter;
+		public string Starts;
+		/// <summary>Said when he's been caught by one, two of them (the last is <see cref="DarkGadget.Done"/>), and when he got there first.</summary>
+		public DarkScene[] Caught = Array.Empty<DarkScene>(), Grabbed = Array.Empty<DarkScene>();
+		/// <summary>A portrait shuts for so long after they come in, and looks for so long.</summary>
+		public int Shut = 84, Open = 46;
+		/// <summary>Where he can go: his feet, in map pixels.</summary>
+		public RectangleF Floor;
+
+		private const int Air = 22, Ground = 12, Reach = 25;
+		private readonly int[] clocks;
+		private readonly Vector2 seat;
+		/// <summary>
+		/// Where he takes his run from (he's at his own mark till it starts): the end of the floor that's furthest from the
+		/// portraits that are left, so there's always one to get to before he does.
+		/// </summary>
+		private Vector2 Lair
+		{
+			get
+			{
+				var left = Eyes.Where(e => DarkStory.Is(e.When)).ToList();
+				float middle = Floor.X + Floor.W / 2f;
+				bool right = left.Count == Eyes.Length || left.Count > 0 && left.Average(e => (e.From + e.To + 1) * T / 2f) <= middle;
+				return new Vector2(right ? Floor.X + Floor.W : Floor.X, Floor.Y + 20f);
+			}
+		}
+		private Vector2 start, hop;
+		private int beat, dazed, taken;
+		private bool grabbed;
+
+		public HuntPuzzle(string key, DarkCast hunter, params Watcher[] eyes) : base(key, 9999, null, eyes)
+		{
+			(Hunter, seat, clocks) = (hunter, hunter.Feet, new int[eyes.Length]);
+		}
+
+		private string Had(int n) => $"{Key}{n}";
+		private int Left => Eyes.Count(e => DarkStory.Is(e.When));
+		private bool On => !Solved && Hunter.Here && DarkStory.Is(Starts);
+
+		public override void Enter()
+		{
+			base.Enter();
+			start = DarkWorldSystem.Pos;
+			if (!Solved)
+				for (int n = 0; n < Eyes.Length; n++)
+					DarkStory.Set("!" + Had(n));
+			Begin();
+		}
+
+		private void Begin()
+		{
+			(beat, dazed, grabbed, hop) = (0, 90, false, Vector2.Zero);
+			(Hunter.Feet, Hunter.Lift, Hunter.Riled) = (DarkStory.Is(Starts) && !Solved ? Lair : seat, 0f, false);
+			Array.Clear(clocks);
+		}
+
+		protected override (int shut, int open) State(Watcher e, int at)
+		{
+			int n = Array.IndexOf(Eyes, e), now = clocks[n] + at - clock;
+			return !DarkStory.Is(e.When) || !On ? (9999, 0) : now < Shut ? (Shut - now, 0) : (0, now - Shut + 1);
+		}
+
+		public override bool Holds(ref Vector2 feet, Way? held)
+		{
+			if (grabbed)
+			{
+				Vector2 d = start - feet;
+				if (d.Length() > 5f)
+				{
+					feet += Vector2.Normalize(d) * 5f;
+					return true;
+				}
+				feet = start;
+				Begin();
+				safe = start;
+				DarkStory.SetCount(Misses, DarkStory.Count(Misses) + 1);
+				DarkStory.Play(DarkStory.Pick(Grabbed));
+				return true;
+			}
+			return base.Holds(ref feet, held);
+		}
+
+		public override void Update(Vector2 feet, bool walking, Way? held)
+		{
+			if (!On || DarkStory.AllOpen)
+				return;
+			for (int n = 0; n < Eyes.Length; n++)
+				clocks[n] = !DarkStory.Is(Eyes[n].When) || !In(Eyes[n], feet) && clocks[n] < Shut ? 0 : clocks[n] >= Shut + Open ? 0 : clocks[n] + 1;
+			base.Update(feet, walking, held);
+			if (Back)
+				return;
+			Hunt(feet);
+		}
+
+		private void Hunt(Vector2 feet)
+		{
+			Hunter.Riled = true;
+			if (dazed > 0)
+			{
+				dazed--;
+				Hunter.Lift = 0f;
+				return;
+			}
+			// (He doesn't fit through a door: he goes back to his dinner, and there's room to come in again)
+			bool door = feet.Y > Floor.Y + Floor.H + T;
+			Vector2 to = (door ? Lair : feet) - Hunter.Feet;
+			if (door && to.Length() < 4f)
+				return;
+			if (!door && Math.Abs(to.X) < Reach && Math.Abs(to.Y) < 15f)
+			{
+				grabbed = true;
+				Noise("hurt", SoundID.NPCHit1);
+				return;
+			}
+			int at = beat++ % (Air + Ground);
+			if (at == 0)
+			{
+				// (Hungrier every time, and he lets somebody off who keeps getting eaten)
+				float fast = 1.35f + 0.14f * (Eyes.Length - Left) - 0.12f * Math.Min(4, DarkStory.Count(Misses));
+				hop = Vector2.Normalize(to) * Math.Min(fast, to.Length() / Air);
+				Hunter.Facing = to.X < 0f ? -1 : 1;
+			}
+			if (at < Air)
+			{
+				Vector2 f = Hunter.Feet + hop;
+				Hunter.Feet = new Vector2(MathHelper.Clamp(f.X, Floor.X, Floor.X + Floor.W), MathHelper.Clamp(f.Y, Floor.Y, Floor.Y + Floor.H));
+			}
+			Hunter.Lift = at < Air ? 13f * (float)Math.Sin(Math.PI * at / Air) : 0f;
+			if (at == Air)
+				Noise("noise", SoundID.Item167 with { Volume = 0.3f });
+			int by = Array.FindIndex(Eyes, e => In(e, Hunter.Feet) && State(e, clock).open > Grace);
+			if (by < 0)
+				return;
+			DarkStory.Set(Had(by));
+			(dazed, Hunter.Lift) = (120, 0f);
+			Noise("alert", SoundID.Item16);
+			if (Left == 0)
+				Solve();
+			else
+				DarkStory.Play(Caught.ElementAtOrDefault(Eyes.Length - Left - 1));
+		}
+
+		public override IEnumerable<DarkScene> Scenes() => base.Scenes().Concat(Caught).Concat(Grabbed);
+
+		/// <summary>(There's no list of steps for this: into a stretch, and out again on the far side if he'd be there too soon.)</summary>
+		public override IEnumerable<PuzzleStep> Solution()
+		{
+			if (!DarkStory.Is(Starts))
+				yield return PuzzleStep.Walk(Middle(new Point(Eyes[1].From + 5, Row)));
+			for (int go = 0; go < 20000 && !Solved; go++)
+			{
+				Vector2 feet = DarkWorldSystem.Pos, him = Hunter.Feet;
+				Watcher here = Eyes.FirstOrDefault(e => In(e, feet) && DarkStory.Is(e.When));
+				float far = Vector2.Distance(feet, him);
+				if (here != null && (State(here, clock).shut < 6 || far > 74f))
+				{
+					yield return PuzzleStep.Wait(1);
+					continue;
+				}
+				if (feet.Y > Floor.Y + Floor.H + T * 0.7f)
+				{
+					yield return far > 120f ? PuzzleStep.Hold(Way.Up, 3) : PuzzleStep.Wait(3);
+					continue;
+				}
+				// Round him: a circle's always longer than the way he comes
+				float most = float.MinValue;
+				Way go0 = Way.Left;
+				foreach (Way w in Ways)
+				{
+					Vector2 by = Dir(w).ToVector2() * 10f, at = feet + by;
+					if (Map.Blocked(DarkWorldSystem.Box(at)) || Map.ExitAt(DarkWorldSystem.Box(at)) != null)
+						continue;
+					// (To the far end of the one that's furthest from him: then he comes all the way through it)
+					Watcher aim = Eyes.Where(e => DarkStory.Is(e.When)).OrderByDescending(e => Math.Abs((e.From + e.To + 1) * T / 2f - him.X)).First();
+					float want = Math.Abs((him.X > feet.X ? aim.From * T + 24f : (aim.To + 1) * T - 24f) - at.X);
+					float middle = Math.Abs(at.X - (Floor.X + Floor.W / 2f));
+					float worth = far > 90f ? -want : Vector2.Distance(at, him) * 3f - middle * 0.35f - want * 0.2f;
+					if (worth > most)
+						(most, go0) = (worth, w);
+				}
+				yield return PuzzleStep.Hold(go0, 3);
 			}
 		}
 	}
@@ -873,5 +1070,612 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 
 		public override IEnumerable<PuzzleStep> Solution() => Array.Empty<PuzzleStep>();
+	}
+
+	/// <summary>
+	/// Dinner, served from your own chair, once everybody has sat down. The dish in front of you goes left or right along the
+	/// table, or to the back of the pile, and whoever takes it takes it. Three courses: the first goes to whose name is on it;
+	/// in the second everyone grabs the first thing that comes past; in the third there are no names, somebody has two, and
+	/// one plate too few. The last one's yours: eat it, or give it to the one who's standing.
+	/// </summary>
+	public sealed class ServePuzzle : TileGadget
+	{
+		public static readonly string[] Dishes = { "Soup", "Peas", "Pie", "Jelly", "Ham", "Cake" };
+
+		/// <summary>Who's at the table and which seat is theirs; then the player's.</summary>
+		private readonly SeatPuzzle table, chair;
+		private readonly Guest[] guests;
+		private readonly int[] seats;
+		private readonly int yours;
+		/// <summary>Every course's dishes, the top one first: what it is, and whose (nobody's: -1).</summary>
+		private readonly List<(int art, int who)>[] courses;
+		/// <summary>This one has two of the last course.</summary>
+		public readonly int Hungry;
+		/// <summary>Where a dish stands on the table, and draws one there.</summary>
+		public float Cloth;
+		public Action<int, Vector2> DrawDish;
+		/// <summary>What's on the table till it's served: candles, a cake.</summary>
+		public Action DrawBefore;
+		/// <summary>Said before each course.</summary>
+		public DarkScene[] Before = Array.Empty<DarkScene>();
+		/// <summary>Said when one goes to the wrong one, or off the end.</summary>
+		public Func<string, string>[] Oops = Array.Empty<Func<string, string>>();
+		public DarkScene[] Crash = Array.Empty<DarkScene>();
+		/// <summary>Said when only the player's is left, when nobody else wants it, and when it's been eaten (which sets "ate:Key").</summary>
+		public DarkScene Last, Back, Eaten;
+
+		private int course;
+		private bool on, fresh;
+		private readonly List<(int art, int who)> pile = new();
+		private readonly int[] had;
+		private readonly int[] ate;
+		private (int art, int who)? going;
+		private float x;
+		private int way, passed;
+		private Way? was;
+
+		public ServePuzzle(string key, SeatPuzzle table, SeatPuzzle chair, Dice dice) : base(key)
+		{
+			(this.table, this.chair, guests, seats, yours) = (table, chair, table.Guests, table.Answer, chair.Answer[^1]);
+			int n = guests.Length;
+			(had, ate) = (new int[n], Enumerable.Repeat(-1, n).ToArray());
+			Hungry = dice.Next(n);
+			List<(int, int)> Deal(IEnumerable<int> who)
+			{
+				List<int> art = dice.Shuffle(Enumerable.Range(0, Dishes.Length));
+				return who.Select((w, i) => (art[i], w)).ToList();
+			}
+			List<int> second;
+			do
+				second = dice.Shuffle(Enumerable.Range(0, n));
+			while (InOrder(second));
+			courses = new[] { Deal(dice.Shuffle(Enumerable.Range(0, n))), Deal(second), Deal(Enumerable.Repeat(-1, n + 2)) };
+		}
+
+		private bool Between(int near, int far) => Math.Sign(seats[near] - yours) == Math.Sign(seats[far] - yours) && Math.Abs(seats[near] - yours) < Math.Abs(seats[far] - yours);
+		/// <summary>Nobody has to wait: whoever's nearer comes first anyway.</summary>
+		private bool InOrder(List<int> who) => Enumerable.Range(0, who.Count).All(i => !who.Skip(i + 1).Any(later => Between(later, who[i])));
+		private int Wants(int who) => course == 2 && who == Hungry ? 2 : 1;
+		private bool Mine => course == 2 && pile.Count == 1;
+		private float At(int seat) => Middle(table.Seats[seat]).X;
+
+		public override void Enter()
+		{
+			(course, on, fresh, going, was) = (0, false, !chair.Solved, null, null);
+			Deal();
+		}
+
+		private void Deal()
+		{
+			pile.Clear();
+			pile.AddRange(courses[course]);
+			Array.Clear(had);
+			Array.Fill(ate, -1);
+		}
+
+		private void Sit()
+		{
+			(on, fresh, was) = (true, false, null);
+			DarkWorldSystem.Walk.Facing = Way.Down;
+			DarkStory.Play(Before[course]);
+		}
+
+		public override void Update(Vector2 feet, bool walking, Way? held)
+		{
+			// (Whoever has just found the right chair is in it)
+			if (fresh && chair.Solved && !Solved)
+				Sit();
+		}
+
+		public override bool Press(RectangleF reach, Vector2 feet)
+		{
+			if (!chair.Solved || Solved || DarkStory.Is("ate:" + Key))
+				return false;
+			if (on)
+			{
+				if (going == null)
+					on = false;
+				return true;
+			}
+			if (FlipPuzzle.Closest(table.Seats, reach, feet) != yours)
+				return false;
+			Sit();
+			return true;
+		}
+
+		public override bool Holds(ref Vector2 feet, Way? held)
+		{
+			Vector2 sits = Middle(table.Seats[yours]) + new Vector2(0f, 7f);
+			if (!on)
+			{
+				if (feet != sits)
+					return false;
+				// Up again, on whichever side there's room
+				foreach (Way w in new[] { Way.Up, Way.Left, Way.Right })
+				{
+					Vector2 by = Middle(table.Seats[yours] + Dir(w));
+					if (Map.Blocked(DarkWorldSystem.Box(by)))
+						continue;
+					feet = by;
+					break;
+				}
+				return true;
+			}
+			feet = sits;
+			if (DarkWorldSystem.Text != "" || DarkStage.Active)
+				return true;
+			if (going != null)
+				Slide();
+			else if (held is Way w && was == null)
+				Send(w);
+			was = held;
+			DarkWorldSystem.Walk.Facing = Way.Down;
+			return true;
+		}
+
+		private void Send(Way w)
+		{
+			if (w == Way.Down && !Mine)
+			{
+				pile.Add(pile[0]);
+				pile.RemoveAt(0);
+				Noise("noise", SoundID.MenuTick);
+			}
+			else if (w == Way.Down)
+			{
+				on = false;
+				DarkStory.Play(Eaten, DoneBy);
+			}
+			else if (w == Way.Up && Mine)
+			{
+				pile.Clear();
+				on = false;
+				Solve();
+			}
+			else if (w is Way.Left or Way.Right)
+			{
+				going = pile[0];
+				pile.RemoveAt(0);
+				(x, way, passed) = (At(yours), w == Way.Left ? -1 : 1, yours);
+				Noise("wing", SoundID.Item7);
+			}
+		}
+
+		private void Slide()
+		{
+			var dish = going.Value;
+			x += way * 4f;
+			int next = passed + way;
+			if (next < 0 || next >= table.Seats.Length)
+			{
+				if (Math.Abs(x - At(passed)) < 34f)
+					return;
+				going = null;
+				if (pile.Count == 0 && course == 2)
+				{
+					// (All the way round, and back in front of you)
+					pile.Add(dish);
+					DarkStory.Play(Back);
+				}
+				else
+					Fail(DarkStory.Pick(Crash), "break1");
+				return;
+			}
+			if ((x - At(next)) * way < 0f)
+				return;
+			passed = next;
+			int who = Array.IndexOf(seats, next);
+			if (who < 0 || had[who] >= Wants(who) || course == 0 && dish.who != who)
+				return;
+			going = null;
+			(had[who], ate[who]) = (had[who] + 1, dish.art);
+			if (dish.who >= 0 && dish.who != who)
+			{
+				int n = DarkStory.Count(Misses);
+				Fail(new DarkScene($"* {guests[who].Name}: " + Oops[Math.Min(n, Oops.Length - 1)](guests[dish.who].Name)), "error");
+				return;
+			}
+			Noise("item", SoundID.Item2);
+			if (Mine && Enumerable.Range(0, guests.Length).All(i => had[i] >= Wants(i)))
+				DarkStory.Play(Last);
+			else if (pile.Count == 0)
+			{
+				course++;
+				Deal();
+				DarkStory.Play(Before[course]);
+			}
+		}
+
+		private void Fail(DarkScene said, string sound)
+		{
+			DarkStory.SetCount(Misses, DarkStory.Count(Misses) + 1);
+			Noise(sound, SoundID.Shatter);
+			DarkStory.Play(said);
+			Deal();
+		}
+
+		public override void Draw(int age)
+		{
+			float front = Cloth + 40f;
+			if (!on)
+			{
+				if (!Solved)
+					Map.Actors.Add((front, DrawBefore));
+				return;
+			}
+			void Dish(int art, float at, float up = 0f) => Map.Actors.Add((front, () => DrawDish?.Invoke(art, new Vector2(at, Cloth - up))));
+			for (int i = 0; i < guests.Length; i++)
+				if (ate[i] >= 0)
+					Dish(ate[i], At(seats[i]));
+			if (going is var (art, _))
+				Dish(art, x);
+			if (going == null && pile.Count > 0)
+				Dish(pile[0].art, At(yours), 3f + age / 20 % 2 * 1.5f);
+		}
+
+		public override void DrawOver(Vector2 player, int age)
+		{
+			if (!on || going != null || pile.Count == 0)
+				return;
+			float middle = (At(0) + At(table.Seats.Length - 1)) / 2f, y = Cloth + 52f;
+			// The whole pile in a row, the one that's in front of you first
+			if (pile.Count > 1)
+			{
+				float left = middle - (pile.Count - 1) * 15f;
+				DrDraw.Rect(left - 18f, y + 30f, pile.Count * 30f + 6f, 30f, new Color(18, 12, 34) * 0.8f);
+				DrDraw.Rect(left - 14f, y + 56f, 28f, 1.5f, Color.White);
+				for (int i = 0; i < pile.Count; i++)
+					DrawDish?.Invoke(pile[i].art, new Vector2(left + i * 30f, y + 54f));
+			}
+			if (DrDraw.Traced != null)
+				return;
+			string dish = Dishes[pile[0].art].ToUpperInvariant();
+			string what = Mine ? $"{dish}. YOURS." : pile[0].who >= 0 ? $"{dish} FOR THE {guests[pile[0].who].Name}" : $"{dish}, {pile.Count - 1} MORE";
+			string keys = Mine ? "UP: GIVE IT TO TOCK   DOWN: EAT" : course == 0 ? "LEFT, RIGHT: PASS IT ALONG" : "LEFT, RIGHT: PASS   DOWN: LATER";
+			void Line(string text, float at, Color c)
+			{
+				float w = DrDraw.Measure(text, DrDraw.SmallFont) * 0.75f;
+				DrDraw.Rect(middle - w / 2f - 4f, at - 1f, w + 8f, 14f, new Color(18, 12, 34) * 0.8f);
+				DrDraw.Text(text, middle - w / 2f, at, c, DrDraw.SmallFont, 0.75f);
+			}
+			Line(what, y, Color.White);
+			Line(keys, y + 15f, new Color(196, 184, 232));
+		}
+
+		public override IEnumerable<DarkScene> Scenes() => base.Scenes().Concat(Before).Concat(Crash).Concat(new[] { Last, Back, Eaten })
+			.Concat(guests.SelectMany(g => Oops.SelectMany(o => guests.Select(h => new DarkScene($"* {g.Name}: " + o(h.Name))))));
+
+		/// <summary>What to do with the top one now.</summary>
+		private Way Next()
+		{
+			if (Mine)
+				return Way.Up;
+			Way To(int who) => seats[who] < yours ? Way.Left : Way.Right;
+			if (course == 2)
+				return To(Enumerable.Range(0, guests.Length).First(i => had[i] < Wants(i)));
+			int who = pile[0].who;
+			return course == 1 && Enumerable.Range(0, guests.Length).Any(i => had[i] == 0 && Between(i, who)) ? Way.Down : To(who);
+		}
+
+		public override IEnumerable<PuzzleStep> Solution()
+		{
+			// (There's some talking first, and he has to walk over)
+			for (int wait = 0; fresh && !on && wait < 300; wait++)
+				yield return PuzzleStep.Wait(3);
+			if (!on && !Solved)
+				foreach (PuzzleStep s in FlipPuzzle.GoPress(this, table.Seats[yours]))
+					yield return s;
+			for (int go = 0; go < 200 && !Solved; go++)
+			{
+				yield return PuzzleStep.Hold(Next(), 2);
+				do
+					yield return PuzzleStep.Wait(2);
+				while (going != null);
+			}
+		}
+	}
+
+	/// <summary>
+	/// An auction with two bidders on one side: the player and their reflection. Numbers lie on the floor on both sides of the
+	/// middle; Z holds up the two they're standing on, and the sum has to beat what's been said. Every card goes up once,
+	/// so a big one too early is one too few later. The reflection stands across from the player, or one card behind them.
+	/// </summary>
+	public sealed class BidPuzzle : TileGadget
+	{
+		public const int Rounds = 3;
+		/// <summary>In map pixels.</summary>
+		public readonly float Middle0;
+		/// <summary>It's on the one across from where they were before.</summary>
+		public readonly bool Late;
+		/// <summary>The first half on the left, then in the same order what's across from them.</summary>
+		public readonly Point[] Cards;
+		public readonly int[] Numbers, Bids;
+		/// <summary>What starts it (a flag), and where the reflection waits till then.</summary>
+		public string Starts;
+		public Point Waits;
+		/// <summary>Number n on the floor, 0 for one that's been turned over; whether somebody's on it.</summary>
+		public Action<int, Vector2, bool> DrawCard;
+		/// <summary>Said after the first and second one: what they made, and what's been said to that.</summary>
+		public Func<int, int, DarkScene[]> Raise;
+		/// <summary>Said when it's too little (the sum and the bid), when a card has been up before, when there's no way to win it any more.</summary>
+		public Func<int, int, DarkScene> Low;
+		public DarkScene Twice;
+		public DarkScene[] Lost = Array.Empty<DarkScene>();
+
+		private int round, me, it;
+		private bool[] up;
+		private Vector2 other;
+		private bool facing, walking;
+		private float cycle;
+
+		private BidPuzzle(string key, float middle, bool late, Point[] cards, int[] numbers, int[] bids) : base(key)
+		{
+			(Middle0, Late, Cards, Numbers, Bids, up) = (middle, late, cards, numbers, bids, new bool[cards.Length]);
+		}
+
+		private bool On => !Solved && DarkStory.Is(Starts);
+		private int Across(int card) => card < 0 ? -1 : (card + Cards.Length / 2) % Cards.Length;
+		private int Worth(bool[] turned, int card) => card < 0 || turned[card] ? 0 : Numbers[card];
+		/// <summary>What the two of them hold up from here.</summary>
+		private int Sum => Worth(up, me) + Worth(up, it);
+
+		/// <summary>
+		/// Numbers, and bids that can be won, but not if any of them were one higher: nothing big can be wasted. A reflection
+		/// that's behind can be on any card but the one across, so there it's kinder.
+		/// </summary>
+		public static BidPuzzle Make(string key, Dice dice, float middle, bool late, Point[] left)
+		{
+			Point[] cards = left.Concat(left.Select(p => new Point((int)(middle * 2f / T) - 1 - p.X, p.Y))).ToArray();
+			for (int go = 0; go < 4000; go++)
+			{
+				int[] numbers = cards.Select(_ => dice.Between(1, 9)).ToArray();
+				if (numbers.Distinct().Count() < numbers.Length - 2)
+					continue;
+				var p = new BidPuzzle(key, middle, late, cards, numbers, new int[Rounds]);
+				foreach (int i in dice.Shuffle(Enumerable.Range(0, Rounds)))
+				{
+					while (p.Wins(0, 0))
+						p.Bids[i]++;
+					p.Bids[i]--;
+				}
+				for (int i = 0; late && i < Rounds; i++)
+					p.Bids[i]--;
+				if (p.Bids[0] >= 3 && p.Bids[1] >= p.Bids[0] + 2 && p.Bids[2] >= p.Bids[1] + 2)
+					return p;
+			}
+			throw new InvalidOperationException($"{key}: no auction that can only just be won");
+		}
+
+		/// <summary>Whether it can still be won from this round, with these turned over.</summary>
+		private bool Wins(int now, int turned)
+		{
+			if (now == Rounds)
+				return true;
+			for (int a = 0; a < Cards.Length; a++)
+				for (int b = 0; b < Cards.Length; b++)
+					if (a != b && Late != (b == Across(a)) && (turned >> a & 1) == 0 && (turned >> b & 1) == 0 && Numbers[a] + Numbers[b] > Bids[now] && Wins(now + 1, turned | 1 << a | 1 << b))
+						return true;
+			return false;
+		}
+
+		private void Clear() => (round, me, it, up) = (0, -1, -1, new bool[Cards.Length]);
+
+		/// <summary>The quickest way to win from here: which card to stand on next, or -1 for holding them up. Null if there's none.</summary>
+		private List<int> Plan()
+		{
+			var start = (me, it, Mask(up), round);
+			var came = new Dictionary<(int, int, int, int), ((int, int, int, int) from, int step)?> { [start] = null };
+			var next = new Queue<(int me, int it, int up, int round)>();
+			next.Enqueue(start);
+			while (next.TryDequeue(out var now))
+			{
+				if (now.round == Rounds)
+				{
+					var way = new List<int>();
+					for (var p = now; came[p] is var (from, step); p = from)
+						way.Add(step);
+					way.Reverse();
+					return way;
+				}
+				void Go((int, int, int, int) to, int step)
+				{
+					if (came.TryAdd(to, (now, step)))
+						next.Enqueue(to);
+				}
+				int V(int card) => card < 0 || (now.up >> card & 1) != 0 ? 0 : Numbers[card];
+				if (V(now.me) > 0 && V(now.me) + V(now.it) > Bids[now.round])
+					Go((now.me, now.it, now.up | 1 << now.me | (now.it < 0 ? 0 : 1 << now.it), now.round + 1), -1);
+				for (int c = 0; c < Cards.Length; c++)
+					if (c != now.me)
+						Go((c, Across(Late ? now.me : c), now.up, now.round), c);
+			}
+			return null;
+		}
+
+		private static int Mask(bool[] set) => Enumerable.Range(0, set.Length).Sum(i => set[i] ? 1 << i : 0);
+
+		public override void Enter()
+		{
+			Clear();
+			other = Middle(Waits);
+		}
+
+		public override void Update(Vector2 feet, bool moving, Way? held)
+		{
+			if (!On)
+				return;
+			int now = Array.IndexOf(Cards, Under(feet));
+			if (now >= 0 && now != me)
+			{
+				(me, it) = (now, Across(Late ? me : now));
+				Noise("noise", SoundID.MenuTick);
+			}
+			else if (now < 0 && !Late)
+				(me, it) = (-1, -1);
+			// Across from them, step by step, or on its way to where they've been
+			Vector2 to = !Late ? new Vector2(Middle0 * 2f - feet.X, feet.Y) : it >= 0 ? Middle(Cards[it]) : Middle(Waits), d = to - other;
+			walking = d.Length() > 0.6f;
+			if (!walking)
+				return;
+			if (Math.Abs(d.X) > 0.5f)
+				facing = d.X > 0f;
+			other = d.Length() <= 3f ? to : other + Vector2.Normalize(d) * 3f;
+			cycle = (cycle + 0.028f) % 1f;
+		}
+
+		public override bool Press(RectangleF reach, Vector2 feet)
+		{
+			if (!On || me < 0 || Under(feet) != Cards[me])
+				return false;
+			if (up[me])
+			{
+				DarkStory.Play(Twice);
+				return true;
+			}
+			int sum = Sum, bid = Bids[round];
+			if (sum <= bid)
+			{
+				DarkStory.SetCount(Misses, DarkStory.Count(Misses) + 1);
+				Noise("error", SoundID.MenuClose);
+				DarkStory.Play(Low(sum, bid));
+				return true;
+			}
+			up[me] = true;
+			if (it >= 0)
+				up[it] = true;
+			round++;
+			Noise("item", SoundID.Coins);
+			if (round == Rounds)
+				Solve();
+			else if (!Wins(round, Mask(up)))
+			{
+				DarkStory.SetCount(Misses, DarkStory.Count(Misses) + 1);
+				DarkStory.Play(DarkStory.Pick(Lost));
+				Clear();
+			}
+			else
+				DarkStory.Play(DarkStory.Pick(Raise(sum, Bids[round])));
+			return true;
+		}
+
+		public override void Draw(int age)
+		{
+			bool lit = On;
+			int under = Array.IndexOf(Cards, Under(DarkWorldSystem.Pos));
+			for (int i = 0; i < Cards.Length; i++)
+				DrawCard?.Invoke(Solved || up[i] ? 0 : Numbers[i], Middle(Cards[i]), lit && (i == under || i == it));
+			Map.Actors.Add((other.Y, () =>
+			{
+				if (DrDraw.Traced != null)
+					return;
+				DarkWorldSystem.DrawHero(DrDraw.Sb, DrDraw.Transform, DarkWorldSystem.Zoom, DarkWorldSystem.OnPixels(other), facing ? 1 : -1, walking ? 6 + (int)(cycle * 14f) % 14 : 0, 0f, 0.45f, Vector2.One, null);
+			}));
+		}
+
+		public override void DrawOver(Vector2 player, int age)
+		{
+			if (!On || DrDraw.Traced != null)
+				return;
+			string text = me < 0 ? $"BEAT {Bids[round]}" : it < 0 ? $"BEAT {Bids[round]}:  {Worth(up, me)}" : $"BEAT {Bids[round]}:  {Worth(up, me)} + {Worth(up, it)} = {Sum}";
+			float w = DrDraw.Measure(text, DrDraw.SmallFont), x = Middle0 - w / 2f, y = Cards.Min(c => c.Y) * T - 62f;
+			DrDraw.Rect(x - 6f, y - 2f, w + 12f, 20f, new Color(18, 12, 34) * 0.8f);
+			DrDraw.Text(text, x, y, Sum > Bids[round] ? new Color(255, 236, 150) : Color.White, DrDraw.SmallFont);
+		}
+
+		public override IEnumerable<DarkScene> Scenes() => base.Scenes().Concat(Lost).Append(Twice).Append(Low(17, 16)).Concat(Raise(17, 18));
+
+		public override IEnumerable<PuzzleStep> Solution()
+		{
+			if (!On)
+				yield break;
+			for (int go = 0; go < 60 && !Solved && Plan() is { Count: > 0 } plan; go++)
+				if (plan[0] < 0 && Under(DarkWorldSystem.Pos) == Cards[me])
+					yield return PuzzleStep.Press(DarkWorldSystem.Walk.Facing);
+				else
+					yield return PuzzleStep.Walk(Middle(Cards[plan[0] < 0 ? me : plan[0]]));
+		}
+	}
+
+	/// <summary>
+	/// A hall of doors. Z reads what's on one, Z again knocks. Somebody may be hiding behind one of them: each has a sign, and
+	/// only one of the signs is true. With nobody hiding there's nothing to find, but it's still a door.
+	/// </summary>
+	public sealed class DoorPuzzle : TileGadget
+	{
+		/// <summary>A door by its foot, what it's called ("small door"), and what's on it.</summary>
+		public sealed record Door(Vector2 Foot, string Name)
+		{
+			public string Sign;
+			internal Func<int, bool> True;
+		}
+
+		public readonly Door[] Doors;
+		/// <summary>Who's behind which; -1 for nobody.</summary>
+		public readonly int Behind;
+		/// <summary>What happens when they knock on a wrong one: the first that fits. None: whatever the door says anyway.</summary>
+		public DarkScene[] Knocked = Array.Empty<DarkScene>();
+		private int read;
+
+		public DoorPuzzle(string key, Door[] doors, Dice dice, bool hides) : base(key)
+		{
+			(Doors, Behind) = (doors, hides ? dice.Next(doors.Length) : -1);
+			while (hides)
+			{
+				for (int i = 0; i < doors.Length; i++)
+				{
+					int me = i, other = dice.Pick(Enumerable.Range(0, doors.Length).Where(j => j != me).ToList());
+					(doors[i].Sign, doors[i].True) = dice.Next(4) switch
+					{
+						0 => ("NOBODY IN HERE.", at => at != me),
+						1 => ("IT'S ME YOU WANT.", at => at == me),
+						2 => ($"TRY THE {doors[other].Name.ToUpperInvariant()}.", at => at == other),
+						_ => ($"NOT THE {doors[other].Name.ToUpperInvariant()}.", (Func<int, bool>)(at => at != other)),
+					};
+				}
+				var can = Enumerable.Range(0, doors.Length).Where(at => doors.Count(d => d.True(at)) == 1).ToList();
+				if (can.Count == 1 && can[0] == Behind && doors.Select(d => d.Sign).Distinct().Count() == doors.Length)
+					break;
+			}
+		}
+
+		public override void Enter() => read = -1;
+
+		public override bool Press(RectangleF reach, Vector2 feet)
+		{
+			int i = Array.FindIndex(Doors, d => new RectangleF(d.Foot.X - 18f, d.Foot.Y - 22f, 36f, 24f).Touches(reach));
+			if (i < 0 || Solved)
+				return false;
+			if (Behind >= 0 && read != i)
+			{
+				read = i;
+				DarkStory.Play(new DarkScene(Said(i)));
+				return true;
+			}
+			read = -1;
+			Noise("knock", SoundID.Dig);
+			if (i == Behind)
+			{
+				Solve();
+				return true;
+			}
+			if (DarkStory.Pick(Knocked) is not { } scene)
+				return false;
+			DarkStory.Play(scene, DoneBy);
+			return true;
+		}
+
+		private string Said(int i) => $"* \"{Doors[i].Sign}\"\n* (Look again to knock.)";
+
+		public override IEnumerable<DarkScene> Scenes() => base.Scenes().Concat(Knocked).Concat(Doors.Where(d => d.Sign != null).Select((_, i) => new DarkScene(Said(i))));
+
+		public override IEnumerable<PuzzleStep> Solution()
+		{
+			if (Behind < 0 || Solved)
+				yield break;
+			yield return PuzzleStep.Walk(Middle(Under(Doors[Behind].Foot + new Vector2(0f, 20f))));
+			yield return PuzzleStep.Press(Way.Up);
+			yield return PuzzleStep.Wait(3);
+			yield return PuzzleStep.Press(Way.Up);
+		}
 	}
 }

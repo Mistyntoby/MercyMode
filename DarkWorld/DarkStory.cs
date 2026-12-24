@@ -174,6 +174,8 @@ namespace MercyMode.DarkWorld
 		public bool Loose;
 		/// <summary>On their way somewhere (<see cref="DarkStage"/>).</summary>
 		public bool Walking;
+		/// <summary>Off the floor, by so many map pixels.</summary>
+		public float Lift;
 		/// <summary>In its other two pictures, the ones it fights in when it's angry.</summary>
 		public bool Riled;
 		public DarkScene[] Scenes = Array.Empty<DarkScene>();
