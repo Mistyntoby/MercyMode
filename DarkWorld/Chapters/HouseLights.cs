@@ -277,7 +277,7 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			Dice dice = r.Dice("house/king");
 			const int Top = 7, Low = 12, Wide = 38;
-			var p = new FloorPlan(Wide, 17).Fill(3, Top, Wide - 4, Low).Fill(18, Low + 1, 19, 16).Fill(18, 16, 19, 16, '8').Fill(12, 0, 13, Top - 1).Fill(12, Top - 2, 13, Top - 2, 'G').Fill(12, 0, 13, 0, '9').Put(21, Top + 1, 'W').Put(25, Top + 2, 'V').Put(33, Top + 2, 'H');
+			var p = new FloorPlan(Wide, 17).Fill(3, Top, Wide - 4, Low).Fill(18, Low + 1, 19, 16).Fill(18, 16, 19, 16, '8').Fill(12, 0, 13, Top - 1).Fill(12, Top - 2, 13, Top - 2, 'G').Fill(12, 0, 13, 0, '9').Put(19, Top + 3, 'W').Put(25, Top + 2, 'V').Put(33, Top + 2, 'H');
 			ChapterMap m = night.Room("king", p.Rows);
 			m.Paper = 4;
 			m.Way('8', "steps").Way('9', "fountain");

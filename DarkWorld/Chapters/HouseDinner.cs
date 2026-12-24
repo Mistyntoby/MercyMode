@@ -12,7 +12,7 @@ namespace MercyMode.DarkWorld.Chapters
 	/// </summary>
 	public sealed partial class EmptyHouse
 	{
-		private const string TockDone = "beat:Tock|spared:Tock";
+		private const string TockDone = "beat:Tock|spared:Tock|solved:serve";
 		private const string Freed = "sold|beat:Clasp|spared:Clasp";
 
 		private static IEnumerable<DarkMap> Dinner(DarkRecipe r)
@@ -50,11 +50,14 @@ namespace MercyMode.DarkWorld.Chapters
 					Key = "SettleyAfter", Kind = Settley, When = "spared:Settley",
 					Scenes = new[]
 					{
-						new DarkScene("* SETTLEY: The Owner, leaving!\nThe Owner, LEAVING!", "* SETTLEY: ...I've waited years to\nannounce that properly.") { When = "spared:Tock" },
+						new DarkScene("* SETTLEY: The Owner, leaving!\nThe Owner, LEAVING!", "* SETTLEY: ...I've waited years to\nannounce that properly.") { When = "spared:Tock|solved:serve" },
 						new DarkScene("* SETTLEY: It's very quiet without\nthe ticking."),
 					},
 				}));
 		}
+
+		private static readonly RoomPiece longTop = Big("LongTop", 262, 28);
+		private static readonly RoomPiece[] dishes = ServePuzzle.Dishes.Select(d => Big("Dish" + d, 12, 6)).ToArray();
 
 		private static DarkScene Announce(DarkScene hello)
 		{
@@ -130,10 +133,11 @@ namespace MercyMode.DarkWorld.Chapters
 
 			var tock = new DarkCast
 			{
-				Key = "Tock", Kind = Tock, When = "!beat:Tock&!spared:Tock",
+				Key = "Tock", Kind = Tock, When = "!beat:Tock&!spared:Tock&!solved:serve",
 				Scenes = new[]
 				{
-					new DarkScene { When = "solved:chair", Ask = "* (He's holding the door shut.)", Yes = "Fight", No = "Not yet", IfYes = new DarkScene { Fights = true } },
+					new DarkScene("* OLD TOCK: You ate it. In front\nof me. With a SPOON.") { When = "ate:serve", Fights = true },
+					new DarkScene("* OLD TOCK: Sit, sit. It's all\ngetting cold.") { When = "solved:chair" },
 					new DarkScene("* OLD TOCK: One chair left over.\nAsk THEM whose it is.") { When = "solved:table" },
 					new DarkScene("* OLD TOCK: They all want to sit\nsomewhere. Of COURSE they do.") { When = $"met:Tock&solved:breakfast&{Freed}" },
 					new DarkScene($"* OLD TOCK: The {all[3].Name}'s missing.\nMadam will have it. Past the doors.") { When = "met:Tock&solved:breakfast" },
@@ -149,9 +153,46 @@ namespace MercyMode.DarkWorld.Chapters
 			you.DoneBy = tock;
 			you.Done = new DarkScene("* (You sit down. It fits.)", "* OLD TOCK: ...That's the Owner's\nchair.", $"* {first}: Oh no. He's stopped\nticking.")
 			{
-				Then = new DarkScene("* OLD TOCK: You came. You came to\nDINNER.", "* OLD TOCK: Then STAY. I'll hold\nthe door. I'll hold it for YEARS.") { Moves = new[] { DarkMove.Wait(30), DarkMove.Walk("Tock", 'x', 1f), DarkMove.Wait(20) }, Fights = true },
+				Then = new DarkScene("* OLD TOCK: You came. You came to\nDINNER.", "* OLD TOCK: Then we SERVE. I've\nkept it warm for YEARS.") { Moves = new[] { DarkMove.Wait(30), DarkMove.Walk("Tock", 'x', 1f), DarkMove.Wait(20) } },
 			};
 			m.With(you);
+
+			string last = all[^1].Name;
+			var serve = new ServePuzzle("serve", sit, you, r.Dice("house/serve"))
+			{
+				Cloth = 191f, DoneBy = tock,
+				DrawBefore = () => longTop.Draw(new Vector2(Over(3), 219f), false, tint: m.Tint, rose: m.Rose),
+				DrawDish = (n, at) => dishes[n].Draw(at, false, tint: m.Tint, rose: m.Rose),
+				Oops = new Func<string, string>[]
+				{
+					_ => "Ooh. For me? It is now.",
+					him => $"This was the {him}'s. It WAS.",
+					_ => "I take what comes past. You could always feed me first.",
+				},
+				Crash = new[]
+				{
+					new DarkScene("* (It goes off the end.)\n* (The end was very clean before.)") { When = "missed:serve<=1" },
+					new DarkScene("* (Off the end again.)", $"* {first}: The floor's had two\nhelpings.") { When = "missed:serve<=2" },
+					new DarkScene("* (Off the end.)", $"* {last}: Count us, then count\nplates. It's a small table."),
+				},
+				Last = new DarkScene("* (That's everybody.)\n* (One plate left. It's yours.)", "* (Old Tock is looking at it.)\n* (He's looking at it very hard.)"),
+				Back = new DarkScene("* (Everybody's full.)\n* (It comes back round to you.)"),
+				Eaten = new DarkScene("* (You eat it. It's very good.)\n* (It's very quiet.)", "* OLD TOCK: ...No, no. I'm only\nstanding here. I only COOKED.", "* OLD TOCK: You're late for\neverything but THAT.") { Sets = "ate:serve", Fights = true },
+				Done = new DarkScene("* (You slide it down to Old Tock.)", "* OLD TOCK: ...That's yours.", "* OLD TOCK: It's hot. I've never\nhad it while it was HOT.", $"* {first}: Sit DOWN, you old clock.", "* (Somewhere in him, something\nstarts to tick.)", "* OLD TOCK: Seven thirty-one.\nThe door's open. It's late.", "* OLD TOCK: ...Come back when\nyou're hungry."),
+			};
+			string greedy = all[serve.Hungry].Name;
+			serve.Before = new[]
+			{
+				new DarkScene("* OLD TOCK: Starters! Every plate\nhas a name on it.", "* OLD TOCK: You're in the middle.\nPass them DOWN."),
+				new DarkScene("* OLD TOCK: The mains!", $"* {last}: Manners are for starters. I'm having whatever comes first."),
+				new DarkScene("* OLD TOCK: Pudding. I've run out\nof names.", $"* {greedy}: I'll have two. I've been\nwaiting longer.", "* OLD TOCK: You've ALL been\nwaiting the SAME."),
+			};
+			m.With(serve);
+			m.Put('x', new DarkCast
+			{
+				Key = "TockEats", Kind = Tock, When = "solved:serve",
+				Scenes = new[] { new DarkScene("* OLD TOCK: Eleven seconds.\nThat's how long it stays hot.", "* OLD TOCK: I counted. Worth it.") },
+			});
 			m.Put('K', new DarkCast
 			{
 				Key = "KnocksIn", Kind = Knocks, When = "spared:Knocks",

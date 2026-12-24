@@ -45,7 +45,7 @@ def footman(f):
     lit(p, lambda q: q.fill([(12, 15 + y), (17, 14 + y), (20, 16 + y), (21, 22), (19, 24), (12, 23), (11, 19 + y)], K), PLUM, ball=(13, 17 + y, 10, 9), soft=-.05)
     p.fill([(12, 16 + y), (13, 16 + y), (13, 22), (12, 22)], SNOW[2]); p.dots(BRASS[3], (13, 18 + y))
     # the leg over it: only its foot goes
-    lit(p, lambda q: (q.limb([(16, 22), (10, 20), (7, 21)], 4.2, 3.4, WH, line=None), q.limb([(7, 21), (5, 23), (4, 25)], 3, 2.4, WH, line=None)), SNOW, ball=(9, 20, 9, 7), soft=.1)
+    lit(p, lambda q: (q.limb([(16, 22), (10, 20), (7, 21)], 4.2, 3.4, WH, line=None), q.limb([(7, 21), (5, 23), (4, 25)], 3, 2.4, WH, line=None)), STOCK, ball=(9, 20, 9, 7), soft=-.05)
     fy = 26 - u
     p.shape([(1, fy + 1), (3, fy), (5, fy - 1), (6, fy + 1), (4, fy + 2), (1, fy + 2)], NAVY[0], line=None); p.dots(BRASS[3], (4, fy))
     # a head that's only shade
@@ -107,8 +107,8 @@ def clasp(f):
         lit(p, lambda q: q.fill([(2, 15 + u), (5, 14 + u), (7, 16), (6, 18), (3, 17 + u)], K), GILT)
         arm(p, [s, (11, 20), (8, 18)], 3.6, 3, PLUM); p.dots(BRASS[3], (7, 17), (7, 18), (8, 16))
     else:
-        lit(p, lambda q: q.fill([(3, 21), (5, 20), (7, 20), (7, 22), (4, 22)], K), GILT)
-        arm(p, [s, (12, 22), (8, 21)], 3.6, 3, PLUM); p.box(7, 20, 1, 3, BRASS[3])
+        lit(p, lambda q: q.fill([(3, 20), (5, 19), (7, 19), (7, 21), (4, 21)], K), GILT)
+        arm(p, [s, (12, 21), (8, 20)], 3.6, 3, PLUM); p.box(7, 19, 1, 3, BRASS[3])
     return p
 
 
@@ -176,8 +176,6 @@ def knocks(f):
         for a, b in ((9, 8), (21, 9)):
             p.box(4, a, 5, b, OAK[1]); p.box(5, a + 1, 4, b - 1, OAK[2])
         p.dots(BRASS[3], (9, 18), (9, 19))
-        # fingers over the top of it
-        lit(p, lambda q: q.box(9, 6 + y, 4, 2, K), MOSS); p.dots(MOSS[0], (10, 7 + y), (12, 7 + y))
         arm(p, [s, (20, 25 + y), (15, 24 + y)], 4, 3.2, PLUM); p.box(14, 23 + y, 1, 3, SNOW[2]); lit(p, lambda q: q.oval(10, 22 + y, 4, 4, K, line=None), MOSS)
         if u:
             p.dots(BRASS[3], (8, 21), (8, 23))
@@ -186,7 +184,6 @@ def knocks(f):
         t = u
         lit(p, lambda q: q.fill([(1, 11 + t), (9, 8 + t), (13, 32), (5, 33)], K), OAK, ball=(5, 15, 14, 24)); p.path([(9, 9 + t), (13, 32)], OAK[1])
         p.fill([(3, 14 + t), (7, 13 + t), (8, 19 + t), (4, 20 + t)], OAK[1]); p.fill([(6, 23), (9, 22), (10, 29), (7, 30)], OAK[1]); p.path([(2, 20), (5, 22), (4, 25), (8, 27)], K); p.dots(BRASS[3], (9, 20))
-        lit(p, lambda q: q.box(7, 8 + t, 4, 2, K), MOSS); p.dots(MOSS[0], (8, 9 + t), (10, 9 + t))
         arm(p, [s, (18, 25), (14, 23)], 4, 3.2, PLUM); p.box(13, 22, 1, 3, SNOW[2]); lit(p, lambda q: q.oval(9, 21, 4, 4, K, line=None), MOSS)
     return p
 
@@ -270,8 +267,8 @@ def tock(f):
         arm(p, [s, (20, 27 + y), (12, 26 + y)], 4.6, 3.6, PLUM); p.box(12, 25 + y, 1, 3, BRASS[2]); lit(p, lambda q: q.oval(7, 24 + y, 5, 4, K, line=None), SNOW)
     else:
         d = u
-        p.shape([(4, 29 + d), (17, 26 + d), (17, 27 + d), (4, 30 + d)], BRASS[2], line=BRASS[0]); lit(p, lambda q: q.fill([(1, 30 + d), (6, 26 + d), (8, 32 + d)], K), BRASS)
-        arm(p, [s, (21, 28), (15, 27 + d)], 4.6, 3.6, PLUM); p.box(15, 26 + d, 1, 3, BRASS[2]); lit(p, lambda q: q.oval(10, 25 + d, 5, 4, K, line=None), SNOW)
+        p.shape([(5, 26 + d), (28, 31 + d), (28, 32 + d), (5, 27 + d)], BRASS[2], line=BRASS[0]); lit(p, lambda q: q.fill([(1, 25 + d), (4, 23 + d), (5, 23 + d), (5, 28 + d), (4, 28 + d)], K), BRASS)
+        arm(p, [s, (24, 27), (19, 28 + d)], 4.6, 3.6, PLUM); p.box(19, 27 + d, 1, 3, BRASS[2]); lit(p, lambda q: q.oval(14, 27 + d, 5, 4, K, line=None), SNOW)
     return p
 
 

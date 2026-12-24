@@ -779,8 +779,46 @@ def cut(f, x, wide):
     return one
 
 
+# ---------------------------------------------------------------- what's for dinner (small: they go along the table)
+
+def dish(top):
+    def one():
+        p = Draw(18, 16)
+        top(p); p.shape([(1, 12), (16, 12), (14, 14), (3, 14)], W, line=X)
+        return p
+    return one
+
+
+def on_soup(p):
+    p.shape([(3, 8), (14, 8), (13, 12), (4, 12)], L, line=X); p.box(4, 8, 10, 1, G); p.path([(7, 5), (8, 4), (7, 2)], W); p.path([(11, 5), (10, 3), (11, 2)], W)
+
+
+def on_peas(p):
+    for x, y in ((4, 9), (7, 9), (10, 9), (5, 7), (8, 7), (7, 5)):
+        p.oval(x, y, 4, 4, M, line=X); p.dots(L, (x + 1, y + 1))
+
+
+def on_pie(p):
+    p.shape([(3, 11), (3, 8), (6, 5), (11, 5), (14, 8), (14, 11)], G, line=X); p.box(3, 9, 12, 2, GD); p.path([(7, 7), (7, 6)], GD); p.path([(10, 7), (10, 6)], GD)
+
+
+def on_jelly(p):
+    p.shape([(4, 12), (5, 7), (7, 4), (10, 4), (12, 7), (13, 12)], R, line=X); p.fill([(10, 5), (12, 7), (13, 12), (10, 12)], RD); p.oval(7, 1, 3, 3, W, line=X)
+
+
+def on_ham(p):
+    p.shape([(3, 11), (3, 8), (6, 5), (10, 6), (12, 9), (10, 12), (5, 12)], R, line=X); p.fill([(8, 9), (12, 9), (10, 12), (6, 12)], RD); p.limb([(12, 8), (15, 5)], 2, 2, (W, L), line=X); p.dots(W, (5, 7))
+
+
+def on_cake(p):
+    p.shape([(4, 12), (4, 6), (13, 6), (13, 12)], G, line=X); p.box(4, 6, 10, 2, W); p.box(4, 9, 10, 1, R); p.box(8, 2, 1, 4, L); p.dots(W, (8, 1))
+
+
+DISHES = dict(DishSoup=dish(on_soup), DishPeas=dish(on_peas), DishPie=dish(on_pie), DishJelly=dish(on_jelly), DishHam=dish(on_ham), DishCake=dish(on_cake))
+
+
 FARS = [lambda f=f: giant(f) for f in (far_pot, far_boot, far_key, far_umbrella, far_cage, far_cutlery, far_hat, far_glass)]
 STAND = dict(Sink=sink, Toaster=toaster, Icebox=icebox, TeaCart=teacart, Crates=crates, Preserves=preserves, Sacks=sacks, Cheese=cheese, Hams=hams, Till=till, Scales=scales, Gumballs=gumballs, Mannequin=mannequin,
              Bunk=bunk, Weapons=weapons, Desk=desk, Fireplace=fireplace, Gramophone=gramophone, Aquarium=aquarium, Umbrellas=umbrellas, Fern=fern, Suitcases=suitcases, Screen=screen, Horse=horse, Armchair=armchair,
-             Bathtub=bathtub, Birdcage=birdcage, Telescope=telescope, Vase=vase, Bust=bust, Dummy=dummy, Loom=loom, Anvil=anvil, Furnace=furnace, Harp=harp, SmallDoor=door_small, BoardedDoor=door_boards, HalfDoor=door_half)
+             Bathtub=bathtub, Birdcage=birdcage, Telescope=telescope, Vase=vase, Bust=bust, Dummy=dummy, Loom=loom, Anvil=anvil, Furnace=furnace, Harp=harp, SmallDoor=door_small, BoardedDoor=door_boards, HalfDoor=door_half, **DISHES)
 HANG = dict(Landscape=landscape, Fish=fishplate, Calendar=calendar, Keys=keys, Mirror=roundmirror, Antlers=antlers, Cuckoo=cuckoo, Plates=plates, Notice=notice, Sconce=sconce)
