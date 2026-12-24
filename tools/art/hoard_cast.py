@@ -108,8 +108,8 @@ def silver(f):
 
 
 # four steps for a big material, two or three for a small one, and the light comes from the upper left
-GUARD = {'1': '#ffd0cc', '2': '#ff9cb0', '3': '#d0607c', '4': '#8c3454', 'a': '#94b4ff', 'b': '#5878dc', 'c': '#3c50a8', 'n': '#28305c',
-         'y': '#fff0a0', 'g': '#ffcc48', 'e': '#c07c2c', 'u': '#c89058', 'o': '#94582c', 'r': '#5c3420'}
+GUARD = {'1': '#e0a4a8', '2': '#d08892', '3': '#b45c74', '4': '#7c3450', 'a': '#6c84bc', 'b': '#566ca6', 'c': '#425488', 'n': '#2c345c',
+         'y': '#dcb868', 'g': '#c89a4c', 'e': '#946438', 'u': '#986c48', 'o': '#805030', 'r': '#54341f'}
 
 CAP = [
     '..............k....',
@@ -174,14 +174,14 @@ def snout(f):
     art(p, 19 + (u if riled else 0), 24 + h, ['.kygk.', 'kykkek', '.kgek.', '.kgkk.', '.kgek.', '.kgkk.', '..kk..'], **GUARD)
     # the head's the biggest thing about a pig, and it goes first: out over the chest
     art(p, 0, 1 + h, CAP + [r.replace(' ', '') for r in (RILED if riled else CALM)], **GUARD)
-    # the near arm and the lamp: by the side, or in somebody's face
+    # the near arm: a shoulder on the jacket, a sleeve, a cuff and a hand, with the lamp in it. Down by the side, or straight ahead
     if riled:
-        art(p, 6, 21, ['.kkkkkkcc.', 'k112aabbc.', '.k23bccnn.', '..kkkkk...'], **GUARD)
-        art(p, 2, 21 - u, ['.kkk.', 'kyygk', 'kywek', 'kgwek', 'kgeek', 'kkkkk'], **GUARD)
+        art(p, 3, 17, ['...........aabb..', '.........aabbbbb.', '......aaabbbbbbbc', '.kkkubbbbbbbbbbc.', 'k122ubbbbbbbccn..', 'k223ubcccccnn....', '.kkkknnnnnn......'], **GUARD)
+        art(p, 0, 22 - u, ['..kk.', '.k..k', 'kggek', 'kgwek', 'kggek', 'kgeek', 'kkkkk'], **GUARD)
     else:
-        art(p, 8, 21 + h, ['....nabc', '...nabc.', '..kabbn.', '.k12nn..', '.k23k...'], **GUARD)
-        art(p, 6, 25 + h, ['..kk..', 'kyyygk', 'kywwgk', 'kgwwek', 'kggeek', '.kkkk.'], **GUARD)
-    tint(p, *((line, *(GUARD[c] for c in of)) for line, of in (('#4c1830', '1234'), ('#181c44', 'abcn'), ('#54300c', 'yge'), ('#301810', 'uor'))))
+        art(p, 8, 15 + h, ['.....aabb.', '....abbbbb', '...abbbbbc', '..abbbbbbc', '..abbbbbcn', '..bbbbbccn', '.nuuuuocn.', '.k1223knn.', '.k2233k...', '..kkkk....'], **GUARD)
+        art(p, 7, 24, ['..kk..', '.k..k.', 'kggggk', 'kggwek', 'kggwek', 'kggeek', 'kkkkkk'], **GUARD)
+    tint(p, *((line, *(GUARD[c] for c in of)) for line, of in (('#4c1830', '1234'), ('#1a1c3c', 'abcn'), ('#4c3018', 'yge'), ('#301810', 'uor'))))
     return p
 
 

@@ -265,25 +265,52 @@ def crate(p, x, y, w=10, h=10):
     p.slab(x, y, w, h, V1); p.box(x + 1, y + 1, w - 2, 2, V0); p.box(x + w - 3, y + 3, 2, h - 4, V2)
 
 
+# What's in here is out of Terraria, so it's made the way that is: four or five tones, clumps and grain in it, light from the
+# upper left, blocks that grow into one another. All of it's drawn here, and duller than the people.
+DIRT = ('#b88a64', '#9a6e4e', '#7c563e', '#5c3e30', '#38262a')
+BARK = ('#c89c6c', '#a87c54', '#865e42', '#624234', '#3a282a')
+OURO = ('#f0dca0', '#d4ae5c', '#ac8044', '#7c5638', '#432e2c')
+TW = 9  # one block
+
+
+def blocks(p, cells, tones, seed, grass=()):
+    """Blocks as one mass: a rough dark edge only where it ends, clumps all through it, lighter up on the left."""
+    q = random.Random(seed); on = {(x * TW + i, y * TW + j) for x, y in cells for i in range(TW) for j in range(TW)}
+    hit = lambda x, y: (x, y) in on
+    # (Corners off, and a bite out of an edge now and then)
+    gone = {(x, y) for x, y in on if sum(not hit(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))) >= 2 or (not hit(x, y - 1) or not hit(x - 1, y) or not hit(x + 1, y)) and q.random() < .13}
+    on -= gone
+    for x, y in on:
+        far = min(next((d for d in range(1, 6) if not hit(x + a * d, y + b * d)), 6) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+        lit = not hit(x, y - 2) or not hit(x - 2, y)
+        p.box(x, y, 1, 1, tones[4] if far == 1 else tones[0] if far == 2 and lit else tones[2] if far == 2 else tones[1])
+    inside = sorted(c for c in on if all(hit(c[0] + a, c[1] + b) for a in (-2, 0, 2) for b in (-2, 0, 2)))
+    for _ in range(len(inside) // 11):
+        # a clump: dark under, light on top
+        x, y = q.choice(inside); w = q.choice((2, 3, 3, 4)); t = q.choice((2, 2, 3))
+        for i in range(w):
+            if hit(x + i + 1, y + 1): p.box(x + i, y, 1, 1, tones[t])
+        if q.random() < .55 and hit(x + 1, y - 2): p.box(x, y - 1, max(1, w - 2), 1, tones[0])
+        if w > 2 and hit(x + 2, y + 2): p.box(x + 1, y + 1, w - 2, 1, tones[2])
+
+
 def dirt(neat):
     p = Draw(62, 48); pallet(p, 48, 42)
+    q = Draw(62, 48)
     if neat:
-        for j in range(4):
-            for i in range(4):
-                crate(p, 4 + i * 10, 33 - j * 10)
-        tag(p, 42, 24)
+        blocks(q, [(x, y) for x in range(5) for y in range(4)], DIRT, 4); p.p.im.alpha_composite(q.p.im, (1, 6)); tag(p, 44, 24)
     else:
-        for j, row in enumerate(((3, 13, 23, 33), (4, 14, 25), (6, 15), (7,))):
-            for x in row:
-                crate(p, x, 33 - j * 10)
-        crate(p, 45, 37); tag(p, 25, 18)
+        blocks(q, [(x, y) for y, n in enumerate((1, 2, 3, 5)) for x in range(n)], DIRT, 9); p.p.im.alpha_composite(q.p.im, (1, 6))
+        q = Draw(12, 12); blocks(q, [(0, 0)], DIRT, 3); p.p.im.alpha_composite(q.p.im, (51, 37)); tag(p, 29, 20)
     return p
 
 
 def logs(rolled):
-    p = Draw(66, 48); pallet(p, 54, 42)
+    p = Draw(66, 48); pallet(p, 54, 42); q = random.Random(12)
     def end(x, y):
-        p.oval(x, y, 11, 11, V2); p.oval(x + 1, y + 1, 9, 9, V0, line=None); p.oval(x + 3, y + 3, 5, 5, V1, line=None); p.dots(V0, (x + 5, y + 5))
+        # bark round it, rings in it, and a crack
+        p.oval(x, y, 11, 11, BARK[2], line=BARK[4]); p.oval(x + 1, y + 1, 9, 9, BARK[3], line=None); p.oval(x + 1, y + 1, 8, 8, BARK[1], line=None); p.oval(x + 2, y + 2, 6, 6, BARK[0], line=None); p.oval(x + 3, y + 3, 5, 5, BARK[1], line=None); p.oval(x + 4, y + 4, 3, 3, BARK[2], line=None)
+        a = q.choice(((6, 5, 8, 4), (5, 6, 6, 8), (4, 5, 2, 4))); p.path([(x + a[0], y + a[1]), (x + a[2], y + a[3])], BARK[3]); p.dots(BARK[0], (x + 2, y + 1), (x + 1, y + 3))
     for j, n in enumerate((2, 1, 1) if rolled else (5, 4, 3, 2)):
         for i in range(n + (2 if rolled and j == 0 else 0)):
             end(2 + i * 10 + j * 5, 32 - j * 9)
@@ -294,24 +321,78 @@ def logs(rolled):
     return p
 
 
+BAR = [
+    '...kkkkkkk..',
+    '..k0001112k.',
+    '.k00111122k.',
+    '.k01111223k.',
+    'k1122222333k',
+    'k2222223333k',
+    'k2333333334k',
+    '.kkkkkkkkkk.']
+
+
 def bars():
     p = Draw(58, 46); pallet(p, 54, 40)
+    to = {**{str(i): c for i, c in enumerate(OURO)}, 'k': OURO[4]}
     for j in range(4):
         for i in range(4 - j):
-            x, y = 3 + i * 12 + j * 6, 32 - j * 9
-            p.shape([(x, y + 8), (x + 2, y), (x + 9, y), (x + 11, y + 8)], V0); p.fill([(x + 1, y + 8), (x + 1, y + 5), (x + 11, y + 5), (x + 11, y + 8)], V1)
-    tag(p, 40, 12, 998)
+            x, y = 2 + i * 12 + j * 6, 32 - j * 8
+            for b, row in enumerate(BAR):
+                for a, c0 in enumerate(row):
+                    if c0 != '.': p.box(x + a, y + b, 1, 1, to[c0])
+    tag(p, 41, 12, 998)
     return p
+
+
+CHAIR = [
+    'kkk.......',
+    'k01k......',
+    'k12k......',
+    'k02k......',
+    'k12kkkkkk.',
+    'k010001112k',
+    'k1222223333k',
+    'kkk2kkkk2kk',
+    '..k1k..k2k',
+    '..k2k..k3k',
+    '..k2k..k3k',
+    '..kkk..kkk']
 
 
 def chairs():
     """A tower of them, and not a straight one."""
     p = Draw(44, 50); pallet(p, 30, 44)
+    to = {**{str(i): c for i, c in enumerate(BARK)}, 'k': BARK[4]}
     for j in range(5):
-        x, y = 5 + (0, 2, 1, 3, 2)[j], 37 - j * 8
-        p.box(x, y - 5, 2, 12, V2); p.slab(x, y, 17, 4, V0 if j % 2 else V1); p.box(x + 14, y + 3, 2, 4, V2)
-    tag(p, 25, 18)
+        x, y = 8 + (0, 2, 0, 3, 1)[j], 33 - j * 7
+        for b, row in enumerate(CHAIR):
+            for a, c0 in enumerate(row):
+                if c0 != '.': p.box(x + (a if j % 2 == 0 else 11 - a), y + b, 1, 1, to[c0])
+    tag(p, 26, 18)
     return p
+
+
+# the small things on the shelves, by the middle of their foot
+SMALL = {
+    'red': (['.kk.', '.wk.', 'kabk', 'kabbk', 'kbbck', '.kkk.'], '#d48484', '#a84c58', '#74344a'),
+    'blue': (['.kk.', '.wk.', 'kabk', 'kabbk', 'kbbck', '.kkk.'], '#88a4cc', '#5470a4', '#3c4c78'),
+    'green': (['..k..', '..w..', '.kak.', 'kabbk', 'kabbk', 'kbbck', '.kkk.'], '#98b888', '#64886c', '#44604c'),
+    'pot': (['.kkkkk.', '.kabbk.', 'kaabbck', 'kabkbck', 'kabbbck', '.kbbck.', '..kkk..'], '#c08c70', '#98644c', '#6c4438'),
+    'heart': (['.kk.kk.', 'kaakbbk', 'kabbbck', '.kbbck.', '..kbk..', '...k...'], '#dc8c94', '#b05064', '#783450'),
+    'books': (['kkkkkkkkk', 'kakbkckak', 'kakbkckak', 'kwkbkwkak', 'kakbkckbk', 'kakbkckak', 'kkkkkkkkk'], '#a07458', '#5c7888', '#8c5058'),
+    'candle': (['..y..', '..y..', '.kwk.', '.kwk.', 'kabck', '.kkk.'], '#d0a868', '#a07c48', '#705038'),
+    'star': (['...k...', '..kyk..', 'kkyykkk', 'kyyyyak', '.kyyak.', 'kyakaak', 'kkk.kkk'], '#c8a058', '#a07c48', '#705038'),
+    'ore': (['..kkkk.', '.kabbbk', 'kabyybk', 'kbbybck', 'kbbbcck', '.kkkkk.'], '#a0a0a8', '#74747e', '#50505c'),
+}
+
+
+def small(p, what, x, foot):
+    rows, a, b, d = SMALL[what]; to = {'a': a, 'b': b, 'c': d, 'k': '#2a1c24', 'w': '#dcd4c0', 'y': '#ecc878'}
+    for j, row in enumerate(rows):
+        for i, ch in enumerate(row):
+            if ch != '.': p.box(x + i, foot - len(rows) + j, 1, 1, to[ch])
+    return max(map(len, rows))
 
 
 def shelf(k):
@@ -324,15 +405,16 @@ def shelf(k):
     elif k == 2:
         for x in (4, 14, 41): crate(p, x, 0 if x == 14 else 1, 9, 9)
     else: p.p.im.paste((0, 0, 0, 0), (40, 8, 58, 24)); p.box(39, 11, 1, 13, K)
+    last = ''
     for j, y in enumerate((24, 39, 55)):
         x, end = lo + 4, (36 if k == 3 and j == 0 else lo + hi - 8)
         while x < end:
-            kind = q.randrange(4); w = (6, 8, 5, 4)[kind]
-            if j == 1 and 14 < x < 40:
+            if j == 1 and 10 < x < 40:
                 x += 1; continue
-            h = (9, 7, 10, 6)[kind]
-            p.box(x, y - h, w, h, (V1, V2, V1, V0)[kind]); p.box(x, y - h, w, 1, (V0, V1, PAPER, V1)[kind])
-            x += w + q.choice((1, 1, 2, 4))
+            what = q.choice([n for n in SMALL if n != last]); last = what
+            if x + max(map(len, SMALL[what][0])) > end + 4:
+                break
+            x += small(p, what, x, y) + q.choice((1, 1, 2, 3))
         p.box(lo, y, hi, 2, V1); p.box(lo, y, hi, 1, V0)
     if k == 3:
         # half its top shelf's come down, and the jars came with it
@@ -842,18 +924,13 @@ PIECES = dict(
     # the hall
     **{f'Window{n}': (lambda n=n: window(n)) for n in range(2, 9)}, Door=lambda: way_out(False), Shutter=lambda: way_out(True), Runner=runner, FarHall=lambda: far('Hall', 420),
     # the vaults
-    Dirt=lambda: copper(dirt(False)), Neat=lambda: copper(dirt(True)), Wood=lambda: copper(logs(False)), Rolled=lambda: copper(logs(True)), Bars=bars, Chairs=lambda: copper(chairs()),
+    Dirt=lambda: dirt(False), Neat=lambda: dirt(True), Wood=lambda: logs(False), Rolled=lambda: logs(True), Bars=bars, Chairs=chairs,
     **{f'Shelves{k}': (lambda k=k: shelf(k)) for k in range(4)}, Chest0=lambda: chest_small(False), Chest1=lambda: chest_small(True), FarVaults=lambda: far('Vaults', 420),
     # the waiting room
     Sofa=sofa, Reception=reception, Fern=fern, Table=table, Fortune=fortune, Stile0=lambda: stile(False), Stile1=lambda: stile(True), FarWaiting=lambda: far('Waiting'),
     Board0=lambda: retone(board(), {G0: W0, G1: W1, G2: W2, G3: W3}),
     # the last door, the grand vault and the fountain
     Drums=drums, Way=lambda: last_door(False), Bolts=lambda: last_door(True), Boxes=boxes, Keys=keys, Lean0=lambda: lean(17, 1), Lean1=lambda: lean(11, -1), Trail=trail, Foot=foot, Chair=chair, Dropped=dropped, FarLast=lambda: far('Last'))
-
-
-def copper(p):
-    """Darker than the floor, so it's a thing on it and not a bump in it."""
-    return retone(p, {V0: '#d87c50', V1: '#a44c38', V2: '#6c2c30'})
 
 
 def retone(p, to):
