@@ -137,6 +137,7 @@ namespace MercyMode.DarkWorld.Chapters
 				Scenes = new[]
 				{
 					new DarkScene("* TAGSBY: Did you know penguins huddle? Thousands of us. All touching.", "* TAGSBY: I looked it up. I'd forgotten my own FEET were cold.") { When = "spared:Tagsby" },
+					new DarkScene("* TAGSBY: You're breathing on me. That COUNTS. That was TWO!") { When = "carded", Fights = true, Sets = "touches+1" },
 					new DarkScene("* TAGSBY: Three feet EXACTLY. Have you had training?", "* TAGSBY: I'm not stuck. I'm STATIONED.") { When = "promised" },
 					new DarkScene("* TAGSBY: Ninety-eight point SIX? You're not a visitor, you're a STOVE!", "* TAGSBY: This is your card. It says TOUCHES. It says {touches}.")
 					{

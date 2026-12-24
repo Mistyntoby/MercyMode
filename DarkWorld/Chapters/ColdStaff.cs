@@ -106,7 +106,8 @@ namespace MercyMode.DarkWorld.Chapters
 					new DarkScene("* DRIFTON: I sat next to someone. It was the end seat. But still...") { When = "spared:Drifton" },
 					new DarkScene("* DRIFTON: Is it me? It's me, isn't it. I used to reach the table...") { When = "heat&heats>=3" },
 					new DarkScene("* DRIFTON: Has it gone warm? Don't look under my chair...") { When = "heat" },
-					new DarkScene("* DRIFTON: Could you pass the salt. No, don't pass it... slide it.", "* (It stops halfway. So does the conversation.)", "* (The chair next to him is free. They're all free.)"),
+					new DarkScene("* DRIFTON: Could you pass the salt. No, don't pass it... slide it.", "* (It stops halfway. So does the conversation.)", "* (The chair next to him is free. They're all free.)") { When = "!salt", Sets = "salt" },
+					new DarkScene("* (You sit down next to him.)") { Then = seat },
 				},
 			});
 			m.Hang(Big("Stool"), 231f, 170f);

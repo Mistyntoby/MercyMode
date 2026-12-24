@@ -15,8 +15,8 @@ namespace MercyMode.DarkWorld.Chapters
 	/// </summary>
 	public sealed class TagRule : SpareRule
 	{
-		private const string Start = "* {0}: No tag, no visit!\n* (Yours has a BLUE stamp.)", Next = "* {0}: Lovely. Now one for your HAT.", Third = "* {0}: And one for luck. That's not a RULE, that's just nice.",
-			Missed = "* {0}: You DROPPED it.\n* (Catch the BLUE stamp.)", Loose = "* {0}: Caught it! Where's the FORM? It's hardly worth a thing.",
+		private const string Start = "* {0}: No tag, no visit!\n* (Yours has a BLUE stamp.)", Next = "* {0}: Lovely. Now one for your HAT.", Third = "* {0}: One for luck. There's no RULE for luck.",
+			Missed = "* {0}: You DROPPED it.\n* (Catch the BLUE stamp.)", Loose = "* {0}: Got it! But where's the FORM? That hardly counts.",
 			Filled = "* You fill in the form. Reason for visit: visiting.\n* {0} stamps something blue.", Lost = "* You say you lost it. {0} says that's what they ALL say, and then they melt.";
 		private bool form, caught;
 		private int worn;
@@ -61,7 +61,7 @@ namespace MercyMode.DarkWorld.Chapters
 	{
 		private static readonly string[] counts =
 		{
-			"* {0} is holding out both arms, and backing away.", "* {0}: One! That's plenty, that's lots, you can let go now!", "* {0}: Two! Are you dripping? Is that you? Let go, let go!", "* {0}: Three, and it was four, don't let it get to four!",
+			"* {0} is holding out both arms, and backing away.", "* {0}: One! That's plenty, that's lots, let go now!", "* {0}: Two! Are you dripping? Is that you? Let go, let go!", "* {0}: Three, and it was four, don't let it get to four!",
 		};
 		private static readonly string[] holds =
 		{
@@ -76,7 +76,7 @@ namespace MercyMode.DarkWorld.Chapters
 		public bool Close => now;
 		public int Seconds => held;
 		public override string Line => dropped ? Dropped : counts[Math.Min(held, 3)];
-		public override string Short => "* {0} wants a hug. She doesn't.";
+		public override string Short => "* {0} wants a hug. Or not.";
 		public override string Answer => "Hold on";
 		public override IEnumerable<ActOption> Acts()
 		{
@@ -219,7 +219,7 @@ namespace MercyMode.DarkWorld.Chapters
 	/// </summary>
 	public sealed class CountRule : SpareRule
 	{
-		private const string None = "* {0} keeps three feet away. Her hands are behind her back.", Some = "* {0} looks for what's gone. (New touches: {1}.)",
+		private const string None = "* {0} keeps her hands behind her back.", Some = "* {0} looks for what's gone. (New touches: {1}.)",
 			Counted = "* You count them out loud. Then you count your fingers. {0} counts along.", Nothing = "* There's nothing new to count. {0} nods. That's how she likes it.",
 			Hand = "* You hold out your hand. {0} measures the gap. She measures it again, closer.";
 		private int fresh = Math.Clamp(DarkStory.Count("touches"), 0, 4);
@@ -248,7 +248,7 @@ namespace MercyMode.DarkWorld.Chapters
 	/// <summary>The pond: Lumpkin's awake, and he's in the box as well, running. What she throws melts before it gets to him.</summary>
 	public sealed class RaceRule : SpareRule
 	{
-		private const string Start = "* {0} can't take her eyes off him. He's off already.", Far = "* {0}: He's all by himself in there. Nobody's keeping up.", Near = "* {0}: He laughed. ...He's got a different laugh when it's two.",
+		private const string Start = "* {0} can't take her eyes off him. He's off already.", Far = "* {0}: He's all alone in there. Keep up, dear.", Near = "* {0}: He laughed. He only does that when it's two.",
 			Not = "* LUMPKIN: Three, two, one!\n* (He goes on two.)", Go = "* You say: go! LUMPKIN has gone.\n* (Stay near him. She'd never hit him.)", Walk = "* You tell him to walk. LUMPKIN doesn't know that word. {0} does.";
 		private bool racing;
 		private float beside;
@@ -288,8 +288,8 @@ namespace MercyMode.DarkWorld.Chapters
 	/// </summary>
 	public sealed class DialRule : SpareRule
 	{
-		private const string Start = "* {0} wants the dial. It's in the box. (Touch it to turn it.)", Hot = "* {0}: Too warm. Something ran down my back, dear. My back did.", Cold = "* {0}: Too cold. Just how I like it. ...Is it how I like it?",
-			Middle = "* {0}: That was neither. What do you call that, dear?", Mine = "* {0}: Give me the handle, dear. Or we'll both be sorry.",
+		private const string Start = "* {0} wants the dial.\n* (Touch it to turn it.)", Hot = "* {0}: Too warm. That was my back, running down.", Cold = "* {0}: Too cold. That's how I like it. ...Isn't it?",
+			Middle = "* {0}: That was neither. What's that called, dear?", Mine = "* {0}: The handle, dear. I won't ask twice. Again.",
 			Shared = "* You both hold the handle.\n* (Keep the bar near the middle: half cold, half warm.)", Kept = "* You keep the handle. {0} looks at your hand on it. It's a warm hand.";
 		private bool share;
 		private float warm;
