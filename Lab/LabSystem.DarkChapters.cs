@@ -175,13 +175,14 @@ namespace MercyMode.Lab
 							DarkStory.Begin();
 							foreach (ChapterMap m in c.Build(r).Rooms.Values.OfType<ChapterMap>())
 							{
-								DrDraw.Trace("room", $"{map}-{seed}-{m.Name}", m.PixelW, m.PixelH, m.Start.X, m.Start.Y);
+								Vector2 at = m.Start != Vector2.Zero ? m.Start : m.Arrivals.Values.FirstOrDefault();
+								DrDraw.Trace("room", $"{map}-{seed}-{m.Name}", m.PixelW, m.PixelH, at.X, at.Y);
 								m.ComeIn();
 								m.Actors.Clear();
 								m.Draw(Vector2.Zero, new Vector2(m.PixelW, m.PixelH), 0);
 								m.DrawOver(Vector2.Zero, new Vector2(m.PixelW, m.PixelH), DarkWorldSystem.Feet, 0);
-								foreach (Vector2 at in DarkFoes.Spots(m, m.Foes.Count))
-									DrDraw.Trace("foe", at.X, at.Y);
+								foreach (Vector2 foe in DarkFoes.Spots(m, m.Foes.Count))
+									DrDraw.Trace("foe", foe.X, foe.Y);
 							}
 						}
 			}
@@ -214,7 +215,7 @@ namespace MercyMode.Lab
 				.GroupBy(id => EnemyFamilies.For(Terraria.ID.ContentSamples.NpcsByNetId[id]).GetType()).Select(g => RoomFoes.Of(g.First())));
 			yield return IntoField();
 			DarkFoes.Only(DarkWorldSystem.Map, null);
-			foreach (FoeKind kind in kinds.DistinctBy(k => k.Name + k.Boss))
+			foreach (FoeKind kind in kinds.DistinctBy(k => k.Name + k.Boss).Where(k => Environment.GetEnvironmentVariable("MERCYMODE_LAB_FOE") is not string only || k.Key == only))
 			{
 				Heal();
 				Check(DarkFoes.Challenge(new DarkCast { Key = "Lab", Kind = kind, Feet = DarkWorldSystem.Pos }), $"no battle with {kind}");
@@ -390,6 +391,10 @@ namespace MercyMode.Lab
 						if (who.Scenes.SelectMany(s => s.All()).Any(s => s.Fights))
 							flags.UnionWith(new[] { "beat:" + who.Key, "spared:" + who.Key });
 					}
+				// (Or by touching something of theirs, or stepping on it, or once a puzzle's done)
+				foreach (DarkCast who in m.Things.Where(t => t.Who != null && t.Scenes != null).Select(t => (t.Who, t.Scenes)).Concat(m.Steps.Where(s => s.who != null).Select(s => (s.who, s.scenes)))
+					.Concat(m.Gadgets.Where(g => g.DoneBy != null && g.Done != null).Select(g => (g.DoneBy, new[] { g.Done }))).Where(x => x.Item2.SelectMany(s => s.All()).Any(s => s.Fights)).Select(x => x.Item1))
+					flags.UnionWith(new[] { "beat:" + who.Key, "spared:" + who.Key });
 				flags.UnionWith(m.Gadgets.SelectMany(g => new[] { g.Flag, g.Misses }));
 				flags.UnionWith(Scenes(m).SelectMany(s => DarkStory.Names(s.Sets)));
 			}
