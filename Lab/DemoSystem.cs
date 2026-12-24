@@ -685,7 +685,9 @@ namespace MercyMode.Lab
 			int seen = 0, shot = -1;
 			for (int i = 0, since = 0; i < 60 * 30 * attacks && BattleSystem.Active; i++, since = b.LabPhaseTicks)
 			{
+				// (Both: the battle puts its own count back)
 				P.statLife = P.statLifeMax2;
+				b.SetBattleLife(P.statLifeMax2);
 				if (b.LabPhase == Phase.Menu && since > 100)
 				{
 					if (!menu)
