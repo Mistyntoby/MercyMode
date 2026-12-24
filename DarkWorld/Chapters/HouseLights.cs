@@ -23,7 +23,8 @@ namespace MercyMode.DarkWorld.Chapters
 			yield return FrontHall(r, night, stock, "watch1", new[]
 			{
 				new DarkScene("* SETTLEY: I told the watch you're\nwith me. He's written it down.") { When = "spared:Settley" },
-				new DarkScene("* SETTLEY: Down the path. Mind the\nstep. There was one yesterday.") { When = "met:Settley" },
+				new DarkScene("* SETTLEY: You talk so NICELY. I'm\nso sorry. It's a reflex.", "* SETTLEY: INTRUDER! INTRUDER!\nTHIS WAY, EVERYONE!") { When = "warned", Fights = true },
+				new DarkScene("* SETTLEY: Down the path. Mind the\nstep. There was one yesterday.", "* SETTLEY: And don't talk to me.\nIf I'm talked to, I ANNOUNCE.") { When = "met:Settley", Sets = "warned" },
 				Hushed(new DarkScene("* SETTLEY: You again. You've picked\na bad night for it.", "* SETTLEY: The stairs have been\neaten. The watch is beside himself.") { When = "been" }),
 				Hushed(new DarkScene("* SETTLEY: Good evening. I assume.\nIt's rather dark to tell.", "* SETTLEY: Something's eating the\nhouse, so the watch put us out.", "* SETTLEY: He says he sees better\nwithout all the light in the way.")),
 			});
@@ -32,14 +33,17 @@ namespace MercyMode.DarkWorld.Chapters
 			int slow = dice.Between(120, 150);
 			yield return Watched(r, stock, "watch1", "hall", '1', "guard", '2', 34, new[] { new WatchPuzzle.Watcher(10, 24, (slow, dice.Between(70, 95))) }, null);
 			yield return Guard(r, stock);
-			// Harder: three with a time each, and the last one's a liar
-			int late = dice.Between(0, 60);
-			yield return Watched(r, stock, "watch2", "guard", '3', "passage", '4', 46, new[]
+			// Harder: three of them, and what they're up to is never the same. One's a liar, or they take turns, or they all look twice at once
+			int late = dice.Between(0, 60), kind = r.Dice("house/watching").Next(3);
+			(int, int)[][] times = kind switch
 			{
-				new WatchPuzzle.Watcher(7, 14, (dice.Between(95, 115), 60)),
-				new WatchPuzzle.Watcher(18, 26, (dice.Between(80, 95), 45), (dice.Between(120, 140), 80)) { Late = late },
-				new WatchPuzzle.Watcher(30, 38, (dice.Between(105, 125), 55), (20, 50)) { Late = late / 2 },
-			}, null);
+				0 => new[] { new[] { (dice.Between(95, 115), 60) }, new[] { (dice.Between(80, 95), 45), (dice.Between(120, 140), 80) }, new[] { (dice.Between(105, 125), 55), (20, 50) } },
+				1 => Enumerable.Repeat(new[] { (140, 70) }, 3).ToArray(),
+				_ => Enumerable.Repeat(new[] { (100, 45), (35, 45) }, 3).ToArray(),
+			};
+			int[] start = kind switch { 0 => new[] { 0, late, late / 2 }, 1 => new[] { 0, 140, 70 }, _ => new[] { late, late, late } };
+			yield return Watched(r, stock, "watch2", "guard", '3', "passage", '4', 46, new[] { (7, 14), (18, 26), (30, 38) }.Select((at, i) => new WatchPuzzle.Watcher(at.Item1, at.Item2, times[i]) { Late = start[i] }).ToArray(), null,
+				kind switch { 0 => "* (One of them only pretends to\nshut its eye.)", 1 => "* (They take turns, left to right.)\n* (Walk right behind the look.)", _ => "* (They look twice, all at once.)\n* (Then they all have a rest.)" });
 			yield return Passage(r, stock);
 			yield return Larder(r, stock);
 			// Turned round: this one never blinks. It's him
@@ -66,10 +70,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static DarkScene Hushed(DarkScene hello)
 		{
 			hello.Sets = "met:Settley";
-			hello.Ask = "* Shall he announce you?";
-			(hello.Yes, hello.No) = ("Loudly", "Please no");
-			hello.IfYes = new DarkScene("* SETTLEY: INTRUDER! Oh. Sorry.\nThat's the wrong card.", "* SETTLEY: I've started now. I do\nhave to finish.") { Fights = true };
-			hello.IfNo = new DarkScene("* SETTLEY: Quietly, then. The\nportraits are on his side.");
+			hello.Then = new DarkScene("* SETTLEY: I won't announce you.\nQuietly, now. Down the path.");
 			return hello;
 		}
 
@@ -125,7 +126,7 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 
 		/// <summary>A straight hall from left to right, watched here and there.</summary>
-		private static ChapterMap Watched(DarkRecipe r, Deck stock, string name, string back, char west, string next, char east, int wide, WatchPuzzle.Watcher[] who, int[] cushions)
+		private static ChapterMap Watched(DarkRecipe r, Deck stock, string name, string back, char west, string next, char east, int wide, WatchPuzzle.Watcher[] who, int[] cushions, string hint = null)
 		{
 			Dice dice = r.Dice("house/" + name);
 			const int Top = 8;
@@ -160,7 +161,7 @@ namespace MercyMode.DarkWorld.Chapters
 			foreach (int x in cushions ?? Array.Empty<int>())
 				things.Take(x * DarkMap.Tile + 10f, Top * DarkMap.Tile + 14f, 40f, 60f);
 			string said = cushions == null ? "* (You're walked back to where you\ncould still be somebody else.)" : "* (He never blinks. He has a\nweakness for feathers, though.)";
-			watch.Wrong = new[] { new DarkScene(said) { When = $"missed:{name}=1" } };
+			watch.Wrong = new[] { new DarkScene(said) { When = $"missed:{name}=1" }, new DarkScene(hint ?? said) { When = $"missed:{name}=3" } };
 			m.With(watch);
 			stock.Along(m, things, stock.Theme(themes).ToString(), wide > 40 ? 5 : 3, against: cushions != null, star: true);
 			Finish(m, things, dice, stock, "h", wide > 40 ? 3 : 2, 9);
@@ -232,20 +233,23 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Way('5', "passage").Chests("house");
 			var things = Clear(m, dice, "K");
 			stock.Along(m, things, "l", 4);
-			m.Put('K', new DarkCast
+			var knocks = new DarkCast
 			{
 				Key = "Knocks", Kind = Knocks, When = "!beat:Knocks",
 				Scenes = new[]
 				{
 					new DarkScene("* MR. KNOCKS: Shh. I'm at home.") { When = "spared:Knocks" },
-					new DarkScene("* MR. KNOCKS: Knock kn... Shh!", "* MR. KNOCKS: I'm hiding. He ate my\nother door. I was behind it.")
-					{
-						Ask = "* Let him stay in here?", Yes = "Stay", No = "Shoo",
-						IfYes = new DarkScene("* MR. KNOCKS: And YOU'LL stay? For\nEVER? Oh, how LOVELY!") { Fights = true },
-						IfNo = new DarkScene("* MR. KNOCKS: Fair. It IS a larder.\nI'd only go off."),
-					},
+					new DarkScene("* MR. KNOCKS: After you. After YOU.\nAFTER YOU!") { When = "met:Knocks", Fights = true },
+					new DarkScene("* MR. KNOCKS: Knock kn... Shh!", "* MR. KNOCKS: I'm hiding. He ate my\nother door. I was behind it.", "* MR. KNOCKS: Is it the chest?\nI was JUST about to open it."),
 				},
-			});
+			};
+			m.Put('K', knocks);
+			// Two hands on one lid
+			foreach (var (x, y) in new[] { (4, 7), (5, 7), (6, 7), (4, 8), (6, 8) })
+				m.Steps.Add((new RectangleF(x * DarkMap.Tile + 4f, y * DarkMap.Tile + 4f, 12f, 12f), new[]
+				{
+					new DarkScene("* (There's already a hand on the\nchest. It's green.)", "* MR. KNOCKS: Oh! After you.", "* MR. KNOCKS: No, no. After YOU.\nI won't hear of it. After YOU!") { When = "!met:Knocks&!beat:Knocks&!spared:Knocks", Sets = "met:Knocks", Fights = true },
+				}, knocks));
 			Finish(m, things, dice, stock, "l", 1, 6);
 			return m;
 		}

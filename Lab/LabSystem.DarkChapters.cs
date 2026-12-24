@@ -214,7 +214,7 @@ namespace MercyMode.Lab
 				.GroupBy(id => EnemyFamilies.For(Terraria.ID.ContentSamples.NpcsByNetId[id]).GetType()).Select(g => RoomFoes.Of(g.First())));
 			yield return IntoField();
 			DarkFoes.Only(DarkWorldSystem.Map, null);
-			foreach (FoeKind kind in kinds.DistinctBy(k => k.Name + k.Boss))
+			foreach (FoeKind kind in kinds.DistinctBy(k => k.Key))
 			{
 				Heal();
 				Check(DarkFoes.Challenge(new DarkCast { Key = "Lab", Kind = kind, Feet = DarkWorldSystem.Pos }), $"no battle with {kind}");
@@ -268,7 +268,7 @@ namespace MercyMode.Lab
 					r.Map = map;
 					kinds.AddRange(c.Build(r).Rooms.Values.OfType<ChapterMap>().SelectMany(m => m.Cast).Select(who => who.Kind).Where(k => k.Fight != null));
 				}
-			var named = kinds.DistinctBy(k => k.Name + k.Boss).ToList();
+			var named = kinds.DistinctBy(k => k.Key).ToList();
 			var rules = new Dictionary<string, List<string>>();
 			yield return IntoField();
 			DarkFoes.Only(DarkWorldSystem.Map, null);
@@ -390,6 +390,10 @@ namespace MercyMode.Lab
 						if (who.Scenes.SelectMany(s => s.All()).Any(s => s.Fights))
 							flags.UnionWith(new[] { "beat:" + who.Key, "spared:" + who.Key });
 					}
+				// (By walking into them, or in the middle of a puzzle)
+				foreach (var (who, said) in m.Steps.Select(s => (s.who, s.scenes)).Concat(m.Gadgets.Select(g => (g.DoneBy, g.Scenes().ToArray()))))
+					if (who != null && said.Where(s => s != null).SelectMany(s => s.All()).Any(s => s.Fights))
+						flags.UnionWith(new[] { "beat:" + who.Key, "spared:" + who.Key });
 				flags.UnionWith(m.Gadgets.SelectMany(g => new[] { g.Flag, g.Misses }));
 				flags.UnionWith(Scenes(m).SelectMany(s => DarkStory.Names(s.Sets)));
 			}

@@ -56,6 +56,9 @@ namespace MercyMode.DarkWorld.Chapters
 				}));
 		}
 
+		/// <summary>The fourth of them isn't always for sale: sometimes it's only hiding.</summary>
+		private static bool Hides(DarkRecipe r) => r.Dice("house/fourth").Chance(0.5f);
+
 		private static readonly RoomPiece longTop = Big("LongTop", 262, 28);
 		private static readonly RoomPiece[] dishes = ServePuzzle.Dishes.Select(d => Big("Dish" + d, 12, 6)).ToArray();
 
@@ -131,6 +134,7 @@ namespace MercyMode.DarkWorld.Chapters
 			sit.Done = new DarkScene($"* {first}: Nobody move. It's perfect.", "* OLD TOCK: There's a chair left.\nThere's ALWAYS a chair left.", "* OLD TOCK: Well? Whose is it?");
 			m.With(sit);
 
+			bool hides = Hides(r);
 			var tock = new DarkCast
 			{
 				Key = "Tock", Kind = Tock, When = "!beat:Tock&!spared:Tock&!solved:serve",
@@ -140,8 +144,8 @@ namespace MercyMode.DarkWorld.Chapters
 					new DarkScene("* OLD TOCK: Sit, sit. It's all\ngetting cold.") { When = "solved:chair" },
 					new DarkScene("* OLD TOCK: One chair left over.\nAsk THEM whose it is.") { When = "solved:table" },
 					new DarkScene("* OLD TOCK: They all want to sit\nsomewhere. Of COURSE they do.") { When = $"met:Tock&solved:breakfast&{Freed}" },
-					new DarkScene($"* OLD TOCK: The {all[3].Name}'s missing.\nMadam will have it. Past the doors.") { When = "met:Tock&solved:breakfast" },
-					new DarkScene("* OLD TOCK: Three of them are at\nbreakfast. STILL.", $"* OLD TOCK: And the {all[3].Name}'s been\nsold. Past the doors.") { When = "met:Tock" },
+					new DarkScene(hides ? $"* OLD TOCK: The {all[3].Name}'s hiding.\nIn the doors. ONE sign's honest." : $"* OLD TOCK: The {all[3].Name}'s missing.\nMadam will have it. Past the doors.") { When = "met:Tock&solved:breakfast" },
+					new DarkScene("* OLD TOCK: Three of them are at\nbreakfast. STILL.", hides ? $"* OLD TOCK: And the {all[3].Name}'s hiding\nbehind a door. AGAIN." : $"* OLD TOCK: And the {all[3].Name}'s been\nsold. Past the doors.") { When = "met:Tock" },
 					new DarkScene("* OLD TOCK: Half past seven.\nDinner is at half past seven.", "* OLD TOCK: I stopped it there.\nThe Owner's only a LITTLE late.",
 						$"* {first} (far off): WE'RE STILL ON\nTHE TOAST!", "* OLD TOCK: NOBODY SITS UNTIL\nEVERYBODY SITS. Go and get them.") { Sets = "met:Tock" },
 				},
@@ -243,25 +247,38 @@ namespace MercyMode.DarkWorld.Chapters
 			var things = Clear(m, dice, "K");
 			// Doors, mostly, and no two of them the same
 			List<string> doors = dice.Shuffle(new[] { "Door", "SmallDoor", "BoardedDoor", "HalfDoor" });
+			var row = new List<DoorPuzzle.Door>();
 			float x = (turn + 5) * DarkMap.Tile;
 			for (int i = 0; i < 4 && x < (wide - 4) * DarkMap.Tile; i++, x += 40f + 8f + dice.Next(24))
 			{
-				m.Stand(Big(doors[i], 40, 10), x, 130f + dice.Next(4), true, doors[i] switch { "SmallDoor" => "* (A very small door.)\n* (There's a very small mat.)", "BoardedDoor" => "* (NO KNOCKING, it says.)\n* (There are knuckle marks.)", "HalfDoor" => "* (There's nobody behind it.)\n* (\"Yes there is,\" say the boots.)", _ => "* (It opens on another door.)" }, "");
+				float foot = 130f + dice.Next(4);
+				row.Add(new(new Vector2(x, foot), doors[i] switch { "SmallDoor" => "small door", "BoardedDoor" => "boarded one", "HalfDoor" => "half door", _ => "plain door" }));
+				m.Stand(Big(doors[i], 40, 10), x, foot, true, doors[i] switch { "SmallDoor" => "* (A very small door.)\n* (There's a very small mat.)", "BoardedDoor" => "* (NO KNOCKING, it says.)\n* (There are knuckle marks.)", "HalfDoor" => "* (There's nobody behind it.)\n* (\"Yes there is,\" say the boots.)", _ => "* (It opens on another door.)" }, "");
 				things.Take(x, 133f, 44f, 66f);
 			}
 			stock.Along(m, things, "h", 4);
-			m.Put('K', new DarkCast
+			// He's been knocking all night. Nobody's ever knocked back
+			bool hides = Hides(r);
+			string lost = guests[3].Name;
+			var knocks = new DarkCast
 			{
 				Key = "Knocks", Kind = Knocks, When = "!beat:Knocks&!spared:Knocks", Facing = 1,
 				Scenes = new[]
 				{
-					new DarkScene("* MR. KNOCKS: Knock knock.", "* SETTLEY (far off): It's OPEN,\nMr. Knocks! Since SPRING!", "* MR. KNOCKS: I know. I like to\nbe asked.")
-					{
-						Ask = "* (He's brought his own door.)", Yes = "Come in", No = "Who's there",
-						IfYes = new DarkScene("* MR. KNOCKS: Me? IN? Oh, you\nfirst! No, me! No, you! I INSIST!") { Fights = true },
-						IfNo = new DarkScene("* MR. KNOCKS: ...I hadn't thought\nof the rest."),
-					},
+					new DarkScene(hides ? new[] { $"* MR. KNOCKS: The {lost}'s behind one.\nONE of the signs is honest.", "* MR. KNOCKS: I'd look, but then\nI'd have to KNOCK. On a STRANGER." }
+						: new[] { "* MR. KNOCKS: Nobody ever knocks on\nME, you know. I'd be so ready." }) { When = "met:Knocks" },
+					new DarkScene("* MR. KNOCKS: Knock knock.", "* SETTLEY (far off): It's OPEN,\nMr. Knocks! Since SPRING!", "* MR. KNOCKS: I know. I like to\nbe asked.") { Sets = "met:Knocks" },
 				},
+			};
+			m.Put('K', knocks);
+			m.With(new DoorPuzzle("doors", row.ToArray(), r.Dice("house/signs"), hides)
+			{
+				DoneBy = knocks,
+				Knocked = new[]
+				{
+					new DarkScene("* (You knock. It's only polite.)", "* MR. KNOCKS: WHO'S THERE? Is it\nme? Is it FOR me?", "* MR. KNOCKS: Don't GO! I've only\njust been KNOCKED for!") { When = "!beat:Knocks&!spared:Knocks", Fights = true },
+				}.Concat(hides ? new[] { new DarkScene("* (A broom. It asks you to close\nthe door. It's changing.)") } : Array.Empty<DarkScene>()).ToArray(),
+				Done = new DarkScene($"* {lost}: You LOOKED for me!", $"* {lost}: I was hiding in case I\nwasn't invited. Am I invited?", "* (You nod. It runs all the way\nto the table.)") { Sets = "sold" },
 			});
 			m.Foes.AddRange(RoomFoes.Pick(r, "doors", 2, ObjectFamily.Door));
 			Finish(m, things, dice, stock, "h", 2, 12);
@@ -277,13 +294,15 @@ namespace MercyMode.DarkWorld.Chapters
 			var things = Clear(m, dice, "C");
 			stock.Along(m, things, "s", 5);
 			string prize = Prize(r);
+			bool hides = Hides(r);
 			m.Put('C', new DarkCast
 			{
 				Key = "Clasp", Kind = Clasp, When = "!beat:Clasp",
 				Scenes = new[]
 				{
 					new DarkScene("* LADY CLASP: The little chest is\non me, darling. Don't tell me.") { When = "spared:Clasp" },
-					new DarkScene("* LADY CLASP: I've framed the dust.") { When = "sold", Ask = "* (She's looking at your shoes.)", Yes = "Fight", No = "Leave", IfYes = new DarkScene("* LADY CLASP: Shoes OFF, darling.") { Fights = true } },
+					new DarkScene($"* LADY CLASP: A {sold.Name} ran past\nearlier. I'd nearly PRICED it.", prize != null ? $"* LADY CLASP: Never mind. I have\na {prize}." : "* LADY CLASP: Never mind. I've got\neverything ELSE.") { When = hides ? "!sold" : "sold&!sold", Sets = "met:Clasp" },
+					new DarkScene(hides ? "* LADY CLASP: Browse, darling.\nTouch nothing." : "* LADY CLASP: I've framed the dust.") { When = "sold", Ask = "* (She's looking at your shoes.)", Yes = "Fight", No = "Leave", IfYes = new DarkScene("* LADY CLASP: Shoes OFF, darling.") { Fights = true } },
 					new DarkScene("* LADY CLASP: Darling! Browse!\nTouch nothing.", prize != null ? $"* LADY CLASP: I have it all. Even\na {prize}." : "* LADY CLASP: The Owner gives me\nEVERYTHING. Never says a word.",
 						$"* {sold.Name}: Excuse me. I was only\nlooking for the toilet.", "* LADY CLASP: It walked in. So\nit's STOCK.")
 					{
@@ -293,7 +312,8 @@ namespace MercyMode.DarkWorld.Chapters
 					},
 				},
 			});
-			m.Put('D', new DarkCast
+			if (!hides)
+				m.Put('D', new DarkCast
 			{
 				Key = "Lot", Kind = new FoeKind { Key = "Lot", Name = sold.Name, Costume = Costume.OfThing(sold.Item) }, When = "!sold&!beat:Clasp&!spared:Clasp",
 				Scenes = new[] { new DarkScene($"* {sold.Name}: I've got a price on me.\nI thought it'd be higher.") },

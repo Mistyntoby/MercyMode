@@ -245,6 +245,7 @@ namespace MercyMode.Battle
 			// Left over if the last battle ended in the middle of the enemy's turn
 			inv = -1;
 			summonLungeTime = -1000;
+			overBullets = null;
 			battleOver = false;
 			defending = false;
 			menuChoice = Choice.Fight;

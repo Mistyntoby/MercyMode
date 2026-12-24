@@ -1595,4 +1595,87 @@ namespace MercyMode.DarkWorld.Chapters
 					yield return PuzzleStep.Walk(Middle(Cards[plan[0] < 0 ? me : plan[0]]));
 		}
 	}
+
+	/// <summary>
+	/// A hall of doors. Z reads what's on one, Z again knocks. Somebody may be hiding behind one of them: each has a sign, and
+	/// only one of the signs is true. With nobody hiding there's nothing to find, but it's still a door.
+	/// </summary>
+	public sealed class DoorPuzzle : TileGadget
+	{
+		/// <summary>A door by its foot, what it's called ("small door"), and what's on it.</summary>
+		public sealed record Door(Vector2 Foot, string Name)
+		{
+			public string Sign;
+			internal Func<int, bool> True;
+		}
+
+		public readonly Door[] Doors;
+		/// <summary>Who's behind which; -1 for nobody.</summary>
+		public readonly int Behind;
+		/// <summary>What happens when they knock on a wrong one: the first that fits. None: whatever the door says anyway.</summary>
+		public DarkScene[] Knocked = Array.Empty<DarkScene>();
+		private int read;
+
+		public DoorPuzzle(string key, Door[] doors, Dice dice, bool hides) : base(key)
+		{
+			(Doors, Behind) = (doors, hides ? dice.Next(doors.Length) : -1);
+			while (hides)
+			{
+				for (int i = 0; i < doors.Length; i++)
+				{
+					int me = i, other = dice.Pick(Enumerable.Range(0, doors.Length).Where(j => j != me).ToList());
+					(doors[i].Sign, doors[i].True) = dice.Next(4) switch
+					{
+						0 => ("NOBODY IN HERE.", at => at != me),
+						1 => ("IT'S ME YOU WANT.", at => at == me),
+						2 => ($"TRY THE {doors[other].Name.ToUpperInvariant()}.", at => at == other),
+						_ => ($"NOT THE {doors[other].Name.ToUpperInvariant()}.", (Func<int, bool>)(at => at != other)),
+					};
+				}
+				var can = Enumerable.Range(0, doors.Length).Where(at => doors.Count(d => d.True(at)) == 1).ToList();
+				if (can.Count == 1 && can[0] == Behind && doors.Select(d => d.Sign).Distinct().Count() == doors.Length)
+					break;
+			}
+		}
+
+		public override void Enter() => read = -1;
+
+		public override bool Press(RectangleF reach, Vector2 feet)
+		{
+			int i = Array.FindIndex(Doors, d => new RectangleF(d.Foot.X - 18f, d.Foot.Y - 22f, 36f, 24f).Touches(reach));
+			if (i < 0 || Solved)
+				return false;
+			if (Behind >= 0 && read != i)
+			{
+				read = i;
+				DarkStory.Play(new DarkScene(Said(i)));
+				return true;
+			}
+			read = -1;
+			Noise("knock", SoundID.Dig);
+			if (i == Behind)
+			{
+				Solve();
+				return true;
+			}
+			if (DarkStory.Pick(Knocked) is not { } scene)
+				return false;
+			DarkStory.Play(scene, DoneBy);
+			return true;
+		}
+
+		private string Said(int i) => $"* \"{Doors[i].Sign}\"\n* (Look again to knock.)";
+
+		public override IEnumerable<DarkScene> Scenes() => base.Scenes().Concat(Knocked).Concat(Doors.Where(d => d.Sign != null).Select((_, i) => new DarkScene(Said(i))));
+
+		public override IEnumerable<PuzzleStep> Solution()
+		{
+			if (Behind < 0 || Solved)
+				yield break;
+			yield return PuzzleStep.Walk(Middle(Under(Doors[Behind].Foot + new Vector2(0f, 20f))));
+			yield return PuzzleStep.Press(Way.Up);
+			yield return PuzzleStep.Wait(3);
+			yield return PuzzleStep.Press(Way.Up);
+		}
+	}
 }

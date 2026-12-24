@@ -28,7 +28,11 @@ namespace MercyMode.Battle
 		/// <summary>Lines stop short of the buff drawer while it's out (it sits over the right end of the text box), and a
 		/// talker's lines start right of its face, so they wrap that much sooner.</summary>
 		private float TextWrapWidth => talkSpeaker != null ? 26f * DrDraw.WriterH
-			: buffsWanted && BuffRows().Count > 0 ? ScreenWidth - DrawerWidth - 30f - 46f : DrDraw.WriterColumns * DrDraw.WriterH;
+			: !textNeedsRoom && buffsWanted && BuffRows().Count > 0 ? ScreenWidth - DrawerWidth - 30f - 46f : DrDraw.WriterColumns * DrDraw.WriterH;
+
+		/// <summary>The line is too long to go beside the buff drawer, so the drawer's in until the next one.</summary>
+		private bool textNeedsRoom;
+		private string roomFor;
 
 		/// <summary>The text box's letter and line spacing: Deltarune's, tighter only when a line wouldn't fit the box.</summary>
 		private float textH = DrDraw.WriterH, textV = DrDraw.BattleWriterV;
@@ -40,6 +44,8 @@ namespace MercyMode.Battle
 		/// </summary>
 		private void WrapText()
 		{
+			if (rawText != roomFor)
+				(roomFor, textNeedsRoom) = (rawText, false);
 			textWrap = TextWrapWidth;
 			bool wide = textWrap == DrDraw.WriterColumns * DrDraw.WriterH;
 			int lines = 0;
@@ -51,12 +57,18 @@ namespace MercyMode.Battle
 				if (lines <= most)
 					break;
 			}
+			if (lines > 3 && !wide && talkSpeaker == null)
+			{
+				textNeedsRoom = true;
+				WrapText();
+				return;
+			}
 			wrappedText = text;
 			textV = lines <= 3 ? DrDraw.BattleWriterV : 74f / (lines - 1);
 		}
 
 		/// <summary>Menus that use the right side of the panel (the drawer slides away for them).</summary>
-		private bool PanelRightBusy => phase is Phase.WeaponSelect or Phase.ActSelect or Phase.ItemSelect or Phase.SummonSelect
+		private bool PanelRightBusy => textNeedsRoom || phase is Phase.WeaponSelect or Phase.ActSelect or Phase.ItemSelect or Phase.SummonSelect
 			or Phase.EnemySelect or Phase.PartySelect or Phase.FightBar or Phase.FightResult or Phase.Build or Phase.MercyPrompt
 			or Phase.Talk or Phase.Choice or Phase.ChoiceWait;
 
