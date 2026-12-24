@@ -86,7 +86,7 @@ namespace MercyMode.DarkWorld.Chapters
 			// Ways are numbered along the route: 1 out of the foyer, 2 out of the corridor, one more for each practice room, then 6 to 9
 			for (int i = 0; i < verses; i++)
 				rooms.Add(Verse(r, hue, i, i == 0 ? "corridor" : $"verse{i}", (char)('2' + i), i == verses - 1 ? "gallery" : $"verse{i + 2}", (char)('3' + i)));
-			rooms.AddRange(new[] { Gallery(r, hue, $"verse{verses}", (char)('2' + verses)), Dressing(r, hue), Side(r, hue, "dressing", "lost", "props", "spare", "balcony"), Organ(r, hue), Library(r, hue), Bar(r, hue), Stalls(r, hue), Wings(r, hue), Stage(r, hue), LastDoor(r, hue, "stage"), Fountain(hue) });
+			rooms.AddRange(new[] { Gallery(r, hue, $"verse{verses}", (char)('2' + verses)), Dressing(r, hue), Side(r, hue, "dressing", "props", "balcony"), Organ(r, hue), Library(r, hue), Bar(r, hue), Stalls(r, hue), Wings(r, hue), Stage(r, hue), LastDoor(r, hue, "stage"), Fountain(hue) });
 			return rooms;
 		}
 

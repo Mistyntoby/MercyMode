@@ -40,6 +40,12 @@ namespace MercyMode.DarkWorld.Chapters
 						m.Things.Add(new DarkThing(ThingKind.Look, new RectangleF(spots[i] * DarkMap.Tile, 9 * DarkMap.Tile, DarkMap.Tile, DarkMap.Tile), labels[i]));
 					break;
 				}
+				case "vestry":
+				{
+					m.Stand(hue.Big("Cloakroom", 80, 12), 182f, 134f, true, "* (Forty black coats.)\n* (All back by midnight.)", "");
+					m.Stand(hue.Big("Settee", 70, 10), 176f, 204f, true, "* (For fainting on.)\n* (There's a rota.)", "");
+					break;
+				}
 				case "spare":
 				{
 					m.Stand(hue.Big("Metronome", 40, 10), 190f, 136f, true, "", "");

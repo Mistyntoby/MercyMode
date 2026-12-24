@@ -1,77 +1,81 @@
 """
-Presto, the metronome: a case worn like a coat, open down the front, and for a neck the arm, with one of the Dungeon's spiked
-balls on the end of it. It marches on the spot, and winds itself up with one hand.
+Presto, the metronome: the wooden wedge itself, with its scale down the front and the rod swinging in it. The weight on the rod is
+its head, one of the Dungeon's spiked balls. It marches on the spot, and winds itself up with one hand.
   python3 -B tools/art/bone_choir_presto.py [preview.png]
 """
 import os, sys
 from small import *
 
-WOOD = ['#1c1430', '#5d2f36', '#8c4a40', '#bb6f4c', '#e39b63', '#ffdf86']
-IRON = ['#120c22', '#363d5c', '#59638a', '#8793b6', '#b9c4de', '#fffbec']
-TEAL = ['#120c22', '#1a4a54', '#2a7274', '#46a294', '#8adcc0']
-GOLD = ['#5d2f36', '#a06a30', '#dca244', '#ffdf86']
-BOOT = ['#120c22', '#1c1430', '#4a4374', '#7a72ae']
-INK, IVORY, RED, REDD = '#120c22', '#f4ead2', '#e23a58', '#8e2448'
+INK, IVORY, RED, REDD = '#120c22', '#e9dfc6', '#cf3754', '#8e2448'
+WOOD, WOOD2, WOOD3, GRAIN, WLINE = '#a5653f', '#85492f', '#643426', '#b47249', '#3a1c1c'
+IRON, IRON2, IRON3, ILINE = '#7d86a6', '#5f6786', '#454b68', '#1d2036'
+GOLD, GOLD2, GLINE = '#d9a848', '#a0702f', '#4a2c18'
+HAND, HAND2 = '#e6d8bc', '#b7a48e'
 
 
-GLOVE = [INK, IRON[4], IVORY, '#fffbec']
+def part(p, draw, line):
+    """One stuff with its own dark round it: draw paints on a clean sheet."""
+    q = Draw(p.w, p.h); draw(q); q.p.outline(line); p.p.im.alpha_composite(q.p.im)
 
 
-def blob(p, pts, ramp, **k):
-    lit(p, lambda q: q.fill(pts, '#ffffff'), ramp, **k)
-
-
-def tube(p, pts, w0, w1, ramp):
-    lit(p, lambda q: q.limb(pts, w0, w1, ('#ffffff', '#ffffff'), line=None), ramp, flat=.8)
+def hand(p, x, y):
+    part(p, lambda q: (q.box(x, y, 4, 4, HAND), q.box(x + 3, y + 1, 1, 3, HAND2), q.box(x, y + 3, 4, 1, HAND2)), '#3b2a36')
 
 
 def presto(f):
     riled, u = f >= 2, f % 2
-    p = Draw(48, 62); body = p; p = Draw(48, 54)
-    # the key in its back, and the arm that's at it
-    ky = 26 + (u if not riled else -u)
-    p.box(36, 28, 5, 2, INK); p.box(36, 28, 4, 1, GOLD[2])
-    blob(p, [(41, ky), (44, ky - 1), (45, ky + 3), (42, ky + 4)], GOLD); blob(p, [(41, ky + 5), (44, ky + 5), (45, ky + 9), (42, ky + 9)], GOLD); p.dots(INK, (43, ky + 2), (43, ky + 7))
-    # legs: one down, one up at the knee, as on parade
-    a, b = ((18, 46), (28, 43)) if (f in (0, 3)) else ((18, 43), (28, 46))
-    for (x, foot) in (a, b):
-        tube(p, [(x, 40), (x - (3 if foot < 45 else 0), 43 if foot < 45 else 44), (x, foot + 1)], 4, 3.6, TEAL)
-        blob(p, [(x - 6, foot + 4), (x - 5, foot + 2), (x - 2, foot), (x + 2, foot), (x + 3, foot + 4), (x + 2, foot + 5), (x - 6, foot + 5)], BOOT)
-    # the case, its hem swinging
-    s = 1 if u else -1
-    hem = [(9 + s, 42), (18 + s, 18), (30 - (1 if riled else 0), 18), (38 + s, 41), (31, 43), (24, 42), (16, 43)]
-    blob(p, hem, WOOD, ball=(20, 26, 20, 22))
-    # open down the front: red, then dark, with the marks it goes by
-    p.fill([(21, 20), (26, 20), (31 + s, 41), (24, 41), (16 + s, 41)], REDD); p.fill([(22, 21), (25, 21), (29 + s, 41), (18 + s, 41)], '#1c1430')
-    for i, y in enumerate((25, 29, 33, 37)): p.box(22 - i // 2, y, 3 + i // 2 * 2, 1, (GOLD[2], IVORY)[i % 2])
-    p.path([(18 + s, 19), (11 + s, 40)], WOOD[5]); p.box(12 + s, 39, 3, 1, GOLD[3]); p.box(33, 39, 3, 1, GOLD[2])
-    # its neck: the arm, from down inside the case
-    hx, hy = ((35, 10 + u) if riled else (11 + u, 11 + u))
-    for dx, col in ((-2, INK), (-1, IRON[4]), (0, IRON[3]), (1, IRON[2]), (2, INK)):
-        p.path([(24 + dx, 38), (24 + dx, 17), (hx + 2 + dx, hy - 5)], col)
-    # a collar on the top of the case
-    blob(p, [(17, 19), (19, 16), (29, 16), (32, 19), (30, 21), (19, 21)], GOLD, ball=(22, 17, 9, 5))
-    # sleeves: behind it to the key, and in front with a drumstick
-    tube(p, [(31, 23), (36, 25), (40, ky + 4)], 5.4, 4, TEAL); blob(p, [(39, ky + 3), (42, ky + 2), (43, ky + 5), (40, ky + 6)], GLOVE)
-    sy = 20 if riled else 29 + u
-    p.path([(3, sy - 6), (9, sy + 2)], INK); p.path([(4, sy - 6), (10, sy + 2)], GOLD[3]); blob(p, [(2, sy - 8), (4, sy - 9), (5, sy - 7), (3, sy - 6)], GLOVE)
-    tube(p, [(17, 23), (13, 28 if not riled else 26), (10, sy + 2)], 5.4, 4, TEAL); blob(p, [(7, sy + 1), (10, sy), (12, sy + 2), (10, sy + 4), (8, sy + 4)], GLOVE)
-    body.p.im.alpha_composite(p.p.im, (0, 8)); p = body
-    # the ball: spikes first
-    for x, y, dx, dy in ((0, -9, 0, -1), (7, -6, 1, -1), (9, 0, 1, 0), (6, 7, 1, 1), (-6, 7, -1, 1), (-9, 1, -1, 0), (-7, -6, -1, -1)):
-        x0, y0 = hx + x, hy + y
-        n = (-dy, dx)
-        blob(p, [(x0 - dx * 3 + n[0] * 2, y0 - dy * 3 + n[1] * 2), (x0 + dx * 2, y0 + dy * 2), (x0 - dx * 3 - n[0] * 2, y0 - dy * 3 - n[1] * 2)], IRON[:1] + IRON[2:])
-    blob(p, [(hx + round(8 * math.cos(k / 24 * 2 * math.pi)), hy + round(8 * math.sin(k / 24 * 2 * math.pi))) for k in range(24)], IRON, ball=(hx - 1, hy - 1, 9.5, 9.5))
-    # eyes wide open, never blinks; it's counting between its teeth
+    p = Draw(46, 57)
+    # the key in its side, going round
+    ky = 28 + (u if not riled else -u)
+    part(p, lambda q: (q.box(33, 30, 6, 2, GOLD2), q.box(39, ky - 3, 3, 4, GOLD), q.box(39, ky + 3, 3, 4, GOLD2), q.box(39, ky + 1, 2, 2, GOLD)), GLINE)
+    # stubby feet: one down, one up, as on parade
+    lift = (3, 0) if f in (0, 3) else (0, 3)
+    for x, up in zip((13, 25), lift):
+        part(p, lambda q: (q.box(x + 1, 44 - up, 4, 4, WOOD2), q.box(x - 2, 48 - up, 8, 3, WOOD3)), WLINE)
+    # the drumstick, then the wedge with both arms in one piece
+    sy = 21 if riled else 31 + u
+    part(p, lambda q: q.path([(2, sy - 7), (8, sy + 2)], GOLD), GLINE); part(p, lambda q: q.box(1, sy - 9, 3, 3, HAND), GLINE)
+
+    def body(q):
+        q.fill([(17, 15), (27, 15), (35, 44), (9, 44)], WOOD)
+        # (its shadow side, and a foot to stand on)
+        q.fill([(25, 15), (27, 15), (35, 44), (30, 44)], WOOD2); q.box(8, 41, 28, 4, WOOD2); q.box(30, 41, 6, 4, WOOD3)
+        near = [(14, 28), (9, 31 if not riled else 29), (8, sy + 2)]
+        for pts, col in ((near, WOOD), ([(30, 27), (35, 28), (38, ky + 5)], WOOD2)):
+            for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+                n = max(abs(x1 - x0), abs(y1 - y0))
+                for i in range(n + 1): q.box(round(x0 + (x1 - x0) * i / n) - 1, round(y0 + (y1 - y0) * i / n) - 1, 3, 3, col)
+        q.path([(18, 17), (15, 26)], GRAIN); q.path([(12, 34), (11, 39)], WOOD2); q.path([(31, 33), (32, 38)], WOOD3)
+    part(p, body, WLINE)
+    # under the near arm, where it lies on the wood
+    p.path([(12, 31), (15, 30)], WOOD3); p.path([(8, 41), (35, 41)], WLINE)
+    # the slot down its front, with the marks it goes by, and the rod in it
+    p.fill([(20, 18), (25, 18), (28, 39), (17, 39)], WLINE); p.fill([(21, 19), (24, 19), (26, 38), (18, 38)], IVORY)
+    for i, y in enumerate(range(21, 38, 3)): p.box(20 - i // 3, y, 2, 1, WLINE); p.box(24 + i // 3, y, 2, 1, WLINE)
+    hx, hy = ((29 + u, 7 + u) if riled else (16 - u, 7 + u))
+    for d, col in ((-1, ILINE), (0, IRON), (1, IRON3), (2, ILINE)): p.path([(22 + d, 37), (hx + d, hy + 4)], col)
+    part(p, lambda q: q.box(21, 36, 4, 3, GOLD), GLINE)
+    hand(p, 6, sy); hand(p, 37, ky + 4)
+
+    # the weight: short spikes, then the face (it's higher than the rest)
+    q = Draw(46, 62); q.p.im.alpha_composite(p.p.im, (0, 5)); p, hy = q, hy + 5
+    def ball(q):
+        for dx, dy in ((0, -1), (1, -1), (1, 0), (1, 1), (-1, 1), (-1, 0), (-1, -1)):
+            for r, wide in ((5, 1), (6, 1), (7, 1), (8, 0), (9, 0)):
+                r = r + (dy == 0) if dx * dy == 0 else r - 1
+                q.box(hx + dx * r - wide, hy + dy * r - wide, 1 + 2 * wide, 1 + 2 * wide, IRON3 if dx > 0 or dy > 0 else IRON2)
+        for y in range(-7, 8):
+            for x in range(-8, 9):
+                if x * x / 60 + y * y / 44 <= 1: q.dots(IRON3 if x + y > 7 else IRON2 if x + y > 2 else IRON, (hx + x, hy + y))
+    part(p, ball, ILINE)
     ey = hy - 3
     for x, w in ((hx - 6, 4), (hx + 1, 5)):
-        p.box(x - 1, ey - 1, w + 2, 5, INK); p.box(x, ey, w, 3, '#fffbec'); p.box(x + (0 if not riled else 1), ey + 1, 2, 2, INK if not riled else RED)
+        p.box(x, ey - 1, w, 1, ILINE); p.box(x, ey, w, 3, '#e2def2'); p.box(x + w // 2 - 1, ey + (0 if riled else 1), 2, 2, RED if riled else INK)
     if riled:
-        p.fill([(hx - 7, ey - 2), (hx - 2, ey), (hx - 2, ey - 1), (hx - 6, ey - 3)], INK); p.fill([(hx + 6, ey - 2), (hx, ey), (hx, ey - 1), (hx + 5, ey - 3)], INK)
+        p.path([(hx - 7, ey - 2), (hx - 3, ey)], ILINE); p.path([(hx + 6, ey - 2), (hx + 1, ey)], ILINE)
         p.box(hx - 5, hy + 2, 9, 4, INK); p.box(hx - 4, hy + 2, 7, 1, IVORY); p.box(hx - 4, hy + 5, 7, 1, IVORY); p.box(hx - 2, hy + 4, 4, 1, REDD)
     else:
-        p.box(hx - 5, hy + 3, 8, 3, INK); p.box(hx - 4, hy + 4, 6, 1, IVORY); p.dots(INK, (hx - 2, hy + 4), (hx, hy + 4))
+        p.box(hx - 4, hy + 2, 8, 3, INK); p.box(hx - 3, hy + 3, 6, 1, IVORY); p.dots(INK, (hx - 1, hy + 3), (hx + 1, hy + 3))
     return p
 
 
@@ -84,6 +88,6 @@ if __name__ == '__main__':
     b = ims[0].getbbox(); print('map px', (b[2] - b[0]) * 1.5, (b[3] - b[1]) * 1.5, 'colours', len({q for q in ims[0].getdata() if q[3]}))
     if len(sys.argv) > 1:
         x = w * 4 + 6
-        for n, by in (('Mori', 48), ('Tibias', 30)):
+        for n in ("Mori", "Tibias"):
             m = Image.open(f'{here}/../../DarkWorld/Foes/BoneChoir/{n}.png').convert('RGBA'); m = m.crop((0, 0, m.width, m.height // 4)); m = m.resize((m.width // 3, m.height // 3), 0); show.alpha_composite(m, (x, h + 2 - m.height)); x += m.width + 2
         show.resize((show.width * 5, show.height * 5), 0).save(sys.argv[1])

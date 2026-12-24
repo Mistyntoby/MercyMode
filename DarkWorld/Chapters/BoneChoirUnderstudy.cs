@@ -19,13 +19,13 @@ namespace MercyMode.DarkWorld.Chapters
 
 		private static List<DarkMap> Understudy(DarkRecipe r, Hue hue) => new()
 		{
-			OnStage(r, hue), Backstage(r, hue), Side(r, hue, "backstage", "lost", "props", "spare"), Cupboard(r, hue), FlowerRoom(r, hue), Tuning(r, hue), Workshop(r, hue), CurtainCall(r, hue),
+			OnStage(r, hue), Backstage(r, hue), Side(r, hue, "backstage", "lost", "spare"), Cupboard(r, hue), FlowerRoom(r, hue), Tuning(r, hue), Workshop(r, hue), CurtainCall(r, hue),
 		};
 
 		private static ChapterMap OnStage(DarkRecipe r, Hue hue)
 		{
 			var m = new ChapterMap("stage", hue.Room, Plan(20, 14, (2, 6, 17, 10, '.'), (0, 8, 2, 9, '.'), (0, 8, 0, 9, '1'), (15, 4, 16, 4, '2'), (15, 5, 16, 5, '.'), (15, 6, 16, 6, 'G'),
-				(7, 10, 7, 10, 'P'), (12, 8, 12, 8, 'A'), (9, 10, 9, 10, 'C'), (4, 8, 4, 8, 'H'), (14, 8, 14, 8, 'J'), (9, 6, 9, 6, 'V'), (16, 10, 16, 10, 'W')));
+				(7, 9, 7, 9, 'P'), (12, 8, 12, 8, 'A'), (9, 10, 9, 10, 'C'), (4, 8, 4, 8, 'H'), (14, 8, 14, 8, 'J'), (9, 6, 9, 6, 'V'), (16, 10, 16, 10, 'W')));
 			m.Way('1', "backstage").Way('2', "curtain");
 			m.Arrivals["2"] = new Vector2(320f, 158f);
 			m.Arrivals["1"] += new Vector2(20f, 0f);
@@ -183,7 +183,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap FlowerRoom(DarkRecipe r, Hue hue)
 		{
 			char out_ = DoorOf(r, "flowers");
-			var m = new ChapterMap("flowers", hue.Room, Plan(14, 13, (2, 6, 11, 9, '.'), (4, 7, 9, 8, 'r'), (6, 7, 7, 12, 'r'), (6, 12, 7, 12, out_), (9, 8, 9, 8, 'M')));
+			var m = new ChapterMap("flowers", hue.Room, Plan(14, 13, (2, 6, 11, 9, '.'), (4, 7, 9, 8, 'r'), (6, 7, 7, 12, 'r'), (6, 12, 7, 12, out_), (10, 9, 10, 9, 'M')));
 			m.Way(out_, "backstage");
 			m.Stand(hue.Big("Vanity", 64, 10), 136f, 131f, true, "* (The mirror's covered with cards.)\n* (All in one hand.)", "");
 			int kind = 0;
@@ -224,15 +224,15 @@ namespace MercyMode.DarkWorld.Chapters
 			Dice dice = r.Dice("choir/hums");
 			// Three things that hum, by turns up at the wall and down at the edge; from one to the next is as far as it carries
 			bool up = dice.Next(2) == 0;
-			var hums = Enumerable.Range(0, 3).Select(i => new Vector2(154f + i * 80f + dice.Next(9), i % 2 == 0 == up ? 134f : 194f)).ToArray();
-			var m = new ChapterMap("tuning", hue.Room, Plan(23, 14, (2, 6, 20, 10, '.'), (3, 8, 19, 9, 'r'), (4, 10, 5, 13, '.'), (4, 13, 5, 13, in_), (18, 4, 19, 4, '6'), (18, 5, 19, 5, '.'), (18, 6, 19, 6, 'G')));
+			var hums = Enumerable.Range(0, 3).Select(i => new Vector2(144f + i * 70f + dice.Next(9), i % 2 == 0 == up ? 134f : 194f)).ToArray();
+			var m = new ChapterMap("tuning", hue.Room, Plan(20, 14, (2, 6, 17, 10, '.'), (3, 8, 16, 9, 'r'), (4, 10, 5, 13, '.'), (4, 13, 5, 13, in_), (15, 4, 16, 4, '6'), (15, 5, 16, 5, '.'), (15, 6, 16, 6, 'G')));
 			m.Way(in_, "backstage").Way('6', "workshop");
-			m.Arrivals["6"] = new Vector2(380f, 158f);
+			m.Arrivals["6"] = new Vector2(320f, 158f);
 			m.Gate("solved:fork", "* (It's locked with a note.)\n* (An A, by the look of it.)");
-			m.With(new StageDoor("forkdoor", hue.Door("SideDoor", 42), new Vector2(380f, 122f), "solved:fork"));
+			m.With(new StageDoor("forkdoor", hue.Door("SideDoor", 42), new Vector2(320f, 122f), "solved:fork"));
 			for (int i = 0; i < 3; i++)
 				m.Stand(hue.Big(i == 1 ? "BigFork" : "Pipe" + i / 2, i == 1 ? 26 : 16, 10), hums[i].X, hums[i].Y, true, i == 1 ? "* (A fork as tall as you, humming an A.)\n* (It won't be moved.)" : "* (A pipe. It hums to itself. It's an A.)", "");
-			m.With(new RingingFork("fork", new Point(4, 6), hums, new Vector2(380f, 158f), hue)
+			m.With(new RingingFork("fork", new Point(4, 6), hums, new Vector2(320f, 158f), hue)
 			{
 				Done = new DarkScene("* (The door hums it back.)"),
 				Wrong = new[]

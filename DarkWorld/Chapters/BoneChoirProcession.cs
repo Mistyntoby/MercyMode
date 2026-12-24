@@ -14,12 +14,12 @@ namespace MercyMode.DarkWorld.Chapters
 	{
 		private static List<DarkMap> Procession(DarkRecipe r, Hue hue) => new()
 		{
-			Gathering(r, hue), LongHall(r, hue, 0), Chapel(r, hue), Side(r, hue, "chapel", "lost", "props"), Vigil(r, hue), LongHall(r, hue, 1), CryptStairs(r, hue), Crypt(r, hue), Wake(r, hue),
+			Gathering(r, hue), LongHall(r, hue, 0), Chapel(r, hue), Side(r, hue, "chapel", "vestry", "props"), Vigil(r, hue), LongHall(r, hue, 1), CryptStairs(r, hue), Crypt(r, hue), Wake(r, hue),
 		};
 
 		private static ChapterMap Gathering(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("gathering", hue.Room, Plan(16, 13, (2, 6, 13, 9, '.'), (3, 7, 15, 8, 'r'), (15, 7, 15, 8, '1'), (4, 9, 4, 9, 'P'), (7, 7, 7, 7, 'T'), (10, 7, 10, 7, 'U'), (13, 6, 13, 9, 'x')));
+			var m = new ChapterMap("gathering", hue.Room, Plan(16, 13, (2, 6, 13, 9, '.'), (3, 7, 15, 8, 'r'), (15, 7, 15, 8, '1'), (4, 8, 4, 8, 'P'), (7, 7, 7, 7, 'T'), (10, 7, 10, 7, 'U'), (13, 6, 13, 9, 'x')));
 			m.Way('1', "hall1");
 			m.Stand(hue.Big("Wreath0", 26, 8), 66f, 131f, true, "* (A wreath. LOUD IN LIFE.)", "").Stand(hue.Big("Wreath1", 26, 8), 106f, 131f, true, "* (A wreath. FROM ALL FORTY OF US.)", "").Stand(hue.Big("Wreath2", 26, 8), 254f, 131f, true, "* (A wreath. It just says AT LAST.)", "");
 			var tibias = new DarkCast
@@ -53,12 +53,12 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>In her light, from one end to the other. The second time there's traffic.</summary>
 		private static ChapterMap LongHall(DarkRecipe r, Hue hue, int i)
 		{
-			const int Wide = 36;
+			int Wide = i == 0 ? 36 : 28;
 			Dice dice = r.Dice("choir/hall" + i);
 			var m = new ChapterMap("hall" + (i + 1), hue.Room, Plan(Wide, 13, (2, 6, Wide - 3, 9, 'r'), (0, 8, 2, 9, 'r'), (Wide - 3, 8, Wide - 1, 9, 'r'), (2, 8, 2, 9, 'Q'), (0, 8, 0, 9, i == 0 ? '1' : '4'), (Wide - 1, 8, Wide - 1, 9, i == 0 ? '2' : '5')));
 			m.Way(i == 0 ? '1' : '4', i == 0 ? "gathering" : "vigil").Way(i == 0 ? '2' : '5', i == 0 ? "chapel" : "steps");
 			int gone = dice.Next(4);
-			for (int k = 0; k < 9; k++)
+			for (int k = 0; k < (i == 0 ? 9 : 7); k++)
 				m.Hang(hue.Big(i == 0 ? "Alcove" + new[] { 2, 3, 6, 5, 4, 0, 7, 1, 8 }[(k + gone) % 9] : "Portrait" + (k + gone) % 9), 72f + k * 72f, i == 0 ? 121f : 82f + k * 5 % 9);
 			// Her way: over to another row now and then
 			int row = dice.Next(2) == 0 ? 6 : 8;
@@ -129,7 +129,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Way('3', "chapel").Way('4', "hall2");
 			m.Gate("solved:vigil", "* (Not while they're burning.)\n* (It's a rule. There's a sign.)");
 			m.With(new BoneGate("vigilgate", hue, new[] { new Point(15, 8), new Point(15, 9) }, "solved:vigil"));
-			m.Hang(hue.Big("Column0"), 60f, 123f).Hang(hue.Big("Column1"), 300f, 123f).Hang(hue.Big("Poster1"), 180f, 84f);
+			m.Hang(hue.Big("Column0"), 60f, 123f).Hang(hue.Big("Column1"), 322f, 123f).Hang(hue.Big("Poster1"), 180f, 84f);
 			Look(m, 180f, "* (PLEASE DO NOT BLOW ON THE CANDLES. THEY ARE WORKING.)");
 			int first = r.Dice("choir/vigil").Between(3, 4);
 			m.With(new CandleTime("vigil", new[] { new Point(first, 7), new Point(first + 3, 6), new Point(first + 6, 7) }, 48, 66, hue)
@@ -162,10 +162,10 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>She can't. So somebody has to sound like her.</summary>
 		private static ChapterMap CryptStairs(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("steps", hue.Dark, Plan(20, 30, (0, 5, 4, 6, 'r'), (0, 5, 0, 6, '5'), (4, 4, 12, 8, '.'), (7, 5, 9, 8, 'r'), (7, 9, 9, 24, 'r'), (6, 25, 10, 28, '.'), (7, 25, 9, 29, 'r'), (7, 29, 9, 29, '6'), (6, 26, 6, 26, 'S'), (11, 6, 11, 6, 'C')));
+			var m = new ChapterMap("steps", hue.Dark, Plan(20, 25, (0, 5, 4, 6, 'r'), (0, 5, 0, 6, '5'), (4, 4, 12, 8, '.'), (7, 5, 9, 8, 'r'), (7, 9, 9, 19, 'r'), (6, 20, 10, 23, '.'), (7, 20, 9, 24, 'r'), (7, 24, 9, 24, '6'), (6, 21, 6, 21, 'S'), (11, 6, 11, 6, 'C')));
 			m.Way('5', "hall2").Way('6', "crypt");
 			m.Say('S', "* (Tick.)\n* (Tick.)");
-			m.With(new HerFootsteps("likepaige", new Point(8, 7), 10, 23)
+			m.With(new HerFootsteps("likepaige", new Point(8, 7), 10, 18)
 			{
 				Done = new DarkScene("* MAESTRO MORI: (from below) There you are, Miss Paige. Mind the last step.") { Sets = "spared:Paige" },
 				Wrong = new[]
@@ -252,11 +252,11 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Wake(DarkRecipe r, Hue hue)
 		{
 			var m = new ChapterMap("wake", hue.Room, Plan(27, 15, (3, 6, 23, 11, '.'), (6, 8, 17, 10, 'r'), (11, 12, 12, 14, 'r'), (11, 14, 12, 14, '2'), (19, 3, 22, 5, '.'), (19, 3, 22, 3, 'f'), (20, 3, 21, 3, 'F'),
-				(6, 9, 6, 9, 'A'), (18, 8, 18, 8, 'U'), (14, 8, 14, 8, 'M'), (9, 11, 9, 11, 'C'), (22, 10, 22, 10, 'P'), (17, 11, 17, 11, 'T'), (13, 9, 13, 9, '.'), (10, 8, 10, 8, 'x'), (12, 10, 12, 10, 'y'), (10, 10, 10, 10, 'z')));
+				(5, 9, 5, 9, 'A'), (18, 8, 18, 8, 'U'), (14, 8, 14, 8, 'M'), (19, 11, 19, 11, 'C'), (22, 9, 22, 9, 'P'), (15, 11, 15, 11, 'T'), (13, 9, 13, 9, '.'), (10, 8, 10, 8, 'x'), (12, 10, 12, 10, 'y'), (10, 10, 10, 10, 'z')));
 			m.Way('2', "crypt");
 			m.Hang(hue.Big("Bunting"), 200f, 92f);
 			m.Stand(hue.Big("Buffet", 100, 14), 130f, 134f, true, "* (Sandwiches, cut into little coffins. Somebody's had the lids off.)", "").Stand(hue.Big("Cake", 36, 10), 218f, 134f, true, "* (REST IN PIECES, in icing.)\n* (There are thirty-nine left.)", "");
-			m.Stand(hue.Big("Table", 40, 8), 98f, 222f, true, "* (Two glasses. One's been polished by somebody nervous.)", "");
+			m.Stand(hue.Big("Table", 40, 8), 168f, 226f, true, "* (Two glasses. One's been polished by somebody nervous.)", "");
 			var mezza = new DarkCast
 			{
 				Key = "MezzaWake", Kind = Mezza, When = "spared:Mezza", Facing = -1, Scenes = new[]

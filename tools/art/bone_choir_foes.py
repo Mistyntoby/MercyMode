@@ -162,19 +162,20 @@ kqqqqqqqqqqpPPk.
 
 
 # Bodies, pixel by pixel too, so that an arm grows out of its coat: no line where it joins, only under it. The shoulder stays
-# where it is in every frame. o/O/n/N coat, dark, light, darkest; w/s bone; r/R book; e gold
-COAT = dict(N='#5e2430', o='#dd7434', O='#a94a36', n='#ea8c46', k=K, w='#e6d8bc', s='#b7a48e', r='#cf3754', R='#8e2448', e='#f2c24e', W='#e9dfc6')
+# where it is in every frame. o/O/n/N robe, dark, light, darkest; c/d the choir's collar; w/s bone; r/R book; e gold; b/B slippers
+COAT = dict(N='#1c2340', o='#4a5a86', O='#323d63', n='#5b6c9a', k=K, w='#e6d8bc', s='#b7a48e', r='#cf3754', R='#8e2448', e='#e2b14a', W='#e9dfc6', c='#e2def2', d='#b4aed6', b='#8a5a44', B='#5e3a34')
 TIBIAS_BODY = """
 ......NNNNNNNNNNN.....
-.....NnookwkwkooooN...
-....NnnookkkkkooooON..
-....NnnokwwwwskonnoOON.
-....NnookkkskkkonnnoON.
-....NnookwwwwskOonnoON
-....NooookkskkkOoooOON
-.kkkkkkkkwwwskoOoooOON
-krrrrrrrkkskkoOoooooON
-krreerrkwwkkOoooooooN.
+.....NcccccccccdoN....
+....NccccccccccddoON..
+....NcccdkkkdcccdooON.
+....NoccdoeodccdonnoON
+....NooddooooddoOnnnoN
+....NooooooOooooOonnoN
+....NoooooOoooooOoooON
+.kkkkkkkkOooooooOoooON
+krrrrrrrkkoooOoooooooN
+krreerrkwwkoOoooooooN.
 krrerrkwwwsnooooooOON.
 krrrrrkwwwsooooooOONoN
 krrrrrrkssNOOOOOONNooN
@@ -183,8 +184,8 @@ kWWWWWWkNooooooooooOON
 .kkkkkkkNoooooooooOOON
 ........NNNNNoooNNNNN.
 .........kwsk.kwsk....
-.......kknookkoook....
-......kooooOkoooOk....
+.......kkbbbkkbbb.....
+......kbbbbBkbbbBk....
 ......kkkkkkkkkkkk....
 """
 TIBIAS_FAR = """
@@ -199,7 +200,7 @@ kwwwsk...
 ...NOOOO.
 ....NNNOO
 """
-UNIFORM = dict(N='#4a1430', r='#c8344f', R='#8e2448', q='#ab2b4b', g='#d9a848', k=K, h='#2c7f66', H='#1a4a4c')
+UNIFORM = dict(N='#171327', r='#554e70', R='#302b48', q='#423c5a', g='#d9a848', k=K, h='#2c7f66', H='#1a4a4c')
 UPRIGHT_BODY = """
 .....NrrrrrrrrrrrrrqRN.
 ....NrrrrrgrrrrgrrrqRN.
@@ -254,7 +255,7 @@ def tibias(f):
 
 
 def upright(f):
-    """A piano in uniform: his lid's a hat, his keys are teeth, a tuning fork held like a sceptre."""
+    """A piano in uniform: his lid's up, his keys are teeth, a tuning fork held like a sceptre."""
     riled, u = f >= 2, f % 2
     y = 0 if riled else u
     p = Draw(32, 40)
@@ -268,22 +269,20 @@ def upright(f):
     else: rows(p, 2, 24, UPRIGHT_BODY, UNIFORM)
     # the case: his head
     p.shape([(9, 6 + y), (24, 5 + y), (26, 7 + y), (26, 23 + y), (23, 25 + y), (10, 25 + y)], GR[0]); p.fill([(20, 6 + y), (25, 6 + y), (26, 8 + y), (26, 23 + y), (23, 25 + y), (20, 24 + y)], GR[1]); p.path([(22, 9 + y), (22, 19 + y)], GR[0])
-    lid = -1 - u if riled else y
-    p.shape([(7, 4 + lid + 2), (9, 1 + lid + 2), (24, 0 + lid + 2 + (2 if riled else 0)), (27, 2 + lid + 2 + (2 if riled else 0)), (27, 5 + y), (8, 6 + lid)], GR[0], line=K); p.path([(10, 3 + lid), (22, 3 + lid + (1 if riled else 0))], GO[0])
-    p.shape([(15, 1 + lid), (16, -1 + lid + 1), (18, -1 + lid + 1), (19, 1 + lid)], RE[0], line=K)
-    # two plain eyes: the keyboard's the face
+    # two eyes, wide open and looking at you: the keyboard's the rest of the face
     face(p, 8, 9 + (0 if riled else y), """
-eeeeeeeeeeee
-kkkkeeekkkkk
-kqkkeeeqqkkk
-eqkkeeeqqkke
-eeeeeeeeeeee
+ekkkkeekkkke
+kqqqqkkqqqqk
+kqkkqkkqkkqk
+kqkkqkkqkkqk
+eqqqqeeqqqqe
 """ if not riled else """
 kkeeeeeeeekk
 kkkkeeeekkkk
-kqrkkekkqrkk
-eqqkeeekqqke
-eeeeeeeeeeee
+kqqkkeekkqqk
+kqrrqkkqrrqk
+eqrrqeeqrrqe
+eqqqqeeqqqqe
 """); gap = 2 + u if riled else 0; ky = 17 + y
     p.slab(7, ky, 14, 8 + gap, K, line=K)
     if riled:
@@ -292,7 +291,17 @@ eeeeeeeeeeee
     else:
         p.box(8, ky + 1, 12, 5, WH[0]); p.box(8, ky + 6, 12, 1, INK['t'])
         for x in (9, 11, 14, 16, 18): p.box(x, ky + 1, 1, 3, K)
-    return p
+    # the lid's up, on its stick, and there are strings under it: a couple of them gone, when he's riled
+    q, t = Draw(32, 48), 8 + (0 if riled else y); up = 1 + u if riled else 0
+    q.p.im.alpha_composite(p.p.im, (0, 8))
+    q.fill([(9, t + 6), (26, t + 6), (24, t + 4), (9, t - 3 - up)], '#0e2a30')
+    for i, x in enumerate((13, 15, 17, 19, 21)):
+        top = t - 1 + (x - 9) // 3 - up
+        if riled and i in (1, 3): q.path([(x, t + 5), (x + 1, t + 3), (x, t + 2)], GO[0])
+        else: q.path([(x, t + 5), (x, top)], (GO[0], GO[1])[i % 2])
+    q.path([(10, t + 5), (10, t - 3 - up)], '#c9b8a0'); q.path([(9, t + 6), (26, t + 6)], GR[0])
+    q.shape([(6, t - 6 - up), (8, t - 7 - up), (27, t + 2), (28, t + 4), (27, t + 5), (25, t + 4)], GR[0], line=K); q.path([(8, t - 5 - up), (26, t + 4)], GR[1])
+    return q
 
 
 def mezza(f):
@@ -544,7 +553,7 @@ def only(im, name):
 
 if __name__ == '__main__':
     to = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../DarkWorld/Foes/BoneChoir')
-    big = Image.new('RGBA', (240, 145), c('#5c5880')); x = 3
+    big = Image.new('RGBA', (240, 160), c('#5c5880')); x = 3
     for name, fn in CAST.items():
         # (Mori's head has its own light)
         ims = [lit(only(fn(i).p.im, name), (3, 0, 33, 33)) if name == 'Mori' else soft(fn(i).p.im) for i in range(4)]
@@ -555,7 +564,7 @@ if __name__ == '__main__':
         w, h = ims[0].size; s = Image.new('RGBA', (w * 3, h * 12), (0, 0, 0, 0))
         for i, im in enumerate(ims):
             t = Image.new('RGBA', (w, h), (0, 0, 0, 0)); t.alpha_composite(im, (0, h - low)); s.paste(t.resize((w * 3, h * 3), 0), (0, i * h * 3))
-            big.alpha_composite(t, (x, 4 if i == 0 else 74)) if i % 2 == 0 else None
+            big.alpha_composite(t, (x, 4 if i == 0 else 82)) if i % 2 == 0 else None
         s.save(f'{to}/{name}.png'); x += w + 6
     if len(sys.argv) > 1:
         big.resize((big.width * 6, big.height * 6), 0).save(sys.argv[1])
