@@ -190,6 +190,9 @@ them a `SpareRule` (Battle/Encounters/SpareRules.cs) out of what they are on the
 - `Answer`: the ACT that gets on this turn, null for DEFEND. The lab spares everybody by it.
 - `Words(name)`: everything it can say, for the lab to measure.
 
-Taken so far, all in DarkWorld/Chapters/HouseFights.cs: a smaller box each time you sit down (Settley), a stare that a hit breaks (Unblink),
+Taken so far, in DarkWorld/Chapters/HouseFights.cs: a smaller box each time you sit down (Settley), a stare that a hit breaks (Unblink),
 what did I just throw (Lady Clasp's shop), buy yourself back with TP (her auction), a knock knock joke in the right order (Mr. Knocks),
 keep still while a portrait looks (Surge), do now what was called out last turn (Old Tock).
+In HoardFights.cs: say hello to everybody once and nobody twice (Mr. Silver), pick somebody's own coin out of the bullets and give it back
+(Sgt. Snout), be hurt, or limp and dodge like it (Last Sip, `EnemyAttack.Limp`: the SOUL is slow for that attack), four quarters of a turn the
+same way (Turnkey), look away until the lid opens (Mr. Brimful), a vote to be called when it stands right (the 99).

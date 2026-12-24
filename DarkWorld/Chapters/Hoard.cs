@@ -115,6 +115,7 @@ namespace MercyMode.DarkWorld.Chapters
 						IfYes = new DarkScene("* MR. SILVER: OUT? He said OUT.\nWho's got the legs? RUN, legs!") { Fights = true },
 						IfNo = new DarkScene("* MR. SILVER: Oh! Then you need\na ticket.", $"* (He gives you a new ticket.)\n* ({next.Start:#,0}.)"),
 					},
+					new DarkScene("* MR. SILVER: You came BACK! We've\nnever had anybody TWICE!", $"* MR. SILVER: We kept your place.\nWe lost it. Ticket, please. It's\nnumber {line.Serving} now.") { When = "been&!met:Silver", Sets = "met:Silver" },
 					new DarkScene($"* MR. SILVER: Ticket, please.\nWe're serving number {line.Serving}.", "* MR. SILVER: We've been serving\nit for nine years.") { When = "!met:Silver", Sets = "met:Silver" },
 					new DarkScene($"* MR. SILVER: Is that a {line.Serving}? Hold it\nup to the left eye."),
 				},
@@ -489,6 +490,8 @@ namespace MercyMode.DarkWorld.Chapters
 							IfYes = new DarkScene { Fights = true },
 						},
 					},
+					new DarkScene("* MR. BRIMFUL: Oh. It's you. I...\nI've had the lid open. A bit. On\nSundays.", "* MR. BRIMFUL: But it's a new day,\nand the bank's got RULES, and I\nwrote them!") { When = "last:spared", Sets = "met:Brimful", Fights = true },
+					new DarkScene("* MR. BRIMFUL: YOU. Do you know\nwhat a hinge COSTS?", "* MR. BRIMFUL: Neither do I. I'd\nhave to take something OUT!") { When = "last:beaten", Sets = "met:Brimful", Fights = true },
 					new DarkScene("* MR. BRIMFUL: Our best customer!\nWelcome to the GRAND VAULT!", "* MR. BRIMFUL: Behold! It goes on\nfor... Please don't open those.",
 						first is { Length: > 0 and <= 20 } ? $"* MR. BRIMFUL: You'd like what\nback? Your {first}?" : "* MR. BRIMFUL: You'd like\nsomething BACK?",
 						"* MR. BRIMFUL: There's a form. I'll\nfile it for you. Under L.", "* (L is for LATER.)\n* (There's only the one drawer.)", "* MR. BRIMFUL: No. NO. Nothing\nleaves this bank!")

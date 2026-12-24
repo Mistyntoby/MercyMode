@@ -55,6 +55,7 @@ namespace MercyMode.DarkWorld.Chapters
 			// Next door, through the wood. They never see who it is till later
 			var knock = new[]
 			{
+				new DarkScene($"* (There's a tag on your toe.)\n* ({n}. RETURNED.)", $"* ???: {n}? AGAIN? You got OUT, and\nyou came BACK?", "* ???: Tell me all of it. Slowly.\nNo, I'll wait. I'm good at it.") { When = "been&!knock", Sets = "knock" },
 				new DarkScene($"* (There's a tag on your toe.)\n* ({n}. JUST IN CASE.)", $"* ???: Is somebody in {n}? There's\nnever anybody in {n}!", $"* ???: I'm {n + 1}!")
 				{
 					When = "!knock", Sets = "knock", Ask = "* ???: What are you for?", Yes = "Fighting", No = "Not sure",
@@ -63,7 +64,7 @@ namespace MercyMode.DarkWorld.Chapters
 				},
 				new DarkScene("* (You knock on the wood.)\n* ???: Occupied! ...I've always\nwanted to say that."),
 			};
-			m.Step('k', null, knock[0]);
+			m.Step('k', null, knock[0], knock[1]);
 			m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(99f, 168f, 18f, 27f)) { Scenes = knock });
 			return m;
 		}
@@ -356,6 +357,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.With(new BarredDoors("bars", brimful)
 			{
 				DoneBy = brimful,
+				Again = new DarkScene($"* MR. BRIMFUL: {n}! You went out\nALREADY! Was it not ENOUGH?", "* MR. BRIMFUL: I've put the bars\nback. I've oiled my KNEES.", "* (One lifts from the left end.\nThe other from the right.)") { Sets = "met:Brimful" },
 				Hello = new DarkScene($"* MR. BRIMFUL: {n}! You're not out,\nI'm LOOKING at you!", "* MR. BRIMFUL: Do you know what's\nout there? HANDS. They'd pick\nyou UP!", "* MR. BRIMFUL: These bars stay\nDOWN. And I stay HERE.", "* (One lifts from the left end.\nThe other from the right.)") { Sets = "met:Brimful" },
 				Ran = new[]
 				{

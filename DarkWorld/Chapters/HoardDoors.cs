@@ -29,6 +29,8 @@ namespace MercyMode.DarkWorld.Chapters
 
 		/// <summary>The first time they come near.</summary>
 		public DarkScene Hello { get; init; }
+		/// <summary>The same, to somebody who's been to the bank before.</summary>
+		public DarkScene Again { get; init; }
 		/// <summary>What he says once he's dropped it again, for each of the two runs.</summary>
 		public DarkScene[] Ran { get; init; }
 		/// <summary>Z at a bar he's in front of, for each of the three ways he does it, and once it's gone wrong a few times.</summary>
@@ -76,7 +78,7 @@ namespace MercyMode.DarkWorld.Chapters
 			if (!DarkStory.Is("met:" + who.Key))
 			{
 				if (feet.X > 110f)
-					Say(Hello);
+					Say(DarkStory.Is("been") ? Again : Hello);
 				return;
 			}
 			if (round == 0)
@@ -155,8 +157,7 @@ namespace MercyMode.DarkWorld.Chapters
 			return true;
 		}
 
-		private static readonly DarkScene none = new();
-		public override IEnumerable<DarkScene> Scenes() => base.Scenes().Concat(Ran).Concat(InTheWay).Concat(Hints).Append(Hello ?? none);
+		public override IEnumerable<DarkScene> Scenes() => base.Scenes().Concat(Ran).Concat(InTheWay).Concat(Hints).Append(Hello).Append(Again);
 
 		public override IEnumerable<PuzzleStep> Solution()
 		{
