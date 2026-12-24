@@ -116,14 +116,17 @@ namespace MercyMode.DarkWorld.Chapters
 
 			// The corner that's furthest from the way out
 			float path = (door + 1) * DarkMap.Tile, bottom = (low + 1) * DarkMap.Tile, corner = path > 170f ? 96f + tuck * DarkMap.Tile : last * DarkMap.Tile - 40f;
-			// (Never right in front of him)
-			if (Math.Abs(corner - him) < 62f)
-				corner = him + (corner < path && him - 66f < 90f || corner > path && him + 66f < last * DarkMap.Tile - 34f ? 66f : -66f);
+			// (Never right in front of him, or of the way out: there's always room to walk round it. Or it isn't there)
+			bool Clear(float at) => Math.Abs(at - him) >= 62f && Math.Abs(at - path) >= 66f && at >= 94f + tuck * DarkMap.Tile && at <= last * DarkMap.Tile - 34f;
+			float clear = new[] { corner, him - 66f, him + 66f, 96f + tuck * DarkMap.Tile, last * DarkMap.Tile - 40f }.FirstOrDefault(Clear);
+			bool room = clear > 0f;
+			if (room)
+				corner = clear;
 			bool bed = places.Any(p => p.p.art == "Bed" && Math.Abs(p.x - corner) < 62f);
-			if ((r.Has(ObjectFamily.Station) || look.Rose) && !bed)
+			if (room && !bed && (r.Has(ObjectFamily.Station) || look.Rose))
 				m.Stand(Big("Bench", 54, 14), X(corner), bottom - 14f, true, "* (The first things you ever made.)\n* (They've been kept nice.)", "");
 			// (On the other side of the glass there are pots enough)
-			else if (!look.Rose)
+			else if (room && !look.Rose)
 				m.Stand(Big("Pot", 24, 9), X(corner + (corner < path ? -16f : 16f)), bottom - 13f, true, "* (A sunflower. It's facing the\nwindow. It's always this time.)", "");
 			float rug = path + (corner < path ? 1f : -1f) * dice.Between(-8, 34);
 			if (Math.Abs(rug - corner) < 66f)

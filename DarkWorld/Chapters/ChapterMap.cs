@@ -379,7 +379,7 @@ namespace MercyMode.DarkWorld.Chapters
 				TextMap.DrawFountain(x, bottom, w, age);
 			foreach (DarkCast c in Cast)
 				if (c.Here && !DarkFoes.InBattle(c))
-					Actors.Add((c.Feet.Y, () => DrawSheet(c.Kind.Sheet, c.Feet, (c.Riled ? 2 : 0) + age / (c.Walking ? 7 : 18) % 2, c.Facing > 0)));
+					Actors.Add((c.Feet.Y, () => DrawSheet(c.Kind.Sheet, c.Feet - new Vector2(0f, c.Lift), (c.Riled ? 2 : 0) + age / (c.Walking ? 7 : 18) % 2, c.Facing > 0)));
 			foreach (var p in props)
 				Actors.Add((p.feet.Y, () => DrawSheet(p.what.Sheet, p.feet, 0, false)));
 			DrawActors(float.MinValue, DarkWorldSystem.Feet.Y);

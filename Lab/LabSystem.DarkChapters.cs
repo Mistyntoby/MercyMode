@@ -156,7 +156,7 @@ namespace MercyMode.Lab
 
 		/// <summary>
 		/// Not a test: writes down everything that every room of a chapter would draw, for tools/art/room_preview.py to make
-		/// pictures of. MERCYMODE_PICTURES: the chapter's class, and how many seeds (EmptyHouse 3).
+		/// pictures of. MERCYMODE_PICTURES: the chapter's class, and how many seeds (EmptyHouse 3), and which is the first (EmptyHouse 1 38).
 		/// </summary>
 		private IEnumerable DarkPictures()
 		{
@@ -168,7 +168,7 @@ namespace MercyMode.Lab
 			{
 				foreach (DarkChapter c in DarkChapters.All.Where(c => c.GetType().Name == want[0]))
 					foreach (string map in c.Maps)
-						for (int seed = 0; seed < int.Parse(want.ElementAtOrDefault(1) ?? "1"); seed++)
+						for (int seed = int.Parse(want.ElementAtOrDefault(2) ?? "0"), last = seed + int.Parse(want.ElementAtOrDefault(1) ?? "1"); seed < last; seed++)
 						{
 							DarkRecipe r = DarkRecipe.Sample(seed);
 							r.Map = map;
@@ -214,7 +214,7 @@ namespace MercyMode.Lab
 				.GroupBy(id => EnemyFamilies.For(Terraria.ID.ContentSamples.NpcsByNetId[id]).GetType()).Select(g => RoomFoes.Of(g.First())));
 			yield return IntoField();
 			DarkFoes.Only(DarkWorldSystem.Map, null);
-			foreach (FoeKind kind in kinds.DistinctBy(k => k.Name + k.Boss))
+			foreach (FoeKind kind in kinds.DistinctBy(k => k.Key))
 			{
 				Heal();
 				Check(DarkFoes.Challenge(new DarkCast { Key = "Lab", Kind = kind, Feet = DarkWorldSystem.Pos }), $"no battle with {kind}");
@@ -390,6 +390,10 @@ namespace MercyMode.Lab
 						if (who.Scenes.SelectMany(s => s.All()).Any(s => s.Fights))
 							flags.UnionWith(new[] { "beat:" + who.Key, "spared:" + who.Key });
 					}
+				// (By walking into them, or in the middle of a puzzle)
+				foreach (var (who, said) in m.Steps.Select(s => (s.who, s.scenes)).Concat(m.Gadgets.Select(g => (g.DoneBy, g.Scenes().ToArray()))))
+					if (who != null && said.Where(s => s != null).SelectMany(s => s.All()).Any(s => s.Fights))
+						flags.UnionWith(new[] { "beat:" + who.Key, "spared:" + who.Key });
 				flags.UnionWith(m.Gadgets.SelectMany(g => new[] { g.Flag, g.Misses }));
 				flags.UnionWith(Scenes(m).SelectMany(s => DarkStory.Names(s.Sets)));
 			}
@@ -480,7 +484,7 @@ namespace MercyMode.Lab
 		/// Every puzzle in a room played with real keys, from the first way in, one after another as they come. A gate that
 		/// waits for one opens for the next.
 		/// </summary>
-		private static void PlayPuzzles(DarkPlace place, ChapterMap m, string name)
+		private void PlayPuzzles(DarkPlace place, ChapterMap m, string name)
 		{
 			if (m.Gadgets.Count == 0)
 				return;
@@ -506,6 +510,8 @@ namespace MercyMode.Lab
 						}
 					}
 					PlayTicks(3, ref ticks);
+					if (g is HuntPuzzle)
+						Log($"    {name}: hunted down in {ticks / 60} s, eaten {DarkStory.Count(g.Misses)} times or seen");
 					Note(g.Solved || !g.Solution().Any(), $"{name}, {m.Name}: {g.Key} isn't solved after its own solution\n" + Picture(m));
 				}
 			}
@@ -625,7 +631,7 @@ namespace MercyMode.Lab
 		}
 
 		/// <summary>One room for each shared kind of puzzle, made up and played.</summary>
-		private static void PlaySharedPuzzles()
+		private void PlaySharedPuzzles()
 		{
 			string[] hall = { "################", "################", "################", "#..............#", "#..............#", "#..............#", "#..............#", "#P.............#", "#..............#", "#..............#", "################" };
 			for (int seed = 0; seed < 12; seed++)

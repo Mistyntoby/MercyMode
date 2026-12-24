@@ -331,8 +331,16 @@ namespace MercyMode.DarkWorld
 		}
 
 		/// <summary>The battle a scene ends in: with someone from the story, alone.</summary>
+		/// <summary>In the lab: what a fight with somebody comes to, without the fight.</summary>
+		internal static Action<DarkCast> LabFight;
+
 		public static bool Challenge(DarkCast who)
 		{
+			if (LabFight != null)
+			{
+				LabFight(who);
+				return true;
+			}
 			if (!Wanted || Fighting)
 				return false;
 			star = who;

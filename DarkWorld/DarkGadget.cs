@@ -23,6 +23,9 @@ namespace MercyMode.DarkWorld
 		/// <summary>What has to have happened elsewhere before it can be done, as flags; for whoever plays it by itself (the lab).</summary>
 		public string Needs;
 
+		/// <summary>Once it's solved, whoever's in charge has been dealt with, without a fight: the visit counts as spared.</summary>
+		public bool Settles;
+
 		protected DarkGadget(string key) => Key = key;
 
 		public string Flag => "solved:" + Key;

@@ -368,6 +368,12 @@ def longtable():
     for i in range(7):
         x = 90 + (i - 3) * 26.667
         p.oval(round(x) - 6, 11, 12, 4, L, line=None); p.box(round(x) - 3, 12, 6, 1, M)
+    return p
+
+
+def longtop():
+    """What stands on it till dinner's served."""
+    p = Draw(180, 36)
     p.shape([(43, 10), (45, 6), (50, 4), (56, 6), (58, 10)], G, line=GD); p.box(47, 6, 3, 1, W); p.box(41, 10, 20, 1, D)
     p.shape([(97, 10), (98, 5), (108, 5), (109, 10)], R, line=RD); p.fill([(97, 5), (100, 2), (106, 2), (109, 5), (108, 7), (105, 6), (102, 8), (99, 6)], W); p.box(95, 10, 17, 1, D); p.dots(RD, (103, 1), (103, 2))
     for x in (24, 131):
@@ -494,14 +500,35 @@ def iris():
     return p
 
 
+DIGITS = ('.#. ##. .#. .#. ###', '### ..# ### #.. ###', '### ..# .## ..# ###', '#.# #.# ### ..# ..#', '### #.. ### ..# ###',
+          '### #.. ### #.# ###', '### ..# ..# ..# ..#', '### #.# ### #.# ###', '### #.# ### ..# ###')
+
+
+def card(n):
+    """A bidding card, flat on the floor: 1 to 9, or its back."""
+    p = Draw(12, 10)
+    p.shape([(1, 1), (10, 1), (10, 8), (1, 8)], W if n else M, line=X)
+    if n:
+        for y, row in enumerate(DIGITS[n - 1].split()):
+            for x, on in enumerate(row):
+                if on == '#':
+                    p.dots(X, (4 + x, 2 + y))
+        p.box(2, 8, 8, 1, L); p.dots(R, (2, 2), (9, 2))
+    else:
+        p.path([(3, 3), (8, 6)], D); p.path([(8, 3), (3, 6)], D)
+    return p
+
+
 THINGS = dict(Bed=bed, Clock=clock, Bookcase=bookcase, Table=table, Chest=chest, Bench=bench, Pot=pot, Dresser=dresser, Stove=stove, Boxes=boxes, Statue=statue,
-              Door=door, Cupboard=cupboard, Barrel=barrel, Sofa=sofa, Coats=coats, Globe=globe, Candles=candles, Seat=seat, LongTable=longtable, RoundTable=roundtable, Leftovers=leftovers, Easel=easel, Pillar=pillar, **STAND, **VERSIONS)
+              Door=door, Cupboard=cupboard, Barrel=barrel, Sofa=sofa, Coats=coats, Globe=globe, Candles=candles, Seat=seat, LongTable=longtable, LongTop=longtop, RoundTable=roundtable, Leftovers=leftovers, Easel=easel, Pillar=pillar, **STAND, **VERSIONS)
 FLAT = dict(Rug=rug, Window=window, Shelf=shelf, Picture=picture, Lantern=lantern, **HANG,
             Gate=gate, SmallChest=smallchest, SmallChestOpen=lambda: smallchest(False), Eye0=lambda: portrait(0), Eye1=lambda: portrait(1), Eye2=lambda: portrait(2), EyeCloth=lambda: portrait(3), Iris=iris,
             Cushion=cushion, Feather0=lambda: feather(0), Feather1=lambda: feather(1), Feet0=lambda: feet(False), Feet1=lambda: feet(True), Glass=glass)
 # (Each on its own: a big room has two of them behind it, and no two rooms the same)
 for i, f in enumerate([cut(far, 0, 92), cut(far, 172, 96), cut(far_clock, 0, 92), cut(far_clock, 176, 64), cut(far_bed, 10, 62), cut(far_bed, 80, 170), *FARS]):
     FLAT[f'Far{i}'] = f
+for i in range(10):
+    FLAT[f'Card{i}'] = lambda i=i: card(i)
 for i in range(3):
     FLAT[f'Star{i}'] = lambda i=i: star(4 + i % 2, 11 + i)
 

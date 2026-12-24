@@ -75,6 +75,8 @@ namespace MercyMode.DarkWorld.Chapters
 		public void Along(ChapterMap m, Dresser things, string kinds, int most, bool against = false, bool star = false)
 		{
 			bool Floor(int x, int y) => m.At(x, y) is '.' or 'r';
+			// (The deep ones only where there's floor enough to walk round them, all the way along)
+			bool Deeper(float a, float b, int y) => Enumerable.Range((int)(a / DarkMap.Tile), (int)(b / DarkMap.Tile) - (int)(a / DarkMap.Tile) + 1).All(x => Floor(x, y));
 			var runs = new List<(int from, int to, int y)>();
 			for (int y = 1; y < m.Height - 1; y++)
 				for (int x = 0; x < m.Width; x++)
@@ -115,7 +117,7 @@ namespace MercyMode.DarkWorld.Chapters
 					bool Fits(DeckPiece q)
 					{
 						float mid = x + q.Across / 2f, foot = y * DarkMap.Tile + q.Deep - 2f;
-						if (q.Deep == 0 || x + q.Across > end || q.Deep > 20 && (against || !Floor(from, y + 3)) || !things.Free(mid, foot, q.Across + 6f, q.Tall))
+						if (q.Deep == 0 || x + q.Across > end || q.Deep > 20 && (against || !Deeper(x, x + q.Across, y + 3)) || !things.Free(mid, foot, q.Across + 6f, q.Tall))
 							return false;
 						for (int up = 1; up <= (q.Tall - q.Deep + 26) / DarkMap.Tile; up++)
 							for (int tx = (int)(x / DarkMap.Tile); tx <= (int)((x + q.Across) / DarkMap.Tile); tx++)

@@ -46,6 +46,8 @@ namespace MercyMode.DarkWorld
 				return;
 			foreach (DarkCast boss in place.Rooms.Values.OfType<ChapterMap>().SelectMany(m => m.Cast).Where(w => w.Kind.Boss))
 				all[r.Fountain - 1].Ending = DarkStory.Is("spared:" + boss.Key) ? "spared" : DarkStory.Is("beat:" + boss.Key) ? "beaten" : all[r.Fountain - 1].Ending;
+			if (string.IsNullOrEmpty(all[r.Fountain - 1].Ending) && place.Rooms.Values.SelectMany(m => m.Gadgets).Any(g => g.Settles && g.Solved))
+				all[r.Fountain - 1].Ending = "spared";
 		}
 
 		public override void ClearWorld() => Clear();
