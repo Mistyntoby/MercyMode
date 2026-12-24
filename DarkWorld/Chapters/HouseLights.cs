@@ -269,36 +269,33 @@ namespace MercyMode.DarkWorld.Chapters
 			return m;
 		}
 
+		/// <summary>
+		/// What's left of the house, along a long floor, and him in the middle of it. It's a hunt, and he's the one hunting,
+		/// till the player finds out that the portraits don't mind who it is that moves.
+		/// </summary>
 		private static ChapterMap KingsLarder(DarkRecipe r, Deck stock)
 		{
 			Dice dice = r.Dice("house/king");
-			var p = new FloorPlan(30, 16).Fill(5, 6, 24, 10).Fill(7, 11, 22, 11).Fill(14, 12, 15, 15).Fill(14, 15, 15, 15, '8').Fill(14, 0, 15, 5).Fill(14, 5, 15, 5, 'G').Fill(14, 0, 15, 0, '9').Put(15, 9, 'W').Put(18, 9, 'V');
+			const int Top = 7, Low = 12, Wide = 38;
+			var p = new FloorPlan(Wide, 17).Fill(3, Top, Wide - 4, Low).Fill(18, Low + 1, 19, 16).Fill(18, 16, 19, 16, '8').Fill(12, 0, 13, Top - 1).Fill(12, Top - 2, 13, Top - 2, 'G').Fill(12, 0, 13, 0, '9').Put(21, Top + 1, 'W').Put(25, Top + 2, 'V').Put(33, Top + 2, 'H');
 			ChapterMap m = night.Room("king", p.Rows);
 			m.Paper = 4;
 			m.Way('8', "steps").Way('9', "fountain");
 			m.Gate("beat:King|spared:King", "* (Locked. The key's inside him.)");
-			var things = Clear(m, dice, "WV");
-			// What's left of Monday to Thursday
-			string Left(string what) => what switch { "Leftovers1" => "* (Monday. He didn't like the wheel.)", "Leftovers2" => "* (Tuesday. It's the stairs.)", _ => "* (Spoons. One's been put back.)" };
-			string[] scraps = Deck.Row(dice, "Leftovers", 3, 3);
-			int n = 0;
-			foreach (int x in dice.Shuffle(new[] { 8, 11, 19, 22 }).Take(3))
-			{
-				float at = x * DarkMap.Tile + dice.Next(9), foot = 214f + dice.Next(7);
-				m.Stand(Big(scraps[n], 58, 12), at, foot, true, Left(scraps[n++]), "");
-				things.Take(at, foot, 66f, 39f);
-			}
-			// (Whatever the kitchen had)
-			stock.Along(m, things, "k", 5);
-			m.Put('W', new DarkCast
+			var things = Clear(m, dice, "V");
+			WatchPuzzle.Watcher At(int from, int n) => new(from, from + 7) { When = $"!hunt{n}" };
+			var watchers = new[] { At(3, 0), At(15, 1), At(27, 2) };
+			var king = new DarkCast
 			{
 				Key = "King", Kind = King, When = "!beat:King&!spared:King",
 				Scenes = new[]
 				{
-					new DarkScene { When = "met:King", Ask = "* (The king is looking at you.)", Yes = "Bow", No = "Back away", IfYes = new DarkScene("* SURGE: Oh, he LIKES you! Hold on\nto something!") { Fights = true }, IfNo = new DarkScene("* SURGE: Smart. He's still busy\nwith a wardrobe.") },
-					new DarkScene("* SURGE: Dude. You're not on the\nlist.", "* SURGE: The list is what he eats\nnext.", "* THE KING: ...", "* SURGE: ...Okay. Now you're on\nthe list.") { Sets = "met:King", Fights = true },
+					new DarkScene("* SURGE: Okay! OKAY! He'll stop!\nHe can't stop! Hold ON!") { When = "solved:hunt", Fights = true },
+					new DarkScene("* (A dent, in the shape of a king.)") { When = "met:King" },
+					new DarkScene("* SURGE: Dude. RUN."),
 				},
-			});
+			};
+			m.Put('W', king);
 			m.Put('V', new DarkCast
 			{
 				Key = "KingAfter", Kind = King, When = "spared:King",
@@ -307,6 +304,54 @@ namespace MercyMode.DarkWorld.Chapters
 					new DarkScene("* SURGE: He says sorry about the\nstairs. He's keeping the spoon.", "* SURGE: Nobody told him about\ndinner. There's DINNER?"),
 				},
 			});
+			float Foot(int n) => (watchers[n].From + watchers[n].To + 1) * DarkMap.Tile / 2f;
+			var hunt = new HuntPuzzle("hunt", king, watchers)
+			{
+				Row = Low - 1, Starts = "met:King", Floor = new RectangleF(3 * DarkMap.Tile + 22f, Top * DarkMap.Tile + 24f, (Wide - 6) * DarkMap.Tile - 44f, (Low - Top + 1) * DarkMap.Tile - 28f),
+				DoneBy = king,
+				Caught = new[]
+				{
+					new DarkScene("* (The portrait looks at the king.)\n* (The king coughs up a stair.)", "* SURGE: Dude! It can't tell who's\nwho! It only sees who MOVES!"),
+					new DarkScene("* (He coughs up Tuesday.)", "* SURGE: He's not mad. He's just\nfaster when he's empty."),
+				},
+				Grabbed = new[]
+				{
+					new DarkScene("* (He eats you.)\n* (He doesn't like you.)", "* SURGE: He says you taste of\noutside.") { When = "missed:hunt=1" },
+					new DarkScene("* (He eats you.)\n* (It's roomy. There's a lamp.)", "* SURGE: The portraits like you,\nman. Go and stand by one!") { When = "missed:hunt=2" },
+					new DarkScene("* (He eats you. You're used to it.)", "* SURGE: Let him COME to you! He\ncan't stand still! You can!") { When = "missed:hunt=3" },
+					new DarkScene("* (He eats you, out of habit.)"),
+				},
+				Done = new DarkScene("* (Every eye in the room is on him.)", "* THE KING: ...", "* SURGE: He says it was like that\nwhen he got here.")
+				{
+					Then = new DarkScene("* SURGE: He's backing up. Oh no.\nHe's going to take a RUN at it!") { Fights = true },
+				},
+				Wrong = new[] { new DarkScene("* (It saw you.)\n* (The king got away with it.)") { When = "missed:hunt<=2" } },
+			};
+			Portraits(hunt, n => new Vector2(Foot(n), Top * DarkMap.Tile - 46f), Top * DarkMap.Tile, (Low + 1) * DarkMap.Tile);
+			for (int n = 0; n < 3; n++)
+				things.Take(Foot(n), Top * DarkMap.Tile - 46f, 56f, 46f);
+			m.With(hunt);
+			// He's seen them. That's all it takes
+			for (int x = 3; x < Wide - 3; x++)
+				m.Steps.Add((new RectangleF(x * DarkMap.Tile, Low * DarkMap.Tile, DarkMap.Tile, DarkMap.Tile), new[]
+				{
+					new DarkScene("* SURGE: Dude. You're not on the\nlist.", "* SURGE: The list is what he eats\nnext.", "* THE KING: ...", "* SURGE: ...Okay. Now you're on\nthe list.")
+					{
+						When = "!met:King",
+						Then = new DarkScene("* SURGE: He's only taking a run-up.", "* SURGE: RUN!") { Moves = new[] { DarkMove.Walk("King", 'H', 2.5f), DarkMove.Wait(20) }, Sets = "met:King" },
+					},
+				}, king));
+			// What's left of Monday to Thursday, up against the wall
+			string Left(string what) => what switch { "Leftovers1" => "* (Monday. He didn't like the wheel.)", "Leftovers2" => "* (Tuesday. It's the stairs.)", _ => "* (Spoons. One's been put back.)" };
+			string[] scraps = Deck.Row(dice, "Leftovers", 3, 3);
+			int k = 0;
+			foreach (int x in new[] { 6, 23, 32 })
+			{
+				float at = x * DarkMap.Tile + dice.Next(9), foot = Top * DarkMap.Tile + 9f + dice.Next(3);
+				m.Stand(Big(scraps[k], 58, 12), at, foot, true, Left(scraps[k++]), "");
+				things.Take(at, foot, 66f, 39f);
+			}
+			stock.Along(m, things, "k", 2);
 			Finish(m, things, dice, stock, "kh", 1, 9);
 			return m;
 		}

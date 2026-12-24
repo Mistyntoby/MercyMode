@@ -480,7 +480,7 @@ namespace MercyMode.Lab
 		/// Every puzzle in a room played with real keys, from the first way in, one after another as they come. A gate that
 		/// waits for one opens for the next.
 		/// </summary>
-		private static void PlayPuzzles(DarkPlace place, ChapterMap m, string name)
+		private void PlayPuzzles(DarkPlace place, ChapterMap m, string name)
 		{
 			if (m.Gadgets.Count == 0)
 				return;
@@ -506,6 +506,8 @@ namespace MercyMode.Lab
 						}
 					}
 					PlayTicks(3, ref ticks);
+					if (g is HuntPuzzle)
+						Log($"    {name}: hunted down in {ticks / 60} s, eaten {DarkStory.Count(g.Misses)} times or seen");
 					Note(g.Solved || !g.Solution().Any(), $"{name}, {m.Name}: {g.Key} isn't solved after its own solution\n" + Picture(m));
 				}
 			}
@@ -625,7 +627,7 @@ namespace MercyMode.Lab
 		}
 
 		/// <summary>One room for each shared kind of puzzle, made up and played.</summary>
-		private static void PlaySharedPuzzles()
+		private void PlaySharedPuzzles()
 		{
 			string[] hall = { "################", "################", "################", "#..............#", "#..............#", "#..............#", "#..............#", "#P.............#", "#..............#", "#..............#", "################" };
 			for (int seed = 0; seed < 12; seed++)

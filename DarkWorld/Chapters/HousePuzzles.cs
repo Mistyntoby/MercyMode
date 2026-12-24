@@ -384,7 +384,7 @@ namespace MercyMode.DarkWorld.Chapters
 	/// A stretch of hall that's watched. Portraits open and shut their eyes, each in its own time, and while one's open nothing
 	/// in its stretch may move. Whoever does is walked back to the last place that isn't watched.
 	/// </summary>
-	public sealed class WatchPuzzle : TileGadget
+	public class WatchPuzzle : TileGadget
 	{
 		/// <summary>
 		/// One portrait: from which tile to which it watches (columns, both included), and its time: shut for so many ticks,
@@ -411,12 +411,16 @@ namespace MercyMode.DarkWorld.Chapters
 		public Action<int, Vector2, int> DrawCushion;
 
 		/// <summary>Ticks of warning, and of forgiveness.</summary>
-		private const int Warn = 26, Grace = 5;
-		private int clock, dust, moved;
+		protected const int Warn = 26, Grace = 5;
+		protected int clock;
+		private int dust, moved;
 		private readonly int[] hit;
-		private Vector2 safe, last;
+		protected Vector2 safe;
+		private Vector2 last;
 		private bool back;
 		private int seen = -1;
+		/// <summary>On their way back to where it isn't watched.</summary>
+		protected bool Back => back;
 
 		public WatchPuzzle(string key, int end, Point[] cushions, params Watcher[] eyes) : base(key)
 		{
@@ -432,7 +436,7 @@ namespace MercyMode.DarkWorld.Chapters
 		}
 
 		/// <summary>How long it stays shut from now (0: it's open), and how long it's been open.</summary>
-		private (int shut, int open) State(Watcher e, int at)
+		protected virtual (int shut, int open) State(Watcher e, int at)
 		{
 			if (!DarkStory.Is(e.When))
 				return (9999, 0);
@@ -454,7 +458,7 @@ namespace MercyMode.DarkWorld.Chapters
 			}
 		}
 
-		private bool In(Watcher e, Vector2 feet) => feet.X >= e.From * T && feet.X < (e.To + 1) * T;
+		protected bool In(Watcher e, Vector2 feet) => feet.X >= e.From * T && feet.X < (e.To + 1) * T;
 
 		public override bool Holds(ref Vector2 feet, Way? held)
 		{
@@ -562,6 +566,199 @@ namespace MercyMode.DarkWorld.Chapters
 					yield return PuzzleStep.Wait(1);
 				else
 					yield return PuzzleStep.Hold(Way.Right, 2);
+			}
+		}
+	}
+
+	/// <summary>
+	/// Watched the other way round: somebody's after the player, and he can't keep still. A portrait opens its eye a while
+	/// after they've come into its stretch. If they stand still then and he's in there with them, it's him that's caught.
+	/// That portrait has seen enough; it takes every one of them. If he gets to them first, they start again.
+	/// </summary>
+	public sealed class HuntPuzzle : WatchPuzzle
+	{
+		/// <summary>Who's hunting, and what starts it (a flag).</summary>
+		public readonly DarkCast Hunter;
+		public string Starts;
+		/// <summary>Said when he's been caught by one, two of them (the last is <see cref="DarkGadget.Done"/>), and when he got there first.</summary>
+		public DarkScene[] Caught = Array.Empty<DarkScene>(), Grabbed = Array.Empty<DarkScene>();
+		/// <summary>A portrait shuts for so long after they come in, and looks for so long.</summary>
+		public int Shut = 84, Open = 46;
+		/// <summary>Where he can go: his feet, in map pixels.</summary>
+		public RectangleF Floor;
+
+		private const int Air = 22, Ground = 12, Reach = 25;
+		private readonly int[] clocks;
+		private readonly Vector2 seat;
+		/// <summary>
+		/// Where he takes his run from (he's at his own mark till it starts): the end of the floor that's furthest from the
+		/// portraits that are left, so there's always one to get to before he does.
+		/// </summary>
+		private Vector2 Lair
+		{
+			get
+			{
+				var left = Eyes.Where(e => DarkStory.Is(e.When)).ToList();
+				float middle = Floor.X + Floor.W / 2f;
+				bool right = left.Count == Eyes.Length || left.Count > 0 && left.Average(e => (e.From + e.To + 1) * T / 2f) <= middle;
+				return new Vector2(right ? Floor.X + Floor.W : Floor.X, Floor.Y + 20f);
+			}
+		}
+		private Vector2 start, hop;
+		private int beat, dazed, taken;
+		private bool grabbed;
+
+		public HuntPuzzle(string key, DarkCast hunter, params Watcher[] eyes) : base(key, 9999, null, eyes)
+		{
+			(Hunter, seat, clocks) = (hunter, hunter.Feet, new int[eyes.Length]);
+		}
+
+		private string Had(int n) => $"{Key}{n}";
+		private int Left => Eyes.Count(e => DarkStory.Is(e.When));
+		private bool On => !Solved && Hunter.Here && DarkStory.Is(Starts);
+
+		public override void Enter()
+		{
+			base.Enter();
+			start = DarkWorldSystem.Pos;
+			if (!Solved)
+				for (int n = 0; n < Eyes.Length; n++)
+					DarkStory.Set("!" + Had(n));
+			Begin();
+		}
+
+		private void Begin()
+		{
+			(beat, dazed, grabbed, hop) = (0, 90, false, Vector2.Zero);
+			(Hunter.Feet, Hunter.Lift, Hunter.Riled) = (DarkStory.Is(Starts) && !Solved ? Lair : seat, 0f, false);
+			Array.Clear(clocks);
+		}
+
+		protected override (int shut, int open) State(Watcher e, int at)
+		{
+			int n = Array.IndexOf(Eyes, e), now = clocks[n] + at - clock;
+			return !DarkStory.Is(e.When) || !On ? (9999, 0) : now < Shut ? (Shut - now, 0) : (0, now - Shut + 1);
+		}
+
+		public override bool Holds(ref Vector2 feet, Way? held)
+		{
+			if (grabbed)
+			{
+				Vector2 d = start - feet;
+				if (d.Length() > 5f)
+				{
+					feet += Vector2.Normalize(d) * 5f;
+					return true;
+				}
+				feet = start;
+				Begin();
+				safe = start;
+				DarkStory.SetCount(Misses, DarkStory.Count(Misses) + 1);
+				DarkStory.Play(DarkStory.Pick(Grabbed));
+				return true;
+			}
+			return base.Holds(ref feet, held);
+		}
+
+		public override void Update(Vector2 feet, bool walking, Way? held)
+		{
+			if (!On || DarkStory.AllOpen)
+				return;
+			for (int n = 0; n < Eyes.Length; n++)
+				clocks[n] = !DarkStory.Is(Eyes[n].When) || !In(Eyes[n], feet) && clocks[n] < Shut ? 0 : clocks[n] >= Shut + Open ? 0 : clocks[n] + 1;
+			base.Update(feet, walking, held);
+			if (Back)
+				return;
+			Hunt(feet);
+		}
+
+		private void Hunt(Vector2 feet)
+		{
+			Hunter.Riled = true;
+			if (dazed > 0)
+			{
+				dazed--;
+				Hunter.Lift = 0f;
+				return;
+			}
+			// (He doesn't fit through a door: he goes back to his dinner, and there's room to come in again)
+			bool door = feet.Y > Floor.Y + Floor.H + T;
+			Vector2 to = (door ? Lair : feet) - Hunter.Feet;
+			if (door && to.Length() < 4f)
+				return;
+			if (!door && Math.Abs(to.X) < Reach && Math.Abs(to.Y) < 15f)
+			{
+				grabbed = true;
+				Noise("hurt", SoundID.NPCHit1);
+				return;
+			}
+			int at = beat++ % (Air + Ground);
+			if (at == 0)
+			{
+				// (Hungrier every time, and he lets somebody off who keeps getting eaten)
+				float fast = 1.35f + 0.14f * (Eyes.Length - Left) - 0.12f * Math.Min(4, DarkStory.Count(Misses));
+				hop = Vector2.Normalize(to) * Math.Min(fast, to.Length() / Air);
+				Hunter.Facing = to.X < 0f ? -1 : 1;
+			}
+			if (at < Air)
+			{
+				Vector2 f = Hunter.Feet + hop;
+				Hunter.Feet = new Vector2(MathHelper.Clamp(f.X, Floor.X, Floor.X + Floor.W), MathHelper.Clamp(f.Y, Floor.Y, Floor.Y + Floor.H));
+			}
+			Hunter.Lift = at < Air ? 13f * (float)Math.Sin(Math.PI * at / Air) : 0f;
+			if (at == Air)
+				Noise("noise", SoundID.Item167 with { Volume = 0.3f });
+			int by = Array.FindIndex(Eyes, e => In(e, Hunter.Feet) && State(e, clock).open > Grace);
+			if (by < 0)
+				return;
+			DarkStory.Set(Had(by));
+			(dazed, Hunter.Lift) = (120, 0f);
+			Noise("alert", SoundID.Item16);
+			if (Left == 0)
+				Solve();
+			else
+				DarkStory.Play(Caught.ElementAtOrDefault(Eyes.Length - Left - 1));
+		}
+
+		public override IEnumerable<DarkScene> Scenes() => base.Scenes().Concat(Caught).Concat(Grabbed);
+
+		/// <summary>(There's no list of steps for this: into a stretch, and out again on the far side if he'd be there too soon.)</summary>
+		public override IEnumerable<PuzzleStep> Solution()
+		{
+			if (!DarkStory.Is(Starts))
+				yield return PuzzleStep.Walk(Middle(new Point(Eyes[1].From + 5, Row)));
+			for (int go = 0; go < 20000 && !Solved; go++)
+			{
+				Vector2 feet = DarkWorldSystem.Pos, him = Hunter.Feet;
+				Watcher here = Eyes.FirstOrDefault(e => In(e, feet) && DarkStory.Is(e.When));
+				float far = Vector2.Distance(feet, him);
+				if (here != null && (State(here, clock).shut < 6 || far > 74f))
+				{
+					yield return PuzzleStep.Wait(1);
+					continue;
+				}
+				if (feet.Y > Floor.Y + Floor.H + T * 0.7f)
+				{
+					yield return far > 120f ? PuzzleStep.Hold(Way.Up, 3) : PuzzleStep.Wait(3);
+					continue;
+				}
+				// Round him: a circle's always longer than the way he comes
+				float most = float.MinValue;
+				Way go0 = Way.Left;
+				foreach (Way w in Ways)
+				{
+					Vector2 by = Dir(w).ToVector2() * 10f, at = feet + by;
+					if (Map.Blocked(DarkWorldSystem.Box(at)) || Map.ExitAt(DarkWorldSystem.Box(at)) != null)
+						continue;
+					// (To the far end of the one that's furthest from him: then he comes all the way through it)
+					Watcher aim = Eyes.Where(e => DarkStory.Is(e.When)).OrderByDescending(e => Math.Abs((e.From + e.To + 1) * T / 2f - him.X)).First();
+					float want = Math.Abs((him.X > feet.X ? aim.From * T + 24f : (aim.To + 1) * T - 24f) - at.X);
+					float middle = Math.Abs(at.X - (Floor.X + Floor.W / 2f));
+					float worth = far > 90f ? -want : Vector2.Distance(at, him) * 3f - middle * 0.35f - want * 0.2f;
+					if (worth > most)
+						(most, go0) = (worth, w);
+				}
+				yield return PuzzleStep.Hold(go0, 3);
 			}
 		}
 	}
