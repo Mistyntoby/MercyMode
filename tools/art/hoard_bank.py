@@ -268,7 +268,7 @@ def crate(p, x, y, w=10, h=10):
 # What's in here is out of Terraria, so it's made the way that is: four or five tones, clumps and grain in it, light from the
 # upper left, blocks that grow into one another. All of it's drawn here, and duller than the people.
 DIRT = ('#b88a64', '#9a6e4e', '#7c563e', '#5c3e30', '#38262a')
-BARK = ('#c89c6c', '#a87c54', '#865e42', '#624234', '#3a282a')
+BARK = ('#cc9468', '#ac7050', '#8a503e', '#603430', '#3a2028')
 OURO = ('#f0dca0', '#d4ae5c', '#ac8044', '#7c5638', '#432e2c')
 TW = 9  # one block
 
@@ -346,30 +346,35 @@ def bars():
 
 
 CHAIR = [
-    'kkk.......',
-    'k01k......',
-    'k12k......',
-    'k02k......',
-    'k12kkkkkk.',
-    'k010001112k',
-    'k1222223333k',
-    'kkk2kkkk2kk',
-    '..k1k..k2k',
-    '..k2k..k3k',
-    '..k2k..k3k',
-    '..kkk..kkk']
+    '.kkk..........',
+    'k001k.........',
+    'k012k.........',
+    'k0k2k.........',
+    'k0k2k.........',
+    'k0k2k.........',
+    'k012k.........',
+    'k012kkkkkkkkk.',
+    'k0100000000112',
+    'k0111111111122',
+    'k222222222223k',
+    '.k12kkkkkk12k.',
+    '.k12k....k12k.',
+    '.k12k....k12k.',
+    '.k13k....k13k.',
+    '.k23k....k23k.',
+    '.kkkk....kkkk.']
 
 
 def chairs():
-    """A tower of them, and not a straight one."""
-    p = Draw(44, 50); pallet(p, 30, 44)
+    """Three of them: two back to back, and one upside down on a seat, which is how you know they're closed."""
+    p = Draw(52, 50); pallet(p, 42, 44)
     to = {**{str(i): c for i, c in enumerate(BARK)}, 'k': BARK[4]}
-    for j in range(5):
-        x, y = 8 + (0, 2, 0, 3, 1)[j], 33 - j * 7
-        for b, row in enumerate(CHAIR):
+    def one(x, y, flip=False, over=False):
+        for b, row in enumerate(CHAIR[::-1] if over else CHAIR):
             for a, c0 in enumerate(row):
-                if c0 != '.': p.box(x + (a if j % 2 == 0 else 11 - a), y + b, 1, 1, to[c0])
-    tag(p, 26, 18)
+                if c0 != '.': p.box(x + (13 - a if flip else a), y + b, 1, 1, to[c0])
+    one(3, 27); one(9, 25, True, True); one(24, 27, True)
+    tag(p, 31, 17)
     return p
 
 
@@ -388,7 +393,7 @@ SMALL = {
 
 
 def small(p, what, x, foot):
-    rows, a, b, d = SMALL[what]; to = {'a': a, 'b': b, 'c': d, 'k': '#2a1c24', 'w': '#dcd4c0', 'y': '#ecc878'}
+    rows, a, b, d = SMALL[what]; to = {'a': a, 'b': b, 'c': d, 'k': K, 'w': '#dcd4c0', 'y': '#ecc878'}
     for j, row in enumerate(rows):
         for i, ch in enumerate(row):
             if ch != '.': p.box(x + i, foot - len(rows) + j, 1, 1, to[ch])
@@ -399,9 +404,9 @@ def shelf(k):
     """Everything else, in jars. One's got a roof, one's missing its side, one's a ladder short of falling down."""
     p = Draw(58, 58); q = random.Random(k)
     lo, hi = {0: (2, 54), 1: (7, 44), 2: (2, 54), 3: (2, 54)}[k]
-    p.slab(lo, 8, hi, 50, V2); p.box(lo + 2, 11, hi - 4, 44, K)
-    if k == 0: p.shape([(0, 9), (29, 0), (57, 9)], V1); p.path([(3, 8), (29, 1)], V0)
-    elif k == 1: p.shape([(5, 9), (8, 2), (49, 2), (52, 9)], V1); p.oval(24, 0, 10, 8, V0); p.box(28, 3, 2, 3, V3)
+    p.slab(lo, 8, hi, 50, V2); p.box(lo + 1, 9, 1, 48, V1); p.box(lo + 2, 11, hi - 4, 44, K)
+    if k == 0: p.shape([(0, 9), (29, 0), (57, 9)], V1); p.path([(3, 8), (29, 1)], V0); p.box(1, 9, 56, 1, V2); p.path([(31, 2), (55, 8)], V2)
+    elif k == 1: p.shape([(5, 9), (8, 2), (49, 2), (52, 9)], V1); p.box(6, 8, 46, 2, V2); p.box(8, 2, 41, 1, V0); p.oval(24, 0, 10, 8, V1); p.oval(25, 1, 7, 5, V0, line=None); p.box(28, 3, 2, 3, V3)
     elif k == 2:
         for x in (4, 14, 41): crate(p, x, 0 if x == 14 else 1, 9, 9)
     else: p.p.im.paste((0, 0, 0, 0), (40, 8, 58, 24)); p.box(39, 11, 1, 13, K)
@@ -422,14 +427,14 @@ def shelf(k):
     whole, p = p, Draw(58, 50)
     # the one good thing
     if k == 3:
-        p.slab(22, 17, 12, 3, V1); p.shape([(20, 30), (20, 22), (23, 20), (33, 20), (36, 22), (36, 30)], PAPER); p.box(27, 28, 3, 2, V2); p.box(22, 23, 1, 5, '#ffffff')
+        p.slab(22, 17, 12, 3, V1); p.shape([(20, 30), (20, 22), (23, 20), (33, 20), (36, 22), (36, 30)], PAPER); p.box(27, 28, 3, 2, V2); p.box(22, 23, 1, 5, '#ffffff'); p.box(34, 23, 2, 7, W1); p.box(22, 29, 12, 1, W1); p.box(22, 18, 12, 1, V2)
     elif k == 0:
-        p.shape([(16, 26), (43, 25), (38, 31), (21, 31)], V0); p.path([(19, 28), (39, 27)], V1); p.path([(26, 20), (34, 30)], V1)
+        p.shape([(16, 26), (43, 25), (38, 31), (21, 31)], V0); p.path([(19, 28), (39, 27)], V1); p.path([(26, 20), (34, 30)], V1); p.path([(21, 31), (38, 31)], V2); p.path([(19, 29), (39, 29)], V1)
     elif k == 1:
-        p.slab(18, 20, 22, 12, PAPER); p.box(27, 21, 4, 10, V1); p.path([(20, 23), (25, 23)], V1)
+        p.slab(18, 20, 22, 12, PAPER); p.box(27, 21, 4, 10, V1); p.path([(20, 23), (25, 23)], V1); p.box(37, 21, 2, 10, W1); p.box(19, 30, 20, 1, W1); p.box(30, 21, 1, 10, V2); p.box(27, 21, 1, 10, V0)
     else:
         for x in (22, 32): p.oval(x, 17, 5, 5, V0)
-        p.oval(22, 18, 15, 10, V0); p.oval(23, 25, 13, 7, V0); p.dots(K, (27, 22), (31, 22), (29, 24)); p.box(28, 26, 4, 2, PAPER)
+        p.oval(22, 18, 15, 10, V0); p.oval(23, 25, 13, 7, V0); p.dots(K, (27, 22), (31, 22), (29, 24)); p.box(28, 26, 4, 2, PAPER); p.path([(35, 21), (35, 25)], V1); p.path([(25, 31), (34, 31), (35, 28)], V1); p.box(26, 30, 8, 1, V1)
     whole.p.im.alpha_composite(p.p.im, (0, 8)); return whole
 
 
