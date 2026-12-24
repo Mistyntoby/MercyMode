@@ -356,9 +356,10 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Cast.Add(brimful);
 			m.With(new BarredDoors("bars", brimful)
 			{
+				Settles = true,
 				DoneBy = brimful,
 				Again = new DarkScene($"* MR. BRIMFUL: {n}! You went out\nALREADY! Was it not ENOUGH?", "* MR. BRIMFUL: I've put the bars\nback. I've oiled my KNEES.", "* (One lifts from the left end.\nThe other from the right.)") { Sets = "met:Brimful" },
-				Hello = new DarkScene($"* MR. BRIMFUL: {n}! You're not out,\nI'm LOOKING at you!", "* MR. BRIMFUL: Do you know what's\nout there? HANDS. They'd pick\nyou UP!", "* MR. BRIMFUL: These bars stay\nDOWN. And I stay HERE.", "* (One lifts from the left end.\nThe other from the right.)") { Sets = "met:Brimful" },
+				Hello = new DarkScene($"* MR. BRIMFUL: {n}! You're not\nout, I'm LOOKING at you!", "* MR. BRIMFUL: Do you know what's\nout there? HANDS. They'd pick\nyou UP!", "* MR. BRIMFUL: These bars stay\nDOWN. And I stay HERE.", "* (One lifts from the left end.\nThe other from the right.)") { Sets = "met:Brimful" },
 				Ran = new[]
 				{
 					new DarkScene("* MR. BRIMFUL: DOWN! Hff. I\nhaven't run since... I haven't\nrun.", "* MR. BRIMFUL: But I'm awake now!\nI'll be there before you are!\nHff. EVERY time!"),

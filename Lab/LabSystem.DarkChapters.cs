@@ -156,7 +156,7 @@ namespace MercyMode.Lab
 
 		/// <summary>
 		/// Not a test: writes down everything that every room of a chapter would draw, for tools/art/room_preview.py to make
-		/// pictures of. MERCYMODE_PICTURES: the chapter's class, and how many seeds (EmptyHouse 3).
+		/// pictures of. MERCYMODE_PICTURES: the chapter's class, and how many seeds (EmptyHouse 3), and which is the first (EmptyHouse 1 38).
 		/// </summary>
 		private IEnumerable DarkPictures()
 		{
@@ -168,7 +168,7 @@ namespace MercyMode.Lab
 			{
 				foreach (DarkChapter c in DarkChapters.All.Where(c => c.GetType().Name == want[0]))
 					foreach (string map in c.Maps)
-						for (int seed = 0; seed < int.Parse(want.ElementAtOrDefault(1) ?? "1"); seed++)
+						for (int seed = int.Parse(want.ElementAtOrDefault(2) ?? "0"), last = seed + int.Parse(want.ElementAtOrDefault(1) ?? "1"); seed < last; seed++)
 						{
 							DarkRecipe r = DarkRecipe.Sample(seed);
 							r.Map = map;
