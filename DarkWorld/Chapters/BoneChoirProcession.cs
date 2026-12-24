@@ -212,7 +212,7 @@ namespace MercyMode.DarkWorld.Chapters
 			};
 			m.Put('B', presto);
 			var ticker = new Strip($"BoneChoir/{hue.Name}/Ticker", 3);
-			m.With(new CandleTime("lights", new[] { new Point(3, 7), new Point(10, 7), new Point(4, 9), new Point(6, 10), new Point(9, 10) }, 28, 64, hue)
+			m.With(new CandleTime("lights", new[] { new Point(3, 7), new Point(10, 7), new Point(4, 9), new Point(5, 11), new Point(10, 11) }, 28, 64, hue)
 			{
 				DrawArm = n =>
 				{
@@ -252,7 +252,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Wake(DarkRecipe r, Hue hue)
 		{
 			var m = new ChapterMap("wake", hue.Room, Plan(27, 15, (3, 6, 23, 11, '.'), (6, 8, 17, 10, 'r'), (11, 12, 12, 14, 'r'), (11, 14, 12, 14, '2'), (19, 3, 22, 5, '.'), (19, 3, 22, 3, 'f'), (20, 3, 21, 3, 'F'),
-				(5, 9, 5, 9, 'A'), (18, 8, 18, 8, 'U'), (14, 8, 14, 8, 'M'), (19, 11, 19, 11, 'C'), (22, 9, 22, 9, 'P'), (15, 11, 15, 11, 'T'), (13, 9, 13, 9, '.'), (10, 8, 10, 8, 'x'), (12, 10, 12, 10, 'y'), (10, 10, 10, 10, 'z')));
+				(5, 9, 5, 9, 'A'), (17, 7, 17, 7, 'U'), (14, 8, 14, 8, 'M'), (19, 11, 19, 11, 'C'), (22, 9, 22, 9, 'P'), (15, 11, 15, 11, 'T'), (13, 9, 13, 9, '.'), (10, 8, 10, 8, 'x'), (12, 10, 12, 10, 'y'), (10, 10, 10, 10, 'z')));
 			m.Way('2', "crypt");
 			m.Hang(hue.Big("Bunting"), 200f, 92f);
 			m.Stand(hue.Big("Buffet", 100, 14), 130f, 134f, true, "* (Sandwiches, cut into little coffins. Somebody's had the lids off.)", "").Stand(hue.Big("Cake", 36, 10), 218f, 134f, true, "* (REST IN PIECES, in icing.)\n* (There are thirty-nine left.)", "");
