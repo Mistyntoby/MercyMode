@@ -310,6 +310,7 @@ namespace MercyMode.Battle
 				Soul = inner.Soul;
 				Scripted = inner.Scripted;
 				WaitForBullets = inner.WaitForBullets;
+				Limp = inner.Limp;
 			}
 
 			public override void Update(BattleSystem battle, int tick)

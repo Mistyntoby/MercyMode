@@ -478,6 +478,20 @@ namespace MercyMode.Lab
 		private static IEnumerable<DarkScene> Scenes(DarkMap m) =>
 			m.Things.Where(t => t.Scenes != null).SelectMany(t => t.Scenes).Concat(m.Steps.SelectMany(s => s.scenes)).Concat(m.Gadgets.SelectMany(g => g.Scenes())).SelectMany(s => s.All());
 
+		/// <summary>The film of The Hoard without a camera: the whole of it on the keys, for a few rooms upstairs (MERCYMODE_DEMO_SEED for one).</summary>
+		private IEnumerable DarkFilmRun()
+		{
+			foreach (int seed in int.TryParse(Environment.GetEnvironmentVariable("MERCYMODE_DEMO_SEED"), out int one) ? new[] { one } : new[] { 3, 11 })
+			foreach (string way in Environment.GetEnvironmentVariable("MERCYMODE_DEMO_MAP") is string only ? new[] { only } : new[] { "customer", "deposit", "night" })
+			{
+				foreach (object o in DarkFilm.Play(l => Log("    " + l), seed, way))
+					yield return o;
+				Check(DarkFilm.Arrived, $"{way} {seed} didn't get to the fountain");
+				DarkFountain.Reset();
+				yield return Wait(30);
+			}
+		}
+
 		// ---------------------------------------------------------------- playing the puzzles
 
 		/// <summary>

@@ -49,6 +49,8 @@ namespace MercyMode.Battle
 		public bool Scripted;
 		/// <summary>The turn isn't over until every harmful bullet is gone (blocked, dodged or off the screen).</summary>
 		public bool WaitForBullets;
+		/// <summary>The SOUL goes slowly the whole turn, as if X were held.</summary>
+		public bool Limp;
 		public abstract void Update(BattleSystem battle, int tick);
 	}
 

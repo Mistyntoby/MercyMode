@@ -85,6 +85,8 @@ namespace MercyMode.Lab
 					"puzzles" => DarkShow.Play(Shown, Log).GetEnumerator(),
 					"play" when Shown.Count == 1 => InTurn(DarkShow.Play(Shown, Log).GetEnumerator(), LookDemo()),
 					"costumes" => CostumesDemo(),
+					"hoard" => DarkFilm.Play(Log).GetEnumerator(),
+					"hoard-look" => DarkFilm.Look(Log).GetEnumerator(),
 					"tour" => DarkTour.Play(Log).GetEnumerator(),
 					_ => DarkWorldDemo(),
 				};

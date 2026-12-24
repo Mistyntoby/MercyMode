@@ -201,7 +201,8 @@ namespace MercyMode.Lab
 		private static IEnumerable Follow(Leg leg)
 		{
 			var keys = DarkWorldSystem.ScriptKeys;
-			int at = 0;
+			int at = 0, still = 0;
+			Vector2 before = Vector2.Zero;
 			for (int i = 0; i < 60 * 90 && at < leg.Path.Count && DarkWorldSystem.Map == leg.Map && DarkWorldSystem.Active; i++)
 			{
 				Vector2 pos = DarkWorldSystem.Pos;
@@ -215,21 +216,40 @@ namespace MercyMode.Lab
 				if (at >= leg.Path.Count)
 					break;
 				Vector2 d = leg.Path[at] - pos;
+				// (Caught on a corner by less than a pixel or so: then exactly)
+				still = pos == before ? still + 1 : 0;
+				before = pos;
+				float near = still > 10 ? 0.4f : 1f;
 				keys.Clear();
-				if (d.X > 1f)
+				if (d.X > near)
 					keys.Add(Keys.Right);
-				else if (d.X < -1f)
+				else if (d.X < -near)
 					keys.Add(Keys.Left);
-				if (d.Y > 1f)
+				if (d.Y > near)
 					keys.Add(Keys.Down);
-				else if (d.Y < -1f)
+				else if (d.Y < -near)
 					keys.Add(Keys.Up);
 				yield return null;
 			}
 			// A door is a box to walk into: a little further the same way
 			if (leg.Then == Then.Door)
-				for (int i = 0; i < 30 && DarkWorldSystem.Map == leg.Map; i++)
+			{
+				Vector2 end = leg.Path[^1], way = leg.Path.Count > 1 ? end - leg.Path[^2] : Vector2.Zero;
+				for (int i = 0; i < 40 && DarkWorldSystem.Map == leg.Map && DarkWorldSystem.Active; i++)
+				{
+					// (Straight at it: a pixel to one side and they're pushing against its frame)
+					Vector2 off = end - DarkWorldSystem.Pos;
+					if (i > 8 && way != Vector2.Zero)
+					{
+						keys.Clear();
+						keys.Add(way.X > 0f ? Keys.Right : way.X < 0f ? Keys.Left : way.Y > 0f ? Keys.Down : Keys.Up);
+						float side = way.X != 0f ? off.Y : off.X;
+						if (Math.Abs(side) > 0.4f)
+							keys.Add(way.X != 0f ? side > 0f ? Keys.Down : Keys.Up : side > 0f ? Keys.Right : Keys.Left);
+					}
 					yield return null;
+				}
+			}
 			keys.Clear();
 		}
 

@@ -1800,9 +1800,10 @@ namespace MercyMode.Battle
 			if (Held(Keys.Left)) px = -speed;
 			if (Held(Keys.Down)) py = speed;
 			if (Held(Keys.Up)) py = -speed;
-			if (Held(Keys.X))
+			bool limp = attack?.Limp == true;
+			if (Held(Keys.X) || limp)
 			{
-				if (!disableSlow)
+				if (!disableSlow || limp)
 				{
 					px = Math.Sign(px) * SoulSlowSpeed;
 					py = Math.Sign(py) * SoulSlowSpeed;
