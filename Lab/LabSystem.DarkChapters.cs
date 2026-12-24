@@ -215,7 +215,7 @@ namespace MercyMode.Lab
 				.GroupBy(id => EnemyFamilies.For(Terraria.ID.ContentSamples.NpcsByNetId[id]).GetType()).Select(g => RoomFoes.Of(g.First())));
 			yield return IntoField();
 			DarkFoes.Only(DarkWorldSystem.Map, null);
-			foreach (FoeKind kind in kinds.DistinctBy(k => k.Name + k.Boss))
+			foreach (FoeKind kind in kinds.DistinctBy(k => k.Name + k.Boss).Where(k => Environment.GetEnvironmentVariable("MERCYMODE_LAB_FOE") is not string only || k.Key == only))
 			{
 				Heal();
 				Check(DarkFoes.Challenge(new DarkCast { Key = "Lab", Kind = kind, Feet = DarkWorldSystem.Pos }), $"no battle with {kind}");

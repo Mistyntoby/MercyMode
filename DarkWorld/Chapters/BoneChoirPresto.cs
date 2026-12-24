@@ -45,15 +45,15 @@ namespace MercyMode.DarkWorld.Chapters
 		protected static float Jumps(int age, int beat) => age / beat + Math.Min(1f, age % beat / (float)Jump);
 
 		/// <summary>A tick you can see: a brass bar, bright while it moves. Where it goes is for the attack to say.</summary>
-		protected static Bullet Bar(Func<int, Vector2> where, float turn, int beat, int life) => new()
+		protected static Bullet Bar(Func<int, Vector2> where, float turn, int beat, int life, float half = 9f) => new()
 		{
-			Position = where(0), HitSize = new Vector2(9f), Lifetime = life, DamageMult = 0.8f,
+			Position = where(0), HitSize = half > 9f ? new Vector2(9f, half * 2f - 5f) : new Vector2(9f), Lifetime = life, DamageMult = 0.8f,
 			OnUpdate = b => b.Position = where(b.Age),
 			OnDraw = b =>
 			{
 				Vector2 d = new((float)Math.Cos(turn), (float)Math.Sin(turn)), p = b.Position;
-				DrDraw.Line(p - d * 9f, p + d * 9f, 8f, line);
-				DrDraw.Line(p - d * 7.5f, p + d * 7.5f, 4f, b.Age % beat < Jump ? Color.White : brass);
+				DrDraw.Line(p - d * half, p + d * half, 8f, line);
+				DrDraw.Line(p - d * (half - 1.5f), p + d * (half - 1.5f), 4f, b.Age % beat < Jump ? Color.White : brass);
 			},
 		};
 
@@ -68,7 +68,7 @@ namespace MercyMode.DarkWorld.Chapters
 	/// <summary>Bars in a row, from the right, a cell at a time. There's a hole in each, and the next one's hole is beside it.</summary>
 	public class TickRows : OnTheTick
 	{
-		private const int Cells = 6;
+		private const int Cells = 5;
 		private int hole = -1;
 
 		public TickRows(int beat) : base(beat) { }
@@ -88,7 +88,7 @@ namespace MercyMode.DarkWorld.Chapters
 				if (c == hole)
 					continue;
 				float y = box.Top + (c + 0.5f) * tall, x = box.Right + wide / 2f;
-				battle.Spawn(Bar(age => new Vector2(x - Jumps(age, beat) * wide, y), MathHelper.PiOver2, beat, beat * (Cells + 1)));
+				battle.Spawn(Bar(age => new Vector2(x - Jumps(age, beat) * wide, y), MathHelper.PiOver2, beat, beat * (Cells + 1), tall / 2f - 1f));
 			}
 		}
 	}

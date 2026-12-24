@@ -161,30 +161,95 @@ kqqqqqqqqqqpPPk.
 """
 
 
+# Bodies, pixel by pixel too, so that an arm grows out of its coat: no line where it joins, only under it. The shoulder stays
+# where it is in every frame. o/O/n/N coat, dark, light, darkest; w/s bone; r/R book; e gold
+COAT = dict(N='#5e2430', o='#dd7434', O='#a94a36', n='#ea8c46', k=K, w='#e6d8bc', s='#b7a48e', r='#cf3754', R='#8e2448', e='#f2c24e', W='#e9dfc6')
+TIBIAS_BODY = """
+......NNNNNNNNNNN.....
+.....NnookwkwkooooN...
+....NnnookkkkkooooON..
+....NnnokwwwwskonnoOON.
+....NnookkkskkkonnnoON.
+....NnookwwwwskOonnoON
+....NooookkskkkOoooOON
+.kkkkkkkkwwwskoOoooOON
+krrrrrrrkkskkoOoooooON
+krreerrkwwkkOoooooooN.
+krrerrkwwwsnooooooOON.
+krrrrrkwwwsooooooOONoN
+krrrrrrkssNOOOOOONNooN
+kRRRRRRkNNNNNNNNooooON
+kWWWWWWkNooooooooooOON
+.kkkkkkkNoooooooooOOON
+........NNNNNoooNNNNN.
+.........kwsk.kwsk....
+.......kknookkoook....
+......kooooOkoooOk....
+......kkkkkkkkkkkk....
+"""
+TIBIAS_FAR = """
+.kkkk....
+kwwwsk...
+kwkwsk...
+kwwwsk...
+.kssk....
+.NOONN...
+.NOOOON..
+..NOOOON.
+...NOOOO.
+....NNNOO
+"""
+UNIFORM = dict(N='#4a1430', r='#c8344f', R='#8e2448', q='#ab2b4b', g='#d9a848', k=K, h='#2c7f66', H='#1a4a4c')
+UPRIGHT_BODY = """
+.....NrrrrrrrrrrrrrqRN.
+....NrrrrrgrrrrgrrrqRN.
+.kkNrrrrRrrgrrrgrrrqRRN
+khhqrrrqNrrgrrrgrrrqRRN
+khhqrrRNrrrgrrrgrrrqRRN
+.kkNNNNqrrrrrrrrrrqqRRN
+......NqrrrrrrrrrqqRRRN
+......NRRRRRRRRRRRRNNNN
+......NNNNNNNNNNNNN....
+"""
+UPRIGHT_UP = """
+.khhk..................
+.khhk..................
+.NqrN.NrrrrrrrrrrrrqRN.
+.NrrqNrrrrgrrrrgrrrqRN.
+.NqrrrrrRrrgrrrgrrrqRRN
+..NqrrrRNrrgrrrgrrrqRRN
+...NNNNNrrrgrrrgrrrqRRN
+......NqrrrrrrrrrrqqRRN
+......NqrrrrrrrrrqqRRRN
+......NRRRRRRRRRRRRNNNN
+......NNNNNNNNNNNNN....
+"""
+JUMPER = dict(N='#1f1840', p='#5a4888', P='#322756', q='#463870', W='#dcd8ee', h='#dcd8ee', H='#a9a4d4', k=K)
+PAIGE_BODY = """
+...NpWWppppqPN
+..NppWppppppqN
+..NppppppppqPN
+.NpppqPppppqPN
+hhpppppppqPPN.
+hHNNNNNppqPNN.
+......NNNNN...
+"""
+
+
+def rows(p, x, y, art, pal):
+    for j, row in enumerate(art.split()):
+        for i, ch in enumerate(row):
+            if ch != '.': p.dots(pal[ch], (x + i, y + j))
+
+
 def tibias(f):
     """The tenor: ribs in an orange coat, the songbook hugged to him, one hand always a little up."""
     riled, u = f >= 2, f % 2
-    y = 0 if riled else u
-    p = Draw(30, 40); O = 4
-    # legs, slippers
-    p.limb([(13, 29), (12, 32), (12, 36)], 1.8, 1.8, BONE); p.limb([(17, 29), (18, 32), (18, 36)], 1.8, 1.8, BONE)
-    p.shape([(7, 38), (8, 36), (13, 36), (13, 38)], OR[0], line=K); p.shape([(14, 38), (15, 36), (20, 36), (20, 38)], OR[1], line=K)
-    # the coat behind, with its tail out
-    p.shape([(16, 17 + y), (21, 18 + y), (24, 22 + y), (25, 28), (28, 32), (24, 32), (23, 34), (19, 31), (15, 30)], OR[0]); p.fill([(21, 21 + y), (24, 23 + y), (25, 28), (28, 32), (24, 32), (22, 29)], OR[1])
-    # ribs
-    p.shape([(10, 18 + y), (17, 18 + y), (18, 26), (15, 30), (11, 29), (9, 24)], K, line=K)
-    for i, (a, b) in enumerate(((10, 17), (10, 17), (10, 17), (11, 16))):
-        p.box(a, 19 + y + i * 2, b - a, 1, BONE[0]); p.dots(BONE[1], (b, 19 + y + i * 2))
-    p.box(13, 18 + y, 1, 10 - y, BONE[1]); p.shape([(11, 28), (17, 28), (15, 31), (12, 31)], BONE[0], line=K)
-    p.fill([(17, 18 + y), (20, 18 + y), (21, 26), (19, 31), (17, 30), (18, 24)], OR[0])
-    face(p, 5, 0 + y, TIBIAS_RILED if riled else TIBIAS)
-    # the book, held to his chest by the near arm
-    p.shape([(4, 24 + y), (10, 23 + y), (11, 31 + y), (5, 32 + y)], RE[0], line=K); p.path([(5, 31 + y), (10, 30 + y)], WH[0]); p.dots(GO[0], (6, 26 + y), (7, 27 + y), (6, 28 + y))
-    p.limb([(20, 21 + y), (19, 28 + y), (12, 29 + y)], 3.4, 2.6, OR); p.shape([(8, 28 + y), (11, 27 + y), (12, 30 + y), (9, 31 + y)], BONE[0], line=K); p.dots(BONE[1], (9, 29 + y))
-    p.shape([(18, 18 + y), (22, 18 + y), (23, 21 + y), (18, 21 + y)], GO[0], line=None); p.dots(GO[1], (19, 21 + y), (21, 21 + y))
-    # the far hand, up beside his chin: he'd like to say something
-    if riled:
-        p.limb([(9, 22), (6, 23), (3, 20 - u)], 2.8, 2.4, OR); p.shape([(1, 15 - u), (4, 15 - u), (5, 17 - u), (4, 19 - u), (1, 19 - u)], BONE[0], line=K); p.box(2, 20 - u, 2, 1, BONE[1]); p.box(2, 21 - u, 2, 1, OR[0]); p.box(1, 16 - u, 2, 1, BONE[1]); p.box(1, 18 - u, 2, 1, BONE[1]); p.dots(BONE[1], (4, 18 - u), (4, 17 - u))
+    p = Draw(28, 41)
+    # (The far hand, up beside his chin: he'd like to say something)
+    if riled: rows(p, 0, 14 - u, TIBIAS_FAR, COAT)
+    rows(p, 3, 19, TIBIAS_BODY, COAT)
+    face(p, 5, 0 if riled else u, TIBIAS_RILED if riled else TIBIAS)
     return p
 
 
@@ -195,12 +260,15 @@ def upright(f):
     p = Draw(32, 40)
     # turned brass legs on casters
     for x, t in ((13, GO[0]), (19, GO[1])):
-        p.slab(x - 1, 30, 5, 7, t); p.box(x, 33, 3, 1, K); p.shape([(x - 1, 37), (x, 36), (x + 2, 36), (x + 3, 37), (x + 2, 38), (x, 38)], t, line=K); p.dots(K, (x + 1, 37))
-    # tailcoat
-    p.shape([(11, 21 + y), (22, 21 + y), (25, 25 + y), (26, 33), (22, 31), (20, 30), (12, 30)], RE[0]); p.fill([(21, 22 + y), (25, 25 + y), (26, 33), (22, 31), (20, 28)], RE[1]); p.box(14, 23 + y, 1, 6 - y, GO[0]); p.dots(GO[0], (12, 25 + y), (16, 25 + y), (12, 28), (16, 28))
+        p.slab(x - 1, 30, 5, 6, t); p.box(x, 33, 3, 1, K); p.shape([(x - 1, 36), (x, 35), (x + 2, 35), (x + 3, 36), (x + 2, 37), (x, 37)], t, line=K); p.dots(K, (x + 1, 36))
+    fx, fy = (3, 19 - u) if riled else (3, 21)
+    p.box(fx - 2, fy - 5, 6, 8, K); p.box(fx - 1, fy + 2, 4, 7, K); p.box(fx, fy + 1, 2, 7, GO[0]); p.box(fx - 1, fy, 4, 1, GO[0]); p.box(fx - 1, fy - 4, 1, 5, GO[0]); p.box(fx + 2, fy - 4, 1, 5, GO[1]); p.p.im.paste((0, 0, 0, 0), (fx, fy - 5, fx + 2, fy - 1))
+    # his coat, and the arm that's got the fork; the other's behind his back
+    if riled: rows(p, 2, 22, UPRIGHT_UP, UNIFORM)
+    else: rows(p, 2, 24, UPRIGHT_BODY, UNIFORM)
     # the case: his head
     p.shape([(9, 6 + y), (24, 5 + y), (26, 7 + y), (26, 23 + y), (23, 25 + y), (10, 25 + y)], GR[0]); p.fill([(20, 6 + y), (25, 6 + y), (26, 8 + y), (26, 23 + y), (23, 25 + y), (20, 24 + y)], GR[1]); p.path([(22, 9 + y), (22, 19 + y)], GR[0])
-    lid = -2 - u if riled else y
+    lid = -1 - u if riled else y
     p.shape([(7, 4 + lid + 2), (9, 1 + lid + 2), (24, 0 + lid + 2 + (2 if riled else 0)), (27, 2 + lid + 2 + (2 if riled else 0)), (27, 5 + y), (8, 6 + lid)], GR[0], line=K); p.path([(10, 3 + lid), (22, 3 + lid + (1 if riled else 0))], GO[0])
     p.shape([(15, 1 + lid), (16, -1 + lid + 1), (18, -1 + lid + 1), (19, 1 + lid)], RE[0], line=K)
     # two plain eyes: the keyboard's the face
@@ -224,13 +292,6 @@ eeeeeeeeeeee
     else:
         p.box(8, ky + 1, 12, 5, WH[0]); p.box(8, ky + 6, 12, 1, INK['t'])
         for x in (9, 11, 14, 16, 18): p.box(x, ky + 1, 1, 3, K)
-    # one arm behind his back, one with the fork by his chest
-    p.limb([(23, 24 + y), (26, 27 + y), (24, 30)], 3.4, 2.8, (RE[1], RE[1]))
-    p.shape([(20, 22 + y), (24, 22 + y), (25, 25 + y), (20, 24 + y)], GO[0], line=None)
-    fx, fy = (3, 17 - u) if riled else (3, 21 + y)
-    p.limb([(12, 24 + y), (10, 29 + y), (fx + 3, fy + 8)], 3.2, 2.8, RE)
-    p.box(fx - 2, fy - 5, 6, 8, K); p.box(fx - 1, fy + 2, 4, 6, K); p.box(fx, fy + 1, 2, 7, GO[0]); p.box(fx - 1, fy, 4, 1, GO[0]); p.box(fx - 1, fy - 4, 1, 5, GO[0]); p.box(fx + 2, fy - 4, 1, 5, GO[1]); p.p.im.paste((0, 0, 0, 0), (fx, fy - 5, fx + 2, fy - 1))
-    p.shape([(fx - 1, fy + 6), (fx + 2, fy + 5), (fx + 3, fy + 8), (fx, fy + 9)], GR[0], line=K)
     return p
 
 
@@ -275,19 +336,16 @@ def paige(f):
     p.dots(K, (10, 29), (11, 29), (15, 29), (16, 29)); p.box(9, 28, 3, 2, BL[1]); p.box(14, 28, 3, 2, BL[1])
     p.shape([(8, 19), (17, 19), (19, 28), (13, 28), (6, 28)], WH[0], line=K)
     for a, b in (((9, 21), (8, 27)), ((12, 21), (12, 27)), ((15, 21), (16, 27))): p.path([a, b], WH[1])
-    # jumper
-    p.shape([(8, 14 + y), (16, 14 + y), (17, 20), (8, 20)], PU[0]); p.fill([(14, 14 + y), (16, 14 + y), (17, 20), (14, 20)], PU[1]); p.box(11, 14 + y, 2, 2, WH[0])
     # tail of hair, tied
     p.limb([(16, 4 + y), (20, 6 + y), (20, 11 + y), (18, 15 + y)], 3.6, 2.4, RE)
     face(p, 3, 0 + y, PAIGE_RILED if riled else PAIGE)
     p.dots(RE[0], (16, 1 + y), (17, 2 + y), (18, 1 + y), (16, 3 + y))
     # one page, held out a little; riled it's up, and wet
     py = 14 - u if riled else 16 + y
-    p.limb([(15, 16 + y), (13, 19 + y), (8, py + 5)], 3, 2.6, PU)
     p.shape([(0, py), (6, py - 1), (7, py + 7), (1, py + 8)], '#fff6dc', line=K); p.path([(2, py + 2), (4, py + 2)], BL[0] if riled else PU[0]); p.path([(3, py + 5), (5, py + 5)], BL[0] if riled else PU[0])
     if riled:
         p.box(2, py + 10, 1, 2, BL[0]); p.dots(BL[0], (5, py + 9 + u))
-    p.shape([(6, py + 4), (8, py + 3), (9, py + 5), (7, py + 6)], WH[0], line=K)
+    rows(p, 5, 15, PAIGE_BODY, JUMPER)
     return p
 
 
@@ -402,7 +460,7 @@ def mori(f):
 
 
 # Light to dark, five or so steps to a material as on the player's own sprite, and what its outline is made of against the open
-STEPS = dict(bone=(['#fffbec', '#f4ead2', '#deccb0', '#bda68f', '#8f7873', '#64505c'], '#33222f'), hair=(['#ffffff', '#e4defc', '#c0b8ec', '#948bca', '#6b62a4'], '#322c60'),
+STEPS = dict(bone=(['#faf1da', '#f4ead2', '#deccb0', '#bda68f', '#8f7873', '#64505c'], '#33222f'), hair=(['#f0ecfc', '#e4defc', '#c0b8ec', '#948bca', '#6b62a4'], '#322c60'),
              navy=(['#7ea0ee', '#4a6cc4', '#33509c', '#263b7a', '#19264f'], '#0d1230'), red=(['#ff8c98', '#e23a58', '#b02a4e', '#74193c'], '#3f0d28'))
 # Where each of the flat colours sits in its steps
 FLAT = {'#fffbec': ('bone', 0), '#f4ead2': ('bone', 1), '#c9b8a0': ('bone', 3), '#94827c': ('bone', 4), '#f2eeff': ('hair', 1), '#c9c2ee': ('hair', 2), '#33509c': ('navy', 2), '#22305f': ('navy', 3), '#e23a58': ('red', 1), '#8e2448': ('red', 2)}
@@ -441,11 +499,35 @@ def lit(im, head=None):
     return im
 
 
+# What each flat colour is made of: its light tone toned down, the tone between it and its dark one, and the line round it
+STUFF = {'#f4ead2': ('#ebdfc4', '#cdbda3', '#3b2a36'), '#c9b8a0': (None, None, '#3b2a36'), '#94827c': (None, None, '#3b2a36'), '#92a6de': ('#8c9fd6', '#7486c2', '#28305c'), '#5a6aa8': (None, None, '#28305c'),
+         '#f2eeff': ('#e2def2', '#c4c0e2', '#332d58'), '#a9a4d4': (None, None, '#332d58'), '#9a4ee6': ('#8f49d4', '#7539b6', '#2c1450'), '#5a2a9c': (None, None, '#2c1450'), '#c79af8': ('#ab74e4', None, '#2c1450'),
+         '#2c7f66': (None, '#23655a', '#0e2a30'), '#1a4a4c': (None, None, '#0e2a30'), '#e23a58': ('#cf3754', '#ae2d4f', '#4a1430'), '#8e2448': (None, None, '#4a1430'), '#f2c24e': ('#e2b14a', '#cb953f', '#553018'), '#ad7436': (None, None, '#553018'),
+         '#51407e': ('#5a4888', '#463870', '#1f1840'), '#322756': (None, None, '#1f1840'), '#7a66b0': ('#7460a8', None, '#1f1840'), '#4a8cf0': ('#4680d8', '#3867bc', '#16264f'), '#2a4fa8': (None, None, '#16264f'), '#fff6dc': ('#efe6cc', None, '#4a3d44')}
+DARK = {'#f4ead2': '#c9b8a0', '#92a6de': '#5a6aa8', '#f2eeff': '#a9a4d4', '#9a4ee6': '#5a2a9c', '#2c7f66': '#1a4a4c', '#e23a58': '#8e2448', '#f2c24e': '#ad7436', '#51407e': '#322756', '#4a8cf0': '#2a4fa8'}
+
+
+def soft(im):
+    """No gloss: nothing to white, one tone between light and dark, and an outline of the thing's own colour against the open."""
+    w, h = im.size; old = im.copy().load(); px = im.load()
+    at = lambda x, y: '#%02x%02x%02x' % old[x, y][:3] if 0 <= x < w and 0 <= y < h and old[x, y][3] else ''
+    for y in range(h):
+        for x in range(w):
+            q = at(x, y)
+            if q in STUFF:
+                light, mid, _ = STUFF[q]
+                if mid and DARK.get(q) in (at(x + 1, y), at(x, y + 1), at(x + 1, y + 1)): px[x, y] = c(mid)
+                elif light: px[x, y] = c(light)
+            elif q == K and not all(at(x + a, y + b) for a, b in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                near = [STUFF[t][2] for a in (-1, 0, 1) for b in (-1, 0, 1) if (t := at(x + a, y + b)) in STUFF]
+                if near: px[x, y] = c(max(sorted(set(near)), key=near.count))
+    return im
+
+
 CAST = dict(Tibias=tibias, Upright=upright, Mezza=mezza, Paige=paige, Mori=mori)
 
-# Twelve colours each at most, the line counted; anything else drawn above becomes the nearest of them
-ONLY = dict(Tibias=[K, *BONE, '#c9b8a0', '#94827c', *OR, RE[0], RE[1], *CAP, GO[0]], Upright=[K, *GR, *RE, *GO, *WH], Mezza=[K, *WH, *VI, *RE, GO[0], '#c79af8'],
-            Paige=[K, *WH, *PU, *BL, RE[0], '#fff6dc', '#7a66b0', GO[0]], Mori=[K, '#fffbec', BONE[0], '#c9b8a0', '#94827c', WH[0], '#c9c2ee', *NA, *RE, GO[0]])
+# Mori's colours before the light: anything else drawn above becomes the nearest of them
+ONLY = dict(Mori=[K, '#fffbec', BONE[0], '#c9b8a0', '#94827c', WH[0], '#c9c2ee', *NA, *RE, GO[0]])
 
 
 def only(im, name):
@@ -464,9 +546,8 @@ if __name__ == '__main__':
     to = os.path.join(os.path.dirname(os.path.abspath(__file__)), '../../DarkWorld/Foes/BoneChoir')
     big = Image.new('RGBA', (240, 145), c('#5c5880')); x = 3
     for name, fn in CAST.items():
-        ims = [only(fn(i).p.im, name) for i in range(4)]
-        # (His head has its own light)
-        if name == 'Mori': ims = [lit(im, (3, 0, 33, 33)) for im in ims]
+        # (Mori's head has its own light)
+        ims = [lit(only(fn(i).p.im, name), (3, 0, 33, 33)) if name == 'Mori' else soft(fn(i).p.im) for i in range(4)]
         for i in (0, 2):
             b = ims[i].getbbox(); print(name, 'calm' if i == 0 else 'riled', 'map px', (b[2] - b[0]) * 1.5, (b[3] - b[1]) * 1.5)
         # (Feet on the bottom line, in every frame alike)
