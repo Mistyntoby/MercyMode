@@ -98,10 +98,10 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Canteen(DarkRecipe r)
 		{
 			Dice dice = r.Dice("cold/canteen");
-			var plan = new Plan(16, 11).Fill(3, 5, 10, 4).Fill(4, 9, 2, 1).Fill(4, 10, 2, 1, '2').Set(12, 6, 'E');
+			var plan = new Plan(16, 11).Fill(3, 5, 10, 4).Fill(4, 9, 2, 1).Fill(4, 10, 2, 1, '2').Set(12, 7, 'E');
 			var m = new ChapterMap("canteen", Skin(false, ColdSkin.Wall.Staff, back: ColdSkin.Back.Tiles), plan.Rows);
 			m.Way('2', "corridor");
-			m.Stand(Big("Table", 88, 14), 168f, 154f, true, "* (A table twenty feet long, and one salt cellar.)", "* (You slide the salt along. It stops halfway.)");
+			m.Stand(Big("Table", 88, 14), 124f, 156f, true, "* (A table twenty feet long, and one salt cellar.)", "* (You slide the salt along. It stops halfway.)");
 			m.Hang(Big("Hatch"), 152f, 111f);
 			Look(m, 152f, 106f, 90f, $"* (TODAY: ICE.)\n* (TOMORROW: {dice.Pick(new[] { "SOUP", "TOAST", "SOMETHING HOT", "PIE" })}.)", "* (TOMORROW has been crossed out for some time.)");
 			var seat = new DarkScene("* DRIFTON: Oh. You're sitting. You're... that's very next to me.", "* DRIFTON: I've got snowballs. I'm mostly snowballs...") { Fights = true, Sets = "touches+1" };
@@ -117,9 +117,9 @@ namespace MercyMode.DarkWorld.Chapters
 					new DarkScene("* (You sit down next to him.)") { Then = seat },
 				},
 			});
-			m.Hang(Big("Stool"), 231f, 170f);
+			m.Hang(Big("Stool"), 190f, 152f);
 			// Nobody asks. There's a chair, and there's sitting on it
-			m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(216f, 156f, 30f, 14f)) { When = "!beat:Drifton&!spared:Drifton", Scenes = new[] { new DarkScene("* (You sit down.)") { Then = seat } } });
+			m.Things.Add(new DarkThing(ThingKind.Talk, new RectangleF(175f, 140f, 30f, 14f)) { When = "!beat:Drifton&!spared:Drifton", Scenes = new[] { new DarkScene("* (You sit down.)") { Then = seat } } });
 			return m;
 		}
 
