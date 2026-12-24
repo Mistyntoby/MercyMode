@@ -166,5 +166,30 @@ namespace MercyMode.Lab
 			}
 			return null;
 		}
+
+		/// <summary>The script for the puzzles' pictures, a tick at a time like in the game: it has to get through all of them.</summary>
+		private IEnumerable PuzzleShow()
+		{
+			string only = Environment.GetEnvironmentVariable("MERCYMODE_DEMO_CHAPTER");
+			var stuck = new List<string>();
+			int pictures = 0;
+			foreach (object o in DarkShow.Play(DarkChapters.All.Where(c => string.IsNullOrEmpty(only) || c.Name == only), s =>
+			{
+				Log("    " + s);
+				if (s.StartsWith("STUCK"))
+					stuck.Add(s);
+			}))
+			{
+				if (DemoRecorder.Snap != null)
+				{
+					pictures++;
+					DemoRecorder.Snap = null;
+					continue;
+				}
+				yield return o;
+			}
+			Check(stuck.Count == 0 && DarkShow.Played.Count > 0, $"{stuck.Count} puzzles got stuck, {DarkShow.Played.Count} played");
+			Log($"    {DarkShow.Played.Count} puzzles, {pictures} pictures");
+		}
 	}
 }

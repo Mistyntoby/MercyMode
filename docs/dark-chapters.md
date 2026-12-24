@@ -184,6 +184,8 @@ are about Terraria. In practice:
   fountain, in so many made-up rooms: puzzles, everybody talked to, half of them spared and half beaten (the fights themselves are skipped).
   It fails where it can't get on, with a picture of the room. `"EmptyHouse 1 10"` is only number 10. A gap only just wide enough counts as
   shut: move the furniture.
+- `MERCYMODE_DEMO=puzzles` in the game: stills of one of each sort of puzzle while it's being played; `play` with `MERCYMODE_DEMO_CHAPTER`
+  adds the rooms and the fights. `tools/lab/lab.sh test dark-puzzle-show` runs the same script without the game.
 - `tools/lab/lab.sh test dark-chapter-spares`: everyone with a name, spared by their own rule, and which rule each of them has.
 - `tools/lab/lab.sh test dark-chapter-fights`: real battles with everyone in them.
 - `MERCYMODE_PICTURES="EmptyHouse 3" tools/lab/lab.sh test dark-pictures`, then `tools/art/room_preview.py`: pictures of every room, without

@@ -249,6 +249,7 @@ namespace MercyMode.Lab
 				("dark-tour", DarkTourRun),
 				("dark-chapters", DarkChaptersRun),
 				("dark-stories", DarkStories),
+				("dark-puzzle-show", PuzzleShow),
 				("dark-chapter-fights", DarkChapterFights),
 				("dark-chapter-spares", DarkChapterSpares),
 				("dark-pictures", DarkPictures),

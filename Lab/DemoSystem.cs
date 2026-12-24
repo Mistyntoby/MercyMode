@@ -80,6 +80,10 @@ namespace MercyMode.Lab
 					"foes" => FoesDemo(),
 					"chapters" => ChaptersDemo(),
 					"rooms" => RoomsDemo(),
+					"attacks" => AttacksDemo(),
+					"look" when Shown.Count == 1 => LookDemo(),
+					"puzzles" => DarkShow.Play(Shown, Log).GetEnumerator(),
+					"play" when Shown.Count == 1 => InTurn(DarkShow.Play(Shown, Log).GetEnumerator(), LookDemo()),
 					"costumes" => CostumesDemo(),
 					"tour" => DarkTour.Play(Log).GetEnumerator(),
 					_ => DarkWorldDemo(),
@@ -665,11 +669,101 @@ namespace MercyMode.Lab
 			}
 		}
 
-		/// <summary>Only the rooms of every chapter, for a few made-up rooms (MERCYMODE_DEMO_SEED=1,5,9; 1:mirror for one of its maps): the whole of each, screen by screen.</summary>
+		/// <summary>MERCYMODE_DEMO_CHAPTER=BoneChoir: stills of that chapter only.</summary>
+		private static List<DarkChapter> Shown
+		{
+			get
+			{
+				string only = Environment.GetEnvironmentVariable("MERCYMODE_DEMO_CHAPTER");
+				return DarkChapters.All.Where(c => string.IsNullOrEmpty(only) || c.Name == only).ToList();
+			}
+		}
+
+		/// <summary>A fight that has just been started: its menu, then this many of its attacks, and out again.</summary>
+		private static IEnumerable FirstAttacks(string key, int attacks)
+		{
+			BattleSystem b = BattleSystem.Instance;
+			bool menu = false;
+			int seen = 0, shot = -1;
+			for (int i = 0, since = 0; i < 60 * 30 * attacks && BattleSystem.Active; i++, since = b.LabPhaseTicks)
+			{
+				// (Both: the battle puts its own count back)
+				P.statLife = P.statLifeMax2;
+				b.SetBattleLife(P.statLifeMax2);
+				if (b.LabPhase == Phase.Menu && since > 100)
+				{
+					if (!menu)
+						foreach (object o in Snap(key + "-2-battle"))
+							yield return o;
+					menu = true;
+					shot = -1;
+					foreach (object o in Press(b.LabMenuChoice == 4 ? Keys.Z : Keys.Right))
+						yield return o;
+				}
+				else if (b.LabPhase == Phase.EnemyTurn && since > 100 && shot != seen)
+				{
+					shot = ++seen;
+					foreach (object o in Snap(key + (seen == 1 ? "-3-attack" : $"-3-attack{seen}")))
+						yield return o;
+					if (seen >= attacks)
+						break;
+				}
+				yield return null;
+			}
+			BattleSystem.ScriptKeys.Clear();
+			foreach (NPC foe in b.Encounters.SelectMany(e => e.Members()).ToList())
+				foe.active = false;
+			for (int i = 0; i < 600 && BattleSystem.Active; i++)
+				yield return null;
+			foreach (object o in Wait(5))
+				yield return o;
+		}
+
+		/// <summary>Everyone a chapter can be fought by, whichever map they're in: the menu and three attacks each.</summary>
+		private static IEnumerator AttacksDemo()
+		{
+			foreach (DarkChapter c in Shown)
+			{
+				var met = new HashSet<string>();
+				DarkFountain.Reset();
+				string why = DarkFountain.EnterDirectly(P, DarkThemeKind.None, c, DarkRecipe.Sample(1));
+				if (why != null)
+					Log(why);
+				while (DarkFall.Active)
+					yield return null;
+				foreach (object o in Tap(Keys.Z))
+					yield return o;
+				foreach (string map in c.Maps)
+				{
+					DarkRecipe recipe = DarkRecipe.Sample(1);
+					recipe.Map = map;
+					foreach (DarkCast who in c.Build(recipe).Rooms.Values.OfType<ChapterMap>().SelectMany(m => m.Cast).Where(w => w.Kind.Fight != null).ToList())
+					{
+						if (!met.Add(who.Kind.Key))
+							continue;
+						DarkFoes.Challenge(new DarkCast { Key = who.Kind.Key, Kind = who.Kind, Feet = DarkWorldSystem.Pos });
+						foreach (object o in FirstAttacks($"{c.Name}-{who.Kind.Name.Replace(' ', '_')}", 3))
+							yield return o;
+					}
+				}
+			}
+			DarkFountain.Reset();
+		}
+
+		/// <summary>The rooms, then the fights.</summary>
+		private static IEnumerator LookDemo()
+		{
+			for (IEnumerator rooms = RoomsDemo(); rooms.MoveNext();)
+				yield return rooms.Current;
+			for (IEnumerator fights = AttacksDemo(); fights.MoveNext();)
+				yield return fights.Current;
+		}
+
+		/// <summary>Only the rooms of every chapter, for a few made-up rooms (MERCYMODE_DEMO_SEED=1,5,9; 1:mirror for one of its maps, 1:mirror:after with everybody spared): the whole of each, screen by screen.</summary>
 		private static IEnumerator RoomsDemo()
 		{
 			foreach (string wish in (Environment.GetEnvironmentVariable("MERCYMODE_DEMO_SEED") ?? "1").Split(','))
-				foreach (DarkChapter c in DarkChapters.All)
+				foreach (DarkChapter c in Shown)
 				{
 					string s = wish.Split(':')[0];
 					DarkFountain.Reset();
@@ -687,6 +781,10 @@ namespace MercyMode.Lab
 						yield return o;
 					foreach (object o in Tap(Keys.Z))
 						yield return o;
+					// (1:mirror:after: with everybody spared already)
+					if (wish.EndsWith(":after"))
+						foreach (DarkCast who in DarkWorldSystem.Place.Rooms.Values.OfType<ChapterMap>().SelectMany(m => m.Cast).ToList())
+							DarkStory.Set("spared:" + who.Kind.Key);
 					int n = 0;
 					foreach (DarkMap map in DarkWorldSystem.Place.Rooms.Values)
 					{
@@ -728,7 +826,7 @@ namespace MercyMode.Lab
 		/// </summary>
 		private static IEnumerator ChaptersDemo()
 		{
-			foreach (DarkChapter c in DarkChapters.All)
+			foreach (DarkChapter c in Shown)
 			{
 				DarkFountain.Reset();
 				DarkRecipe recipe = DarkRecipe.Sample(int.TryParse(Environment.GetEnvironmentVariable("MERCYMODE_DEMO_SEED"), out int seed) ? seed : 1);
@@ -784,34 +882,7 @@ namespace MercyMode.Lab
 							DarkWorldSystem.Show(map, at);
 						}
 						DarkFoes.Challenge(who);
-						BattleSystem b = BattleSystem.Instance;
-						bool menu = false;
-						for (int i = 0, since = 0; i < 60 * 30 && BattleSystem.Active; i++, since = b.LabPhaseTicks)
-						{
-							P.statLife = P.statLifeMax2;
-							if (b.LabPhase == Phase.Menu && since > 100)
-							{
-								if (!menu)
-									foreach (object o in Snap(key + "-2-battle"))
-										yield return o;
-								menu = true;
-								foreach (object o in Press(b.LabMenuChoice == 4 ? Keys.Z : Keys.Right))
-									yield return o;
-							}
-							else if (b.LabPhase == Phase.EnemyTurn && since > 100)
-							{
-								foreach (object o in Snap(key + "-3-attack"))
-									yield return o;
-								break;
-							}
-							yield return null;
-						}
-						BattleSystem.ScriptKeys.Clear();
-						foreach (NPC foe in b.Encounters.SelectMany(e => e.Members()).ToList())
-							foe.active = false;
-						for (int i = 0; i < 600 && BattleSystem.Active; i++)
-							yield return null;
-						foreach (object o in Wait(5))
+						foreach (object o in FirstAttacks(key, 1))
 							yield return o;
 					}
 				}

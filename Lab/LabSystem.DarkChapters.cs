@@ -532,7 +532,7 @@ namespace MercyMode.Lab
 			return string.Join("\n", Enumerable.Range(0, m.Height).Select(y => "      " + string.Concat(Enumerable.Range(0, m.Width).Select(x => you == new Point(x, y) ? '@' : at.Contains(new(x, y)) ? 'X' : m.At(x, y)))));
 		}
 
-		private static Microsoft.Xna.Framework.Input.Keys Key(DarkWalk.Way w) => w switch
+		internal static Microsoft.Xna.Framework.Input.Keys Key(DarkWalk.Way w) => w switch
 		{
 			DarkWalk.Way.Left => Microsoft.Xna.Framework.Input.Keys.Left,
 			DarkWalk.Way.Right => Microsoft.Xna.Framework.Input.Keys.Right,
@@ -597,7 +597,7 @@ namespace MercyMode.Lab
 		}
 
 		/// <summary>Corners of a way there, over squares half a tile wide; null if there's none.</summary>
-		private static List<Vector2> PathTo(ChapterMap m, Vector2 from, Vector2 to)
+		internal static List<Vector2> PathTo(ChapterMap m, Vector2 from, Vector2 to)
 		{
 			const float Half = DarkMap.Tile / 2f;
 			Vector2 At(Point c) => to + new Vector2(c.X, c.Y) * Half;
