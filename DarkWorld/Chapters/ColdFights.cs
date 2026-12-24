@@ -289,7 +289,7 @@ namespace MercyMode.DarkWorld.Chapters
 	public sealed class DialRule : SpareRule
 	{
 		private const string Start = "* {0} wants the dial.\n* (Touch it to turn it.)", Hot = "* {0}: Too warm. That was my back, running down.", Cold = "* {0}: Too cold. That's how I like it. ...Isn't it?",
-			Middle = "* {0}: That was neither. What's that called, dear?", Mine = "* {0}: The handle, dear. I won't ask twice. Again.",
+			Middle = "* {0}: Neither. What do you call that, dear?", Mine = "* {0}: The handle, dear. I won't ask twice. Again.",
 			Shared = "* You both hold the handle.\n* (Keep the bar near the middle: half cold, half warm.)", Kept = "* You keep the handle. {0} looks at your hand on it. It's a warm hand.";
 		private bool share;
 		private float warm;

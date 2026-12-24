@@ -167,12 +167,12 @@ namespace MercyMode.Battle
 	/// </summary>
 	public class Runner : Around
 	{
-		public const float Safe = 27f, Beside = 40f;
+		public const float Safe = 27f, Beside = 34f, Lane = 24f;
 		/// <summary>It's a race: he goes for it.</summary>
 		public bool Fast;
 		private readonly Action<float> after;
 		private Vector2 at, to;
-		private int near, all;
+		private int near, all, corner, turn = 1;
 
 		public Runner(EnemyAttack inner, Action<float> after) : base(inner) => this.after = after;
 
@@ -181,11 +181,16 @@ namespace MercyMode.Battle
 			base.Update(battle, tick);
 			Rectangle box = battle.Box;
 			if (tick <= 1 || at == Vector2.Zero)
-				at = to = new Vector2(box.Center.X + 34f, box.Center.Y + 10f);
+				at = to = new Vector2(box.Right - Lane, box.Center.Y);
 			Vector2 way = to - at;
 			if (way.Length() < 4f)
-				for (int i = 0; i < 12 && (i == 0 || Vector2.Distance(at, to) < box.Width * 0.45f); i++)
-					to = new Vector2(Main.rand.NextFloat(box.Left + 18f, box.Right - 18f), Main.rand.NextFloat(box.Top + 24f, box.Bottom - 12f));
+			{
+				// Laps, close to the edge: from the middle nobody keeps up with him. Sometimes he turns round
+				if (Main.rand.NextBool(4))
+					turn = -turn;
+				corner = (corner + turn + 4) % 4;
+				to = new Vector2(corner is 0 or 3 ? box.Right - Lane : box.Left + Lane, corner is 0 or 1 ? box.Top + Lane + 6f : box.Bottom - Lane + 6f);
+			}
 			// (He goes in bursts. He's three feet tall)
 			float speed = (Fast ? 1.25f : 0.85f) + (tick % 105 < 26 ? 0.8f : 0f);
 			at += way.SafeNormalize(Vector2.Zero) * Math.Min(speed, way.Length());
