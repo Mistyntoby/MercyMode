@@ -17,11 +17,11 @@ namespace MercyMode.DarkWorld.Chapters
 	public sealed class BarredDoors : TileGadget
 	{
 		/// <summary>Where the end of each bar is, and where he stands to guard it.</summary>
-		private const float Left = 147f, Right = 273f, Row = 136f, Middle = 210f, His = 150f, Side = 30f;
-		/// <summary>He's in the way of an end when he's nearer to it than this; and nobody's near him from this far.</summary>
-		private const float Guards = 50f, Alone = 52f;
+		private const float Left = 147f, Right = 273f, Row = 136f, Middle = 210f, His = 150f, Side = 30f, Mat = 192f, Walkway = 130f;
+		/// <summary>He's in the way of an end when he's nearer to it than this; and this close they've come for the bars he's holding.</summary>
+		private const float Guards = 50f, Close = 52f;
 		private const float Slow = 0.22f, Quick = 2.2f;
-		private const int Puff = 190, LetGo = 150, Drop = 24;
+		private const int Puff = 190, LetGo = 60, Drop = 24;
 
 		private readonly DarkCast who;
 		private readonly RoomPiece[] bars = { new("Hoard/BarL") { Single = true }, new("Hoard/BarR") { Single = true } };
@@ -38,8 +38,14 @@ namespace MercyMode.DarkWorld.Chapters
 		public DarkScene[] Hints { get; init; }
 
 		private int round, puffing, dashed, alone, lifted = -1, dropping;
+		/// <summary>They've come up to him with his hands full; until then walking away is only not having got there yet.</summary>
+		private bool came;
+		private float away;
+		private readonly FoeKind calm;
+		/// <summary>His pictures at the doors: a hand on each bar, and out of breath.</summary>
+		private static readonly FoeKind busy = new() { Key = "Brimful", Name = "MR. BRIMFUL", Boss = true, Sprite = "MercyMode/DarkWorld/Foes/Hoard/BrimfulDoors" };
 
-		public BarredDoors(string key, DarkCast who) : base(key) => this.who = who;
+		public BarredDoors(string key, DarkCast who) : base(key) => (this.who, calm) = (who, who.Kind);
 
 		private bool Free(int bar) => round < 2 && Math.Abs(who.Feet.X - (bar == 0 ? Left : Right)) >= Guards;
 		private RectangleF Body => new(who.Feet.X - 14f, who.Feet.Y - 10f, 28f, 12f);
@@ -47,16 +53,28 @@ namespace MercyMode.DarkWorld.Chapters
 		public override void Enter()
 		{
 			(puffing, dashed, alone, dropping, lifted) = (0, 0, 0, 0, -1);
-			(who.Walking, who.Riled) = (false, round == 2);
+			(who.Walking, came, away) = (false, false, 0f);
+			Look();
 			who.Feet = new Vector2(Middle, His);
 			// (Somebody left in the middle of what he had to say)
 			if (Solved && who.Here)
 				DarkStory.Set("spared:" + who.Key);
 		}
 
+		/// <summary>Which of his pictures it is by now.</summary>
+		private void Look()
+		{
+			bool holds = round == 2 && !Solved && lifted < 0 && !who.Walking;
+			if (holds)
+				who.Facing = -1;
+			who.Kind = holds || puffing > 0 ? busy : calm;
+			who.Riled = !holds && (puffing > 0 || lifted >= 0);
+		}
+
 		private void Say(DarkScene s)
 		{
 			who.Walking = false;
+			Look();
 			DarkTalk.Begin(who);
 			DarkStory.Play(s, who);
 		}
@@ -89,6 +107,7 @@ namespace MercyMode.DarkWorld.Chapters
 				{
 					puffing--;
 					who.Walking = false;
+					Look();
 					return;
 				}
 				float was = who.Feet.X;
@@ -104,13 +123,17 @@ namespace MercyMode.DarkWorld.Chapters
 			else
 			{
 				Go(Middle, Quick);
-				alone = Vector2.Distance(feet, who.Feet) >= Alone ? alone + 1 : 0;
-				who.Riled = alone < LetGo * 2 / 3;
+				Look();
+				// He holds on as hard as they're near. It only counts from the doormat, or from off the round floor
+				float far = Vector2.Distance(feet, who.Feet);
+				came |= far < Close;
+				away = Math.Clamp((far - 30f) / 45f, 0f, 1f);
+				alone = came && (feet.Y >= Mat || feet.X < Walkway) ? alone + 1 : 0;
 				if (alone < LetGo)
 					return;
-				who.Walking = false;
 				DarkTalk.Begin(who);
 				Solve("noise");
+				Look();
 			}
 		}
 
@@ -131,7 +154,9 @@ namespace MercyMode.DarkWorld.Chapters
 			if (dropping < Drop)
 				return true;
 			(lifted, dropping, puffing, dashed) = (-1, 0, 0, 0);
-			who.Riled = ++round == 2;
+			round++;
+			// (What went wrong in one of them says nothing about the next)
+			DarkStory.SetCount(Misses, 0);
 			Say(Ran[round - 1]);
 			return true;
 		}
@@ -148,10 +173,12 @@ namespace MercyMode.DarkWorld.Chapters
 			if (bar >= 0 && Free(bar))
 			{
 				lifted = bar;
-				who.Riled = true;
+				puffing = 0;
+				Look();
 				Noise("noise", SoundID.Item1);
 				return true;
 			}
+			came |= round == 2;
 			DarkStory.SetCount(Misses, DarkStory.Count(Misses) + 1);
 			Say((DarkStory.Count(Misses) >= 3 ? Hints : InTheWay)[round]);
 			return true;
@@ -174,6 +201,7 @@ namespace MercyMode.DarkWorld.Chapters
 					yield return PuzzleStep.Wait(1);
 			}
 			yield return PuzzleStep.Walk(new Vector2(DarkWorldSystem.Pos.X < Middle ? Left : Right, 176f));
+			yield return PuzzleStep.Walk(new Vector2(Middle, 176f));
 			yield return PuzzleStep.Walk(new Vector2(Middle, 208f));
 			while (!Solved)
 				yield return PuzzleStep.Wait(1);
@@ -185,11 +213,13 @@ namespace MercyMode.DarkWorld.Chapters
 		{
 			if (DarkStory.Is("bars:down") || !who.Here)
 				return;
-			bool shakes = round == 2 && who.Riled && age / 3 % 2 == 0;
+			// Hard while they're up close, less with every step back, and not at all once they've left him to it
+			bool holds = round == 2 && !Solved && lifted < 0 && alone == 0;
+			bool shakes = holds && away < 1f && age % (int)(5f + away * 24f) < 3;
 			for (int i = 0; i < 2; i++)
 			{
 				// (One's across the top of the doors, the other's lower)
-				var foot = new Vector2(Middle + (shakes ? 1.5f : 0f), (i == 0 ? 84f : 111f) - (lifted == i && dropping == 0 ? 15f : 0f));
+				var foot = new Vector2(Middle + (shakes ? away < 0.4f ? 3f : 1.5f : 0f), (i == 0 ? 84f : 111f) - (lifted == i && dropping == 0 ? 15f : 0f));
 				RoomPiece bar = bars[i];
 				Room.Actors.Add((127.6f, () => bar.Draw(foot, false)));
 			}

@@ -366,9 +366,10 @@ def turnkey(f):
     return p
 
 
-def brimful(f):
-    """Mr. Brimful: the richest chest in the dark. Lid for a hat, chest for a belly, and there's nothing in either."""
-    riled, u = f >= 2, f % 2
+def brimful(f, pose=None):
+    """Mr. Brimful: the richest chest in the dark. Lid for a hat, chest for a belly, and there's nothing in either.
+    At the front doors he's got a hand on each bar ('hold'), or both on his knees ('puff')."""
+    riled, u = f >= 2 and not pose, f % 2
     p = Draw(44, 53); y = 0 if riled else u; up = 2 if riled else 0; of = cloth(pur='abcn', gol='yozq', woo='gGhi')
     # tails, legs, shoes
     p.shape([(31, 32), (36, 41), (39, 47), (33, 46), (30, 44)], RAMPS['pur'][2])
@@ -377,14 +378,17 @@ def brimful(f):
     # a coat with both arms growing out of it, to the elbow
     def coat(q):
         q.fill([(15, 25 - up), (29, 25 - up), (34, 28 - up), (36, 36), (33, 42), (11, 42), (9, 36), (10, 28 - up)], '#ffffff')
-        q.limb([(13, 28 - up), (7, 34), (5, 32)], 5.4, 5, ('#ffffff', '#ffffff'), None)
-        q.limb([(32, 28 - up), (38, 34), (37, 37)], 5.4, 5, ('#ffffff', '#ffffff'), None)
+        near, far = dict(hold=([(13, 28), (6, 24), (4, 11)], [(32, 28), (38, 30), (40, 27)]), puff=([(13, 29), (6, 34), (9, 40)], [(32, 29), (39, 34), (36, 40)])).get(
+            pose, ([(13, 28 - up), (7, 34), (5, 32)], [(32, 28 - up), (38, 34), (37, 37)]))
+        q.limb(near, 5.4, 5, ('#ffffff', '#ffffff'), None)
+        q.limb(far, 5.4, 5, ('#ffffff', '#ffffff'), None)
     mass(p, coat, 'pur')
     q = Draw(44, 53)
     q.fill([(18, 25 - up), (25, 25 - up), (24, 34), (19, 34)], '#e4dcd8'); q.box(23, 26 - up, 2, 8, '#b8acb8'); q.path([(17, 26 - up), (18, 34)], RAMPS['pur'][2]); q.path([(26, 26 - up), (25, 34)], RAMPS['pur'][2]); onto(p, q)
     # where the near arm lies over the coat: one dark step under it, armpit to elbow
-    p.path([(13, 31 - up), (11, 34), (10, 36)], RAMPS['pur'][3])
-    p.path([(32, 31 - up), (33, 34)], RAMPS['pur'][3])
+    if pose != 'hold':
+        p.path([(13, 31 - up), (11, 34), (10, 36)], RAMPS['pur'][3])
+        p.path([(32, 31 - up), (33, 34)], RAMPS['pur'][3])
     # the belly: a chest, and it opens
     q = Draw(44, 53)
     q.slab(11, 33, 23, 14, WOO[0]); q.box(28, 34, 5, 12, WOO[1]); q.box(16, 40, 12, 1, WOO[1]); q.box(17, 44, 11, 1, WOO[1])
@@ -410,19 +414,28 @@ def brimful(f):
         x = 22.5 + d * 4; e = 0 if d < 0 or riled else 3
         q.limb([(x, 22), (x + d * 5, 22.5), (x + d * 9, 20.5 + e), (x + d * 9.5, 17.5 + e * 2)], 2.4, 1.6, (GOL[0], GOL[0]))
     # the lid
-    h = -u if riled else 0
+    h = -u if riled else -2 * u if pose == 'puff' else 0
     q.shape([(11, 10 + h), (12, 4 + h), (16, 1 + h), (28, 1 + h), (33, 4 + h), (35, 10 + h)], WOO[0]); q.fill([(29, 2 + h), (33, 4 + h), (35, 10 + h), (30, 10 + h)], WOO[1]); q.path([(17, 5 + h), (26, 5 + h)], WOO[1])
     for x in (14, 27):
         q.box(x - 1, 2 + h, 5, 8, K); q.box(x, 2 + h, 3, 8, GOL[0]); q.box(x + 2, 3 + h, 1, 7, GOL[1])
     q.slab(8, 9 + h, 30, 4, GOL[0]); q.box(9, 11 + h, 28, 1, GOL[1]); q.slab(20, 8 + h, 5, 6, GOL[0]); q.box(22, 10 + h, 1, 2, K)
     soften(q, (*WOO, 'woo'), (*GOL, 'gol'))
-    if riled:
+    if pose == 'puff':
+        # (shut, and there's air coming out)
+        art(q, 15, 14, ['...........', 'ggg.ggggg..', '...........'], g='#f0dc94')
+    elif pose == 'hold':
+        art(q, 15, 14, ['ggg.ggggg..', 'ggk.gggkg..', 'ggg.ggggg..'], g='#f0dc94')
+    elif riled:
         art(q, 15, 14, ['cc....cccc.', '.cc..ccc...', '..c..c.....'], c='#e06450')
     else:
         art(q, 15, 14, ['ggg.ggggg..', 'gkg.ggkgg..', 'ggg.ggggg..'], g='#f0dc94')
-    onto(p, q, 1 + y - (1 if riled else 0))
+    onto(p, q, 1 + y - (1 if riled else 0) + (2 if pose == 'puff' else 0))
     # hands: one over the lock; the other says wait, or no
-    if riled:
+    if pose == 'hold':
+        for x, z in ((1, 4), (37, 22)): art(p, x, z, ['.kkkkk.', 'kyokokk', 'kyokokk', 'kozkzkk', '.kkkkk.'], **of)
+    elif pose == 'puff':
+        for x in (6, 32): art(p, x, 39, ['.kkkkk.', 'kyoooz.k'[:7], 'kyookzk', 'kkkkkk.'], **of)
+    elif riled:
         art(p, 2, 24 - u, ['.kkkkk.', 'kyokyok', 'kyooook', 'kyooozk', 'kkkkkkk', '.aabbc.', '.aabbc.', '.aabbc.', '.aabbc.'][:9], **of)
         art(p, 33, 38, ['.kabbck', 'kkkkkkk', 'kyoozk.', 'kyoozk.', 'kozzk..', '.kkk...'], **of)
     else:
@@ -432,7 +445,8 @@ def brimful(f):
     return p
 
 
-CAST = dict(Silver=silver, Snout=snout, Sip=sip, Turnkey=turnkey, Brimful=brimful)
+CAST = dict(Silver=silver, Snout=snout, Sip=sip, Turnkey=turnkey, Brimful=brimful,
+            BrimfulDoors=lambda f: brimful(f, 'hold' if f < 2 else 'puff'))
 
 
 def frames(name):

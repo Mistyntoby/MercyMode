@@ -432,6 +432,12 @@ def rest(f):
         for i in range(4):
             up = (i * 3 + j + f) % 3 == 0
             x, y = 2 + i * 12 + (0 if j % 2 else 6), 1 + j * 8 - (1 if up and j else 0); tall = penny(2 if q.random() < .3 else 0)
+            if (i, j) == (1, 3):
+                # (one's asleep)
+                tall.box(4, 6, 2, 4, CO[1]); tall.box(8, 6, 2, 4, CO[1]); tall.box(3, 9, 3, 1, K); tall.box(8, 9, 3, 1, K)
+            elif (i, j) == (2, 2):
+                # and one's facing the wrong way
+                tall.box(4, 6, 6, 8, CO[1]); tall.path([(5, 7), (8, 7)], CO[2]); tall.path([(5, 11), (8, 11)], CO[2])
             for a in range(tall.w):
                 for b in range(tall.h):
                     c = tall.p.im.getpixel((a, b))

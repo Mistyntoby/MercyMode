@@ -353,7 +353,7 @@ namespace MercyMode.DarkWorld.Chapters
 			var looking = new[] { new DarkScene("* (It's looking at the shelves.)") };
 			foreach (var (n, x, y) in new[] { (0, 441f, 153f), (1, 477f, 168f), (2, 453f, 186f), (3, 501f, 198f) })
 				Place(m, new DarkCast { Key = "Crowd" + n, Kind = Penny, When = "!argued", Feet = new Vector2(x, y), Facing = n % 2 == 0 ? 1 : -1, Scenes = looking });
-			Place(m, new DarkCast { Key = "TheRest", Kind = Queue, When = "!argued", Feet = new Vector2(640.5f, 171f), Facing = 1, Scenes = new[] { new DarkScene("* (The other 95.)\n* (They're all pushing to see.)") } });
+			Place(m, new DarkCast { Key = "TheRest", Kind = Queue, When = "!argued", Feet = new Vector2(628.5f, 174f), Facing = 1, Scenes = new[] { new DarkScene("* (The other 95.)\n* (They're all pushing to see.)") } });
 			Place(m, new DarkCast
 			{
 				Key = "Brimful", Kind = new FoeKind { Key = "Brimful", Name = "MR. BRIMFUL", Sprite = Art + "Brimful", Fight = () => new BrimfulEnemy() }, When = CrewDone, Feet = new Vector2(393f, 157.5f), Facing = 1,
