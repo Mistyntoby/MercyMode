@@ -63,7 +63,7 @@ namespace MercyMode.DarkWorld.Chapters
 				IfYes = new DarkScene("* ???: Knew it.\n* (You hear 98 others say they\nknew it.)") { Sets = "crew" },
 				IfNo = new DarkScene("* ???: You came in through the SKY.\nThat IS a professional.") { Sets = "crew" },
 			};
-			var known = new DarkScene("* (A hand comes up out of the hole.\nIt waves.)", "* ???: It's the professional! We\nput it all back so we could do it\nagain.", "* ???: Bring your hands. We've still\nonly got the spoon.") { When = "been&!crew", Sets = "crew" };
+			var known = new DarkScene("* (A hand comes up out of the hole.\nIt waves.)", "* ???: It's the professional! We\nput it all back, to rob it\nagain.", "* ???: Bring your hands. We've still\nonly got the spoon.") { When = "been&!crew", Sets = "crew" };
 			m.Step('k', null, known, hand);
 			return m;
 		}
