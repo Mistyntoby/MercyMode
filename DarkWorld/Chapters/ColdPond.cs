@@ -133,7 +133,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Way('2', "sledgerun").Way('3', "hub");
 			var tagsby = new DarkCast
 			{
-				Key = "Tagsby", Kind = Tagsby, When = "!beat:Tagsby", Feet = ChapterMap.Middle(him),
+				Key = "Tagsby", Kind = Tagsby, When = "!beat:Tagsby", Feet = ChapterMap.Middle(him) - new Vector2(0f, 5f),
 				Scenes = new[]
 				{
 					new DarkScene("* TAGSBY: Did you know penguins huddle? Thousands of us. All touching.", "* TAGSBY: I looked it up. I'd forgotten my own FEET were cold.") { When = "spared:Tagsby" },
@@ -355,10 +355,11 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Hang(Big("Ship"), 232f, 150f);
 			Look(m, 232f, 152f, 180f, "* (A ship. Everyone else got off.)", "* (Five shields. One of them says: BACK IN A MINUTE.)");
 			m.Say('S', "* (The ice hums a bit, if you listen.)\n* (You feel like holding on.)");
-			var him = new Point(18, row);
+			// (What stops them from going round him is behind him)
+			var him = new Point(18, row + 1);
 			var halfdan = new DarkCast
 			{
-				Key = "Halfdan", Kind = Halfdan, When = "!beat:Halfdan&!spared:Halfdan", Feet = ChapterMap.Middle(him),
+				Key = "Halfdan", Kind = Halfdan, When = "!beat:Halfdan&!spared:Halfdan", Feet = ChapterMap.Middle(him) - new Vector2(0f, 5f),
 				Scenes = new[]
 				{
 					new DarkScene("* HALFDAN: Further back! Get a run at it!")
@@ -370,7 +371,7 @@ namespace MercyMode.DarkWorld.Chapters
 				},
 			};
 			On(m, halfdan);
-			var pond = Pond.Make("gap", m, dice, ice.Concat(Spots(17, row, 3, 2)).ToList(), new Point(17, row), 8, 3, 5, him, halfdan, leaves: true, always: new Point(18, row + 1));
+			var pond = Pond.Make("gap", m, dice, ice.Concat(Spots(17, row, 3, 2)).ToList(), new Point(17, row + 1), 8, 3, 5, him, halfdan, leaves: true, always: new Point(18, row));
 			pond.Bumped = new[]
 			{
 				new DarkScene("* HALFDAN: OOF.", "* HALFDAN: Again! That moved something!") { When = "!met:Halfdan", Sets = "met:Halfdan&touches+1" },

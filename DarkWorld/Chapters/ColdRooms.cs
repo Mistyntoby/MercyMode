@@ -522,7 +522,7 @@ namespace MercyMode.DarkWorld.Chapters
 			float at = l * T;
 			var plan = new Plan(l + 16, 11).Fill(1, 7, l, 2).Fill(l, 6, 11, 4).Fill(l + 11, 7, 4, 2).Fill(0, 7, 1, 2, way).Fill(l + 15, 7, 1, 2, '9').Fill(l + 12, 7, 1, 2, 'G').Fill(l + 2, 6, 1, 4, 'k').Set(l + 5, 8, 'A');
 			if (awake)
-				plan.Set(l + 3, 9, 'L');
+				plan.Set(l + 2, 9, 'L');
 			var m = new ChapterMap("machine", Skin(dark, ColdSkin.Wall.Works, back: ColdSkin.Back.Plates), plan.Rows);
 			m.Way(way, from).Way('9', "fountain");
 			m.Gate(BossDone, "* (Frozen shut. The hum gets louder when you touch it.)");
@@ -585,7 +585,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Ending(string from, string up, string lumpkin, string down, Dictionary<string, DarkScene[]> says, params DarkScene[] steps)
 		{
 			var plan = new Plan(20, 13).Fill(6, 4, 8, 1).Fill(4, 5, 12, 5).Fill(9, 10, 2, 2).Fill(9, 12, 2, 1, '9').Fill(8, 5, 4, 1, 'f').Set(9, 5, 'F').Fill(9, 10, 2, 1, 'e')
-				.Set(5, 6, 'A').Set(8, 7, 'L').Set(5, 8, 'E').Set(14, 6, 'H').Set(12, 7, 'Y').Set(14, 9, 'B');
+				.Set(5, 6, 'A').Set(9, 7, 'L').Set(6, 9, 'E').Set(14, 6, 'H').Set(12, 7, 'Y').Set(14, 9, 'B');
 			// (Even with the power out there's light enough here)
 			var m = new ChapterMap("fountain", Skin(false, ColdSkin.Wall.Night, back: ColdSkin.Back.Hills), plan.Rows);
 			m.Way('9', from);

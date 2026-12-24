@@ -25,7 +25,7 @@ namespace MercyMode.DarkWorld.Chapters
 		public const float Grain = 1.5f;
 		private static Color Hex(uint rgb) => new((int)(rgb >> 16 & 255), (int)(rgb >> 8 & 255), (int)(rgb & 255));
 
-		private static readonly Color snow = Hex(0xe6f1ff), snowShade = Hex(0xadc6ee), beyond = Hex(0x0b1020);
+		private static readonly Color snow = Hex(0xe6f1ff), snowShade = Hex(0xadc6ee);
 		private static readonly Color ice = Hex(0xa4dcee), iceLight = Hex(0xe2f6ff), iceDeep = Hex(0x7cbfdc), glow = Hex(0xf6dcc0);
 		private static RoomPiece Piece(string name) => new("Cold/" + name) { Single = true };
 		private static readonly RoomPiece shut = Piece("ChestShut"), open = Piece("ChestOpen"), curtain = Piece("Curtain"), curtainLow = Piece("CurtainLow");
@@ -78,6 +78,9 @@ namespace MercyMode.DarkWorld.Chapters
 			// The light swells and fades, a step at a time, once in six seconds
 			double breath = 0.5 + 0.5 * Math.Sin(age / 60.0 * Math.PI * 2 / 6);
 			DrDraw.Sb.Draw(drawn[(int)Math.Round(breath * (drawn.Length - 1))], Vector2.Zero, null, Color.White, 0f, Vector2.Zero, Grain, SpriteEffects.None, 0f);
+			// (Half the dark goes under everybody, so they keep their colours)
+			if (dark)
+				m.Actors.Add((-9999f, () => Shade(m)));
 			foreach (Point p in m.All('S'))
 				m.DrawSave(p.X, p.Y);
 			foreach (Point p in m.All('c'))
@@ -120,9 +123,18 @@ namespace MercyMode.DarkWorld.Chapters
 
 		public override void DrawOver(ChapterMap m, Vector2 player)
 		{
-			// The power's out: a shade over all of it, no more. Indoors somebody's on a bicycle, and it comes and goes with the pedals
 			if (dark)
-				DrDraw.Rect(0f, 0f, m.PixelW, m.PixelH, beyond * (Behind == Back.Hills ? 0.3f : 0.34f - 0.26f * Math.Abs((float)Math.Sin(Main.GameUpdateCount * 0.04f))));
+				Shade(m);
+		}
+
+		/// <summary>
+		/// The power's out: half of a shade, once under everybody and once over them. Indoors somebody's on a bicycle, and it comes
+		/// and goes with the pedals. It goes on well past the room, and it's plain black, so it has no edge to see.
+		/// </summary>
+		private void Shade(ChapterMap m)
+		{
+			float all = Behind == Back.Hills ? 0.3f : 0.34f - 0.26f * Math.Abs((float)Math.Sin(Main.GameUpdateCount * 0.04f));
+			DrDraw.Rect(-1000f, -1000f, m.PixelW + 2000f, m.PixelH + 2000f, Color.Black * (1f - (float)Math.Sqrt(1f - all)));
 		}
 
 		// ---------------------------------------------------------------- the picture
