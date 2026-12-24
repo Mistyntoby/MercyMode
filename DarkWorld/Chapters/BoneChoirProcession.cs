@@ -125,13 +125,13 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>What the box goes by: candles, by turns on the tick and on the tock.</summary>
 		private static ChapterMap Vigil(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("vigil", hue.Room, Plan(19, 13, (2, 6, 16, 9, '.'), (0, 8, 18, 9, 'r'), (0, 8, 0, 9, '3'), (18, 8, 18, 9, '4'), (15, 8, 15, 9, 'G'), (12, 7, 12, 7, 'U')));
+			var m = new ChapterMap("vigil", hue.Room, Plan(19, 13, (2, 6, 16, 9, '.'), (0, 8, 18, 9, 'r'), (0, 8, 0, 9, '3'), (18, 8, 18, 9, '4'), (15, 8, 15, 9, 'G'), (13, 7, 13, 7, 'U')));
 			m.Way('3', "chapel").Way('4', "hall2");
 			m.Gate("solved:vigil", "* (Not while they're burning.)\n* (It's a rule. There's a sign.)");
 			m.With(new BoneGate("vigilgate", hue, new[] { new Point(15, 8), new Point(15, 9) }, "solved:vigil"));
 			m.Hang(hue.Big("Column0"), 60f, 123f).Hang(hue.Big("Column1"), 300f, 123f).Hang(hue.Big("Poster1"), 180f, 84f);
 			Look(m, 180f, "* (PLEASE DO NOT BLOW ON THE CANDLES. THEY ARE WORKING.)");
-			int first = r.Dice("choir/vigil").Between(3, 5);
+			int first = r.Dice("choir/vigil").Between(3, 4);
 			m.With(new CandleTime("vigil", new[] { new Point(first, 7), new Point(first + 3, 6), new Point(first + 6, 7) }, 48, 66, hue)
 			{
 				Done = new DarkScene("* (Somewhere under the floor, something misses a beat.)"),
@@ -191,7 +191,7 @@ namespace MercyMode.DarkWorld.Chapters
 		/// <summary>The box, and what's in it. It goes by the candles; without them it has to get up and do it by hand.</summary>
 		private static ChapterMap Crypt(DarkRecipe r, Hue hue)
 		{
-			var m = new ChapterMap("crypt", hue.Room, Plan(17, 15, (2, 6, 14, 11, '.'), (4, 8, 11, 11, 'r'), (7, 12, 9, 14, 'r'), (7, 14, 9, 14, '6'), (12, 4, 13, 4, '2'), (12, 5, 13, 5, '.'), (12, 6, 13, 6, 'G'), (12, 10, 12, 10, 'A'), (2, 11, 2, 11, 'C'), (7, 9, 7, 9, 'B')));
+			var m = new ChapterMap("crypt", hue.Room, Plan(17, 15, (2, 6, 14, 11, '.'), (4, 8, 11, 11, 'r'), (7, 12, 9, 14, 'r'), (7, 14, 9, 14, '6'), (12, 4, 13, 4, '2'), (12, 5, 13, 5, '.'), (12, 6, 13, 6, 'G'), (12, 9, 12, 9, 'A'), (2, 11, 2, 11, 'C'), (7, 9, 7, 9, 'B')));
 			m.Way('6', "steps").Way('2', "wake");
 			// (In by the stairs first)
 			m.Start = m.Arrivals["6"];
@@ -212,7 +212,7 @@ namespace MercyMode.DarkWorld.Chapters
 			};
 			m.Put('B', presto);
 			var ticker = new Strip($"BoneChoir/{hue.Name}/Ticker", 3);
-			m.With(new CandleTime("lights", new[] { new Point(3, 7), new Point(10, 7), new Point(4, 9), new Point(10, 9), new Point(6, 10) }, 28, 64, hue)
+			m.With(new CandleTime("lights", new[] { new Point(3, 7), new Point(10, 7), new Point(4, 9), new Point(6, 10), new Point(9, 10) }, 28, 64, hue)
 			{
 				DrawArm = n =>
 				{
@@ -252,11 +252,11 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap Wake(DarkRecipe r, Hue hue)
 		{
 			var m = new ChapterMap("wake", hue.Room, Plan(27, 15, (3, 6, 23, 11, '.'), (6, 8, 17, 10, 'r'), (11, 12, 12, 14, 'r'), (11, 14, 12, 14, '2'), (19, 3, 22, 5, '.'), (19, 3, 22, 3, 'f'), (20, 3, 21, 3, 'F'),
-				(5, 9, 5, 9, 'A'), (18, 8, 18, 8, 'U'), (14, 8, 14, 8, 'M'), (8, 11, 8, 11, 'C'), (22, 10, 22, 10, 'P'), (17, 11, 17, 11, 'T'), (13, 9, 13, 9, '.'), (10, 8, 10, 8, 'x'), (12, 10, 12, 10, 'y'), (10, 10, 10, 10, 'z')));
+				(6, 9, 6, 9, 'A'), (18, 8, 18, 8, 'U'), (14, 8, 14, 8, 'M'), (8, 11, 8, 11, 'C'), (22, 10, 22, 10, 'P'), (17, 11, 17, 11, 'T'), (13, 9, 13, 9, '.'), (10, 8, 10, 8, 'x'), (12, 10, 12, 10, 'y'), (10, 10, 10, 10, 'z')));
 			m.Way('2', "crypt");
 			m.Hang(hue.Big("Bunting"), 200f, 92f);
 			m.Stand(hue.Big("Buffet", 100, 14), 130f, 134f, true, "* (Sandwiches, cut into little coffins. Somebody's had the lids off.)", "").Stand(hue.Big("Cake", 36, 10), 218f, 134f, true, "* (REST IN PIECES, in icing.)\n* (There are thirty-nine left.)", "");
-			m.Stand(hue.Big("Table", 40, 8), 84f, 216f, true, "* (Two glasses. One's been polished by somebody nervous.)", "");
+			m.Stand(hue.Big("Table", 40, 8), 98f, 222f, true, "* (Two glasses. One's been polished by somebody nervous.)", "");
 			var mezza = new DarkCast
 			{
 				Key = "MezzaWake", Kind = Mezza, When = "spared:Mezza", Facing = -1, Scenes = new[]

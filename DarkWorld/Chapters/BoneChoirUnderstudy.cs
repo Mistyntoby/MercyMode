@@ -280,7 +280,7 @@ namespace MercyMode.DarkWorld.Chapters
 		private static ChapterMap CurtainCall(DarkRecipe r, Hue hue)
 		{
 			var m = new ChapterMap("curtain", hue.Dark, Plan(24, 15, (7, 3, 16, 4, '.'), (3, 5, 20, 10, '.'), (10, 4, 13, 4, 'f'), (11, 4, 12, 4, 'F'), (11, 11, 12, 14, 'r'), (11, 14, 12, 14, '2'), (10, 10, 13, 10, 'Q'),
-				(5, 6, 5, 6, 't'), (8, 7, 8, 7, 'u'), (15, 7, 15, 7, 'v'), (18, 6, 18, 6, 'w'), (4, 9, 4, 9, 'a'), (6, 10, 6, 10, 'e'), (17, 10, 17, 10, 'd'), (19, 9, 19, 9, 'g'), (20, 7, 20, 7, 'c'), (3, 7, 3, 7, 'm')));
+				(5, 6, 5, 6, 't'), (8, 7, 8, 7, 'u'), (15, 7, 15, 7, 'v'), (18, 6, 18, 6, 'w'), (4, 9, 4, 9, 'a'), (6, 10, 6, 10, 'e'), (17, 10, 17, 10, 'd'), (19, 9, 19, 9, 'g'), (19, 6, 19, 6, 'c'), (3, 7, 3, 7, 'm')));
 			m.Way('2', "stage").Chests("choirpay");
 			// Who keeps the stick has the pay
 			DarkThing pay = m.Things.Last(t => t.Kind == ThingKind.Chest);
