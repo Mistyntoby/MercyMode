@@ -294,7 +294,7 @@ def sip(f):
     rim = RAMPS['gla'][2]
     if riled:
         art(q, 7, 7, ['....gggg..', 'k..gwwwwg.', 'kk.gkkkkg.', 'wk.gwkkwg.', '....gggg..', '.kkkkkk...', '.kwwwwk...', '..kkkk....'], g=rim); disc(q, 11 + u, 1.4, 1.6, 1.5, RAMPS['crk'][1], None)
-        [q.slab(x, yy, 4, 4, '#e8525c') for x, yy in ((1, 5 - u), (21, 1 + u))]
+        [q.box(x, yy, 2, 2, '#e8525c') for x, yy in ((3, 6 - u), (22, 2 + u), (1, 3 + u))]
     else:
         art(q, 7, 8, ['....gggg..', '...gwwwwg.', 'wk.gwkkwg.', 'wk.gwkkwg.', '....gggg..', '..........', '..kkkk....'], g=rim)
     onto(p, q, y)
@@ -356,8 +356,8 @@ def turnkey(f):
     q.slab(9 + s, 11, 9, 3, BOW[1], line=BOW[3]); q.slab(7 + s, 13, 13, 8, PLATE[1], line=PLATE[3]); q.box(8 + s, 14, 10, 1, PLATE[0]); q.box(17 + s, 14, 2, 6, PLATE[2])
     if riled:
         # (brows up in the middle, and a mouth that won't keep still)
-        q.box(10 + s, 15, 1, 2, K); q.box(14 + s, 15, 1, 2, K); q.dots(PLATE[2], (9 + s, 15), (10 + s, 14), (14 + s, 14), (15 + s, 15))
-        q.dots(K, *((x + s, 19 - (x // 2 + u) % 2) for x in range(10, 15)))
+        q.box(9 + s, 15, 1, 3, K); q.box(15 + s, 15, 1, 3, K); q.dots(PLATE[3], (8 + s, 15), (9 + s, 14), (10 + s, 14), (14 + s, 14), (15 + s, 14), (16 + s, 15))
+        q.dots(K, (10 + s, 19), (11 + s, 18), (12 + s, 18 + u), (13 + s, 18), (14 + s, 19))
         q.dots('#a8d0e0', (4, 14 + u), (22, 15 - u), (4, 13 + u))
     else:
         q.box(9, 15, 1, 2, K); q.box(13, 15, 1, 2, K); q.box(9, 14, 2, 1, PLATE[2]); q.box(13, 14, 2, 1, PLATE[2]); q.dots(K, (10, 19), (11, 19), (12, 18), (13, 18)); q.dots('#a8d0e0', (21, 14), (21, 15))

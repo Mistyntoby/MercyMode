@@ -767,18 +767,18 @@ def labels(w, h, k):
 def copper_one(k):
     """One ninety-ninth of Mr. Silver, on a job of its own. They've each brought something from home."""
     p = Draw(24, 26); y = 9
-    p.oval(6, y, 12, 13, COPS); p.oval(4, y, 12, 13, '#f08c50'); p.box(6, y + 4, 1, 3, K); p.box(9, y + 4, 2, 3, K); p.dots('#ffffff', (6, y + 4), (9, y + 4)); p.box(7, y + 9, 3, 1, K); p.box(6, 22, 3, 3, K); p.box(11, 22, 3, 3, K)
+    p.oval(6, y, 12, 13, COPS); p.oval(4, y, 12, 13, COPL); p.path([(5, y + 4), (7, y + 2), (10, y + 1)], '#dc9468'); p.box(6, y + 4, 1, 3, K); p.box(9, y + 4, 2, 3, K); p.dots('#ffffff', (6, y + 4), (9, y + 4)); p.box(7, y + 9, 3, 1, K); p.box(6, 22, 3, 3, K); p.box(11, 22, 3, 3, K)
     if k == 0: p.slab(6, 3, 9, 7, HATS); p.slab(3, 8, 14, 3, HATS); p.box(7, 7, 7, 1, PAPER)
-    elif k == 1: p.limb([(17, 14), (20, 10), (19, 5)], 2.6, 2.4, ('#f08c50', COPS)); p.slab(13, 0, 11, 6, PAPER); p.box(15, 2, 7, 1, COPS)
-    elif k == 2: p.shape([(3, 10), (6, 6), (14, 6), (17, 10)], '#c06050'); p.box(8, 4, 4, 3, '#c06050'); p.limb([(16, 19), (20, 20), (21, 25)], 2.6, 2.4, ('#c06050', '#8c3838'))
+    elif k == 1: p.limb([(17, 14), (20, 10), (19, 5)], 2.6, 2.4, (COPL, COPS)); p.slab(13, 0, 11, 6, PAPER); p.box(15, 2, 7, 1, COPS)
+    elif k == 2: p.shape([(3, 10), (6, 6), (14, 6), (17, 10)], '#b06450'); p.box(8, 4, 4, 3, '#b06450'); p.limb([(16, 19), (20, 20), (21, 25)], 2.6, 2.4, ('#b06450', '#8c3838'))
     elif k == 3:
-        p.path([(20, 25), (20, 6)], K); p.path([(21, 25), (21, 6)], '#b07840'); p.shape([(12, 1), (22, 1), (22, 7), (15, 7)], T0); p.box(16, 17, 5, 2, COPS)
-    else: p.slab(1, 17, 15, 8, '#b07840'); p.box(2, 18, 13, 1, GOLD); p.box(7, 19, 3, 3, GOLD)
+        p.path([(20, 25), (20, 6)], K); p.path([(21, 25), (21, 6)], '#a07048'); p.shape([(12, 1), (22, 1), (22, 7), (15, 7)], T0); p.box(16, 17, 5, 2, COPS)
+    else: p.slab(1, 17, 15, 8, '#a07048'); p.box(2, 18, 13, 1, '#d4ae5c'); p.box(7, 19, 3, 3, '#d4ae5c')
     return p
 
 
 HATS = '#54407c'
-COPS = '#a84c30'
+COPS, COPL = '#984c38', '#cc7c50'
 
 # the gloves: moss
 M0, M1, M2, M3 = '#d8dca0', '#94a068', '#606c50', '#343c34'

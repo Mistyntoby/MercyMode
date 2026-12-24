@@ -265,7 +265,7 @@ namespace MercyMode.DarkWorld.Chapters
 			m.Arrivals["5"] = new Vector2(last + 24f, 146f);
 			m.Behind(Own("FarOffice", far: 0.12f, sways: 1.5f), wide * 10f, 262.5f);
 			m.With(model);
-			Both(m, model, "Removed", 33, 9, 42f, 142.5f, "* (FLOOR REMOVED FOR SAFE KEEPING.)\n* (It was getting worn.)");
+			Both(m, model, "Removed", 33, 9, 48f, 208.5f, "* (FLOOR REMOVED FOR SAFE KEEPING.)\n* (It was getting worn.)");
 			Both(m, model, "Portrait", 45, 0, second, 63f, "* (His portrait. He's had it painted\nlooking full.)");
 			Both(m, model, "Desk", 63, 12, third, 145.5f, "* (His desk. IN. OUT. LATER.)", "* (LATER goes up to the ceiling.\nOUT's got a spider in it.)");
 			m.Hang(Own("VaultOpen"), last + 24f, 126f);

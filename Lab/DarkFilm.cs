@@ -61,6 +61,9 @@ namespace MercyMode.Lab
 					foreach (object o in Tap(Keys.Z))
 						yield return o;
 				}
+				// (Somebody's walking somewhere first)
+				if (DarkStage.Active)
+					quiet = 0;
 				yield return null;
 			}
 		}
@@ -191,12 +194,14 @@ namespace MercyMode.Lab
 		/// <summary>Got to the fountain and heard whoever's there.</summary>
 		public static bool Arrived { get; private set; }
 
-		public static IEnumerable Play(Action<string> log) => Play(log, int.TryParse(Environment.GetEnvironmentVariable("MERCYMODE_DEMO_SEED"), out int s) ? s : 1);
+		public static IEnumerable Play(Action<string> log) => Play(log, int.TryParse(Environment.GetEnvironmentVariable("MERCYMODE_DEMO_SEED"), out int s) ? s : 1, Environment.GetEnvironmentVariable("MERCYMODE_DEMO_MAP") ?? "customer");
 
-		public static IEnumerable Play(Action<string> log, int seed)
+		/// <summary>The customer's way through, or the night job's.</summary>
+		public static IEnumerable Play(Action<string> log, int seed, string way)
 		{
 			Arrived = false;
 			DarkRecipe recipe = DarkRecipe.Sample(seed);
+			recipe.Map = way;
 			DarkChapter chapter = DarkChapters.All.First(c => c is TheHoard);
 			log($"{chapter.Title} {seed}: {string.Join(", ", recipe.Objects.Select(o => o.Item))}; {string.Join(", ", recipe.Loot)}; {recipe.Biome}, size {recipe.Size}");
 			DarkFoes.Off = true;
@@ -236,12 +241,22 @@ namespace MercyMode.Lab
 									yield return o;
 						}
 				}
-				string[] talks = map.Name switch { "lobby" => new[] { "Silver", "Silver" }, "hall" => new[] { "Snout", "Snout" }, "waiting" => new[] { "Sip", "Sip" }, "last" => new[] { "Turnkey" }, "grand" => new[] { "Brimful" }, _ => Array.Empty<string>() };
+				string[] talks = map.Name switch { "lobby" => new[] { "Silver", "Silver" }, "hall" => new[] { "Snout", "Snout" }, "waiting" => new[] { "Sip", "Sip" }, "last" => new[] { "Turnkey" }, "grand" => new[] { "Brimful" }, "shift" => new[] { "Snout" }, _ => Array.Empty<string>() };
+				// (Whoever's waiting for them to walk by)
+				foreach (var step in map.Steps.DistinctBy(t => t.scenes).ToList())
+				{
+					foreach (object o in WalkTo(step.Item1.Center))
+						yield return o;
+					foreach (object o in Read(true))
+						yield return o;
+					foreach (object o in Snap(still + "-met"))
+						yield return o;
+				}
 				foreach (string who in talks)
 				{
 					if (map.Name is "lobby" or "hall" && map.GateOpen)
 						continue;
-					foreach (object o in Talk(t => Is(t, who), yes: who is "Sip" or "Brimful"))
+					foreach (object o in Talk(t => Is(t, who), yes: who is "Sip" or "Brimful" || map.Name == "shift"))
 						yield return o;
 				}
 				if (talks.Length > 0 && map.Name != "grand")
@@ -266,8 +281,8 @@ namespace MercyMode.Lab
 								yield return o;
 						else
 						{
-							if (step.Way is DarkWalk.Way way)
-								Held.Add(Key(way));
+							if (step.Way is DarkWalk.Way press)
+								Held.Add(Key(press));
 							foreach (object o in Wait(Math.Max(step.Ticks, step.Z ? 12 : 1)))
 								yield return o;
 							Held.Clear();
@@ -275,15 +290,34 @@ namespace MercyMode.Lab
 								foreach (object o in Tap(Keys.Z))
 									yield return o;
 						}
+						// (Somebody may have something to say about it)
+						if (DarkWorldSystem.Text != "")
+							foreach (object o in Read(true))
+								yield return o;
 					}
 					foreach (object o in Read(true))
 						yield return o;
 					foreach (object o in Snap(still + "-solved"))
 						yield return o;
 				}
-				if (map.Name == "fountain")
+				if (map.Name == "office")
+					foreach (object o in Talk(t => Is(t, "Turnkey")))
+						yield return o;
+				if (map.Name == "emptied")
 				{
-					foreach (object o in Talk(t => Is(t, "BrimfulAfter")))
+					// (They've got in the coat to have it out)
+					foreach (object o in Fight(still))
+						yield return o;
+					DarkStory.Set("spared:Crew");
+					foreach (string who in new[] { "Crew", "Brimful" })
+						foreach (object o in Talk(t => Is(t, who)))
+							yield return o;
+					foreach (object o in Snap(still + "-after"))
+						yield return o;
+				}
+				if (map.Name is "fountain" or "dawn")
+				{
+					foreach (object o in Talk(t => Is(t, map.Name == "dawn" ? "SilverOut" : "BrimfulAfter")))
 						yield return o;
 					foreach (object o in Snap(still + "-after"))
 						yield return o;
